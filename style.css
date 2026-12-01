@@ -3799,3 +3799,170 @@ html body .progress-live-chip-status {color:#a7f3d0 !important;-webkit-text-fill
   html body .portfolio-metrics .stat-box-label {font-size:.875rem !important;}
   html body .card-title {font-size:1.125rem !important;}
 }
+
+/* =====================================================================
+   User revision: black-brown luxury glass theme with deeper shadows
+   ===================================================================== */
+:root {
+  --bg-base: #120d0a;
+  --bg-surface: rgba(31, 22, 18, 0.78);
+  --bg-surface-hover: rgba(43, 31, 25, 0.88);
+  --bg-inset: #19120e;
+  --border: rgba(255, 232, 210, 0.16);
+  --border-accent: rgba(214, 164, 109, 0.54);
+  --glass-sheen-grad: linear-gradient(135deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.06) 18%, rgba(255,255,255,0.015) 42%, rgba(214,164,109,0.14) 100%);
+  --glass-shine: inset 0 1.6px 0 rgba(255,255,255,0.28), inset 1px 0 0 rgba(255,255,255,0.08), inset 0 -1px 0 rgba(214,164,109,0.14);
+  --shadow-card: 0 34px 84px rgba(0,0,0,0.60), 0 16px 36px rgba(14,8,5,0.48), 0 0 0 1px rgba(255,255,255,0.03), 0 0 42px rgba(76,48,21,0.18);
+  --text: #fffaf5;
+  --text-secondary: #f4ebe1;
+  --text-muted: #dcc8b6;
+  --accent: #d6a46d;
+  --accent-2: #b77b47;
+  --accent-bright: #f0c99b;
+  --accent-soft: rgba(214,164,109,0.14);
+}
+html, body {
+  background-color: #120d0a !important;
+}
+body {
+  background-image:
+    radial-gradient(ellipse 80% 55% at 50% 0%, #312118 0%, #18100c 48%, #0e0a08 100%) !important;
+  color: var(--text) !important;
+}
+.ambient-glow {
+  background:
+    radial-gradient(620px circle at 15% 14%, rgba(161,106,58,0.18), transparent 70%),
+    radial-gradient(740px circle at 86% 20%, rgba(85,58,36,0.18), transparent 72%),
+    radial-gradient(660px circle at 50% 84%, rgba(54,35,22,0.22), transparent 74%) !important;
+}
+.ambient-orbs {
+  opacity: 0.16 !important;
+  filter: hue-rotate(-25deg) saturate(0.9) !important;
+}
+.top-header,
+.mobile-bottom-nav {
+  background: rgba(18, 13, 10, 0.82) !important;
+  border-color: rgba(255, 231, 210, 0.10) !important;
+  box-shadow: 0 16px 38px rgba(0,0,0,0.42), inset 0 -1px 0 rgba(255,255,255,0.04) !important;
+}
+.top-header.scrolled {
+  background: rgba(16, 11, 9, 0.92) !important;
+  border-bottom-color: rgba(214, 164, 109, 0.28) !important;
+  box-shadow: 0 20px 48px rgba(0,0,0,0.52) !important;
+}
+.hero-intro-card,
+.glass-card,
+.summary-panel,
+.stat-box,
+.table-wrap,
+.editable-box,
+.form-input,
+.work-auto-pill,
+.tab-btn,
+.desktop-nav a,
+.mob-nav-item {
+  background-color: rgba(30, 21, 17, 0.78) !important;
+  background-image: linear-gradient(145deg, rgba(255,255,255,0.05), rgba(214,164,109,0.06) 34%, rgba(13,9,7,0.78) 100%) !important;
+  border: 1px solid rgba(255, 232, 210, 0.14) !important;
+  box-shadow: var(--glass-shine), var(--shadow-card) !important;
+  backdrop-filter: blur(22px) saturate(135%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(135%) !important;
+}
+.hero-intro-card:hover,
+.glass-card:hover,
+.summary-panel:hover,
+.stat-box:hover,
+.tab-btn:hover,
+.desktop-nav a:hover,
+.mob-nav-item:hover,
+.work-auto-pill:hover {
+  border-color: rgba(214,164,109,0.34) !important;
+  box-shadow: inset 0 1.6px 0 rgba(255,255,255,0.3), 0 40px 100px rgba(0,0,0,0.66), 0 18px 44px rgba(31,16,8,0.50), 0 0 48px rgba(145,89,45,0.18) !important;
+  transform: translateY(-2px);
+}
+.hero-name .name-accent,
+.section-kicker,
+.timeline-meta,
+.card-stat,
+.nav-card-link,
+.badge-demo,
+.tech-tag,
+.monogram,
+.tab-btn.active,
+.typing-line,
+.case-field h3,
+.master-live-chip strong,
+.process-flow li span,
+.ts-chip {
+  color: var(--accent-bright) !important;
+  -webkit-text-fill-color: var(--accent-bright) !important;
+}
+.hero-name::after,
+.timeline-fill,
+.timeline-dot,
+.status-dot {
+  background: linear-gradient(90deg, var(--accent-2), var(--accent-bright), var(--accent-2)) !important;
+}
+.btn-primary,
+.btn-talk {
+  background: linear-gradient(135deg, #d6a46d 0%, #f0c99b 100%) !important;
+  color: #1b120c !important;
+  -webkit-text-fill-color: #1b120c !important;
+  border: 1px solid rgba(255,231,210,0.36) !important;
+  box-shadow: 0 18px 34px rgba(0,0,0,0.34), 0 8px 20px rgba(214,164,109,0.20) !important;
+}
+.btn-primary:hover,
+.btn-talk:hover {
+  background: linear-gradient(135deg, #e1b27e 0%, #f5d7b5 100%) !important;
+  box-shadow: 0 24px 46px rgba(0,0,0,0.40), 0 12px 30px rgba(214,164,109,0.24) !important;
+}
+.desktop-nav a.active,
+.mob-nav-item.active,
+.tab-btn.active {
+  background: rgba(214,164,109,0.14) !important;
+  border-color: rgba(214,164,109,0.34) !important;
+  box-shadow: inset 0 0 0 1px rgba(214,164,109,0.24), 0 18px 34px rgba(0,0,0,0.38) !important;
+}
+.badge-demo,
+.tech-tag,
+.ts-chip,
+.work-auto-pill,
+.status-pill {
+  background: rgba(214,164,109,0.09) !important;
+  border-color: rgba(214,164,109,0.22) !important;
+}
+.pt-badge {
+  background: rgba(41, 29, 22, 0.74) !important;
+  border: 1px solid rgba(214,164,109,0.52) !important;
+  box-shadow: var(--glass-shine), 0 0 40px rgba(214,164,109,0.24) !important;
+}
+.table-wrap,
+.stat-box,
+.form-input,
+.editable-box {
+  background-color: rgba(24, 17, 13, 0.86) !important;
+}
+.form-input,
+.status-select,
+textarea,
+input,
+select {
+  color: var(--text) !important;
+  -webkit-text-fill-color: var(--text) !important;
+}
+.form-input::placeholder,
+textarea::placeholder,
+input::placeholder {
+  color: #d0b8a1 !important;
+  -webkit-text-fill-color: #d0b8a1 !important;
+  opacity: 1 !important;
+}
+.tab-btn:focus-visible,
+a:focus-visible,
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid rgba(240,201,155,0.9) !important;
+  outline-offset: 3px !important;
+}
