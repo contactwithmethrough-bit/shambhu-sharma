@@ -316,7 +316,7 @@ a {
 /* Hero Layout */
 .hero-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 40px;
   align-items: center;
   min-height: calc(100vh - 115px);
@@ -533,6 +533,8 @@ a {
 
 /* Glossy Transparent Summary Window in Hero */
 .summary-panel {
+  min-width: 0;
+  max-width: 100%;
   background: var(--bg-surface);
   backdrop-filter: blur(28px) saturate(180%);
   -webkit-backdrop-filter: blur(28px) saturate(180%);
@@ -672,6 +674,8 @@ a {
 
 /* Glossy Blurred Cards & Grids */
 .glass-card {
+  min-width: 0;
+  max-width: 100%;
   background: var(--bg-surface);
   backdrop-filter: blur(26px) saturate(175%);
   -webkit-backdrop-filter: blur(26px) saturate(175%);
@@ -699,13 +703,13 @@ a {
 
 .grid-2 {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
 }
 
 .grid-3 {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
 }
 
@@ -1314,8 +1318,10 @@ textarea.form-input {
   }
 
   .social-row {
-    gap: 10px;
-    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
   }
 
   .icon-btn {
@@ -1332,7 +1338,36 @@ textarea.form-input {
   }
 
   .page-section {
-    padding: 36px 0 48px;
+    padding: 32px 0 44px;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .table-wrap th,
+  .table-wrap td {
+    padding: 10px 10px;
+    font-size: 0.78125rem;
+  }
+
+  .status-select {
+    padding: 5px 9px;
+    font-size: 0.75rem;
+  }
+
+  .sync-log {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .caption {
+    max-width: 100%;
+    overflow-wrap: break-word;
   }
 
   .section-desc {
