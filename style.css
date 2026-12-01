@@ -2822,3 +2822,202 @@ body {
     border-color: #86efac !important;
   }
 }
+
+/* ==========================================================================
+   V10: SOFTENED CONTRAST + BOOSTED VISIBILITY + STRONGER FROSTED GLASS
+   ========================================================================== */
+
+:root {
+  --bg-base: #07162c;
+  --bg-surface: rgba(16, 39, 76, 0.50);
+  --bg-surface-hover: rgba(24, 56, 106, 0.62);
+  --bg-inset: rgba(11, 28, 56, 0.54);
+  --border: rgba(255, 255, 255, 0.34);
+  --border-accent: rgba(255, 214, 70, 0.85);
+  --glass-shine: inset 0 1.5px 0 rgba(255, 255, 255, 0.58), inset 1px 0 0 rgba(255, 255, 255, 0.24), inset 0 -1px 0 rgba(255, 212, 59, 0.24);
+  --shadow-card: 0 22px 54px rgba(3, 10, 24, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --text: #ffffff;
+  --text-secondary: #f1f5f9;
+  --text-muted: #d2e0f2;
+  --accent: #ffd036;
+  --accent-2: #fbbf24;
+}
+
+/* Balanced, Non-Harsh Midnight Navy Canvas */
+html,
+body {
+  background-color: #07162c !important;
+  color: #ffffff !important;
+}
+
+body {
+  background-image: radial-gradient(ellipse 88% 58% at 50% 0%, #153463 0%, #081830 55%, #050f20 100%) !important;
+}
+
+/* Stronger Ambient Orbs for Rich Glass Refraction */
+.ambient-orbs .orb-1 {
+  background: radial-gradient(circle, rgba(255, 208, 54, 0.34) 0%, rgba(245, 158, 11, 0.12) 46%, transparent 72%) !important;
+}
+
+.ambient-orbs .orb-2 {
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.34) 0%, rgba(29, 78, 216, 0.14) 48%, transparent 74%) !important;
+}
+
+.ambient-orbs .orb-3 {
+  background: radial-gradient(circle, rgba(255, 214, 70, 0.25) 0%, rgba(56, 189, 248, 0.14) 48%, transparent 74%) !important;
+}
+
+/* Stronger Frosted Blur + Glossy Specular Glass Cards */
+.hero-intro-card,
+.glass-card,
+.summary-panel {
+  background-color: rgba(15, 37, 72, 0.48) !important;
+  background-image:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.06) 30%, rgba(255, 255, 255, 0.01) 55%, rgba(255, 208, 54, 0.11) 100%),
+    linear-gradient(155deg, rgba(24, 56, 106, 0.54) 0%, rgba(10, 26, 52, 0.62) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.36) !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.58),
+    inset 1px 0 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(255, 212, 59, 0.24),
+    0 22px 54px rgba(3, 10, 24, 0.58) !important;
+  backdrop-filter: blur(26px) saturate(195%) brightness(1.05) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(195%) brightness(1.05) !important;
+}
+
+/* Translucent Frosted Inner Boxes & Tables */
+.stat-box,
+.panel-item,
+.table-wrap {
+  background-color: rgba(10, 25, 50, 0.52) !important;
+  background-image: linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.02) 50%, rgba(255, 208, 54, 0.05) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 8px 20px rgba(3, 10, 24, 0.36) !important;
+}
+
+/* Frosted Header, Nav Pill, Pills & Buttons */
+.top-header {
+  background-color: rgba(10, 25, 50, 0.64) !important;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.02) 100%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.26) !important;
+  backdrop-filter: blur(26px) saturate(195%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(195%) !important;
+}
+
+.desktop-nav {
+  background-color: rgba(16, 39, 76, 0.54) !important;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.03) 52%, transparent 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.30) !important;
+  backdrop-filter: blur(22px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(190%) !important;
+}
+
+.btn-primary,
+.btn-talk {
+  background-color: rgba(154, 116, 12, 0.56) !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0.08) 48%, transparent 52%),
+    linear-gradient(135deg, rgba(255, 208, 54, 0.64), rgba(245, 158, 11, 0.52)) !important;
+  border: 1px solid rgba(255, 224, 102, 0.85) !important;
+  backdrop-filter: blur(18px) saturate(185%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(185%) !important;
+}
+
+.btn-secondary,
+.status-pill,
+.icon-btn,
+.monogram,
+.tab-btn {
+  background-color: rgba(17, 41, 80, 0.56) !important;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.05) 50%, transparent 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.32) !important;
+  backdrop-filter: blur(18px) saturate(185%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(185%) !important;
+}
+
+/* Softened, High-Readability Text & Muted Colors (No Harsh Contrast) */
+.hero-lead,
+.section-desc,
+.panel-item,
+.clean-list li,
+.editable-box,
+td {
+  color: #f1f5f9 !important;
+  -webkit-text-fill-color: #f1f5f9 !important;
+}
+
+.stat-box-label,
+.panel-label,
+.location-line,
+.timeline-loc,
+.caption,
+.site-footer,
+th {
+  color: #d2e0f2 !important;
+  -webkit-text-fill-color: #d2e0f2 !important;
+}
+
+.hero-name .name-accent,
+.typing-line,
+.section-kicker,
+.timeline-meta,
+.card-stat,
+.nav-card-link,
+.badge-demo {
+  color: #ffd036 !important;
+  -webkit-text-fill-color: #ffd036 !important;
+}
+
+/* Mobile Glossy Translucent Glass + High Readability */
+@media (max-width: 767px) {
+  .hero-intro-card,
+  .glass-card,
+  .summary-panel {
+    background-color: rgba(16, 39, 76, 0.64) !important;
+    background-image:
+      linear-gradient(138deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.06) 32%, rgba(255, 255, 255, 0.01) 56%, rgba(255, 208, 54, 0.12) 100%),
+      linear-gradient(160deg, rgba(22, 52, 100, 0.68) 0%, rgba(10, 26, 52, 0.78) 100%) !important;
+    border-color: rgba(255, 255, 255, 0.34) !important;
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.52),
+      inset 0 -1px 0 rgba(255, 212, 59, 0.22),
+      0 14px 34px rgba(3, 10, 24, 0.48) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .mobile-bottom-nav {
+    background-color: rgba(13, 32, 64, 0.78) !important;
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.04) 48%, rgba(255, 208, 54, 0.08) 100%) !important;
+    border-color: rgba(255, 255, 255, 0.32) !important;
+    box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.48), 0 12px 30px rgba(3, 10, 24, 0.56) !important;
+    backdrop-filter: blur(16px) saturate(185%) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(185%) !important;
+  }
+
+  .top-header {
+    background-color: rgba(12, 30, 60, 0.78) !important;
+    backdrop-filter: blur(16px) saturate(185%) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(185%) !important;
+  }
+}
+
+/* Samsung Internet / Forced-Dark Mode: Balanced Glossy Navy + Gold (Not Too Dark, Not Too Harsh) */
+@media (prefers-color-scheme: dark) {
+  html.is-forced-dark-browser,
+  html.is-forced-dark-browser body {
+    background-color: #132c54 !important;
+    background-image: radial-gradient(ellipse 90% 60% at 50% 0%, #224b8a 0%, #132c54 55%, #0c1f3d 100%) !important;
+  }
+
+  html.is-forced-dark-browser .hero-intro-card,
+  html.is-forced-dark-browser .glass-card,
+  html.is-forced-dark-browser .summary-panel {
+    background-color: rgba(24, 55, 104, 0.74) !important;
+    background-image:
+      linear-gradient(138deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.09) 32%, rgba(255, 255, 255, 0.02) 55%, rgba(255, 224, 102, 0.16) 100%),
+      linear-gradient(160deg, rgba(34, 74, 136, 0.78), rgba(18, 42, 80, 0.86)) !important;
+    border-color: rgba(255, 255, 255, 0.44) !important;
+    box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.64), inset 0 -1px 0 rgba(255, 224, 102, 0.30), 0 14px 34px rgba(4, 12, 28, 0.46) !important;
+  }
+}
