@@ -2532,3 +2532,293 @@ button {
     background-color: rgba(34, 72, 132, 0.86) !important;
   }
 }
+
+/* ==========================================================================
+   V9: HIGH-CONTRAST DEEP NAVY + VIBRANT GOLD + INLINE ICONS + GREEN DIALER
+   ========================================================================== */
+
+:root {
+  --bg-base: #040c1a;
+  --bg-surface: rgba(8, 20, 42, 0.72);
+  --bg-surface-hover: rgba(12, 28, 56, 0.84);
+  --bg-inset: rgba(4, 12, 26, 0.80);
+  --border: rgba(255, 255, 255, 0.20);
+  --border-accent: rgba(255, 195, 0, 0.82);
+  --glass-shine: inset 0 1.5px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(255, 195, 0, 0.16);
+  --shadow-card: 0 24px 58px rgba(1, 5, 14, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --text: #ffffff;
+  --text-secondary: #e2e8f0;
+  --text-muted: #9eb4d0;
+  --accent: #ffc300;
+  --accent-2: #f59e0b;
+  --call-green: #22c55e;
+  --call-green-bright: #4ade80;
+}
+
+/* Deep, Rich BrandBoost Midnight Navy Canvas (Eliminates Milky/Washed-Out Feel) */
+html,
+body {
+  background-color: #040c1a !important;
+}
+
+body {
+  background-image: radial-gradient(ellipse 80% 52% at 50% 0%, #0d2347 0%, #051024 52%, #020712 100%) !important;
+}
+
+.ambient-orbs .orb-1 {
+  background: radial-gradient(circle, rgba(255, 195, 0, 0.22) 0%, rgba(245, 158, 11, 0.07) 40%, transparent 70%) !important;
+}
+
+.ambient-orbs .orb-2 {
+  background: radial-gradient(circle, rgba(37, 99, 235, 0.24) 0%, rgba(15, 45, 110, 0.10) 45%, transparent 72%) !important;
+}
+
+.ambient-orbs .orb-3 {
+  background: radial-gradient(circle, rgba(255, 195, 0, 0.15) 0%, rgba(29, 78, 216, 0.10) 45%, transparent 72%) !important;
+}
+
+/* Crisp High-Contrast Frosted Glass Cards (No Milky White Veil) */
+.hero-intro-card,
+.glass-card,
+.summary-panel {
+  background-color: rgba(7, 19, 40, 0.70) !important;
+  background-image:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.02) 28%, rgba(255, 255, 255, 0) 55%, rgba(255, 195, 0, 0.06) 100%),
+    linear-gradient(160deg, rgba(13, 32, 64, 0.76) 0%, rgba(5, 14, 30, 0.84) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -1px 0 rgba(255, 195, 0, 0.14),
+    0 24px 56px rgba(1, 5, 14, 0.76) !important;
+  backdrop-filter: blur(16px) saturate(155%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(155%) !important;
+}
+
+/* Disable CSS transform transition while JS LERP tilt is active so 3D motion is 100% buttery smooth */
+.hero-intro-card.is-tilting,
+.glass-card.is-tilting,
+.summary-panel.is-tilting {
+  transition: border-color 0.25s ease, box-shadow 0.28s ease !important;
+  will-change: transform;
+}
+
+.stat-box,
+.panel-item,
+.table-wrap {
+  background-color: rgba(4, 12, 26, 0.74) !important;
+  background-image: linear-gradient(145deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.01) 50%, rgba(255, 195, 0, 0.03) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 6px 18px rgba(1, 5, 14, 0.42) !important;
+}
+
+.top-header {
+  background-color: rgba(5, 14, 30, 0.76) !important;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0) 100%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16) !important;
+}
+
+.desktop-nav {
+  background-color: rgba(7, 19, 40, 0.68) !important;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, transparent 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+}
+
+.desktop-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-talk {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.btn-primary,
+.btn-talk {
+  background-color: #9e7400 !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.04) 48%, transparent 52%),
+    linear-gradient(135deg, rgba(255, 195, 0, 0.62), rgba(217, 119, 6, 0.56)) !important;
+  border: 1px solid rgba(255, 214, 70, 0.85) !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.55),
+    0 10px 26px rgba(255, 183, 3, 0.22) !important;
+}
+
+.btn-secondary,
+.status-pill,
+.icon-btn,
+.monogram,
+.tab-btn {
+  background-color: rgba(9, 23, 48, 0.72) !important;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.02) 50%, transparent 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 20px rgba(1, 5, 14, 0.45) !important;
+}
+
+.tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.tab-btn.active {
+  background-color: rgba(168, 124, 0, 0.52) !important;
+  background-image: linear-gradient(135deg, rgba(255, 195, 0, 0.36), rgba(217, 119, 6, 0.28)) !important;
+  border-color: #ffc300 !important;
+}
+
+/* Inline Contextual Icons */
+.inline-icon {
+  flex-shrink: 0;
+  opacity: 0.92;
+  vertical-align: middle;
+}
+
+.title-with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.title-with-icon .inline-icon {
+  color: var(--accent);
+}
+
+.panel-item-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-item-label .inline-icon {
+  color: var(--accent);
+  opacity: 0.9;
+}
+
+/* Green Call / Dialer Theme (Home Phone Icon + Contact Call Now Button + Phone Link) */
+.icon-btn-call {
+  background-color: rgba(16, 84, 42, 0.55) !important;
+  background-image: linear-gradient(145deg, rgba(74, 222, 128, 0.30), rgba(22, 163, 74, 0.24)) !important;
+  border: 1px solid rgba(74, 222, 128, 0.65) !important;
+  color: #4ade80 !important;
+  -webkit-text-fill-color: #4ade80 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 6px 18px rgba(34, 197, 94, 0.24) !important;
+}
+
+.icon-btn-call:hover {
+  background-color: rgba(22, 110, 54, 0.72) !important;
+  border-color: #86efac !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 10px 24px rgba(34, 197, 94, 0.38) !important;
+}
+
+.btn-call {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 24px;
+  min-height: 46px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.90625rem;
+  letter-spacing: -0.008em;
+  cursor: pointer;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  background-color: #146c35 !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.05) 48%, transparent 52%),
+    linear-gradient(135deg, rgba(34, 197, 94, 0.65), rgba(21, 128, 61, 0.60)) !important;
+  border: 1px solid rgba(74, 222, 128, 0.80) !important;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.52), 0 10px 26px rgba(34, 197, 94, 0.28) !important;
+  transition: transform 0.28s var(--ease-popup), border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.btn-call:hover {
+  border-color: #86efac !important;
+  transform: translateY(-2px) scale(1.015);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.65), 0 14px 30px rgba(34, 197, 94, 0.42) !important;
+}
+
+.btn-call:active {
+  transform: scale(0.965);
+}
+
+.phone-label-green .inline-icon,
+.phone-link-green {
+  color: #4ade80 !important;
+  -webkit-text-fill-color: #4ade80 !important;
+}
+
+.phone-link-green {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+}
+
+.phone-link-green:hover {
+  color: #86efac !important;
+  -webkit-text-fill-color: #86efac !important;
+}
+
+/* Mobile High-Contrast Deep Glass Calibration */
+@media (max-width: 767px) {
+  .hero-intro-card,
+  .glass-card,
+  .summary-panel {
+    background-color: rgba(8, 20, 42, 0.88) !important;
+    background-image:
+      linear-gradient(145deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.01) 36%, rgba(255, 195, 0, 0.05) 100%),
+      linear-gradient(160deg, rgba(13, 32, 64, 0.90) 0%, rgba(5, 14, 30, 0.95) 100%) !important;
+    border-color: rgba(255, 255, 255, 0.22) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .mobile-bottom-nav {
+    background-color: rgba(6, 17, 36, 0.86) !important;
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, transparent 100%) !important;
+    border-color: rgba(255, 255, 255, 0.22) !important;
+  }
+
+  .btn-row .btn-call {
+    width: 100%;
+    padding: 11px 14px;
+    min-height: 44px;
+    font-size: 0.84375rem;
+    white-space: nowrap;
+  }
+}
+
+/* Samsung Internet / Forced-Dark Mode: Deep Crisp Navy (Not Washed-Out Grey-Blue) */
+@media (prefers-color-scheme: dark) {
+  html.is-forced-dark-browser,
+  html.is-forced-dark-browser body {
+    background-color: #0c1f3d !important;
+    background-image: radial-gradient(ellipse 88% 58% at 50% 0%, #163668 0%, #0c1f3d 54%, #071428 100%) !important;
+  }
+
+  html.is-forced-dark-browser .hero-intro-card,
+  html.is-forced-dark-browser .glass-card,
+  html.is-forced-dark-browser .summary-panel {
+    background-color: rgba(16, 39, 76, 0.90) !important;
+    background-image:
+      linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.02) 34%, rgba(255, 212, 59, 0.08) 100%),
+      linear-gradient(160deg, rgba(22, 50, 96, 0.92), rgba(11, 27, 54, 0.96)) !important;
+    border-color: rgba(255, 255, 255, 0.34) !important;
+  }
+
+  html.is-forced-dark-browser .icon-btn-call,
+  html.is-forced-dark-browser .btn-call {
+    background-color: #198744 !important;
+    border-color: #86efac !important;
+  }
+}
