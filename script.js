@@ -84,12 +84,19 @@ document.addEventListener("DOMContentLoaded", () => {
   // Scroll Reveal Observer
   const reveals = document.querySelectorAll(".reveal, .timeline-item");
   if ("IntersectionObserver" in window) {
+    let batchIndex = 0;
     const io = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
         if (entry.isIntersecting) {
-          entry.target.classList.add("in-view");
-          entry.target.querySelectorAll("[data-count]").forEach(animateCount);
-          io.unobserve(entry.target);
+          const el = entry.target;
+          const stagger = Math.min(batchIndex * 55, 220);
+          batchIndex++;
+          setTimeout(() => {
+            el.classList.add("in-view");
+            el.querySelectorAll("[data-count]").forEach(animateCount);
+            setTimeout(() => { batchIndex = Math.max(0, batchIndex - 1); }, 260);
+          }, stagger);
+          io.unobserve(el);
         }
       });
     }, { threshold: 0.08, rootMargin: "0px 0px -16px 0px" });
