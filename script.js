@@ -145,19 +145,98 @@ document.addEventListener("DOMContentLoaded", () => {
     typeStep();
   }
 
-  // Tabs (Work Page)
+  // Tabs (Work Page) + Live Auto-Shift Cycle (Tracker Systems -> Client Journey -> Meta Ads & Coaching)
+  const workTabs = Array.from(document.querySelectorAll('.tab-btn[data-group="work"]'));
+  const workCycleBtn = document.getElementById("workAutoCycleBtn");
+  const workCycleLabel = document.getElementById("workAutoCycleLabel");
+  let workAutoEnabled = workTabs.length > 0;
+  let workCycleTimer = null;
+  let workResumeTimer = null;
+
+  function activateWorkTab(btn) {
+    if (!btn) return;
+    const group = btn.getAttribute("data-group");
+    const target = btn.getAttribute("data-target");
+    document.querySelectorAll(`.tab-btn[data-group="${group}"]`).forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(`.tab-panel[data-group="${group}"]`).forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    const panel = document.getElementById(target);
+    if (panel) panel.classList.add("active");
+    requestAnimationFrame(cacheMetrics);
+  }
+
+  function updateCyclePillUI() {
+    if (!workCycleBtn || !workCycleLabel) return;
+    workCycleBtn.setAttribute("aria-pressed", String(workAutoEnabled));
+    workCycleBtn.classList.toggle("is-paused", !workAutoEnabled);
+    workCycleLabel.textContent = workAutoEnabled ? "Live Auto-Shift: ON" : "Live Auto-Shift: PAUSED";
+  }
+
+  function stopWorkCycle() {
+    clearInterval(workCycleTimer);
+    workCycleTimer = null;
+  }
+
+  function startWorkCycle() {
+    stopWorkCycle();
+    if (!workAutoEnabled || workTabs.length < 2) return;
+    workCycleTimer = setInterval(() => {
+      const activeEl = document.activeElement;
+      const isEditing = activeEl && (
+        activeEl.matches('input, select, textarea, [contenteditable="true"]') ||
+        (activeEl.closest && activeEl.closest(".tab-panel[data-group='work']"))
+      );
+      if (isEditing) return;
+      const curIdx = Math.max(0, workTabs.findIndex(b => b.classList.contains("active")));
+      const nextIdx = (curIdx + 1) % workTabs.length;
+      activateWorkTab(workTabs[nextIdx]);
+    }, 4500);
+  }
+
+  function tempPauseWorkCycle(ms = 9000) {
+    if (!workAutoEnabled) return;
+    stopWorkCycle();
+    clearTimeout(workResumeTimer);
+    workResumeTimer = setTimeout(() => {
+      if (workAutoEnabled) startWorkCycle();
+    }, ms);
+  }
+
   document.querySelectorAll(".tab-btn").forEach(btn => {
     btn.addEventListener("click", () => {
-      const group = btn.getAttribute("data-group");
-      const target = btn.getAttribute("data-target");
-      document.querySelectorAll(`.tab-btn[data-group="${group}"]`).forEach(b => b.classList.remove("active"));
-      document.querySelectorAll(`.tab-panel[data-group="${group}"]`).forEach(p => p.classList.remove("active"));
-      btn.classList.add("active");
-      const panel = document.getElementById(target);
-      if (panel) panel.classList.add("active");
-      requestAnimationFrame(cacheMetrics);
+      activateWorkTab(btn);
+      if (btn.getAttribute("data-group") === "work") {
+        tempPauseWorkCycle(10000);
+      }
     });
   });
+
+  if (workCycleBtn && workTabs.length > 0) {
+    updateCyclePillUI();
+    startWorkCycle();
+
+    workCycleBtn.addEventListener("click", () => {
+      workAutoEnabled = !workAutoEnabled;
+      clearTimeout(workResumeTimer);
+      updateCyclePillUI();
+      if (workAutoEnabled) {
+        const curIdx = Math.max(0, workTabs.findIndex(b => b.classList.contains("active")));
+        activateWorkTab(workTabs[(curIdx + 1) % workTabs.length]);
+        startWorkCycle();
+        toast("Live tab auto-shift enabled");
+      } else {
+        stopWorkCycle();
+        toast("Live tab auto-shift paused");
+      }
+    });
+
+    const workPanels = document.querySelectorAll('.tab-panel[data-group="work"]');
+    workPanels.forEach(panel => {
+      panel.addEventListener("focusin", () => stopWorkCycle());
+      panel.addEventListener("focusout", () => tempPauseWorkCycle(5000));
+      panel.addEventListener("pointerdown", () => tempPauseWorkCycle(9000), { passive: true });
+    });
+  }
 
   // Master Sheet Developer & Work Progress Sync Demo
   const devSel = document.getElementById("demoDevSelect");
@@ -256,6 +335,69 @@ ${name}`);
       }, { passive: true });
     });
   }
+
+  // Manual Scroll + Auto-Run Support on Mobile Live Box Tickers
+  document.querySelectorAll(".mobile-live-ticker").forEach(ticker => {
+    let resumeTimer = null;
+    let isTouching = false;
+
+    function pauseForManual() {
+      ticker.classList.add("is-manual-paused");
+      clearTimeout(resumeTimer);
+    }
+
+    function scheduleResume(delay = 1400) {
+      clearTimeout(resumeTimer);
+      resumeTimer = setTimeout(() => {
+        if (!isTouching && !ticker.contains(document.activeElement)) {
+          ticker.classList.remove("is-manual-paused");
+        }
+      }, delay);
+    }
+
+    ticker.addEventListener("touchstart", () => {
+      isTouching = true;
+      pauseForManual();
+    }, { passive: true });
+
+    ticker.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "touch") {
+        isTouching = true;
+        pauseForManual();
+      }
+    }, { passive: true });
+
+    ticker.addEventListener("scroll", () => {
+      // Keep seamless infinite loop when user manually swipes near edges
+      const half = ticker.scrollWidth / 2;
+      if (half > 0) {
+        if (ticker.scrollLeft >= half) {
+          ticker.scrollLeft -= half;
+        } else if (ticker.scrollLeft <= 1 && isTouching) {
+          ticker.scrollLeft += half - 2;
+        }
+      }
+      if (isTouching) {
+        pauseForManual();
+        scheduleResume(1600);
+      }
+    }, { passive: true });
+
+    const endTouch = () => {
+      isTouching = false;
+      scheduleResume(1200);
+    };
+
+    ticker.addEventListener("touchend", endTouch, { passive: true });
+    ticker.addEventListener("touchcancel", endTouch, { passive: true });
+    ticker.addEventListener("pointerup", (e) => {
+      if (e.pointerType === "touch") endTouch();
+    }, { passive: true });
+
+    ticker.addEventListener("focusin", pauseForManual);
+    ticker.addEventListener("focusout", () => scheduleResume(1200));
+  });
+
 });
 
 

@@ -3478,3 +3478,123 @@ th {
     transform: none !important;
   }
 }
+
+/* ==========================================================================
+   V17: FAST RIGHT-TO-LEFT CONTINUOUS MARQUEE ON MOBILE LIVE BOXES
+   ========================================================================== */
+
+@media (max-width: 767px) {
+  .live-ticker-track {
+    animation-name: liveMarqueeLeft !important;
+    animation-duration: 12s !important;
+    animation-timing-function: linear !important;
+    animation-iteration-count: infinite !important;
+  }
+
+  .live-ticker-track.live-ticker-slow {
+    animation-name: liveMarqueeLeft !important;
+    animation-duration: 15s !important;
+    animation-timing-function: linear !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
+@keyframes liveMarqueeLeft {
+  0% {
+    transform: translate3d(0%, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* ==========================================================================
+   V18: MANUAL TOUCH SCROLL + FAST RIGHT-TO-LEFT AUTO-RUN ON MOBILE BOXES
+   ========================================================================== */
+
+@media (max-width: 767px) {
+  .mobile-live-ticker {
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    scroll-behavior: auto !important;
+    scrollbar-width: none !important;
+  }
+
+  .mobile-live-ticker::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  .live-ticker-track {
+    animation-name: liveMarqueeLeft !important;
+    animation-duration: 12s !important;
+    animation-timing-function: linear !important;
+    animation-iteration-count: infinite !important;
+    touch-action: pan-x pan-y !important;
+  }
+
+  .live-ticker-track.live-ticker-slow {
+    animation-duration: 15s !important;
+  }
+
+  .mobile-live-ticker.is-manual-paused .live-ticker-track,
+  .mobile-live-ticker:focus-within .live-ticker-track {
+    animation-play-state: paused !important;
+  }
+}
+
+/* ==========================================================================
+   V19: LIVE AUTO-SHIFTING WORK TABS (TRACKER -> CLIENT JOURNEY -> META ADS)
+   ========================================================================== */
+
+.work-tabs-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.work-auto-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  min-height: 38px;
+  border-radius: 999px;
+  background: rgba(10, 26, 52, 0.72);
+  border: 1px solid rgba(255, 195, 0, 0.45);
+  color: #f4be1d;
+  -webkit-text-fill-color: #f4be1d;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: transform 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+}
+
+.work-auto-pill:hover {
+  border-color: rgba(255, 195, 0, 0.82);
+  transform: translateY(-1px);
+}
+
+.work-auto-pill.is-paused {
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #b8cae0;
+  -webkit-text-fill-color: #b8cae0;
+}
+
+.work-auto-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--emerald);
+  box-shadow: 0 0 8px rgba(74, 222, 128, 0.75);
+}
+
+.work-auto-pill.is-paused .work-auto-dot {
+  background: #94a3b8;
+  box-shadow: none;
+}
