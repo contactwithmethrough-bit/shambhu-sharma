@@ -290,29 +290,42 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // 7. Interactive Apps Script Sync Demo
+  // 7. Interactive Apps Script Sync Demo (Developer Allocation + Work Progress -> Master Sheet)
+  const devSelect = document.getElementById("demoDevSelect");
   const statusSelect = document.getElementById("demoStatusSelect");
+  const managerDev = document.getElementById("managerDevBadge");
   const managerStatus = document.getElementById("managerStatusBadge");
   const managerTimestamp = document.getElementById("managerTimestamp");
   const syncLog = document.getElementById("syncLog");
-  if (statusSelect && managerStatus && managerTimestamp) {
-    statusSelect.addEventListener("change", () => {
-      const val = statusSelect.value;
-      managerStatus.textContent = val;
-      const now = new Date();
-      const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-      const ts = `${String(now.getDate()).padStart(2,"0")}-${months[now.getMonth()]} ${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}:${String(now.getSeconds()).padStart(2,"0")}`;
+
+  function syncMasterSheet(changedField) {
+    const devVal = devSelect ? devSelect.value : "Developer A";
+    const statusVal = statusSelect ? statusSelect.value : "In Progress";
+    if (managerDev) managerDev.textContent = devVal;
+    if (managerStatus) managerStatus.textContent = statusVal;
+
+    const now = new Date();
+    const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const ts = `${String(now.getDate()).padStart(2,"0")}-${months[now.getMonth()]} ${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}:${String(now.getSeconds()).padStart(2,"0")}`;
+    if (managerTimestamp) {
       managerTimestamp.textContent = ts;
       managerTimestamp.classList.remove("ts-flash");
       void managerTimestamp.offsetWidth;
       managerTimestamp.classList.add("ts-flash");
-      if (syncLog) {
-        const entry = document.createElement("div");
-        entry.innerHTML = `<span style="color:#22d3ee">[${ts}]</span> onEdit() synced Client_204 → <span style="color:#34d399">${val}</span>`;
-        syncLog.prepend(entry);
-      }
-      showToast(`Synced to Manager Sheet: "${val}"`);
-    });
+    }
+    if (syncLog) {
+      const entry = document.createElement("div");
+      entry.innerHTML = `<span style="color:#22d3ee">[${ts}]</span> Master Sync (${changedField}): Client_204 · <span style="color:#a5f3fc">${devVal}</span> → <span style="color:#34d399">${statusVal}</span>`;
+      syncLog.prepend(entry);
+    }
+    showToast(`Master Sheet synced: ${devVal} · ${statusVal}`);
+  }
+
+  if (devSelect && managerTimestamp) {
+    devSelect.addEventListener("change", () => syncMasterSheet("Developer"));
+  }
+  if (statusSelect && managerTimestamp) {
+    statusSelect.addEventListener("change", () => syncMasterSheet("Progress"));
   }
 
   // 8. Auto-save Editable Fields

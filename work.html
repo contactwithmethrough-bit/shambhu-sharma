@@ -95,11 +95,11 @@
 
           <div class="glass-card reveal-right">
             <div class="card-header-row">
-              <div class="card-title">Project Tracker (Interactive Sync)</div>
+              <div class="card-title">Master Sheet Project &amp; Developer Tracker</div>
               <span class="badge-demo">Demo with sample data</span>
             </div>
             <p style="font-size: 0.9rem; color: var(--text-secondary);">
-              Built with Google Sheets &amp; Apps Script. <strong>Change the Team Sheet status below</strong> to watch the event-driven trigger sync to the Manager Sheet with a live timestamp.
+              Built with Google Sheets &amp; Apps Script to track <strong>which developer is assigned</strong> to each project and its <strong>live work progress</strong>. Change the developer or progress status below to watch the trigger sync to the Master Sheet.
             </p>
             <div class="table-wrap">
               <table>
@@ -107,8 +107,9 @@
                   <tr>
                     <th>View</th>
                     <th>Project</th>
-                    <th>Status</th>
-                    <th>Trigger Timestamp</th>
+                    <th>Assigned Developer</th>
+                    <th>Work Progress</th>
+                    <th>Timestamp</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -116,28 +117,36 @@
                     <td><strong>Team Sheet</strong></td>
                     <td style="font-family: var(--font-mono);">Client_204</td>
                     <td>
-                      <select id="demoStatusSelect" class="status-select" aria-label="Change team sheet status">
-                        <option value="Ads Live" selected>Ads Live</option>
-                        <option value="Creative Review">Creative Review</option>
-                        <option value="Onboarding Done">Onboarding Done</option>
-                        <option value="Optimising CPL">Optimising CPL</option>
+                      <select id="demoDevSelect" class="status-select" style="color: var(--accent); border-color: rgba(34, 211, 238, 0.45);" aria-label="Change assigned developer">
+                        <option value="Developer A" selected>Developer A</option>
+                        <option value="Developer B">Developer B</option>
+                        <option value="Developer C">Developer C</option>
+                      </select>
+                    </td>
+                    <td>
+                      <select id="demoStatusSelect" class="status-select" aria-label="Change work progress">
+                        <option value="In Progress" selected>In Progress</option>
+                        <option value="Ads Live">Ads Live</option>
+                        <option value="Client Review">Client Review</option>
+                        <option value="Completed">Completed</option>
                       </select>
                     </td>
                     <td style="color: var(--text-muted); font-size: 0.8rem;">Triggers onEdit()</td>
                   </tr>
                   <tr>
-                    <td><strong>Manager Sheet</strong></td>
+                    <td><strong>Master Sheet</strong></td>
                     <td style="font-family: var(--font-mono);">Client_204</td>
-                    <td><span id="managerStatusBadge" class="status-live">Ads Live</span></td>
+                    <td><span id="managerDevBadge" style="font-weight: 600; color: var(--accent);">Developer A</span></td>
+                    <td><span id="managerStatusBadge" class="status-live">In Progress</span></td>
                     <td><span id="managerTimestamp" class="ts-chip">01-Dec 14:32:00</span></td>
                   </tr>
                 </tbody>
               </table>
             </div>
             <div id="syncLog" class="sync-log">
-              <div><span style="color:#22d3ee">[01-Dec 14:32:00]</span> Trigger ready — select a new status above to test live sync.</div>
+              <div><span style="color:#22d3ee">[01-Dec 14:32:00]</span> Trigger ready — change Developer or Work Progress above to test Master Sheet sync.</div>
             </div>
-            <div class="caption">The manager uses this view to check project progress in real time.</div>
+            <div class="caption">The manager uses the Master Sheet view to see developer ownership and project progress in real time.</div>
           </div>
         </div>
       </div>
