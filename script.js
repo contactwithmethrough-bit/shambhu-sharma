@@ -224,68 +224,22 @@ ${name}`);
     });
   }
 
-  // Silky-Smooth LERP 3D Card Tilt + Specular Gold Spotlight (Desktop, Zero-Snap Inertia)
+  // Smooth Cursor Spotlight on Glass Cards (Desktop, rAF-throttled, Zero 3D Rotation Jitter)
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!isMobile && !reduceMotion && window.matchMedia("(hover: hover)").matches) {
     document.querySelectorAll(".glass-card, .summary-panel, .hero-intro-card").forEach(card => {
-      let curRx = 0, curRy = 0, curTy = 0, curSc = 1;
-      let tgtRx = 0, tgtRy = 0, tgtTy = 0, tgtSc = 1;
       let mx = 0, my = 0, rafId = null;
-
-      function animateTilt() {
-        const ease = 0.11;
-        curRx += (tgtRx - curRx) * ease;
-        curRy += (tgtRy - curRy) * ease;
-        curTy += (tgtTy - curTy) * ease;
-        curSc += (tgtSc - curSc) * ease;
-
-        card.style.setProperty("--mx", `${mx}px`);
-        card.style.setProperty("--my", `${my}px`);
-        card.style.transform = `perspective(1000px) rotateX(${curRx.toFixed(3)}deg) rotateY(${curRy.toFixed(3)}deg) translate3d(0, ${curTy.toFixed(2)}px, 0) scale(${curSc.toFixed(4)})`;
-
-        const settled =
-          Math.abs(tgtRx - curRx) < 0.015 &&
-          Math.abs(tgtRy - curRy) < 0.015 &&
-          Math.abs(tgtTy - curTy) < 0.04 &&
-          Math.abs(tgtSc - curSc) < 0.0005;
-
-        if (!settled) {
-          rafId = requestAnimationFrame(animateTilt);
-        } else {
-          rafId = null;
-          if (tgtRx === 0 && tgtRy === 0 && tgtTy === 0 && tgtSc === 1) {
-            card.style.transform = "";
-            card.classList.remove("is-tilting");
-          }
-        }
-      }
-
-      function startLoop() {
-        if (!rafId) {
-          card.classList.add("is-tilting");
-          rafId = requestAnimationFrame(animateTilt);
-        }
-      }
-
       card.addEventListener("mousemove", (e) => {
         const rect = card.getBoundingClientRect();
         mx = e.clientX - rect.left;
         my = e.clientY - rect.top;
-        const px = (mx / rect.width) - 0.5;
-        const py = (my / rect.height) - 0.5;
-        tgtRy = px * 3.8;
-        tgtRx = -py * 3.2;
-        tgtTy = -4;
-        tgtSc = 1.01;
-        startLoop();
-      }, { passive: true });
-
-      card.addEventListener("mouseleave", () => {
-        tgtRx = 0;
-        tgtRy = 0;
-        tgtTy = 0;
-        tgtSc = 1;
-        startLoop();
+        if (!rafId) {
+          rafId = requestAnimationFrame(() => {
+            card.style.setProperty("--mx", `${mx.toFixed(0)}px`);
+            card.style.setProperty("--my", `${my.toFixed(0)}px`);
+            rafId = null;
+          });
+        }
       }, { passive: true });
     });
   }
