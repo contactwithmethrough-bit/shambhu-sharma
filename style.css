@@ -363,7 +363,7 @@ a {
   color: #ffffff;
   -webkit-text-fill-color: #ffffff;
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
-  margin-bottom: 10px;
+  margin-bottom: 22px;
 }
 
 .typing-line {
@@ -372,7 +372,7 @@ a {
   font-weight: 500;
   letter-spacing: -0.01em;
   color: var(--accent);
-  margin-bottom: 18px;
+  margin-bottom: 20px;
   min-height: 1.5em;
   display: flex;
   align-items: center;
@@ -396,10 +396,10 @@ a {
   font-size: clamp(1rem, 1.85vw, 1.125rem);
   font-weight: 400;
   color: var(--text-secondary);
-  max-width: 590px;
+  max-width: 560px;
   line-height: 1.72;
   letter-spacing: -0.01em;
-  margin-bottom: 28px;
+  margin-bottom: 32px;
 }
 
 .hero-lead strong {
@@ -411,8 +411,8 @@ a {
 .btn-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 24px;
+  gap: 14px;
+  margin-bottom: 28px;
 }
 
 .btn-primary, .btn-secondary {
@@ -485,9 +485,12 @@ a {
 .social-row {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 14px;
-  margin-bottom: 18px;
+  justify-content: flex-start;
+  gap: 12px;
+  padding-top: 20px;
+  margin-bottom: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.10);
+  max-width: 420px;
 }
 
 .icon-btn {
@@ -516,7 +519,7 @@ a {
 .location-line {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 8px;
   font-size: 0.875rem;
   font-weight: 400;
@@ -1290,7 +1293,7 @@ textarea.form-input {
   .hero-name {
     font-size: clamp(2.05rem, 8.8vw, 2.55rem);
     line-height: 1.1;
-    margin-bottom: 8px;
+    margin-bottom: 16px;
   }
 
   .typing-line {
@@ -1326,7 +1329,9 @@ textarea.form-input {
     align-items: center;
     justify-content: center;
     gap: 14px;
-    margin-bottom: 14px;
+    max-width: 100%;
+    padding-top: 16px;
+    margin-bottom: 12px;
   }
 
   .location-line {
