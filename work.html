@@ -3,31 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Work & Systems — Shambhu Sharma</title>
+  <title>Work — Shambhu Sharma</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- Smooth Page-to-Page Glass Curtain -->
   <div id="pageTransition" class="page-transition">
     <div class="pt-badge">SS</div>
   </div>
-
-  <!-- Top Scroll Progress Bar -->
   <div id="scrollProgress" class="scroll-progress"></div>
-
-  <!-- Pure Black + Blurry Glass Backdrop -->
-  <div class="blur-backdrop">
-    <div class="blur-orb blur-orb-1"></div>
-    <div class="blur-orb blur-orb-2"></div>
-    <div class="blur-orb blur-orb-3"></div>
-  </div>
-  <canvas id="bg-canvas"></canvas>
-  <div class="glass-veil"></div>
+  <div class="ambient-glow"></div>
 
   <div class="page-wrapper">
     <header class="top-header">
       <div class="header-inner">
-        <a href="index.html" class="monogram" aria-label="Shambhu Sharma Home">SS</a>
+        <a href="index.html" class="monogram" aria-label="Home">SS</a>
         <nav class="desktop-nav">
           <a href="index.html" class="">Home</a>
         <a href="about.html" class="">About</a>
@@ -42,27 +31,27 @@
     <main class="container">
       
     <section class="page-section">
-      <div class="section-kicker reveal">02 / Featured Work &amp; Live Demos</div>
-      <h1 class="section-heading reveal">Trackers, Agency Operations &amp; Meta Ads</h1>
+      <div class="section-kicker reveal">02 · Work &amp; Systems</div>
+      <h1 class="section-heading reveal">Trackers, Operations &amp; Meta Ads</h1>
       <p class="section-desc reveal">
-        Switch between tabs to test the interactive Apps Script status trigger, inspect the 200+ projects client journey, or review Meta Ads &amp; trainer coaching examples. Editable fields auto-save in your browser.
+        Select a tab to view the interactive Master Sheet tracker demo, client journey table, or campaign and coaching examples.
       </p>
 
       <div class="tab-bar reveal">
-        <button class="tab-btn active" data-group="work" data-target="tab-systems">Tracker Systems (Live Demo)</button>
-        <button class="tab-btn" data-group="work" data-target="tab-agency">Agency Ops (200+ Projects)</button>
+        <button class="tab-btn active" data-group="work" data-target="tab-systems">Tracker Systems</button>
+        <button class="tab-btn" data-group="work" data-target="tab-agency">Client Journey (200+ Projects)</button>
         <button class="tab-btn" data-group="work" data-target="tab-meta">Meta Ads &amp; Coaching</button>
       </div>
 
       <div id="tab-systems" class="tab-panel active" data-group="work">
         <div class="grid-2">
-          <div class="glass-card reveal-left">
+          <div class="glass-card reveal">
             <div class="card-header-row">
               <div class="card-title">Lead Tracker for Counsellors</div>
               <span class="badge-demo">Demo with sample data</span>
             </div>
             <p style="font-size: 0.9rem; color: var(--text-secondary);">
-              I designed a Google Sheets workflow for counsellors to manage assigned leads, record customer updates and track follow-ups so each counsellor knows which prospect needs attention next.
+              Google Sheets workflow for counsellors to manage assigned leads, record customer updates, and plan the next follow-up.
             </p>
             <div class="table-wrap">
               <table>
@@ -93,13 +82,13 @@
             <div class="caption">The counsellor uses this view to plan the next follow-up.</div>
           </div>
 
-          <div class="glass-card reveal-right">
+          <div class="glass-card reveal delay-1">
             <div class="card-header-row">
-              <div class="card-title">Master Sheet Project &amp; Developer Tracker</div>
+              <div class="card-title">Master Sheet Project Assignment &amp; Progress</div>
               <span class="badge-demo">Demo with sample data</span>
             </div>
             <p style="font-size: 0.9rem; color: var(--text-secondary);">
-              Built with Google Sheets &amp; Apps Script to track <strong>which developer is assigned</strong> to each project and its <strong>live work progress</strong>. Change the developer or progress status below to watch the trigger sync to the Master Sheet.
+              Google Sheets and Apps Script system tracking <strong>assigned developer</strong> and <strong>work progress</strong>. Change a dropdown below to test live sync to the Master Sheet.
             </p>
             <div class="table-wrap">
               <table>
@@ -107,8 +96,8 @@
                   <tr>
                     <th>View</th>
                     <th>Project</th>
-                    <th>Assigned Developer</th>
-                    <th>Work Progress</th>
+                    <th>Developer</th>
+                    <th>Progress</th>
                     <th>Timestamp</th>
                   </tr>
                 </thead>
@@ -117,21 +106,21 @@
                     <td><strong>Team Sheet</strong></td>
                     <td style="font-family: var(--font-mono);">Client_204</td>
                     <td>
-                      <select id="demoDevSelect" class="status-select" style="color: var(--accent); border-color: rgba(34, 211, 238, 0.45);" aria-label="Change assigned developer">
+                      <select id="demoDevSelect" class="status-select" style="color: var(--accent); border-color: rgba(34, 211, 238, 0.45);" aria-label="Assigned developer">
                         <option value="Developer A" selected>Developer A</option>
                         <option value="Developer B">Developer B</option>
                         <option value="Developer C">Developer C</option>
                       </select>
                     </td>
                     <td>
-                      <select id="demoStatusSelect" class="status-select" aria-label="Change work progress">
+                      <select id="demoStatusSelect" class="status-select" aria-label="Work progress">
                         <option value="In Progress" selected>In Progress</option>
                         <option value="Ads Live">Ads Live</option>
                         <option value="Client Review">Client Review</option>
                         <option value="Completed">Completed</option>
                       </select>
                     </td>
-                    <td style="color: var(--text-muted); font-size: 0.8rem;">Triggers onEdit()</td>
+                    <td style="color: var(--text-muted); font-size: 0.8rem;">onEdit()</td>
                   </tr>
                   <tr>
                     <td><strong>Master Sheet</strong></td>
@@ -144,9 +133,9 @@
               </table>
             </div>
             <div id="syncLog" class="sync-log">
-              <div><span style="color:#22d3ee">[01-Dec 14:32:00]</span> Trigger ready — change Developer or Work Progress above to test Master Sheet sync.</div>
+              <div><span style="color:var(--accent)">[01-Dec 14:32:00]</span> Ready — change Developer or Progress above to test Master Sheet sync.</div>
             </div>
-            <div class="caption">The manager uses the Master Sheet view to see developer ownership and project progress in real time.</div>
+            <div class="caption">The manager uses this view to check project progress and developer ownership.</div>
           </div>
         </div>
       </div>
@@ -154,40 +143,40 @@
       <div id="tab-agency" class="tab-panel" data-group="work">
         <div class="glass-card">
           <div class="card-header-row">
-            <div class="card-title">Agency Operations Across 200+ Ongoing Projects</div>
-            <span class="tech-tag">Editable Case Study</span>
+            <div class="card-title">One Client’s Journey (200+ Ongoing Projects)</div>
+            <span class="tech-tag">Editable Example</span>
           </div>
-          <p style="font-size: 0.92rem; color: var(--text-secondary); margin-bottom: 14px;">
-            Digital Adbird provides Meta Ads management services to different types of businesses and currently handles more than 200 ongoing projects. My work spanned customer acquisition and service delivery — training counsellors, organising lead follow-ups, and coordinating client assignments with managers, relationship managers, and remote delivery teams.
+          <p style="font-size: 0.92rem; color: var(--text-secondary); margin-bottom: 12px;">
+            Digital Adbird provides Meta Ads management services across 200+ ongoing projects. Click any field below to add your specific example.
           </p>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th style="width: 32%;">Client Journey Stage</th>
-                  <th>Your Actual Example (Click to Edit)</th>
+                  <th style="width: 34%;">Client Journey Stage</th>
+                  <th>Your Example</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
                   <td><strong>Business type and requirement</strong></td>
-                  <td><span class="editable-box" contenteditable="true" data-key="cj_business">[Add business type &amp; core requirement]</span></td>
+                  <td><span class="editable-box" contenteditable="true" data-key="cj_business">[Add business type &amp; requirement]</span></td>
                 </tr>
                 <tr>
                   <td><strong>How the enquiry came in</strong></td>
-                  <td><span class="editable-box" contenteditable="true" data-key="cj_enquiry">[Add enquiry source &amp; assignment flow]</span></td>
+                  <td><span class="editable-box" contenteditable="true" data-key="cj_enquiry">[Add enquiry source]</span></td>
                 </tr>
                 <tr>
                   <td><strong>Service agreed with the client</strong></td>
-                  <td><span class="editable-box" contenteditable="true" data-key="cj_service">[Add agreed Meta Ads / agency service]</span></td>
+                  <td><span class="editable-box" contenteditable="true" data-key="cj_service">[Add agreed service]</span></td>
                 </tr>
                 <tr>
                   <td><strong>My role in the handover or delivery</strong></td>
-                  <td><span class="editable-box" contenteditable="true" data-key="cj_role">[Add your personal contribution in handover or delivery]</span></td>
+                  <td><span class="editable-box" contenteditable="true" data-key="cj_role">[Add your handover/delivery role]</span></td>
                 </tr>
                 <tr>
                   <td><strong>Outcome or current project stage</strong></td>
-                  <td><span class="editable-box" contenteditable="true" data-key="cj_outcome">[Add current stage or measurable outcome]</span></td>
+                  <td><span class="editable-box" contenteditable="true" data-key="cj_outcome">[Add outcome or stage]</span></td>
                 </tr>
               </tbody>
             </table>
@@ -208,15 +197,15 @@
             </div>
             <div class="field-group">
               <div class="field-label">What I observed in the campaign</div>
-              <span class="editable-box" contenteditable="true" data-key="meta_obs">[Add key campaign observation]</span>
+              <span class="editable-box" contenteditable="true" data-key="meta_obs">[Add campaign observation]</span>
             </div>
             <div class="field-group">
               <div class="field-label">Decision I made and why</div>
-              <span class="editable-box" contenteditable="true" data-key="meta_dec">[Add optimisation decision &amp; rationale]</span>
+              <span class="editable-box" contenteditable="true" data-key="meta_dec">[Add decision &amp; reason]</span>
             </div>
             <div class="field-group">
               <div class="field-label">Result and time period (with source)</div>
-              <span class="editable-box" contenteditable="true" data-key="meta_res">[Add metric, time period &amp; source]</span>
+              <span class="editable-box" contenteditable="true" data-key="meta_res">[Add result, period &amp; source]</span>
             </div>
           </div>
 
@@ -227,19 +216,19 @@
             </div>
             <div class="field-group">
               <div class="field-label">Topic the trainee was learning</div>
-              <span class="editable-box" contenteditable="true" data-key="tr_topic">[Add training topic]</span>
+              <span class="editable-box" contenteditable="true" data-key="tr_topic">[Add topic]</span>
             </div>
             <div class="field-group">
               <div class="field-label">Where the trainee got stuck</div>
-              <span class="editable-box" contenteditable="true" data-key="tr_stuck">[Add conceptual or execution blocker]</span>
+              <span class="editable-box" contenteditable="true" data-key="tr_stuck">[Add blocker]</span>
             </div>
             <div class="field-group">
               <div class="field-label">What I asked the trainer to change</div>
-              <span class="editable-box" contenteditable="true" data-key="tr_change">[Add teaching or demonstration change]</span>
+              <span class="editable-box" contenteditable="true" data-key="tr_change">[Add trainer adjustment]</span>
             </div>
             <div class="field-group">
               <div class="field-label">What the trainee could do afterwards</div>
-              <span class="editable-box" contenteditable="true" data-key="tr_after">[Add practical outcome after coaching]</span>
+              <span class="editable-box" contenteditable="true" data-key="tr_after">[Add post-coaching outcome]</span>
             </div>
           </div>
         </div>

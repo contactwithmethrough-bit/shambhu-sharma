@@ -1,370 +1,244 @@
 document.addEventListener("DOMContentLoaded", () => {
   const isMobile = window.innerWidth < 768 || window.matchMedia("(pointer: coarse)").matches;
-  const transitionCurtain = document.getElementById("pageTransition");
+  const curtain = document.getElementById("pageTransition");
 
-  // 0. Smooth Page Entrance (normal load & browser back/forward cache)
-  function revealPage() {
+  function showPage() {
     requestAnimationFrame(() => {
       document.body.classList.add("page-ready");
-      if (transitionCurtain) {
-        transitionCurtain.classList.remove("entering");
-        transitionCurtain.classList.add("hidden");
+      if (curtain) {
+        curtain.classList.remove("entering");
+        curtain.classList.add("hidden");
       }
     });
   }
-  revealPage();
+  showPage();
   window.addEventListener("pageshow", (e) => {
-    if (e.persisted) revealPage();
+    if (e.persisted) showPage();
   });
 
-  // Smooth Page-to-Page Exit Transition
   document.querySelectorAll('a[href$=".html"]').forEach(link => {
     link.addEventListener("click", (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const href = link.getAttribute("href");
-      const currentFile = window.location.pathname.split("/").pop() || "index.html";
-      if (!href || href === currentFile) return;
+      const current = window.location.pathname.split("/").pop() || "index.html";
+      if (!href || href === current) return;
       e.preventDefault();
-      if (transitionCurtain) {
-        transitionCurtain.classList.remove("hidden");
-        transitionCurtain.classList.add("entering");
+      if (curtain) {
+        curtain.classList.remove("hidden");
+        curtain.classList.add("entering");
       }
       document.body.classList.remove("page-ready");
-      setTimeout(() => {
-        window.location.href = href;
-      }, isMobile ? 190 : 250);
+      setTimeout(() => { window.location.href = href; }, isMobile ? 180 : 240);
     });
   });
 
-  // 1. Zero-Reflow Scroll Engine (Cached Metrics + Frame-Rate Independent Smoothing)
+  // Scroll Progress & Timeline Fill (Cached layout metrics, zero reflow on scroll)
   const progressBar = document.getElementById("scrollProgress");
   const header = document.querySelector(".top-header");
-  const orbs = document.querySelectorAll(".blur-orb");
   const timeline = document.querySelector(".timeline");
   const timelineFill = document.querySelector(".timeline-fill");
 
-  let cachedDocHeight = 1;
-  let cachedVh = window.innerHeight;
-  let cachedTimelineTop = 0;
-  let cachedTimelineHeight = 1;
+  let maxScroll = 1;
+  let vh = window.innerHeight;
+  let tlTop = 0;
+  let tlHeight = 1;
 
-  function measureLayout() {
-    cachedVh = window.innerHeight;
-    cachedDocHeight = Math.max(1, document.documentElement.scrollHeight - cachedVh);
+  function cacheMetrics() {
+    vh = window.innerHeight;
+    maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
     if (timeline) {
-      const rect = timeline.getBoundingClientRect();
-      cachedTimelineTop = rect.top + window.scrollY;
-      cachedTimelineHeight = Math.max(1, rect.height);
+      const r = timeline.getBoundingClientRect();
+      tlTop = r.top + window.scrollY;
+      tlHeight = Math.max(1, r.height);
     }
   }
-  measureLayout();
-  window.addEventListener("resize", measureLayout, { passive: true });
-  window.addEventListener("load", measureLayout, { passive: true });
+  cacheMetrics();
+  window.addEventListener("resize", cacheMetrics, { passive: true });
+  window.addEventListener("load", cacheMetrics, { passive: true });
 
-  if (isMobile) {
-    // Pure single-pass passive rAF with ZERO layout reads during touch scroll
-    let mobileTick = false;
-    function updateMobileScroll() {
-      const sy = window.scrollY;
-      if (progressBar) {
-        const p = Math.max(0, Math.min(1, sy / cachedDocHeight));
-        progressBar.style.transform = `scaleX(${p.toFixed(4)})`;
-      }
-      if (header) {
-        header.classList.toggle("scrolled", sy > 18);
-      }
-      if (timeline && timelineFill) {
-        const tp = Math.max(0, Math.min(1, (sy + cachedVh * 0.65 - cachedTimelineTop) / cachedTimelineHeight));
-        timelineFill.style.transform = `scaleY(${tp.toFixed(4)})`;
-      }
-      mobileTick = false;
+  let scrollTick = false;
+  function onScrollFrame() {
+    const y = window.scrollY;
+    if (progressBar) {
+      const p = Math.max(0, Math.min(1, y / maxScroll));
+      progressBar.style.transform = `scaleX(${p.toFixed(4)})`;
     }
-    window.addEventListener("scroll", () => {
-      if (!mobileTick) {
-        mobileTick = true;
-        requestAnimationFrame(updateMobileScroll);
-      }
-    }, { passive: true });
-    updateMobileScroll();
-  } else {
-    // Desktop delta-time inertial lerp (identically buttery on 60Hz, 120Hz, 144Hz)
-    let targetScroll = window.scrollY;
-    let currentScroll = window.scrollY;
-    let targetProgress = 0;
-    let currentProgress = 0;
-    let targetTimeline = 0;
-    let currentTimeline = 0;
-    let rafId = null;
-    let lastTime = performance.now();
-
-    function computeScrollTargets() {
-      targetScroll = window.scrollY;
-      targetProgress = Math.max(0, Math.min(1, targetScroll / cachedDocHeight));
-      if (header) header.classList.toggle("scrolled", targetScroll > 18);
-      if (timeline) {
-        targetTimeline = Math.max(0, Math.min(1, (targetScroll + cachedVh * 0.65 - cachedTimelineTop) / cachedTimelineHeight));
-      }
-      if (!rafId) {
-        lastTime = performance.now();
-        rafId = requestAnimationFrame(smoothScrollLoop);
-      }
+    if (header) {
+      header.classList.toggle("scrolled", y > 16);
     }
-
-    function smoothScrollLoop(now) {
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
-      lastTime = now;
-      // Exponential smoothing factor independent of monitor refresh rate
-      const factor = 1 - Math.exp(-10 * dt);
-
-      currentScroll += (targetScroll - currentScroll) * factor;
-      currentProgress += (targetProgress - currentProgress) * factor;
-      currentTimeline += (targetTimeline - currentTimeline) * factor;
-
-      if (progressBar) progressBar.style.transform = `scaleX(${currentProgress.toFixed(4)})`;
-      orbs.forEach((orb, i) => {
-        orb.style.setProperty("--py", `${(currentScroll * (i + 1) * 0.04).toFixed(2)}px`);
-      });
-      if (timelineFill) timelineFill.style.transform = `scaleY(${currentTimeline.toFixed(4)})`;
-
-      const stillMoving =
-        Math.abs(targetScroll - currentScroll) > 0.1 ||
-        Math.abs(targetProgress - currentProgress) > 0.0004 ||
-        Math.abs(targetTimeline - currentTimeline) > 0.0004;
-
-      rafId = stillMoving ? requestAnimationFrame(smoothScrollLoop) : null;
+    if (timeline && timelineFill) {
+      const tp = Math.max(0, Math.min(1, (y + vh * 0.65 - tlTop) / tlHeight));
+      timelineFill.style.transform = `scaleY(${tp.toFixed(4)})`;
     }
-
-    window.addEventListener("scroll", computeScrollTargets, { passive: true });
-    window.addEventListener("resize", () => { measureLayout(); computeScrollTargets(); }, { passive: true });
-    computeScrollTargets();
+    scrollTick = false;
   }
 
-  // 2. Scroll Reveal Observer
-  const revealEls = document.querySelectorAll(".reveal, .reveal-left, .reveal-right, .reveal-scale, .timeline-item");
+  window.addEventListener("scroll", () => {
+    if (!scrollTick) {
+      scrollTick = true;
+      requestAnimationFrame(onScrollFrame);
+    }
+  }, { passive: true });
+  onScrollFrame();
+
+  // Scroll Reveal Observer
+  const reveals = document.querySelectorAll(".reveal, .timeline-item");
   if ("IntersectionObserver" in window) {
     const io = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
         if (entry.isIntersecting) {
           entry.target.classList.add("in-view");
-          entry.target.querySelectorAll("[data-count]").forEach(startCounter);
+          entry.target.querySelectorAll("[data-count]").forEach(animateCount);
           io.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.06, rootMargin: "0px 0px -10px 0px" });
-    revealEls.forEach(el => io.observe(el));
+    }, { threshold: 0.08, rootMargin: "0px 0px -16px 0px" });
+    reveals.forEach(el => io.observe(el));
   } else {
-    revealEls.forEach(el => el.classList.add("in-view"));
-    document.querySelectorAll("[data-count]").forEach(startCounter);
+    reveals.forEach(el => el.classList.add("in-view"));
+    document.querySelectorAll("[data-count]").forEach(animateCount);
   }
 
-  function startCounter(el) {
-    if (el.dataset.counted) return;
-    el.dataset.counted = "1";
+  function animateCount(el) {
+    if (el.dataset.done) return;
+    el.dataset.done = "1";
     const target = parseInt(el.getAttribute("data-count"), 10);
     const suffix = el.getAttribute("data-suffix") || "";
-    const duration = 1000;
-    const start = performance.now();
-    function step(now) {
-      const p = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - p, 4);
-      el.textContent = Math.floor(eased * target) + suffix;
-      if (p < 1) requestAnimationFrame(step);
+    const dur = 950;
+    const t0 = performance.now();
+    function tick(now) {
+      const p = Math.min(1, (now - t0) / dur);
+      const ease = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.floor(ease * target) + suffix;
+      if (p < 1) requestAnimationFrame(tick);
       else el.textContent = target + suffix;
     }
-    requestAnimationFrame(step);
+    requestAnimationFrame(tick);
   }
 
-  // 3. Cursor Spotlight on Glass Cards (Desktop Only)
-  if (!isMobile && window.matchMedia("(hover: hover)").matches) {
-    document.querySelectorAll(".glass-card").forEach(card => {
-      let mx = 0, my = 0, pending = false;
-      card.addEventListener("mousemove", (e) => {
-        const rect = card.getBoundingClientRect();
-        mx = e.clientX - rect.left;
-        my = e.clientY - rect.top;
-        if (!pending) {
-          pending = true;
-          requestAnimationFrame(() => {
-            card.style.setProperty("--mouse-x", mx + "px");
-            card.style.setProperty("--mouse-y", my + "px");
-            pending = false;
-          });
-        }
-      }, { passive: true });
-    });
-  }
-
-  // 4. Ambient Particle Canvas (Desktop Only — off on mobile for 120fps touch scroll)
-  const canvas = document.getElementById("bg-canvas");
-  if (canvas && !isMobile && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    const ctx = canvas.getContext("2d");
-    let w, h, dots = [];
-    const count = 30;
-
-    function resize() {
-      w = canvas.width = window.innerWidth;
-      h = canvas.height = window.innerHeight;
-    }
-    resize();
-    window.addEventListener("resize", resize, { passive: true });
-
-    for (let i = 0; i < count; i++) {
-      dots.push({
-        x: Math.random() * w,
-        y: Math.random() * h,
-        vx: (Math.random() - 0.5) * 0.22,
-        vy: (Math.random() - 0.5) * 0.22,
-        r: Math.random() * 1.5 + 0.6
-      });
-    }
-
-    function draw() {
-      if (!document.hidden) {
-        ctx.clearRect(0, 0, w, h);
-        for (let i = 0; i < dots.length; i++) {
-          const p = dots[i];
-          p.x += p.vx;
-          p.y += p.vy;
-          if (p.x < 0 || p.x > w) p.vx *= -1;
-          if (p.y < 0 || p.y > h) p.vy *= -1;
-
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
-          ctx.fill();
-
-          for (let j = i + 1; j < dots.length; j++) {
-            const p2 = dots[j];
-            const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
-            if (dist < 120) {
-              ctx.beginPath();
-              ctx.moveTo(p.x, p.y);
-              ctx.lineTo(p2.x, p2.y);
-              ctx.strokeStyle = `rgba(34, 211, 238, ${(1 - dist / 120) * 0.11})`;
-              ctx.lineWidth = 0.7;
-              ctx.stroke();
-            }
-          }
-        }
-      }
-      requestAnimationFrame(draw);
-    }
-    requestAnimationFrame(draw);
-  }
-
-  // 5. Typing Animation (Home Page)
-  const typingTarget = document.getElementById("typing-role");
-  if (typingTarget) {
-    const roles = [
+  // Typing Role Line (Home)
+  const typingEl = document.getElementById("typing-role");
+  if (typingEl) {
+    const phrases = [
       "Agency Operations Manager",
       "Training & Operations Manager",
-      "Meta Ads & Apps Script Systems"
+      "Meta Ads & Google Sheets Workflows"
     ];
-    let rIdx = 0, cIdx = 0, del = false;
-    function typeLoop() {
-      const str = roles[rIdx];
-      if (!del) {
-        typingTarget.textContent = str.slice(0, ++cIdx);
-        if (cIdx === str.length) { del = true; setTimeout(typeLoop, 1850); return; }
-        setTimeout(typeLoop, 55);
+    let pIdx = 0, cIdx = 0, erasing = false;
+    function typeStep() {
+      const word = phrases[pIdx];
+      if (!erasing) {
+        typingEl.textContent = word.slice(0, ++cIdx);
+        if (cIdx === word.length) {
+          erasing = true;
+          setTimeout(typeStep, 1900);
+          return;
+        }
+        setTimeout(typeStep, 55);
       } else {
-        typingTarget.textContent = str.slice(0, --cIdx);
-        if (cIdx === 0) { del = false; rIdx = (rIdx + 1) % roles.length; setTimeout(typeLoop, 300); return; }
-        setTimeout(typeLoop, 28);
+        typingEl.textContent = word.slice(0, --cIdx);
+        if (cIdx === 0) {
+          erasing = false;
+          pIdx = (pIdx + 1) % phrases.length;
+          setTimeout(typeStep, 300);
+          return;
+        }
+        setTimeout(typeStep, 28);
       }
     }
-    typeLoop();
+    typeStep();
   }
 
-  // 6. Category Tabs (Work Page)
+  // Tabs (Work Page)
   document.querySelectorAll(".tab-btn").forEach(btn => {
     btn.addEventListener("click", () => {
-      const grp = btn.getAttribute("data-group");
-      const tgt = btn.getAttribute("data-target");
-      document.querySelectorAll(`.tab-btn[data-group="${grp}"]`).forEach(b => b.classList.remove("active"));
-      document.querySelectorAll(`.tab-panel[data-group="${grp}"]`).forEach(p => p.classList.remove("active"));
+      const group = btn.getAttribute("data-group");
+      const target = btn.getAttribute("data-target");
+      document.querySelectorAll(`.tab-btn[data-group="${group}"]`).forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(`.tab-panel[data-group="${group}"]`).forEach(p => p.classList.remove("active"));
       btn.classList.add("active");
-      const panel = document.getElementById(tgt);
+      const panel = document.getElementById(target);
       if (panel) panel.classList.add("active");
-      requestAnimationFrame(measureLayout);
+      requestAnimationFrame(cacheMetrics);
     });
   });
 
-  // 7. Interactive Apps Script Sync Demo (Developer Allocation + Work Progress -> Master Sheet)
-  const devSelect = document.getElementById("demoDevSelect");
-  const statusSelect = document.getElementById("demoStatusSelect");
-  const managerDev = document.getElementById("managerDevBadge");
-  const managerStatus = document.getElementById("managerStatusBadge");
-  const managerTimestamp = document.getElementById("managerTimestamp");
-  const syncLog = document.getElementById("syncLog");
+  // Master Sheet Developer & Work Progress Sync Demo
+  const devSel = document.getElementById("demoDevSelect");
+  const progSel = document.getElementById("demoStatusSelect");
+  const mgrDev = document.getElementById("managerDevBadge");
+  const mgrProg = document.getElementById("managerStatusBadge");
+  const mgrTs = document.getElementById("managerTimestamp");
+  const logBox = document.getElementById("syncLog");
 
-  function syncMasterSheet(changedField) {
-    const devVal = devSelect ? devSelect.value : "Developer A";
-    const statusVal = statusSelect ? statusSelect.value : "In Progress";
-    if (managerDev) managerDev.textContent = devVal;
-    if (managerStatus) managerStatus.textContent = statusVal;
+  function syncTracker(label) {
+    const dev = devSel ? devSel.value : "Developer A";
+    const prog = progSel ? progSel.value : "In Progress";
+    if (mgrDev) mgrDev.textContent = dev;
+    if (mgrProg) mgrProg.textContent = prog;
 
     const now = new Date();
     const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
     const ts = `${String(now.getDate()).padStart(2,"0")}-${months[now.getMonth()]} ${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}:${String(now.getSeconds()).padStart(2,"0")}`;
-    if (managerTimestamp) {
-      managerTimestamp.textContent = ts;
-      managerTimestamp.classList.remove("ts-flash");
-      void managerTimestamp.offsetWidth;
-      managerTimestamp.classList.add("ts-flash");
+    if (mgrTs) {
+      mgrTs.textContent = ts;
+      mgrTs.classList.remove("ts-flash");
+      void mgrTs.offsetWidth;
+      mgrTs.classList.add("ts-flash");
     }
-    if (syncLog) {
-      const entry = document.createElement("div");
-      entry.innerHTML = `<span style="color:#22d3ee">[${ts}]</span> Master Sync (${changedField}): Client_204 · <span style="color:#a5f3fc">${devVal}</span> → <span style="color:#34d399">${statusVal}</span>`;
-      syncLog.prepend(entry);
+    if (logBox) {
+      const row = document.createElement("div");
+      row.innerHTML = `<span style="color:#22d3ee">[${ts}]</span> ${label} updated · Client_204 → <span style="color:#f8fafc">${dev}</span> · <span style="color:#34d399">${prog}</span>`;
+      logBox.prepend(row);
     }
-    showToast(`Master Sheet synced: ${devVal} · ${statusVal}`);
+    toast(`Master Sheet synced: ${dev} · ${prog}`);
   }
 
-  if (devSelect && managerTimestamp) {
-    devSelect.addEventListener("change", () => syncMasterSheet("Developer"));
-  }
-  if (statusSelect && managerTimestamp) {
-    statusSelect.addEventListener("change", () => syncMasterSheet("Progress"));
-  }
+  if (devSel) devSel.addEventListener("change", () => syncTracker("Developer"));
+  if (progSel) progSel.addEventListener("change", () => syncTracker("Work Progress"));
 
-  // 8. Auto-save Editable Fields
+  // Auto-save Editable Fields
   document.querySelectorAll(".editable-box[data-key]").forEach(box => {
-    const key = "shambhu_v4_" + box.getAttribute("data-key");
+    const key = "shambhu_v13_" + box.getAttribute("data-key");
     const saved = localStorage.getItem(key);
     if (saved) box.textContent = saved;
     box.addEventListener("blur", () => {
       localStorage.setItem(key, box.textContent.trim());
-      showToast("Saved in browser");
+      toast("Saved in browser");
     });
   });
 
-  // 9. Quick Contact Form
-  const contactForm = document.getElementById("quickContactForm");
-  if (contactForm) {
-    contactForm.addEventListener("submit", (e) => {
+  // Contact Form
+  const form = document.getElementById("quickContactForm");
+  if (form) {
+    form.addEventListener("submit", (e) => {
       e.preventDefault();
       const name = document.getElementById("cfName").value.trim();
       const role = document.getElementById("cfRole").value.trim();
       const msg = document.getElementById("cfMsg").value.trim();
-      const subject = encodeURIComponent(`Portfolio Enquiry from ${name} (${role || "Opportunity"})`);
-      const body = encodeURIComponent(`Hi Shambhu,\n\n${msg}\n\nRegards,\n${name}`);
-      window.location.href = `mailto:shambhu.sv1999@gmail.com?subject=${subject}&body=${body}`;
-      showToast("Opening your email app...");
+      const subj = encodeURIComponent(`Portfolio Enquiry from ${name} (${role || "Opportunity"})`);
+      const body = encodeURIComponent(`Hi Shambhu,
+
+${msg}
+
+Regards,
+${name}`);
+      window.location.href = `mailto:shambhu.sv1999@gmail.com?subject=${subj}&body=${body}`;
+      toast("Opening your email app...");
     });
   }
 });
 
-function showToast(message) {
-  let toast = document.getElementById("globalToast");
-  if (!toast) {
-    toast = document.createElement("div");
-    toast.id = "globalToast";
-    toast.className = "toast";
-    document.body.appendChild(toast);
+function toast(msg) {
+  let el = document.getElementById("toastBox");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "toastBox";
+    el.className = "toast";
+    document.body.appendChild(el);
   }
-  toast.textContent = message;
-  toast.classList.add("show");
-  clearTimeout(window.__toastTimer);
-  window.__toastTimer = setTimeout(() => toast.classList.remove("show"), 2300);
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(window.__toastT);
+  window.__toastT = setTimeout(() => el.classList.remove("show"), 2200);
 }
