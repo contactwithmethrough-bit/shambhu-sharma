@@ -190,7 +190,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     if (logBox) {
       const row = document.createElement("div");
-      row.innerHTML = `<span style="color:#22d3ee">[${ts}]</span> ${label} updated · Client_204 → <span style="color:#f8fafc">${dev}</span> · <span style="color:#34d399">${prog}</span>`;
+      row.innerHTML = `<span style="color:#ffc107">[${ts}]</span> ${label} updated · Client_204 → <span style="color:#f8fafc">${dev}</span> · <span style="color:#34d399">${prog}</span>`;
       logBox.prepend(row);
     }
     toast(`Master Sheet synced: ${dev} · ${prog}`);
@@ -229,7 +229,28 @@ ${name}`);
       toast("Opening your email app...");
     });
   }
+
+  // Interactive Gold Spotlight on Glass Cards (Desktop only, rAF-throttled)
+  if (!isMobile && window.matchMedia("(hover: hover)").matches) {
+    document.querySelectorAll(".glass-card, .summary-panel, .hero-intro-card").forEach(card => {
+      let mx = 0, my = 0, ticking = false;
+      card.addEventListener("mousemove", (e) => {
+        const rect = card.getBoundingClientRect();
+        mx = e.clientX - rect.left;
+        my = e.clientY - rect.top;
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(() => {
+            card.style.setProperty("--mx", `${mx}px`);
+            card.style.setProperty("--my", `${my}px`);
+            ticking = false;
+          });
+        }
+      }, { passive: true });
+    });
+  }
 });
+
 
 function toast(msg) {
   let el = document.getElementById("toastBox");
