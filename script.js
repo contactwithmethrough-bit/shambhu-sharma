@@ -230,22 +230,50 @@ ${name}`);
     });
   }
 
-  // Interactive Gold Spotlight on Glass Cards (Desktop only, rAF-throttled)
-  if (!isMobile && window.matchMedia("(hover: hover)").matches) {
+  // Interactive 3D Glossy Tilt + Specular Gold Spotlight on Glass Cards (Desktop, rAF-throttled)
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!isMobile && !reduceMotion && window.matchMedia("(hover: hover)").matches) {
     document.querySelectorAll(".glass-card, .summary-panel, .hero-intro-card").forEach(card => {
-      let mx = 0, my = 0, ticking = false;
+      let mx = 0, my = 0, rx = 0, ry = 0, ticking = false;
       card.addEventListener("mousemove", (e) => {
         const rect = card.getBoundingClientRect();
         mx = e.clientX - rect.left;
         my = e.clientY - rect.top;
+        const px = (mx / rect.width) - 0.5;
+        const py = (my / rect.height) - 0.5;
+        ry = px * 5.2;
+        rx = -py * 4.4;
         if (!ticking) {
           ticking = true;
           requestAnimationFrame(() => {
             card.style.setProperty("--mx", `${mx}px`);
             card.style.setProperty("--my", `${my}px`);
+            card.style.transform = `perspective(950px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translate3d(0, -4px, 0) scale(1.012)`;
             ticking = false;
           });
         }
+      }, { passive: true });
+
+      card.addEventListener("mouseleave", () => {
+        card.style.transform = "";
+      }, { passive: true });
+    });
+  }
+
+  // Glossy Light Ripple on Tap / Click (Desktop & Mobile)
+  if (!reduceMotion) {
+    document.querySelectorAll(".btn-primary, .btn-secondary, .btn-talk, .tab-btn, .nav-card").forEach(el => {
+      el.addEventListener("pointerdown", (e) => {
+        const rect = el.getBoundingClientRect();
+        const size = Math.max(rect.width, rect.height) * 0.65;
+        const rip = document.createElement("span");
+        rip.className = "gloss-ripple";
+        rip.style.width = `${size}px`;
+        rip.style.height = `${size}px`;
+        rip.style.left = `${e.clientX - rect.left}px`;
+        rip.style.top = `${e.clientY - rect.top}px`;
+        el.appendChild(rip);
+        setTimeout(() => rip.remove(), 650);
       }, { passive: true });
     });
   }
