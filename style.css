@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 :root {
-  color-scheme: dark;
+  color-scheme: only dark;
   --bg-base: #090c12;
   --bg-surface: rgba(22, 29, 44, 0.68);
   --bg-surface-hover: rgba(31, 41, 61, 0.80);
@@ -32,7 +32,7 @@
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: only dark;
   scroll-behavior: smooth;
   background-color: var(--bg-base);
   color: var(--text);
@@ -360,10 +360,9 @@ a {
   font-weight: 800;
   line-height: 1.05;
   letter-spacing: -0.035em;
-  background: linear-gradient(115deg, #ffffff 22%, #bae6fd 66%, #e9d5ff 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #ffffff;
+  -webkit-text-fill-color: #ffffff;
+  text-shadow: 0 4px 28px rgba(56, 217, 245, 0.24);
   margin-bottom: 14px;
 }
 
