@@ -1310,9 +1310,22 @@ textarea.form-input {
 }
 
 @media (max-width: 767px) {
+  body {
+    background-color: #0b1e3b;
+    background-image: radial-gradient(ellipse 95% 60% at 50% 0%, #193b70 0%, #0b1e3b 52%, #071429 100%);
+  }
+
+  .ambient-glow {
+    background:
+      radial-gradient(480px circle at 15% 12%, rgba(255, 193, 7, 0.22), transparent 68%),
+      radial-gradient(500px circle at 88% 28%, rgba(245, 158, 11, 0.16), transparent 68%),
+      radial-gradient(460px circle at 50% 80%, rgba(45, 95, 175, 0.34), transparent 72%);
+  }
+
   .top-header {
     padding: 11px 16px;
-    background: rgba(7, 20, 40, 0.86);
+    background: rgba(13, 33, 64, 0.90);
+    border-bottom-color: rgba(255, 255, 255, 0.24);
     backdrop-filter: blur(18px) saturate(165%);
     -webkit-backdrop-filter: blur(18px) saturate(165%);
   }
@@ -1458,9 +1471,10 @@ textarea.form-input {
     padding: 20px 18px;
     border-radius: 18px;
     margin-bottom: 18px;
-    background: linear-gradient(155deg, rgba(13, 33, 64, 0.68), rgba(6, 17, 36, 0.78));
-    border-color: rgba(255, 255, 255, 0.16);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 10px 26px rgba(0, 0, 0, 0.40);
+    background-color: #122c54;
+    background-image: linear-gradient(155deg, rgba(24, 56, 104, 0.88), rgba(13, 33, 64, 0.92));
+    border-color: rgba(255, 255, 255, 0.28);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 12px 28px rgba(3, 10, 22, 0.48);
   }
 
   /* Keep GPU fast while preserving glossy layered glass look on mobile */
@@ -1482,15 +1496,17 @@ textarea.form-input {
   .summary-panel {
     padding: 20px;
     border-radius: 18px;
-    background: linear-gradient(155deg, rgba(14, 35, 68, 0.90), rgba(6, 17, 36, 0.96));
-    border-color: rgba(255, 255, 255, 0.26);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 14px 34px rgba(0, 0, 0, 0.58);
+    background-color: #132e58;
+    background-image: linear-gradient(155deg, rgba(26, 60, 112, 0.92), rgba(13, 33, 64, 0.96));
+    border-color: rgba(255, 255, 255, 0.30);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 14px 34px rgba(3, 10, 22, 0.52);
   }
 
   .stat-box {
     padding: 13px;
-    background: linear-gradient(150deg, rgba(10, 26, 52, 0.85), rgba(5, 15, 31, 0.92));
-    border-color: rgba(255, 255, 255, 0.16);
+    background-color: #0e2447;
+    background-image: linear-gradient(150deg, rgba(19, 46, 88, 0.92), rgba(11, 28, 56, 0.95));
+    border-color: rgba(255, 255, 255, 0.24);
   }
 
   .stat-box-num {
@@ -1500,7 +1516,9 @@ textarea.form-input {
   .panel-item {
     padding: 10px 12px;
     font-size: 0.84375rem;
-    background: linear-gradient(150deg, rgba(10, 26, 52, 0.82), rgba(5, 15, 31, 0.90));
+    background-color: #0e2447;
+    background-image: linear-gradient(150deg, rgba(19, 46, 88, 0.90), rgba(11, 28, 56, 0.94));
+    border-color: rgba(255, 255, 255, 0.22);
   }
 
   /* Sleek floating dock with safe-area support */
@@ -1510,15 +1528,30 @@ textarea.form-input {
     right: 10px;
     padding: 6px 4px;
     border-radius: 18px;
-    background: linear-gradient(160deg, rgba(11, 28, 56, 0.94), rgba(5, 15, 31, 0.98));
-    border-color: rgba(255, 255, 255, 0.24);
+    background-color: #112a50;
+    background-image: linear-gradient(160deg, rgba(22, 52, 98, 0.95), rgba(11, 28, 56, 0.98));
+    border-color: rgba(255, 255, 255, 0.30);
   }
 
   .mob-nav-item {
     padding: 6px 8px;
     font-size: 0.6875rem;
     gap: 2px;
-    color: #b8c7dc;
+    color: #d6e2f2;
+  }
+
+  .btn-secondary {
+    background-color: #163462;
+    border-color: rgba(255, 255, 255, 0.32);
+  }
+
+  .stat-box-label,
+  .panel-label,
+  .location-line,
+  .timeline-loc,
+  .caption {
+    color: #cbd8ea;
+    -webkit-text-fill-color: #cbd8ea;
   }
 
   .site-footer {
