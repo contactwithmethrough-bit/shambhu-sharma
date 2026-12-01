@@ -27,3 +27,5 @@ verified. No deployment was performed.
 Readability revision: high-contrast white headings and metrics, near-white
 body text, brighter secondary labels, dark frosted panels, larger body type.
 HTML content and JavaScript unchanged from previous archive.
+
+Executive hierarchy revision: golden page titles, ice-blue section titles, white card titles, aqua case-study labels and enhanced navy glass. HTML headings grouped for clarity; content and JavaScript unchanged.
