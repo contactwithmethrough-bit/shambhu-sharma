@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap');
 
 :root {
   color-scheme: only dark;
@@ -356,14 +356,32 @@ a {
 }
 
 .hero-name {
-  font-size: clamp(2.25rem, 4.2vw, 3.25rem);
-  font-weight: 700;
-  line-height: 1.12;
-  letter-spacing: -0.03em;
-  color: #ffffff;
-  -webkit-text-fill-color: #ffffff;
-  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
-  margin-bottom: 22px;
+  font-family: 'Plus Jakarta Sans', var(--font-sans);
+  font-size: clamp(2.25rem, 4.3vw, 3.35rem);
+  font-weight: 800;
+  line-height: 1.14;
+  letter-spacing: -0.032em;
+  text-align: center;
+  color: #f8fafc;
+  -webkit-text-fill-color: #f8fafc;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.48);
+  margin-bottom: 20px;
+}
+
+.hero-name .name-accent {
+  color: #67e8f9;
+  -webkit-text-fill-color: #67e8f9;
+  text-shadow: 0 0 24px rgba(56, 217, 245, 0.24);
+}
+
+.hero-name::after {
+  content: "";
+  display: block;
+  width: 64px;
+  height: 3px;
+  margin: 14px auto 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38d9f5, #a855f7);
 }
 
 .typing-line {
@@ -372,10 +390,11 @@ a {
   font-weight: 500;
   letter-spacing: -0.01em;
   color: var(--accent);
-  margin-bottom: 20px;
+  margin-bottom: 22px;
   min-height: 1.5em;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
 }
 
@@ -1283,27 +1302,40 @@ textarea.form-input {
   }
 
   .status-pill {
+    display: flex;
+    width: fit-content;
+    margin-left: auto;
+    margin-right: auto;
     padding: 5px 13px;
     font-size: 0.75rem;
-    margin-bottom: 14px;
+    margin-bottom: 16px;
     background: linear-gradient(135deg, rgba(30, 38, 56, 0.85), rgba(16, 21, 32, 0.9));
     border-color: rgba(255, 255, 255, 0.24);
   }
 
   .hero-name {
     font-size: clamp(2.05rem, 8.8vw, 2.55rem);
-    line-height: 1.1;
+    line-height: 1.12;
+    text-align: center;
     margin-bottom: 16px;
+  }
+
+  .hero-name::after {
+    width: 52px;
+    margin-top: 12px;
   }
 
   .typing-line {
     font-size: 0.84375rem;
-    margin-bottom: 14px;
+    justify-content: center;
+    text-align: center;
+    margin-bottom: 16px;
   }
 
   .hero-lead {
     font-size: 0.96875rem;
     line-height: 1.66;
+    text-align: center;
     margin-bottom: 22px;
   }
 
