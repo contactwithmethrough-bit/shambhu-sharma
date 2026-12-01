@@ -76,25 +76,19 @@ document.addEventListener("DOMContentLoaded", () => {
   }, { passive: true });
   onScrollFrame();
 
-  // Scroll Reveal Observer
+  // Scroll Reveal Observer (Pre-triggers 140px before viewport so content never feels like it's loading late)
   const reveals = document.querySelectorAll(".reveal, .timeline-item");
   if ("IntersectionObserver" in window) {
-    let batchIndex = 0;
     const io = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
         if (entry.isIntersecting) {
           const el = entry.target;
-          const stagger = Math.min(batchIndex * 55, 220);
-          batchIndex++;
-          setTimeout(() => {
-            el.classList.add("in-view");
-            el.querySelectorAll("[data-count]").forEach(animateCount);
-            setTimeout(() => { batchIndex = Math.max(0, batchIndex - 1); }, 260);
-          }, stagger);
+          el.classList.add("in-view");
+          el.querySelectorAll("[data-count]").forEach(animateCount);
           io.unobserve(el);
         }
       });
-    }, { threshold: 0.08, rootMargin: "0px 0px -16px 0px" });
+    }, { threshold: 0.01, rootMargin: "0px 0px 140px 0px" });
     reveals.forEach(el => io.observe(el));
   } else {
     reveals.forEach(el => el.classList.add("in-view"));

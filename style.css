@@ -2392,3 +2392,143 @@ button {
     animation: none !important;
   }
 }
+
+/* ==========================================================================
+   60FPS SMOOTH SCROLL & ZERO-JITTER GLASS OPTIMIZATION (v8)
+   ========================================================================== */
+
+/* 1. Fast, GPU-only reveal (no expensive filter:blur() repaint during scroll) */
+.reveal {
+  opacity: 0;
+  filter: none !important;
+  transform: translate3d(0, 12px, 0) scale(0.985);
+  transition: opacity 0.34s var(--ease-smooth), transform 0.42s var(--ease-popup);
+  will-change: opacity, transform;
+}
+
+.reveal.in-view {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  will-change: auto;
+}
+
+/* 2. Replace continuous full-screen blur-orb animations with static GPU-free luminous gradients
+      so frosted glass still refracts rich gold & royal-blue light without frame drops */
+.ambient-glow {
+  animation: none !important;
+}
+
+.ambient-orbs .orb {
+  animation: none !important;
+  filter: none !important;
+  will-change: auto !important;
+  opacity: 0.9;
+}
+
+.ambient-orbs .orb-1 {
+  width: 520px;
+  height: 520px;
+  top: -120px;
+  left: -120px;
+  background: radial-gradient(circle, rgba(255, 199, 32, 0.24) 0%, rgba(245, 158, 11, 0.08) 42%, transparent 70%);
+}
+
+.ambient-orbs .orb-2 {
+  width: 580px;
+  height: 580px;
+  top: 18%;
+  right: -160px;
+  background: radial-gradient(circle, rgba(56, 139, 253, 0.26) 0%, rgba(29, 78, 178, 0.10) 45%, transparent 72%);
+}
+
+.ambient-orbs .orb-3 {
+  width: 480px;
+  height: 480px;
+  bottom: -120px;
+  left: 24%;
+  background: radial-gradient(circle, rgba(255, 212, 59, 0.18) 0%, rgba(37, 99, 235, 0.12) 45%, transparent 72%);
+}
+
+/* 3. Desktop: Crisp 16px frosted glass (4x faster compositing than 32px, same visual gloss) */
+.hero-intro-card,
+.glass-card,
+.summary-panel {
+  backdrop-filter: blur(16px) saturate(165%);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
+  contain: layout style paint;
+}
+
+.top-header {
+  backdrop-filter: blur(18px) saturate(175%);
+  -webkit-backdrop-filter: blur(18px) saturate(175%);
+}
+
+.btn-primary,
+.btn-secondary,
+.btn-talk,
+.status-pill,
+.icon-btn,
+.monogram,
+.tab-btn {
+  backdrop-filter: blur(12px) saturate(160%);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+}
+
+/* 4. Mobile (< 768px): Zero-jitter 60fps scroll
+      - Keep glossy specular gradients, bevel highlights & translucent navy glass look
+      - Keep real backdrop-filter ONLY on fixed/sticky header & bottom dock
+      - Disable continuous sheen animations on mobile so GPU never stutters during scroll */
+@media (max-width: 767px) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .hero-intro-card::after,
+  .summary-panel::after,
+  .glass-card::after,
+  .btn-primary::after {
+    animation: none !important;
+  }
+
+  .hero-intro-card,
+  .glass-card,
+  .summary-panel,
+  .btn-primary,
+  .btn-secondary,
+  .icon-btn,
+  .status-pill,
+  .tab-btn,
+  .site-footer {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .hero-intro-card {
+    background-color: rgba(16, 38, 72, 0.78) !important;
+  }
+
+  .glass-card,
+  .summary-panel {
+    background-color: rgba(16, 38, 72, 0.82) !important;
+  }
+
+  .top-header {
+    backdrop-filter: blur(14px) saturate(170%) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(170%) !important;
+  }
+
+  .mobile-bottom-nav {
+    backdrop-filter: blur(14px) saturate(175%) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(175%) !important;
+  }
+}
+
+@media (prefers-color-scheme: dark) and (max-width: 767px) {
+  html.is-forced-dark-browser .hero-intro-card,
+  html.is-forced-dark-browser .glass-card,
+  html.is-forced-dark-browser .summary-panel {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background-color: rgba(34, 72, 132, 0.86) !important;
+  }
+}
