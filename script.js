@@ -224,25 +224,7 @@ ${name}`);
     });
   }
 
-  // Smooth Cursor Spotlight on Glass Cards (Desktop, rAF-throttled, Zero 3D Rotation Jitter)
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!isMobile && !reduceMotion && window.matchMedia("(hover: hover)").matches) {
-    document.querySelectorAll(".glass-card, .summary-panel, .hero-intro-card").forEach(card => {
-      let mx = 0, my = 0, rafId = null;
-      card.addEventListener("mousemove", (e) => {
-        const rect = card.getBoundingClientRect();
-        mx = e.clientX - rect.left;
-        my = e.clientY - rect.top;
-        if (!rafId) {
-          rafId = requestAnimationFrame(() => {
-            card.style.setProperty("--mx", `${mx.toFixed(0)}px`);
-            card.style.setProperty("--my", `${my.toFixed(0)}px`);
-            rafId = null;
-          });
-        }
-      }, { passive: true });
-    });
-  }
 
   // Glossy Light Ripple on Tap / Click (Desktop & Mobile)
   if (!reduceMotion) {
