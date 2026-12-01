@@ -3357,3 +3357,124 @@ th {
       0 16px 38px rgba(1, 5, 14, 0.74) !important;
   }
 }
+
+/* ==========================================================================
+   V16: LIVE AUTO-SCROLLING BOXES ON MOBILE (NO MANUAL LEFT/RIGHT SWIPE NEEDED)
+   ========================================================================== */
+
+.mobile-live-ticker {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .desktop-only-table {
+    display: none !important;
+  }
+
+  .mobile-live-ticker {
+    display: block;
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    margin-top: 12px;
+    border-radius: 14px;
+    padding: 4px 0 8px;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 95%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 95%, transparent 100%);
+  }
+
+  .live-ticker-track {
+    display: flex;
+    width: max-content;
+    animation: liveMarqueeRight 26s linear infinite;
+    will-change: transform;
+  }
+
+  .live-ticker-track.live-ticker-slow {
+    animation-duration: 34s;
+  }
+
+  /* Pause auto-scroll while user touches or edits any field so typing is effortless */
+  .mobile-live-ticker:hover .live-ticker-track,
+  .mobile-live-ticker:focus-within .live-ticker-track {
+    animation-play-state: paused;
+  }
+
+  .live-ticker-group {
+    display: flex;
+    gap: 12px;
+    padding-right: 12px;
+    flex-shrink: 0;
+  }
+
+  .live-box-card {
+    width: 248px;
+    flex-shrink: 0;
+    background-color: rgba(8, 21, 44, 0.88);
+    background-image: linear-gradient(155deg, rgba(17, 41, 80, 0.88), rgba(7, 18, 38, 0.94));
+    border: 1px solid rgba(255, 195, 0, 0.34);
+    border-radius: 14px;
+    padding: 12px 13px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 12px 28px rgba(1, 5, 14, 0.58);
+  }
+
+  .live-box-head {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--accent);
+    -webkit-text-fill-color: var(--accent);
+    margin-bottom: 8px;
+  }
+
+  .live-dot-mini {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--emerald);
+    box-shadow: 0 0 8px rgba(74, 222, 128, 0.75);
+    flex-shrink: 0;
+  }
+
+  .live-box-sub {
+    font-family: var(--font-mono);
+    font-size: 0.65625rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #b8cae0;
+    -webkit-text-fill-color: #b8cae0;
+    margin-top: 8px;
+    margin-bottom: 2px;
+  }
+
+  .live-box-sub:first-of-type {
+    margin-top: 0;
+  }
+
+  .live-box-card .editable-box {
+    margin-top: 2px;
+    padding: 7px 10px;
+    font-size: 0.8125rem;
+  }
+}
+
+@keyframes liveMarqueeRight {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0%, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-ticker-track {
+    animation: none !important;
+    transform: none !important;
+  }
+}

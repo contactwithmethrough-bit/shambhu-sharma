@@ -193,13 +193,26 @@ document.addEventListener("DOMContentLoaded", () => {
   if (devSel) devSel.addEventListener("change", () => syncTracker("Developer"));
   if (progSel) progSel.addEventListener("change", () => syncTracker("Work Progress"));
 
-  // Auto-save Editable Fields
+  // Auto-save Editable Fields & Sync Across Live Ticker Clones
   document.querySelectorAll(".editable-box[data-key]").forEach(box => {
-    const key = "shambhu_v13_" + box.getAttribute("data-key");
+    const attrKey = box.getAttribute("data-key");
+    const key = "shambhu_v13_" + attrKey;
     const saved = localStorage.getItem(key);
     if (saved) box.textContent = saved;
+    box.addEventListener("input", () => {
+      const val = box.textContent;
+      document.querySelectorAll(`.editable-box[data-key="${attrKey}"]`).forEach(peer => {
+        if (peer !== box && peer.textContent !== val) {
+          peer.textContent = val;
+        }
+      });
+    });
     box.addEventListener("blur", () => {
-      localStorage.setItem(key, box.textContent.trim());
+      const trimmed = box.textContent.trim();
+      localStorage.setItem(key, trimmed);
+      document.querySelectorAll(`.editable-box[data-key="${attrKey}"]`).forEach(peer => {
+        if (peer !== box) peer.textContent = trimmed;
+      });
       toast("Saved in browser");
     });
   });
