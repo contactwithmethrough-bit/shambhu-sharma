@@ -3598,3 +3598,76 @@ th {
   background: #94a3b8;
   box-shadow: none;
 }
+
+/* ==========================================================================
+   V20: FASTER AUTO-SHIFT + FAST RIGHT-TO-LEFT MASTER SHEET LIVE STREAM
+   ========================================================================== */
+
+.master-live-marquee {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  margin-top: 12px;
+  padding: 6px 0;
+  border-radius: 10px;
+  background: rgba(8, 12, 20, 0.72);
+  border: 1px solid rgba(255, 195, 0, 0.28);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 95%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 95%, transparent 100%);
+}
+
+.master-live-track {
+  display: flex;
+  width: max-content;
+  animation: masterRtlFast 10s linear infinite;
+  will-change: transform;
+}
+
+.master-live-marquee:hover .master-live-track,
+.master-live-marquee:focus-within .master-live-track {
+  animation-play-state: paused;
+}
+
+.master-live-group {
+  display: flex;
+  gap: 10px;
+  padding-right: 10px;
+  flex-shrink: 0;
+}
+
+.master-live-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(16, 39, 74, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-family: var(--font-mono);
+  font-size: 0.71875rem;
+  color: #f1f5f9;
+  -webkit-text-fill-color: #f1f5f9;
+  white-space: nowrap;
+}
+
+.master-live-chip strong {
+  color: var(--accent);
+  -webkit-text-fill-color: var(--accent);
+  font-weight: 700;
+}
+
+@keyframes masterRtlFast {
+  0% {
+    transform: translate3d(0%, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .master-live-track {
+    animation: none !important;
+    transform: none !important;
+  }
+}

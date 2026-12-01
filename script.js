@@ -181,32 +181,21 @@ document.addEventListener("DOMContentLoaded", () => {
     stopWorkCycle();
     if (!workAutoEnabled || workTabs.length < 2) return;
     workCycleTimer = setInterval(() => {
-      const activeEl = document.activeElement;
-      const isEditing = activeEl && (
-        activeEl.matches('input, select, textarea, [contenteditable="true"]') ||
-        (activeEl.closest && activeEl.closest(".tab-panel[data-group='work']"))
-      );
-      if (isEditing) return;
       const curIdx = Math.max(0, workTabs.findIndex(b => b.classList.contains("active")));
       const nextIdx = (curIdx + 1) % workTabs.length;
       activateWorkTab(workTabs[nextIdx]);
-    }, 4500);
-  }
-
-  function tempPauseWorkCycle(ms = 9000) {
-    if (!workAutoEnabled) return;
-    stopWorkCycle();
-    clearTimeout(workResumeTimer);
-    workResumeTimer = setTimeout(() => {
-      if (workAutoEnabled) startWorkCycle();
-    }, ms);
+    }, 2200);
   }
 
   document.querySelectorAll(".tab-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       activateWorkTab(btn);
-      if (btn.getAttribute("data-group") === "work") {
-        tempPauseWorkCycle(10000);
+      if (btn.getAttribute("data-group") === "work" && workAutoEnabled) {
+        workAutoEnabled = false;
+        stopWorkCycle();
+        clearTimeout(workResumeTimer);
+        updateCyclePillUI();
+        toast("Auto-shift paused — manual tab selected");
       }
     });
   });
@@ -228,13 +217,6 @@ document.addEventListener("DOMContentLoaded", () => {
         stopWorkCycle();
         toast("Live tab auto-shift paused");
       }
-    });
-
-    const workPanels = document.querySelectorAll('.tab-panel[data-group="work"]');
-    workPanels.forEach(panel => {
-      panel.addEventListener("focusin", () => stopWorkCycle());
-      panel.addEventListener("focusout", () => tempPauseWorkCycle(5000));
-      panel.addEventListener("pointerdown", () => tempPauseWorkCycle(9000), { passive: true });
     });
   }
 
@@ -261,6 +243,9 @@ document.addEventListener("DOMContentLoaded", () => {
       void mgrTs.offsetWidth;
       mgrTs.classList.add("ts-flash");
     }
+    document.querySelectorAll('[data-master-sync="dev"]').forEach(el => { el.textContent = dev; });
+    document.querySelectorAll('[data-master-sync="prog"]').forEach(el => { el.textContent = prog; });
+    document.querySelectorAll('[data-master-sync="ts"]').forEach(el => { el.textContent = ts; });
     if (logBox) {
       const row = document.createElement("div");
       row.innerHTML = `<span style="color:#ffc107">[${ts}]</span> ${label} updated · Client_204 → <span style="color:#f8fafc">${dev}</span> · <span style="color:#34d399">${prog}</span>`;
