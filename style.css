@@ -1247,6 +1247,99 @@ textarea.form-input {
 }
 
 @media (max-width: 767px) {
+  .top-header {
+    padding: 11px 16px;
+    background: rgba(14, 19, 30, 0.82);
+    backdrop-filter: blur(18px) saturate(165%);
+    -webkit-backdrop-filter: blur(18px) saturate(165%);
+  }
+
+  .monogram {
+    width: 38px;
+    height: 38px;
+    font-size: 0.8125rem;
+  }
+
+  .btn-talk {
+    padding: 8px 16px;
+    font-size: 0.8125rem;
+  }
+
+  .hero-grid {
+    min-height: auto;
+    gap: 24px;
+    padding: 20px 0 28px;
+  }
+
+  .status-pill {
+    padding: 5px 13px;
+    font-size: 0.75rem;
+    margin-bottom: 14px;
+    background: linear-gradient(135deg, rgba(30, 38, 56, 0.85), rgba(16, 21, 32, 0.9));
+    border-color: rgba(255, 255, 255, 0.24);
+  }
+
+  .hero-name {
+    font-size: clamp(2.5rem, 11.5vw, 3.35rem);
+    line-height: 1.04;
+    margin-bottom: 12px;
+  }
+
+  .typing-line {
+    font-size: 0.84375rem;
+    margin-bottom: 14px;
+  }
+
+  .hero-lead {
+    font-size: 0.96875rem;
+    line-height: 1.66;
+    margin-bottom: 22px;
+  }
+
+  /* Side-by-side action buttons on mobile for cleaner above-the-fold framing */
+  .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .btn-row .btn-primary,
+  .btn-row .btn-secondary {
+    width: 100%;
+    padding: 11px 14px;
+    min-height: 44px;
+    font-size: 0.84375rem;
+    white-space: nowrap;
+  }
+
+  .social-row {
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    background: linear-gradient(145deg, rgba(32, 40, 58, 0.82), rgba(16, 21, 32, 0.9));
+    border-color: rgba(255, 255, 255, 0.24);
+  }
+
+  .location-line {
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+  }
+
+  .page-section {
+    padding: 36px 0 48px;
+  }
+
+  .section-desc {
+    margin-bottom: 22px;
+  }
+
+  /* Keep GPU fast while preserving glossy layered glass look on mobile */
   .glass-card,
   .summary-panel,
   .btn-primary,
@@ -1262,7 +1355,49 @@ textarea.form-input {
 
   .glass-card,
   .summary-panel {
-    background: linear-gradient(155deg, rgba(28, 35, 52, 0.74), rgba(16, 21, 32, 0.82));
+    padding: 20px;
+    border-radius: 18px;
+    background: linear-gradient(155deg, rgba(30, 38, 56, 0.82), rgba(15, 20, 31, 0.9));
+    border-color: rgba(255, 255, 255, 0.24);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 14px 32px rgba(0, 0, 0, 0.5);
+  }
+
+  .stat-box {
+    padding: 13px;
+    background: linear-gradient(150deg, rgba(22, 28, 42, 0.82), rgba(11, 15, 24, 0.88));
+    border-color: rgba(255, 255, 255, 0.16);
+  }
+
+  .stat-box-num {
+    font-size: 1.4rem;
+  }
+
+  .panel-item {
+    padding: 10px 12px;
+    font-size: 0.84375rem;
+    background: linear-gradient(150deg, rgba(22, 28, 42, 0.78), rgba(11, 15, 24, 0.85));
+  }
+
+  /* Sleek floating dock with safe-area support */
+  .mobile-bottom-nav {
+    bottom: max(10px, env(safe-area-inset-bottom));
+    left: 10px;
+    right: 10px;
+    padding: 6px 4px;
+    border-radius: 18px;
+    background: linear-gradient(160deg, rgba(24, 31, 46, 0.92), rgba(13, 17, 26, 0.96));
+    border-color: rgba(255, 255, 255, 0.24);
+  }
+
+  .mob-nav-item {
+    padding: 6px 8px;
+    font-size: 0.6875rem;
+    gap: 2px;
+  }
+
+  .site-footer {
+    padding: 20px 16px;
+    font-size: 0.78125rem;
   }
 }
 
