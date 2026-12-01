@@ -32,34 +32,49 @@ document.addEventListener("DOMContentLoaded", () => {
       document.body.classList.remove("page-ready");
       setTimeout(() => {
         window.location.href = href;
-      }, isMobile ? 220 : 320);
+      }, isMobile ? 190 : 250);
     });
   });
 
-  // 1. Scroll Progress Bar, Header State & Timeline Beam
+  // 1. Zero-Reflow Scroll Engine (Cached Metrics + Frame-Rate Independent Smoothing)
   const progressBar = document.getElementById("scrollProgress");
   const header = document.querySelector(".top-header");
   const orbs = document.querySelectorAll(".blur-orb");
   const timeline = document.querySelector(".timeline");
   const timelineFill = document.querySelector(".timeline-fill");
 
+  let cachedDocHeight = 1;
+  let cachedVh = window.innerHeight;
+  let cachedTimelineTop = 0;
+  let cachedTimelineHeight = 1;
+
+  function measureLayout() {
+    cachedVh = window.innerHeight;
+    cachedDocHeight = Math.max(1, document.documentElement.scrollHeight - cachedVh);
+    if (timeline) {
+      const rect = timeline.getBoundingClientRect();
+      cachedTimelineTop = rect.top + window.scrollY;
+      cachedTimelineHeight = Math.max(1, rect.height);
+    }
+  }
+  measureLayout();
+  window.addEventListener("resize", measureLayout, { passive: true });
+  window.addEventListener("load", measureLayout, { passive: true });
+
   if (isMobile) {
-    // Lightweight single-pass rAF on mobile (never fights native touch momentum)
+    // Pure single-pass passive rAF with ZERO layout reads during touch scroll
     let mobileTick = false;
     function updateMobileScroll() {
-      const scrollY = window.scrollY;
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      if (progressBar && docHeight > 0) {
-        const p = Math.max(0, Math.min(1, scrollY / docHeight));
+      const sy = window.scrollY;
+      if (progressBar) {
+        const p = Math.max(0, Math.min(1, sy / cachedDocHeight));
         progressBar.style.transform = `scaleX(${p.toFixed(4)})`;
       }
       if (header) {
-        header.classList.toggle("scrolled", scrollY > 18);
+        header.classList.toggle("scrolled", sy > 18);
       }
       if (timeline && timelineFill) {
-        const rect = timeline.getBoundingClientRect();
-        const vh = window.innerHeight;
-        const tp = Math.max(0, Math.min(1, (vh * 0.65 - rect.top) / rect.height));
+        const tp = Math.max(0, Math.min(1, (sy + cachedVh * 0.65 - cachedTimelineTop) / cachedTimelineHeight));
         timelineFill.style.transform = `scaleY(${tp.toFixed(4)})`;
       }
       mobileTick = false;
@@ -72,7 +87,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }, { passive: true });
     updateMobileScroll();
   } else {
-    // Desktop inertial lerp smoothing
+    // Desktop delta-time inertial lerp (identically buttery on 60Hz, 120Hz, 144Hz)
     let targetScroll = window.scrollY;
     let currentScroll = window.scrollY;
     let targetProgress = 0;
@@ -80,42 +95,47 @@ document.addEventListener("DOMContentLoaded", () => {
     let targetTimeline = 0;
     let currentTimeline = 0;
     let rafId = null;
+    let lastTime = performance.now();
 
     function computeScrollTargets() {
       targetScroll = window.scrollY;
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      targetProgress = docHeight > 0 ? Math.max(0, Math.min(1, targetScroll / docHeight)) : 0;
+      targetProgress = Math.max(0, Math.min(1, targetScroll / cachedDocHeight));
       if (header) header.classList.toggle("scrolled", targetScroll > 18);
       if (timeline) {
-        const rect = timeline.getBoundingClientRect();
-        const vh = window.innerHeight;
-        targetTimeline = Math.max(0, Math.min(1, (vh * 0.65 - rect.top) / rect.height));
+        targetTimeline = Math.max(0, Math.min(1, (targetScroll + cachedVh * 0.65 - cachedTimelineTop) / cachedTimelineHeight));
       }
-      if (!rafId) rafId = requestAnimationFrame(smoothScrollLoop);
+      if (!rafId) {
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(smoothScrollLoop);
+      }
     }
 
-    function smoothScrollLoop() {
-      const ease = 0.12;
-      currentScroll += (targetScroll - currentScroll) * ease;
-      currentProgress += (targetProgress - currentProgress) * ease;
-      currentTimeline += (targetTimeline - currentTimeline) * ease;
+    function smoothScrollLoop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      // Exponential smoothing factor independent of monitor refresh rate
+      const factor = 1 - Math.exp(-10 * dt);
+
+      currentScroll += (targetScroll - currentScroll) * factor;
+      currentProgress += (targetProgress - currentProgress) * factor;
+      currentTimeline += (targetTimeline - currentTimeline) * factor;
 
       if (progressBar) progressBar.style.transform = `scaleX(${currentProgress.toFixed(4)})`;
       orbs.forEach((orb, i) => {
-        orb.style.setProperty("--py", `${(currentScroll * (i + 1) * 0.045).toFixed(2)}px`);
+        orb.style.setProperty("--py", `${(currentScroll * (i + 1) * 0.04).toFixed(2)}px`);
       });
       if (timelineFill) timelineFill.style.transform = `scaleY(${currentTimeline.toFixed(4)})`;
 
       const stillMoving =
-        Math.abs(targetScroll - currentScroll) > 0.15 ||
-        Math.abs(targetProgress - currentProgress) > 0.0005 ||
-        Math.abs(targetTimeline - currentTimeline) > 0.0005;
+        Math.abs(targetScroll - currentScroll) > 0.1 ||
+        Math.abs(targetProgress - currentProgress) > 0.0004 ||
+        Math.abs(targetTimeline - currentTimeline) > 0.0004;
 
       rafId = stillMoving ? requestAnimationFrame(smoothScrollLoop) : null;
     }
 
     window.addEventListener("scroll", computeScrollTargets, { passive: true });
-    window.addEventListener("resize", computeScrollTargets, { passive: true });
+    window.addEventListener("resize", () => { measureLayout(); computeScrollTargets(); }, { passive: true });
     computeScrollTargets();
   }
 
@@ -130,7 +150,7 @@ document.addEventListener("DOMContentLoaded", () => {
           io.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.08, rootMargin: "0px 0px -15px 0px" });
+    }, { threshold: 0.06, rootMargin: "0px 0px -10px 0px" });
     revealEls.forEach(el => io.observe(el));
   } else {
     revealEls.forEach(el => el.classList.add("in-view"));
@@ -142,7 +162,7 @@ document.addEventListener("DOMContentLoaded", () => {
     el.dataset.counted = "1";
     const target = parseInt(el.getAttribute("data-count"), 10);
     const suffix = el.getAttribute("data-suffix") || "";
-    const duration = 1100;
+    const duration = 1000;
     const start = performance.now();
     function step(now) {
       const p = Math.min(1, (now - start) / duration);
@@ -174,12 +194,12 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // 4. Ambient Particle Canvas (Desktop Only — disabled on mobile for 120fps touch scrolling)
+  // 4. Ambient Particle Canvas (Desktop Only — off on mobile for 120fps touch scroll)
   const canvas = document.getElementById("bg-canvas");
   if (canvas && !isMobile && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const ctx = canvas.getContext("2d");
     let w, h, dots = [];
-    const count = 34;
+    const count = 30;
 
     function resize() {
       w = canvas.width = window.innerWidth;
@@ -192,9 +212,9 @@ document.addEventListener("DOMContentLoaded", () => {
       dots.push({
         x: Math.random() * w,
         y: Math.random() * h,
-        vx: (Math.random() - 0.5) * 0.25,
-        vy: (Math.random() - 0.5) * 0.25,
-        r: Math.random() * 1.6 + 0.6
+        vx: (Math.random() - 0.5) * 0.22,
+        vy: (Math.random() - 0.5) * 0.22,
+        r: Math.random() * 1.5 + 0.6
       });
     }
 
@@ -210,17 +230,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          ctx.fillStyle = "rgba(255, 255, 255, 0.3)";
+          ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
           ctx.fill();
 
           for (let j = i + 1; j < dots.length; j++) {
             const p2 = dots[j];
             const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
-            if (dist < 125) {
+            if (dist < 120) {
               ctx.beginPath();
               ctx.moveTo(p.x, p.y);
               ctx.lineTo(p2.x, p2.y);
-              ctx.strokeStyle = `rgba(34, 211, 238, ${(1 - dist / 125) * 0.12})`;
+              ctx.strokeStyle = `rgba(34, 211, 238, ${(1 - dist / 120) * 0.11})`;
               ctx.lineWidth = 0.7;
               ctx.stroke();
             }
@@ -246,11 +266,11 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!del) {
         typingTarget.textContent = str.slice(0, ++cIdx);
         if (cIdx === str.length) { del = true; setTimeout(typeLoop, 1850); return; }
-        setTimeout(typeLoop, 58);
+        setTimeout(typeLoop, 55);
       } else {
         typingTarget.textContent = str.slice(0, --cIdx);
-        if (cIdx === 0) { del = false; rIdx = (rIdx + 1) % roles.length; setTimeout(typeLoop, 320); return; }
-        setTimeout(typeLoop, 30);
+        if (cIdx === 0) { del = false; rIdx = (rIdx + 1) % roles.length; setTimeout(typeLoop, 300); return; }
+        setTimeout(typeLoop, 28);
       }
     }
     typeLoop();
@@ -266,6 +286,7 @@ document.addEventListener("DOMContentLoaded", () => {
       btn.classList.add("active");
       const panel = document.getElementById(tgt);
       if (panel) panel.classList.add("active");
+      requestAnimationFrame(measureLayout);
     });
   });
 
