@@ -338,7 +338,7 @@ a {
   font-weight: 500;
   letter-spacing: 0;
   color: var(--text-secondary);
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
 
 .status-dot {
@@ -356,14 +356,14 @@ a {
 }
 
 .hero-name {
-  font-size: clamp(2.75rem, 7.5vw, 4.375rem);
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -0.035em;
+  font-size: clamp(2.25rem, 4.2vw, 3.25rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
   color: #ffffff;
   -webkit-text-fill-color: #ffffff;
-  text-shadow: 0 4px 28px rgba(56, 217, 245, 0.24);
-  margin-bottom: 14px;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
+  margin-bottom: 10px;
 }
 
 .typing-line {
@@ -1288,9 +1288,9 @@ textarea.form-input {
   }
 
   .hero-name {
-    font-size: clamp(2.5rem, 11.5vw, 3.35rem);
-    line-height: 1.04;
-    margin-bottom: 12px;
+    font-size: clamp(2.05rem, 8.8vw, 2.55rem);
+    line-height: 1.1;
+    margin-bottom: 8px;
   }
 
   .typing-line {
