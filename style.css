@@ -3717,3 +3717,85 @@ html,body{background-color:#0b1424!important}body{background-image:radial-gradie
 @media(prefers-reduced-motion:reduce){.page-transition,.ambient-orbs,.ambient-glow{animation:none!important}.reveal,.timeline-item{opacity:1!important;transform:none!important;visibility:visible!important}.cursor{animation:none!important}.master-live-track,.progress-live-track{animation:none!important}}
 
 .desktop-nav a.active,.mob-nav-item.active{box-shadow:inset 0 0 0 1px rgba(139,216,239,.42)!important}.desktop-nav a.active::before,.mob-nav-item.active::before{border-color:rgba(139,216,239,.55)!important}.portfolio-contact{margin:14px 0 6px!important;display:flex;flex-wrap:wrap;gap:10px}.portfolio-contact .btn-secondary{min-height:38px;font-size:.85rem;padding:8px 14px}.portfolio-card .section-kicker{overflow-wrap:anywhere}
+
+/* Readability revision: solid high-contrast type on dark frosted surfaces. */
+:root {
+  --text: #ffffff;
+  --text-secondary: #f1f5f9;
+  --text-muted: #dbe5f1;
+  --accent: #9ed8ff;
+  --accent-bright: #d2edff;
+  --accent-soft: rgba(158,216,255,.10);
+  --bg-inset: #101d30;
+}
+html body { color: #f1f5f9; font-size: 1rem; line-height: 1.75; }
+html body .hero-intro-card, html body .glass-card, html body .summary-panel {
+  background-color: rgba(14,27,44,.92) !important;
+  background-image: linear-gradient(145deg,rgba(49,70,96,.30),rgba(11,22,37,.65)) !important;
+  border-color: rgba(185,211,239,.29) !important;
+}
+html body .hero-name, html body .hero-name .name-accent,
+html body .section-heading, html body .card-title, html body .timeline-role,
+html body .timeline-role span, html body .stat-box-num,
+html body .field-label, html body .process-flow strong {
+  color: #ffffff !important; -webkit-text-fill-color: #ffffff !important;
+  text-shadow: none !important;
+}
+html body .hero-name .name-accent { color:#ffffff !important; }
+html body .hero-lead, html body .section-desc, html body .panel-item,
+html body .clean-list li, html body .portfolio-card p, html body .glass-card p,
+html body .process-flow li p, html body td, html body .editable-box,
+html body .demo-disclaimer, html body .sync-log {
+  color: #f1f5f9 !important; -webkit-text-fill-color: #f1f5f9 !important;
+  font-weight: 450; text-shadow: none !important;
+}
+html body .hero-lead, html body .section-desc, html body .portfolio-card p,
+html body .glass-card p, html body .clean-list li {
+  font-size: 1rem !important; line-height: 1.75 !important;
+}
+html body .hero-lead strong, html body .portfolio-card strong, html body .clean-list strong {
+  color: #ffffff !important; -webkit-text-fill-color: #ffffff !important; font-weight: 700;
+}
+html body .card-title { font-size: 1.18rem !important; line-height: 1.42; font-weight: 700; }
+html body .stat-box-label, html body .panel-label, html body .location-line,
+html body .timeline-loc, html body .caption, html body .site-footer, html body th {
+  color: #dbe5f1 !important; -webkit-text-fill-color: #dbe5f1 !important;
+  font-weight: 500; text-shadow: none !important;
+}
+html body .stat-box-label, html body .timeline-loc, html body .caption {font-size: .875rem !important; line-height: 1.6 !important;}
+html body .section-kicker, html body .timeline-meta, html body .case-field h3,
+html body .typing-line, html body .card-stat, html body .nav-card-link,
+html body .badge-demo, html body .tech-tag, html body .monogram, html body .ts-chip,
+html body .master-live-chip strong, html body .process-flow li span {
+  color:#b7dfff !important; -webkit-text-fill-color:#b7dfff !important;
+  text-shadow:none !important;
+}
+html body .section-kicker, html body .timeline-meta, html body .case-field h3 {font-size:.8125rem !important; font-weight:700; letter-spacing:.055em; line-height:1.5;}
+html body .tech-tag, html body .badge-demo {background:rgba(158,216,255,.09) !important; border-color:rgba(158,216,255,.32) !important; font-size:.8125rem;}
+html body .stat-box, html body .table-wrap {background:#122239 !important; border-color:rgba(185,211,239,.25) !important;}
+html body .desktop-nav a, html body .mob-nav-item, html body .tab-btn, html body .btn-secondary {
+  color:#f1f5f9 !important; -webkit-text-fill-color:#f1f5f9 !important; font-weight:600;
+}
+html body .desktop-nav a.active, html body .mob-nav-item.active, html body .tab-btn.active {
+  color:#ffffff !important; -webkit-text-fill-color:#ffffff !important;
+  background:#284663 !important; border-color:#82b8e4 !important;
+}
+html body .desktop-nav a.active span, html body .mob-nav-item.active span {color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;}
+html body .btn-primary, html body .btn-talk, html body .btn-primary:hover, html body .btn-talk:hover {
+  background:#c1e3ff !important; color:#0b192b !important; -webkit-text-fill-color:#0b192b !important;
+  border-color:#d8edff !important; font-weight:700; text-shadow:none !important;
+}
+html body .btn-primary span, html body .btn-talk span {color:#0b192b !important;-webkit-text-fill-color:#0b192b !important;}
+html body .form-input {background:#101e30 !important; color:#fff !important; -webkit-text-fill-color:#fff !important; font-size:1rem; border-color:#607b98;}
+html body .form-input::placeholder {color:#c0d0e1 !important;-webkit-text-fill-color:#c0d0e1 !important;opacity:1;}
+html body .status-select {font-size:.875rem; background:#101e30;}
+html body .work-auto-pill {color:#dbe5f1;-webkit-text-fill-color:#dbe5f1;font-size:.75rem;}
+html body .work-auto-pill:not(.is-paused) {color:#a7f3d0;-webkit-text-fill-color:#a7f3d0;}
+html body .progress-live-chip-status {color:#a7f3d0 !important;-webkit-text-fill-color:#a7f3d0 !important;}
+@media(max-width:767px) {
+  html body .hero-lead, html body .section-desc, html body .portfolio-card p,
+  html body .glass-card p, html body .clean-list li {font-size:1rem !important;line-height:1.7 !important;}
+  html body .portfolio-metrics .stat-box-num {font-size:1.55rem !important;}
+  html body .portfolio-metrics .stat-box-label {font-size:.875rem !important;}
+  html body .card-title {font-size:1.125rem !important;}
+}

@@ -23,3 +23,7 @@ checked with inline copies of the source at 1440, 390 and 320 px; Google Fonts
 was disabled for that offline test. Direct browser navigation was blocked by
 the test environment; deployed navigation and actual email app launch are not
 verified. No deployment was performed.
+
+Readability revision: high-contrast white headings and metrics, near-white
+body text, brighter secondary labels, dark frosted panels, larger body type.
+HTML content and JavaScript unchanged from previous archive.
