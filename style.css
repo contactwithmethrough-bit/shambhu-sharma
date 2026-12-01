@@ -3671,3 +3671,29 @@ th {
     transform: none !important;
   }
 }
+
+/* ==========================================================================
+   V21: PROJECT PROGRESS RIGHT-TO-LEFT STREAM + BALANCED AUTO-SHIFT SPEED
+   ========================================================================== */
+
+.master-live-track {
+  animation-duration: 14s !important;
+}
+
+.progress-live-marquee {
+  margin-top: 8px;
+  border-color: rgba(74, 222, 128, 0.34);
+}
+
+.progress-live-track {
+  animation-name: masterRtlFast !important;
+  animation-duration: 13s !important;
+  animation-timing-function: linear !important;
+  animation-iteration-count: infinite !important;
+}
+
+.progress-live-chip-status {
+  color: var(--emerald);
+  -webkit-text-fill-color: var(--emerald);
+  font-weight: 700;
+}

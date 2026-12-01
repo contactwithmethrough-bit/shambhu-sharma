@@ -184,7 +184,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const curIdx = Math.max(0, workTabs.findIndex(b => b.classList.contains("active")));
       const nextIdx = (curIdx + 1) % workTabs.length;
       activateWorkTab(workTabs[nextIdx]);
-    }, 2200);
+    }, 3200);
   }
 
   document.querySelectorAll(".tab-btn").forEach(btn => {
