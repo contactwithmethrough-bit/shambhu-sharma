@@ -355,6 +355,33 @@ a {
   50% { transform: scale(1.25); opacity: 0.7; }
 }
 
+/* Ultra-Subtle Transparent Glass Frame for Hero Name & Bio */
+.hero-intro-card {
+  min-width: 0;
+  max-width: 100%;
+  background: linear-gradient(150deg, rgba(24, 32, 49, 0.42), rgba(13, 18, 29, 0.34));
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius);
+  padding: 26px 28px;
+  margin-bottom: 24px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 14px 36px rgba(0, 0, 0, 0.38);
+  transition: border-color 0.28s ease, background-color 0.28s ease, transform 0.38s var(--ease-popup);
+}
+
+@media (hover: hover) {
+  .hero-intro-card:hover {
+    border-color: rgba(56, 217, 245, 0.36);
+    background: linear-gradient(150deg, rgba(28, 37, 56, 0.50), rgba(15, 21, 34, 0.42));
+  }
+}
+
+.hero-intro-card .hero-lead {
+  margin-bottom: 0;
+  max-width: 100%;
+}
+
 .hero-name {
   font-family: 'Plus Jakarta Sans', var(--font-sans);
   font-size: clamp(2.25rem, 4.3vw, 3.35rem);
@@ -1421,7 +1448,17 @@ textarea.form-input {
     margin-bottom: 22px;
   }
 
+  .hero-intro-card {
+    padding: 20px 18px;
+    border-radius: 18px;
+    margin-bottom: 18px;
+    background: linear-gradient(155deg, rgba(24, 32, 48, 0.60), rgba(12, 17, 28, 0.70));
+    border-color: rgba(255, 255, 255, 0.16);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 10px 26px rgba(0, 0, 0, 0.40);
+  }
+
   /* Keep GPU fast while preserving glossy layered glass look on mobile */
+  .hero-intro-card,
   .glass-card,
   .summary-panel,
   .btn-primary,
