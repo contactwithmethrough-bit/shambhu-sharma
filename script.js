@@ -1,4 +1,5 @@
 document.addEventListener("DOMContentLoaded", () => {
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const isMobile = window.innerWidth < 768 || window.matchMedia("(pointer: coarse)").matches;
   const curtain = document.getElementById("pageTransition");
 
@@ -18,7 +19,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.querySelectorAll('a[href$=".html"]').forEach(link => {
     link.addEventListener("click", (e) => {
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || reduceMotion) return;
       const href = link.getAttribute("href");
       const current = window.location.pathname.split("/").pop() || "index.html";
       if (!href || href === current) return;
@@ -96,7 +97,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function animateCount(el) {
-    if (el.dataset.done) return;
+    if (el.dataset.done || reduceMotion) return;
     el.dataset.done = "1";
     const target = parseInt(el.getAttribute("data-count"), 10);
     const suffix = el.getAttribute("data-suffix") || "";
@@ -114,11 +115,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Typing Role Line (Home)
   const typingEl = document.getElementById("typing-role");
-  if (typingEl) {
+  if (typingEl && !reduceMotion) {
     const phrases = [
       "Agency Operations Manager",
       "Training & Operations Manager",
-      "Meta Ads & Google Sheets Workflows"
+      "Business Operations & Process Automation"
     ];
     let pIdx = 0, cIdx = 0, erasing = false;
     function typeStep() {
@@ -149,7 +150,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const workTabs = Array.from(document.querySelectorAll('.tab-btn[data-group="work"]'));
   const workCycleBtn = document.getElementById("workAutoCycleBtn");
   const workCycleLabel = document.getElementById("workAutoCycleLabel");
-  let workAutoEnabled = workTabs.length > 0;
+  let workAutoEnabled = false;
   let workCycleTimer = null;
   let workResumeTimer = null;
 
@@ -160,6 +161,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll(`.tab-btn[data-group="${group}"]`).forEach(b => b.classList.remove("active"));
     document.querySelectorAll(`.tab-panel[data-group="${group}"]`).forEach(p => p.classList.remove("active"));
     btn.classList.add("active");
+    workTabs.forEach(tab => tab.setAttribute("aria-selected", String(tab === btn)));
     const panel = document.getElementById(target);
     if (panel) panel.classList.add("active");
     requestAnimationFrame(cacheMetrics);
@@ -184,7 +186,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const curIdx = Math.max(0, workTabs.findIndex(b => b.classList.contains("active")));
       const nextIdx = (curIdx + 1) % workTabs.length;
       activateWorkTab(workTabs[nextIdx]);
-    }, 3200);
+    }, 18000);
   }
 
   document.querySelectorAll(".tab-btn").forEach(btn => {
@@ -254,32 +256,12 @@ document.addEventListener("DOMContentLoaded", () => {
     toast(`Master Sheet synced: ${dev} · ${prog}`);
   }
 
+  // Keep the simulation stable while the visitor interacts with it.
+  [devSel, progSel].filter(Boolean).forEach(el => el.addEventListener("focus", () => {
+    if (workAutoEnabled) { workAutoEnabled = false; stopWorkCycle(); updateCyclePillUI(); }
+  }));
   if (devSel) devSel.addEventListener("change", () => syncTracker("Developer"));
   if (progSel) progSel.addEventListener("change", () => syncTracker("Work Progress"));
-
-  // Auto-save Editable Fields & Sync Across Live Ticker Clones
-  document.querySelectorAll(".editable-box[data-key]").forEach(box => {
-    const attrKey = box.getAttribute("data-key");
-    const key = "shambhu_v13_" + attrKey;
-    const saved = localStorage.getItem(key);
-    if (saved) box.textContent = saved;
-    box.addEventListener("input", () => {
-      const val = box.textContent;
-      document.querySelectorAll(`.editable-box[data-key="${attrKey}"]`).forEach(peer => {
-        if (peer !== box && peer.textContent !== val) {
-          peer.textContent = val;
-        }
-      });
-    });
-    box.addEventListener("blur", () => {
-      const trimmed = box.textContent.trim();
-      localStorage.setItem(key, trimmed);
-      document.querySelectorAll(`.editable-box[data-key="${attrKey}"]`).forEach(peer => {
-        if (peer !== box) peer.textContent = trimmed;
-      });
-      toast("Saved in browser");
-    });
-  });
 
   // Contact Form
   const form = document.getElementById("quickContactForm");
@@ -300,8 +282,6 @@ ${name}`);
       toast("Opening your email app...");
     });
   }
-
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // Glossy Light Ripple on Tap / Click (Desktop & Mobile)
   if (!reduceMotion) {
