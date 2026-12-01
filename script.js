@@ -33,7 +33,6 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // Scroll Progress & Timeline Fill (Cached layout metrics, zero reflow on scroll)
-  const progressBar = document.getElementById("scrollProgress");
   const header = document.querySelector(".top-header");
   const timeline = document.querySelector(".timeline");
   const timelineFill = document.querySelector(".timeline-fill");
@@ -59,10 +58,6 @@ document.addEventListener("DOMContentLoaded", () => {
   let scrollTick = false;
   function onScrollFrame() {
     const y = window.scrollY;
-    if (progressBar) {
-      const p = Math.max(0, Math.min(1, y / maxScroll));
-      progressBar.style.transform = `scaleX(${p.toFixed(4)})`;
-    }
     if (header) {
       header.classList.toggle("scrolled", y > 16);
     }
