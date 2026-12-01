@@ -50,7 +50,9 @@ html {
 }
 
 body {
-  background: radial-gradient(ellipse 85% 55% at 50% 0%, #0e274d 0%, #061326 55%, #030a16 100%);
+  color-scheme: only dark;
+  background-color: #061326;
+  background-image: radial-gradient(ellipse 85% 55% at 50% 0%, #0e274d 0%, #061326 55%, #030a16 100%);
   color: var(--text);
   font-size: 1rem;
   line-height: 1.72;
@@ -245,7 +247,8 @@ a {
 }
 
 .btn-talk {
-  background: linear-gradient(135deg, rgba(255, 193, 7, 0.28), rgba(245, 158, 11, 0.22));
+  background-color: rgba(34, 42, 46, 0.85);
+  background-image: linear-gradient(135deg, rgba(255, 193, 7, 0.28), rgba(245, 158, 11, 0.22));
   color: #ffffff;
   padding: 9px 20px;
   border-radius: 999px;
@@ -360,7 +363,8 @@ a {
 .hero-intro-card {
   min-width: 0;
   max-width: 100%;
-  background: linear-gradient(150deg, rgba(13, 33, 64, 0.48), rgba(6, 17, 36, 0.38));
+  background-color: rgba(10, 25, 48, 0.62);
+  background-image: linear-gradient(150deg, rgba(13, 33, 64, 0.56), rgba(6, 17, 36, 0.46));
   backdrop-filter: blur(22px) saturate(165%);
   -webkit-backdrop-filter: blur(22px) saturate(165%);
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -480,7 +484,8 @@ a {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, rgba(255, 193, 7, 0.32), rgba(245, 158, 11, 0.26));
+  background-color: rgba(38, 44, 44, 0.86);
+  background-image: linear-gradient(135deg, rgba(255, 193, 7, 0.32), rgba(245, 158, 11, 0.26));
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   color: #ffffff;
@@ -1580,5 +1585,103 @@ textarea.form-input {
   .summary-panel:hover::before,
   .hero-intro-card:hover::before {
     opacity: 1;
+  }
+}
+
+/* === Universal Dark-Mode Consistency Lock (Desktop + Mobile Browsers) === */
+:root,
+html,
+body,
+input,
+select,
+textarea,
+button {
+  color-scheme: only dark;
+}
+
+.hero-intro-card,
+.glass-card,
+.summary-panel,
+.top-header,
+.mobile-bottom-nav,
+.btn-primary,
+.btn-secondary,
+.btn-talk,
+.status-pill,
+.stat-box,
+.panel-item,
+.icon-btn {
+  forced-color-adjust: none;
+}
+
+/* Lock explicit text-fill colors so Forced Dark Mode / Auto-Dark never dims or inverts text */
+.section-heading,
+.card-title,
+.timeline-role,
+.stat-box-num,
+.btn-primary,
+.btn-secondary,
+.btn-talk,
+.monogram,
+.desktop-nav a.active,
+.mob-nav-item.active,
+.tab-btn.active {
+  color: #ffffff;
+  -webkit-text-fill-color: #ffffff;
+}
+
+.typing-line,
+.section-kicker,
+.timeline-meta,
+.card-stat,
+.nav-card-link,
+.badge-demo {
+  color: #ffc107;
+  -webkit-text-fill-color: #ffc107;
+}
+
+.status-live {
+  color: #4ade80;
+  -webkit-text-fill-color: #4ade80;
+}
+
+.ts-chip {
+  color: #ffd54f;
+  -webkit-text-fill-color: #ffd54f;
+}
+
+.hero-lead,
+.section-desc,
+.panel-item,
+.clean-list li,
+.editable-box {
+  color: #e2e8f0;
+  -webkit-text-fill-color: #e2e8f0;
+}
+
+.hero-lead strong,
+.clean-list li strong {
+  color: #ffffff;
+  -webkit-text-fill-color: #ffffff;
+}
+
+/* Identical BrandBoost Palette in both OS Dark & OS Light modes */
+@media (prefers-color-scheme: dark), (prefers-color-scheme: light) {
+  :root {
+    --bg-base: #061326;
+    --bg-surface: rgba(11, 27, 52, 0.64);
+    --bg-surface-hover: rgba(16, 38, 72, 0.78);
+    --bg-inset: rgba(5, 15, 31, 0.76);
+    --text: #ffffff;
+    --text-secondary: #e2e8f0;
+    --text-muted: #b3c4dc;
+    --accent: #ffc107;
+    --accent-2: #f59e0b;
+  }
+
+  html,
+  body {
+    background-color: #061326;
+    color: #ffffff;
   }
 }
