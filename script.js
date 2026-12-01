@@ -38,44 +38,81 @@ document.addEventListener("DOMContentLoaded", () => {
   const timeline = document.querySelector(".timeline");
   const timelineFill = document.querySelector(".timeline-fill");
 
-  let maxScroll = 1;
   let vh = window.innerHeight;
   let tlTop = 0;
   let tlHeight = 1;
+  let scrollTick = false;
+  let lastHeaderState = null;
+  let lastProgress = -1;
+  let scrollEndTimer;
+  let scrolling = false;
+  const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
 
   function cacheMetrics() {
     vh = window.innerHeight;
-    maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
     if (timeline) {
       const r = timeline.getBoundingClientRect();
       tlTop = r.top + window.scrollY;
       tlHeight = Math.max(1, r.height);
     }
+    requestScrollFrame();
   }
-  cacheMetrics();
-  window.addEventListener("resize", cacheMetrics, { passive: true });
-  window.addEventListener("load", cacheMetrics, { passive: true });
-
-  let scrollTick = false;
   function onScrollFrame() {
     const y = window.scrollY;
-    if (header) {
-      header.classList.toggle("scrolled", y > 16);
+    const headerState = y > 16;
+    if (header && headerState !== lastHeaderState) {
+      header.classList.toggle("scrolled", headerState);
+      lastHeaderState = headerState;
     }
     if (timeline && timelineFill) {
-      const tp = Math.max(0, Math.min(1, (y + vh * 0.65 - tlTop) / tlHeight));
-      timelineFill.style.transform = `scaleY(${tp.toFixed(4)})`;
+      const tp = Math.round(Math.max(0, Math.min(1, (y + vh * 0.65 - tlTop) / tlHeight)) * 1000) / 1000;
+      if (tp !== lastProgress) {
+        timelineFill.style.transform = `scaleY(${tp})`;
+        lastProgress = tp;
+      }
     }
     scrollTick = false;
   }
-
-  window.addEventListener("scroll", () => {
+  function requestScrollFrame() {
     if (!scrollTick) {
       scrollTick = true;
       requestAnimationFrame(onScrollFrame);
     }
+  }
+  function finishScrolling() {
+    scrolling = false;
+    document.body.classList.remove("is-scrolling");
+  }
+  window.addEventListener("scroll", () => {
+    if (finePointer.matches && !reduceMotion) {
+      if (!scrolling) {
+        scrolling = true;
+        document.body.classList.add("is-scrolling");
+      }
+      clearTimeout(scrollEndTimer);
+      scrollEndTimer = setTimeout(finishScrolling, 150);
+    }
+    requestScrollFrame();
   }, { passive: true });
-  onScrollFrame();
+  window.addEventListener("resize", cacheMetrics, { passive: true });
+  window.addEventListener("load", cacheMetrics, { passive: true });
+  if (document.fonts) document.fonts.ready.then(cacheMetrics);
+  cacheMetrics();
+
+  // Leave decorative marquee animation running only while it is visible.
+  const marquees = document.querySelectorAll(".master-live-marquee,.progress-live-marquee,.mobile-live-ticker");
+  if ("IntersectionObserver" in window) {
+    const motionObserver = new IntersectionObserver(entries => {
+      entries.forEach(({target, isIntersecting}) => target.classList.toggle("motion-offscreen", !isIntersecting));
+    }, { rootMargin: "100px 0px" });
+    marquees.forEach(el => motionObserver.observe(el));
+  }
+  function updateVisibility() {
+    document.body.classList.toggle("motion-hidden", document.hidden);
+    if (document.hidden) { clearTimeout(scrollEndTimer); finishScrolling(); }
+  }
+  document.addEventListener("visibilitychange", updateVisibility);
+  updateVisibility();
 
   // Scroll Reveal Observer (Pre-triggers 140px before viewport so content never feels like it's loading late)
   const reveals = document.querySelectorAll(".reveal, .timeline-item");
@@ -106,9 +143,9 @@ document.addEventListener("DOMContentLoaded", () => {
     function tick(now) {
       const p = Math.min(1, (now - t0) / dur);
       const ease = 1 - Math.pow(1 - p, 3);
-      el.textContent = Math.floor(ease * target) + suffix;
+      const value = (p < 1 ? Math.floor(ease * target) : target) + suffix;
+      if (el.textContent !== value) el.textContent = value;
       if (p < 1) requestAnimationFrame(tick);
-      else el.textContent = target + suffix;
     }
     requestAnimationFrame(tick);
   }
@@ -122,25 +159,46 @@ document.addEventListener("DOMContentLoaded", () => {
       "Business Operations & Process Automation"
     ];
     let pIdx = 0, cIdx = 0, erasing = false;
+    let typingVisible = true;
+    let typingTimer = null;
+    function scheduleTyping(delay) {
+      clearTimeout(typingTimer);
+      typingTimer = setTimeout(() => { typingTimer = null; typeStep(); }, delay);
+    }
+    function updateTyping() {
+      if (document.hidden || !typingVisible) {
+        clearTimeout(typingTimer);
+        typingTimer = null;
+      } else if (typingTimer === null) scheduleTyping(55);
+    }
+    if ("IntersectionObserver" in window) {
+      const typingObserver = new IntersectionObserver(([entry]) => {
+        typingVisible = entry.isIntersecting;
+        updateTyping();
+      }, { rootMargin: "100px 0px" });
+      typingObserver.observe(typingEl);
+    }
+    document.addEventListener("visibilitychange", updateTyping);
     function typeStep() {
+      if (document.hidden || !typingVisible) return;
       const word = phrases[pIdx];
       if (!erasing) {
         typingEl.textContent = word.slice(0, ++cIdx);
         if (cIdx === word.length) {
           erasing = true;
-          setTimeout(typeStep, 1900);
+          scheduleTyping(1900);
           return;
         }
-        setTimeout(typeStep, 55);
+        scheduleTyping(55);
       } else {
         typingEl.textContent = word.slice(0, --cIdx);
         if (cIdx === 0) {
           erasing = false;
           pIdx = (pIdx + 1) % phrases.length;
-          setTimeout(typeStep, 300);
+          scheduleTyping(300);
           return;
         }
-        setTimeout(typeStep, 28);
+        scheduleTyping(28);
       }
     }
     typeStep();

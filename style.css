@@ -4015,3 +4015,99 @@ html body .typing-line{font-weight:600!important;}
 html body .stat-box-num{letter-spacing:-.04em!important;font-variant-numeric:tabular-nums;}
 html body .hero-lead{font-size:1rem!important;line-height:1.7!important;}
 html body .page-intro h1{font-family:var(--font-sans)!important;}
+
+
+/* Performance patch: preserve the approved Liquid Glass theme, layout and palette.
+   Lower backdrop sampling cost; retain all original gradients, rims and shadows. */
+html body :is(.hero-intro-card,.glass-card,.summary-panel) {
+  backdrop-filter: blur(18px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(145%) !important;
+  transition: transform 360ms cubic-bezier(.22,.8,.25,1), opacity 300ms ease-out,
+    border-color 180ms ease-out !important;
+  transform-origin: center center;
+  will-change: auto;
+}
+/* Keep the existing top reflection stationary instead of animating its left offset. */
+html body :is(.hero-intro-card,.glass-card,.summary-panel)::after,
+html body :is(.hero-intro-card,.glass-card,.summary-panel):hover::after {
+  left: 16px !important;
+  right: 16px !important;
+  transition: none !important;
+}
+html body :is(.top-header,.mobile-bottom-nav) {
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  transition: border-color 160ms ease-out !important;
+}
+/* These small surfaces already have opaque/gradient fills. Avoid stacked live blurs. */
+html body :is(.desktop-nav,.monogram,.btn-primary,.btn-secondary,.btn-talk,.btn-call,
+  .icon-btn,.status-pill,.tab-btn,.site-footer,.work-auto-pill) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html body :is(.btn-primary,.btn-secondary,.btn-talk,.btn-call,.icon-btn,.monogram,
+  .tab-btn,.desktop-nav a,.mob-nav-item,.stat-box,.work-auto-pill,.nav-card) {
+  transition: transform 300ms cubic-bezier(.22,.8,.25,1), color 160ms ease-out,
+    border-color 160ms ease-out, opacity 180ms ease-out !important;
+}
+/* Reveal using opacity and transform only. Retain the existing entrance motion. */
+html body .reveal:not(.in-view) {
+  filter: none !important;
+  transition: opacity 300ms ease-out, transform 380ms cubic-bezier(.22,.8,.25,1) !important;
+  will-change: auto;
+}
+html body .reveal.in-view { filter: none !important; will-change: auto; }
+html body .timeline-item.in-view .timeline-dot {transition: transform 260ms ease-out, border-color 160ms ease-out;}
+/* A full-page transformed wrapper causes expensive compositing and can affect sticky navigation. */
+html body .page-wrapper {transform: none; transition: opacity 300ms ease-out;}
+html body.page-ready .page-wrapper {transform: none;}
+html body .page-transition {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition: opacity 240ms ease-out, visibility 0s linear 240ms;
+}
+html body .page-transition.hidden {visibility: hidden; transform: none;}
+html body .page-transition.entering {visibility: visible; transition: opacity 200ms ease-out;}
+html body .page-transition.hidden .pt-badge {animation-play-state: paused;}
+/* Pause decorative movement outside the viewport or while the tab is hidden. */
+html body .motion-offscreen :is(.master-live-track,.progress-live-track),
+html body.motion-hidden :is(.master-live-track,.progress-live-track,.pt-badge,.cursor) {
+  animation-play-state: paused !important;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html body :is(.hero-intro-card,.glass-card,.summary-panel):hover {
+    transform: translate3d(0,-4px,0) scale(1.022) !important;
+  }
+  /* Scrolling past a stationary cursor should not repeatedly zoom cards. */
+  html body.is-scrolling :is(.hero-intro-card,.glass-card,.summary-panel):hover {
+    transform: none !important;
+    box-shadow: var(--glass-shine),var(--shadow-card) !important;
+  }
+  html body.is-scrolling :is(.stat-box,.nav-card,.btn-primary,.btn-secondary,.btn-talk,
+    .btn-call,.icon-btn,.monogram,.tab-btn,.desktop-nav a,.mob-nav-item,.work-auto-pill):hover {
+    transform: none !important;
+  }
+}
+@media (max-width: 767px), (pointer: coarse) {
+  html body :is(.hero-intro-card,.glass-card,.summary-panel) {
+    backdrop-filter: blur(10px) saturate(145%) !important;
+    -webkit-backdrop-filter: blur(10px) saturate(145%) !important;
+  }
+  html body :is(.top-header,.mobile-bottom-nav) {
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+  }
+  html body :is(.hero-intro-card,.glass-card,.summary-panel):hover,
+  html body :is(.stat-box,.nav-card,.btn-primary,.btn-secondary,.btn-talk,.btn-call,.icon-btn,.monogram,.tab-btn,.mob-nav-item):hover {
+    transform: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body :is(.hero-intro-card,.glass-card,.summary-panel,.reveal,.timeline-item,.page-wrapper,
+    .page-transition,.btn-primary,.btn-secondary,.btn-talk,.btn-call,.icon-btn,.monogram,.tab-btn,.stat-box,.nav-card) {
+    transition: none !important;
+    transform: none !important;
+  }
+  html body :is(.hero-intro-card,.glass-card,.summary-panel,.btn-primary,.btn-secondary,.btn-talk,.btn-call,.icon-btn,.monogram,.tab-btn,.stat-box,.nav-card):hover {transform: none !important;}
+  html body :is(.master-live-track,.progress-live-track,.pt-badge,.cursor) {animation: none !important;}
+}
