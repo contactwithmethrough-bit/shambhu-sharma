@@ -1,3 +1,3 @@
-Liquid Glass — Shambhu Sharma portfolio
+Midnight Navy & Champagne Gold | Liquid Glass portfolio
 
-Static website. Extract files and open index.html or deploy to Vercel. Five pages, CSS and original JavaScript. Career figures and sample data preserved. Contact form opens local email client. No backend included.
+Five-page static HTML/CSS/JS website. Extract and open index.html, or deploy the extracted files to Vercel. No npm installation or backend required. Existing career content and original JavaScript preserved. The theme is a CSS implementation inspired by the generated concept, not a pixel-identical reconstruction. Contact form uses a local email client.
