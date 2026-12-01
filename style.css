@@ -4016,7 +4016,7 @@ html body .stat-box-num{letter-spacing:-.04em!important;font-variant-numeric:tab
 html body .hero-lead{font-size:1rem!important;line-height:1.7!important;}
 html body .page-intro h1{font-family:var(--font-sans)!important;}
 
-html:root{--base:#050f39;--bg-base:#050f39;--panel:#153e92;--light:#3564df;--rim:#b4cdff;--gold-title:#ffda80;--section-title:#e0eaff;--detail-title:#b9d6ff;--label-color:#e0eaff;--name-first:#ffffff;--name-last:#ffffff;}
+html:root{--base:#03143b;--bg-base:#03143b;--panel:#0a3675;--light:#087bc5;--rim:#75ebff;--gold-title:#ffdb79;--section-title:#d1efff;--detail-title:#8aefed;--label-color:#d1efff;--name-first:#ffffff;--name-last:#ffdb79;}
 
 /* Blue liquid glass — final shared visual system, applied to all pages. */
 html:root{--text:#fff;--text-secondary:#f7fbff;--body-copy:#f7fbff;--text-muted:#d8e8f8;--card-title-color:#fff;--border:color-mix(in srgb,var(--rim) 40%,transparent);--border-accent:var(--gold-title);--accent:var(--gold-title);--accent-2:var(--gold-title);--accent-bright:#fff2cc;--accent-soft:#ffdb8020;--bg-surface:color-mix(in srgb,var(--panel) 65%,transparent);--bg-inset:var(--base);--bg-surface-hover:var(--panel);--glass-shine:inset 0 1.5px 0 #ffffffe0,inset 2px 0 5px #ffffff2a,inset 0 -2px 8px color-mix(in srgb,var(--rim) 35%,transparent),inset 0 0 25px color-mix(in srgb,var(--rim) 12%,transparent);--shadow-card:0 32px 60px -16px #000c,0 14px 28px -9px #0009,0 0 24px color-mix(in srgb,var(--rim) 18%,transparent);}
