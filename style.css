@@ -1712,55 +1712,83 @@ button {
   }
 }
 
-/* OS Dark Mode: Anti-Crush Visibility Calibration (Compensates for Mobile Dark-Theme Dimming) */
+/* OS Dark Mode: Balanced Crisp BrandBoost Navy + Bright Gold (Chrome, Safari, Edge, Desktop) */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg-base: #0b192e;
-    --bg-surface: rgba(20, 39, 68, 0.78);
-    --bg-surface-hover: rgba(26, 51, 88, 0.88);
-    --bg-inset: rgba(12, 26, 48, 0.84);
+    --bg-base: #0a182e;
+    --bg-surface: rgba(18, 38, 68, 0.78);
+    --bg-surface-hover: rgba(24, 49, 86, 0.88);
+    --bg-inset: rgba(11, 25, 46, 0.84);
     --border: rgba(255, 255, 255, 0.30);
-    --border-accent: rgba(255, 210, 63, 0.78);
+    --border-accent: rgba(255, 212, 59, 0.80);
     --text: #ffffff;
     --text-secondary: #f1f5f9;
-    --text-muted: #d5e1f0;
-    --accent: #ffd036;
+    --text-muted: #d6e2f0;
+    --accent: #ffd43b;
   }
 
   body {
-    background-color: #0b192e;
-    background-image: radial-gradient(ellipse 88% 58% at 50% 0%, #16325c 0%, #0b192e 54%, #071222 100%);
+    background-color: #0a182e;
+    background-image: radial-gradient(ellipse 88% 58% at 50% 0%, #15315c 0%, #0a182e 54%, #061020 100%);
+  }
+
+  .top-header {
+    background: rgba(12, 28, 54, 0.86);
+    border-bottom-color: rgba(255, 255, 255, 0.24);
   }
 
   .hero-intro-card {
-    background-color: rgba(20, 39, 68, 0.74);
-    background-image: linear-gradient(155deg, rgba(24, 48, 84, 0.84), rgba(14, 30, 56, 0.88));
-    border-color: rgba(255, 255, 255, 0.26);
+    background-color: rgba(18, 38, 68, 0.76);
+    background-image: linear-gradient(155deg, rgba(24, 48, 86, 0.84), rgba(13, 29, 54, 0.88));
+    border-color: rgba(255, 255, 255, 0.28);
   }
 
   .glass-card,
   .summary-panel {
-    background-color: rgba(20, 39, 68, 0.82);
-    background-image: linear-gradient(155deg, rgba(25, 50, 88, 0.88), rgba(14, 30, 56, 0.94));
+    background-color: rgba(18, 38, 68, 0.82);
+    background-image: linear-gradient(155deg, rgba(24, 50, 88, 0.88), rgba(13, 29, 54, 0.94));
     border-color: rgba(255, 255, 255, 0.32);
   }
 
   .stat-box,
   .panel-item {
     background-color: rgba(12, 27, 50, 0.88);
-    background-image: linear-gradient(150deg, rgba(18, 38, 70, 0.90), rgba(11, 24, 45, 0.94));
+    background-image: linear-gradient(150deg, rgba(18, 38, 70, 0.90), rgba(10, 23, 44, 0.94));
     border-color: rgba(255, 255, 255, 0.24);
   }
 
-  .mobile-bottom-nav {
-    background-color: rgba(17, 36, 65, 0.94);
-    background-image: linear-gradient(160deg, rgba(24, 48, 84, 0.96), rgba(13, 28, 52, 0.98));
-    border-color: rgba(255, 255, 255, 0.32);
+  .btn-primary,
+  .btn-talk {
+    background-color: rgba(74, 58, 16, 0.88);
+    background-image: linear-gradient(135deg, rgba(255, 212, 59, 0.42), rgba(245, 166, 20, 0.32));
+    border-color: rgba(255, 214, 70, 0.82);
   }
 
   .btn-secondary {
-    background-color: rgba(24, 48, 84, 0.88);
+    background-color: rgba(22, 46, 82, 0.88);
     border-color: rgba(255, 255, 255, 0.34);
+  }
+
+  .status-pill,
+  .icon-btn,
+  .monogram {
+    background-color: rgba(18, 38, 68, 0.86);
+    border-color: rgba(255, 255, 255, 0.30);
+  }
+
+  .mobile-bottom-nav {
+    background-color: rgba(16, 34, 62, 0.94);
+    background-image: linear-gradient(160deg, rgba(22, 46, 82, 0.96), rgba(12, 26, 50, 0.98));
+    border-color: rgba(255, 255, 255, 0.32);
+  }
+
+  .mob-nav-item.active {
+    background: rgba(255, 212, 59, 0.28);
+    box-shadow: inset 0 0 0 1px rgba(255, 214, 70, 0.72);
+  }
+
+  .hero-name::after {
+    background: linear-gradient(90deg, #ffffff, #ffe066, #ffc720);
   }
 
   .hero-name .name-accent,
@@ -1770,8 +1798,8 @@ button {
   .card-stat,
   .nav-card-link,
   .badge-demo {
-    color: #ffd036;
-    -webkit-text-fill-color: #ffd036;
+    color: #ffd43b;
+    -webkit-text-fill-color: #ffd43b;
   }
 
   .hero-lead,
@@ -1791,5 +1819,150 @@ button {
   .site-footer {
     color: #d8e3f2;
     -webkit-text-fill-color: #d8e3f2;
+  }
+
+  /* === Samsung Internet / Mobile Force-Dark Anti-Dimming Calibration ===
+     Counters Samsung Internet's ~35-45% forced-dark luminance drop on colors & gradients
+     so Dark Mode renders identical to the crisp Light Mode BrandBoost UI */
+  html.is-forced-dark-browser,
+  html.is-forced-dark-browser body {
+    background-color: #162f56 !important;
+    background-image: radial-gradient(ellipse 92% 62% at 50% 0%, #26508f 0%, #162f56 54%, #0f2342 100%) !important;
+  }
+
+  html.is-forced-dark-browser .ambient-glow {
+    background:
+      radial-gradient(520px circle at 15% 14%, rgba(255, 232, 118, 0.28), transparent 68%),
+      radial-gradient(540px circle at 85% 24%, rgba(255, 212, 71, 0.22), transparent 68%),
+      radial-gradient(500px circle at 50% 82%, rgba(64, 122, 214, 0.36), transparent 72%) !important;
+  }
+
+  html.is-forced-dark-browser .top-header {
+    background-color: #1a3866 !important;
+    background-image: linear-gradient(180deg, rgba(31, 65, 118, 0.94), rgba(22, 47, 86, 0.96)) !important;
+    border-bottom-color: rgba(255, 255, 255, 0.38) !important;
+  }
+
+  html.is-forced-dark-browser .hero-intro-card {
+    background-color: #1e3f73 !important;
+    background-image: linear-gradient(155deg, rgba(36, 74, 132, 0.94), rgba(22, 49, 92, 0.96)) !important;
+    border-color: rgba(255, 255, 255, 0.44) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.50), 0 12px 30px rgba(4, 12, 28, 0.45) !important;
+  }
+
+  html.is-forced-dark-browser .glass-card,
+  html.is-forced-dark-browser .summary-panel {
+    background-color: #20437a !important;
+    background-image: linear-gradient(155deg, rgba(39, 79, 140, 0.94), rgba(23, 51, 96, 0.97)) !important;
+    border-color: rgba(255, 255, 255, 0.46) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.52), 0 14px 34px rgba(4, 12, 28, 0.50) !important;
+  }
+
+  html.is-forced-dark-browser .stat-box,
+  html.is-forced-dark-browser .panel-item,
+  html.is-forced-dark-browser .table-wrap,
+  html.is-forced-dark-browser .sync-log,
+  html.is-forced-dark-browser .editable-box,
+  html.is-forced-dark-browser .form-input {
+    background-color: #163360 !important;
+    background-image: linear-gradient(150deg, rgba(28, 60, 110, 0.94), rgba(18, 42, 79, 0.97)) !important;
+    border-color: rgba(255, 255, 255, 0.36) !important;
+  }
+
+  html.is-forced-dark-browser .btn-primary,
+  html.is-forced-dark-browser .btn-talk {
+    background-color: #8f721e !important;
+    background-image: linear-gradient(135deg, rgba(255, 226, 107, 0.74), rgba(248, 194, 42, 0.58)) !important;
+    border-color: #ffea7a !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.58), 0 8px 24px rgba(255, 224, 102, 0.34) !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+  }
+
+  html.is-forced-dark-browser .btn-secondary {
+    background-color: #244a85 !important;
+    background-image: linear-gradient(150deg, rgba(42, 84, 148, 0.94), rgba(26, 56, 104, 0.96)) !important;
+    border-color: rgba(255, 255, 255, 0.46) !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+  }
+
+  html.is-forced-dark-browser .status-pill,
+  html.is-forced-dark-browser .icon-btn,
+  html.is-forced-dark-browser .monogram,
+  html.is-forced-dark-browser .tab-btn,
+  html.is-forced-dark-browser .tech-tag {
+    background-color: #1d3e72 !important;
+    background-image: linear-gradient(145deg, rgba(35, 72, 128, 0.92), rgba(22, 49, 92, 0.96)) !important;
+    border-color: rgba(255, 255, 255, 0.42) !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+  }
+
+  html.is-forced-dark-browser .tab-btn.active {
+    background-color: #8f721e !important;
+    background-image: linear-gradient(135deg, rgba(255, 226, 107, 0.65), rgba(248, 194, 42, 0.50)) !important;
+    border-color: #ffea7a !important;
+  }
+
+  html.is-forced-dark-browser .mobile-bottom-nav {
+    background-color: #1b3a6b !important;
+    background-image: linear-gradient(160deg, rgba(34, 70, 126, 0.96), rgba(20, 45, 84, 0.98)) !important;
+    border-color: rgba(255, 255, 255, 0.46) !important;
+  }
+
+  html.is-forced-dark-browser .mob-nav-item {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+  }
+
+  html.is-forced-dark-browser .mob-nav-item.active {
+    background-color: rgba(155, 124, 34, 0.72) !important;
+    background-image: linear-gradient(135deg, rgba(255, 226, 107, 0.52), rgba(248, 194, 42, 0.38)) !important;
+    box-shadow: inset 0 0 0 1px #ffea7a !important;
+  }
+
+  html.is-forced-dark-browser .hero-name::after {
+    background: linear-gradient(90deg, #ffffff, #fff2a6, #ffe066) !important;
+  }
+
+  html.is-forced-dark-browser .hero-name .name-accent,
+  html.is-forced-dark-browser .typing-line,
+  html.is-forced-dark-browser .section-kicker,
+  html.is-forced-dark-browser .timeline-meta,
+  html.is-forced-dark-browser .card-stat,
+  html.is-forced-dark-browser .nav-card-link,
+  html.is-forced-dark-browser .badge-demo,
+  html.is-forced-dark-browser .ts-chip {
+    color: #ffec80 !important;
+    -webkit-text-fill-color: #ffec80 !important;
+  }
+
+  html.is-forced-dark-browser .status-live {
+    background: rgba(74, 222, 128, 0.34) !important;
+    border-color: #86efac !important;
+    color: #bbf7d0 !important;
+    -webkit-text-fill-color: #bbf7d0 !important;
+  }
+
+  html.is-forced-dark-browser .hero-lead,
+  html.is-forced-dark-browser .section-desc,
+  html.is-forced-dark-browser .panel-item,
+  html.is-forced-dark-browser .clean-list li,
+  html.is-forced-dark-browser .stat-box-label,
+  html.is-forced-dark-browser .panel-label,
+  html.is-forced-dark-browser .location-line,
+  html.is-forced-dark-browser .timeline-loc,
+  html.is-forced-dark-browser .caption,
+  html.is-forced-dark-browser .site-footer,
+  html.is-forced-dark-browser th,
+  html.is-forced-dark-browser td {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+  }
+
+  html.is-forced-dark-browser .site-footer {
+    background-color: #142c54 !important;
+    border-top-color: rgba(255, 255, 255, 0.32) !important;
   }
 }
