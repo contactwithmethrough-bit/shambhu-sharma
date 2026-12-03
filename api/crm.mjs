@@ -26,6 +26,7 @@ function client(c,fetcher) {
   if(!res.ok){
    if(data.message==='SESSION_REQUIRED')throw fail(401,'Login required');
    if(data.code==='42501')throw fail(403,'Access denied');
+   if(['22023','22P02','22003','22007','22008','23502','23514'].includes(data.code))throw fail(400,'Invalid project or payment details; check required fields and options');
    if(data.code==='40001'||data.code==='23505')throw fail(409,'Record changed or already exists');
    if(path.includes('/token?')&&[400,401,422].includes(res.status))throw fail(401,'Incorrect User ID or password');
    if(res.status===429)throw fail(429,'Too many requests; try later');
@@ -68,6 +69,11 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
    const me=await db.rpc('me',{p_hash});
    if(b.action==='me')return reply(200,{user:me});
    if(me.mustChangePassword&&b.action!=='changePassword')return reply(403,{error:'Change your temporary password first'});
+   if(b.action==='core'){
+    const actions=['options','list','detail','summary','create','edit','sync','service','assign','progress','period','receipt','verify','void','directory','suspension','manager_save'];
+    if(!actions.includes(b.op)||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Invalid core request'});
+    return reply(200,{result:await db.rpc('core',{p_hash,p_action:b.op,p_data:b.data})});
+   }
    if(b.action==='listUsers')return reply(200,{users:await db.rpc('list_users',{p_hash})});
    if(b.action==='createUser'){
     const roles=Object.hasOwn(roleTypes,b.type)?roleTypes[b.type]:null;
