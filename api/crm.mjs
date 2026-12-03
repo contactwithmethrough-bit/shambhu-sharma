@@ -1,0 +1,102 @@
+import { createHash, randomBytes } from 'node:crypto';
+const COOKIE = '__Host-da-crm';
+const TTL = 8 * 3600;
+const hash = s => createHash('sha256').update(s).digest('hex');
+const fail = (status, message) => Object.assign(new Error(message), { status });
+const loginId = s => typeof s === 'string' && /^[a-z0-9][a-z0-9._-]{2,63}$/.test(s.trim().toLowerCase()) ? s.trim().toLowerCase() : null;
+const uuid = s => typeof s === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(s);
+const validVersion = n => Number.isSafeInteger(n) && n > 0;
+const password = s => typeof s === 'string' && s.length >= 12 && s.length <= 72 && Buffer.byteLength(s) <= 72;
+const email = s => typeof s === 'string' && s.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+const roleTypes = { admin:['ADMIN'], primary:['PRIMARY_DEV'], major:['MAJOR_DEV'], both:['PRIMARY_DEV','MAJOR_DEV'], rm:['RM'], customer:['CUSTOMER'] };
+const cookie = (token,age) => `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${age}`;
+const tokenOf = req => (req.headers.get('cookie')||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(COOKIE+'='))?.slice(COOKIE.length+1)||'';
+function config(env) {
+ const {CRM_SUPABASE_URL:url,CRM_SUPABASE_SERVICE_ROLE_KEY:service,CRM_SUPABASE_ANON_KEY:anon,CRM_ORIGIN:origin} = env;
+ if (!url||!service||!anon||!origin) throw fail(503,'CRM staging configuration is incomplete');
+ let base, allowed; try { base=new URL(url);allowed=new URL(origin); } catch {throw fail(503,'Invalid CRM configuration');}
+ if (base.protocol!=='https:'||allowed.protocol!=='https:'||base.username||base.password||base.search||base.hash||base.pathname!=='/'||allowed.origin!==origin) throw fail(503,'Invalid CRM configuration');
+ return {base:base.origin,service,anon,origin};
+}
+function client(c,fetcher) {
+ async function call(path,body,admin=true,method='POST') {
+  const key=admin?c.service:c.anon;
+  let res;try{res=await fetcher(c.base+path,{method,headers:{apikey:key,Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)});}catch{throw fail(503,'Database or authentication service unavailable');}
+  let data;try{data=await res.json()}catch{throw fail(503,'Unexpected provider response');}
+  if(!res.ok){
+   if(data.message==='SESSION_REQUIRED')throw fail(401,'Login required');
+   if(data.code==='42501')throw fail(403,'Access denied');
+   if(data.code==='40001'||data.code==='23505')throw fail(409,'Record changed or already exists');
+   if(path.includes('/token?')&&[400,401,422].includes(res.status))throw fail(401,'Incorrect User ID or password');
+   if(res.status===429)throw fail(429,'Too many requests; try later');
+   if(path.includes('/admin/users')&&[400,422].includes(res.status))throw fail(400,'Authentication account rejected; check email and password');
+   throw fail(503,'Operation failed; check staging provider logs');
+  }
+  return data;
+ }
+ return {rpc:(name,body)=>call('/rest/v1/rpc/da_crm_'+name,body),signIn:(email,password)=>call('/auth/v1/token?grant_type=password',{email,password},false),create:(email,password)=>call('/auth/v1/admin/users',{email,password,email_confirm:true}),setPassword:(id,password)=>call('/auth/v1/admin/users/'+id,{password},true,'PUT')};
+}
+export function makeHandler({env=process.env,fetcher=fetch}={}) {
+ return async req=>{
+  const headers={'Content-Type':'application/json','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer'};
+  const reply=(status,body,extra={})=>new Response(JSON.stringify(body),{status,headers:{...headers,...extra}});
+  try{
+   if(req.method!=='POST')return reply(405,{error:'Method not allowed'},{Allow:'POST'});
+   const c=config(env);
+   if(req.headers.get('origin')!==c.origin||new URL(req.url).origin!==c.origin)return reply(403,{error:'Origin denied'});
+   if(!req.headers.get('content-type')?.startsWith('application/json'))return reply(415,{error:'JSON required'});
+   if(Number(req.headers.get('content-length')||0)>8192)return reply(413,{error:'Request too large'});
+   const raw=await req.text();if(Buffer.byteLength(raw)>8192)return reply(413,{error:'Request too large'});
+   let b;try{b=JSON.parse(raw);}catch{return reply(400,{error:'Invalid JSON'});}
+   if(!b||typeof b!=='object'||Array.isArray(b))return reply(400,{error:'Invalid request'});
+   const db=client(c,fetcher);
+   if(b.action==='login'){
+    const uid=loginId(b.loginId);if(!uid||typeof b.password!=='string'||b.password.length>256)return reply(401,{error:'Incorrect User ID or password'});
+    const found=await db.rpc('login_lookup',{p_login:uid,p_key:hash('login:'+uid)});
+    if(found.limited)return reply(429,{error:'Too many attempts; try again in 15 minutes'});
+    if(!found.id)return reply(401,{error:'Incorrect User ID or password'});
+    const auth=await db.signIn(found.email,b.password);
+    if(auth.user?.id!==found.id)return reply(401,{error:'Incorrect User ID or password'});
+    const token=randomBytes(32).toString('base64url');
+    const user=await db.rpc('session_create',{p_id:found.id,p_version:found.version,p_hash:hash(token)});
+    return reply(200,{user},{'Set-Cookie':cookie(token,TTL)});
+   }
+   const token=tokenOf(req);
+   if(!/^[A-Za-z0-9_-]{43}$/.test(token))return reply(401,{error:'Login required'});
+   const p_hash=hash(token);
+   if(b.action==='logout'){await db.rpc('logout',{p_hash});return reply(200,{ok:true},{'Set-Cookie':cookie('',0)});}
+   const me=await db.rpc('me',{p_hash});
+   if(b.action==='me')return reply(200,{user:me});
+   if(me.mustChangePassword&&b.action!=='changePassword')return reply(403,{error:'Change your temporary password first'});
+   if(b.action==='listUsers')return reply(200,{users:await db.rpc('list_users',{p_hash})});
+   if(b.action==='createUser'){
+    const roles=Object.hasOwn(roleTypes,b.type)?roleTypes[b.type]:null;
+    const uid=loginId(b.loginId),name=typeof b.name==='string'?b.name.trim():'';
+    if(!roles||!uid||!name||name.length>120||!email(b.email)||!password(b.password)||typeof (b.mobile??'')!=='string'||(b.mobile??'').length>40)return reply(400,{error:'Invalid account details; password must be 12–72 bytes'});
+    await db.rpc('can_create',{p_hash,p_roles:roles});
+    const auth=await db.create(b.email.trim().toLowerCase(),b.password);
+    if(!uuid(auth.id))throw fail(503,'Account provisioning interrupted');
+    // On failure, an orphan Auth user cannot access CRM without a profile. Do not blindly delete an account after an ambiguous network failure.
+    const user=await db.rpc('create_user',{p_hash,p_id:auth.id,p_login:uid,p_name:name,p_email:b.email.trim().toLowerCase(),p_mobile:(b.mobile??'').trim(),p_roles:roles});
+    return reply(201,{user});
+   }
+   if(b.action==='setState'){
+    if(!uuid(b.targetId)||!validVersion(b.version)||typeof b.active!=='boolean')return reply(400,{error:'Invalid target'});
+    return reply(200,{user:await db.rpc('set_state',{p_hash,p_target:b.targetId,p_version:b.version,p_active:b.active})});
+   }
+   if(b.action==='resetPassword'||b.action==='changePassword'){
+    const self=b.action==='changePassword',target=self?me.id:b.targetId,version=self?me.version:b.version;
+    if(!uuid(target)||!validVersion(version)||!password(b.password))return reply(400,{error:'Invalid password or target; minimum 12 characters'});
+    if(self){if(typeof b.oldPassword!=='string'||b.oldPassword===b.password)return reply(400,{error:'Provide current and a different new password'});const old=await db.signIn(me.email,b.oldPassword);if(old.user?.id!==me.id)return reply(401,{error:'Incorrect current password'});}
+    const op=await db.rpc('begin_password',{p_hash,p_target:target,p_version:version,p_self:self});
+    // If the provider fails, the profile stays RESETTING and old CRM sessions remain revoked.
+    await db.setPassword(target,b.password);
+    await db.rpc('finish_password',{p_target:target,p_version:op.version,p_actor:op.actor,p_force_change:!self});
+    return reply(200,{ok:true},self?{'Set-Cookie':cookie('',0)}:{});
+   }
+   return reply(400,{error:'Unknown action'});
+  }catch(e){return reply(e.status||503,{error:e.status?e.message:'CRM operation unavailable'});}
+ };
+}
+const handler=makeHandler();
+export {handler as GET,handler as POST};
