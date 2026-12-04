@@ -70,7 +70,7 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
    if(b.action==='me')return reply(200,{user:me});
    if(me.mustChangePassword&&b.action!=='changePassword')return reply(403,{error:'Change your temporary password first'});
    if(b.action==='core'){
-    const actions=['options','list','detail','summary','create','edit','sync','service','assign','progress','period','receipt','verify','void','directory','suspension','manager_save'];
+    const actions=['options','list','detail','summary','create','edit','sync','service','assign','progress','period','correct_scope','receipt','verify','void','directory','suspension','manager_save'];
     if(!actions.includes(b.op)||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Invalid core request'});
     return reply(200,{result:await db.rpc('core',{p_hash,p_action:b.op,p_data:b.data})});
    }
