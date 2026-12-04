@@ -69,6 +69,10 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
    const me=await db.rpc('me',{p_hash});
    if(b.action==='me')return reply(200,{user:me});
    if(me.mustChangePassword&&b.action!=='changePassword')return reply(403,{error:'Change your temporary password first'});
+   if(b.action==='campaigns'){
+    if(!['list','summary','detail','business_add','campaign_add','campaign_edit','status','improvement','history'].includes(b.op)||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Invalid campaign request'});
+    return reply(200,{result:await db.rpc('campaigns',{p_hash,p_action:b.op,p_data:b.data})});
+   }
    if(b.action==='reports'){
     if(!['list','detail','save'].includes(b.op)||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Invalid reports request'});
     return reply(200,{result:await db.rpc('reports',{p_hash,p_action:b.op,p_data:b.data})});
