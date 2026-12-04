@@ -28,7 +28,7 @@ function client(c,fetcher) {
    if(data.code==='42501')throw fail(403,'Access denied');
    if(data.message==='INVALID_START_DATE')throw fail(400,'First LIVE date cannot be in the future or before 2000');
    if(data.message==='HISTORICAL_START_REQUIRES_CONFIRMATION')throw fail(400,'Confirm verified uninterrupted past LIVE history');
-   if((path.endsWith('/da_crm_leads')||path.endsWith('/da_crm_smart_import'))&&['22023','22P02','22003','22007','22008','23502','23514'].includes(data.code))throw fail(400,({INVALID_PORTAL_LOGIN:'Choose an existing active Customer login; no staff accounts allowed',UNLINK_FIRST:'Unlink the existing customer login first',INVALID_FIELD_LABEL:'Enter a unique custom heading; standard headings are reserved',INVALID_CUSTOM_VALUES:'Custom fields changed; refresh the campaign and check the values',INVALID_LEAD_DETAILS:'Enter a phone or email and valid lead date/details',INVALID_GENERATED_TIME:'Source generation time cannot be after CRM entry',FIELD_LIMIT:'Maximum 40 custom columns per campaign',INVALID_ROWS:'Import 1–200 valid rows per batch',INVALID_MAPPING:'Check mapped columns and refresh if a custom column changed',INVALID_SOURCE_ID:'Invalid external lead ID or conflicting request; preview again',INVALID_FOLLOWUP:'Select a valid calling status'})[data.message]||'Invalid lead details or option; check values');
+   if((path.endsWith('/da_crm_leads')||path.endsWith('/da_crm_smart_import'))&&['22023','22P02','22003','22007','22008','23502','23514'].includes(data.code))throw fail(400,({INVALID_PORTAL_LOGIN:'Choose an existing active Customer login; no staff accounts allowed',UNLINK_FIRST:'Unlink the existing customer login first',INVALID_FIELD_LABEL:'Enter a unique custom heading; standard headings are reserved',INVALID_CUSTOM_VALUES:'Custom fields changed; refresh the campaign and check the values',INVALID_LEAD_DETAILS:'Enter a phone or email and valid lead date/details',INVALID_GENERATED_TIME:'Source generation time cannot be after CRM entry',FIELD_LIMIT:'Maximum 40 custom columns per campaign',INVALID_ROWS:'Import 1–200 valid rows per batch',INVALID_MAPPING:'Check mapped columns and refresh if a custom column changed',INVALID_SOURCE_ID:'Invalid external lead ID or conflicting request; preview again',BACKFILL_REQUIRES_FIELDS:'Map an external lead ID and at least one visible custom column',BACKFILL_REQUIRES_UNIQUE_IDS:'Each row must have a unique external lead ID to update missing fields',INVALID_FOLLOWUP:'Select a valid calling status'})[data.message]||'Invalid lead details or option; check values');
    if(['22023','22P02','22003','22007','22008','23502','23514'].includes(data.code))throw fail(400,'Invalid project or payment details; check required fields and options');
    if(data.code==='40001'||data.code==='23505')throw fail(409,'Record changed or already exists');
    if(path.includes('/token?')&&[400,401,422].includes(res.status))throw fail(401,'Incorrect User ID or password');
@@ -53,7 +53,7 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
    const raw=await req.text();if(Buffer.byteLength(raw)>131072)return reply(413,{error:'Request too large'});
    let b;try{b=JSON.parse(raw);}catch{return reply(400,{error:'Invalid JSON'});}
    if(!b||typeof b!=='object'||Array.isArray(b))return reply(400,{error:'Invalid request'});
-   if(Buffer.byteLength(raw)>8192 && !((b.action==='leads'&&b.op==='bulk_add')||(b.action==='smart_import'&&['mapping','import'].includes(b.op))))return reply(413,{error:'Request too large'});
+   if(Buffer.byteLength(raw)>8192 && !((b.action==='leads'&&b.op==='bulk_add')||(b.action==='smart_import'&&['mapping','import','backfill'].includes(b.op))))return reply(413,{error:'Request too large'});
    const db=client(c,fetcher);
    if(b.action==='login'){
     const uid=loginId(b.loginId);if(!uid||typeof b.password!=='string'||b.password.length>256)return reply(401,{error:'Incorrect User ID or password'});
@@ -74,7 +74,7 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
    if(b.action==='me')return reply(200,{user:me});
    if(me.mustChangePassword&&b.action!=='changePassword')return reply(403,{error:'Change your temporary password first'});
    if(b.action==='smart_import'){
-    if(!['mapping','import'].includes(b.op)||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Invalid smart import request'});
+    if(!['mapping','import','backfill'].includes(b.op)||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Invalid smart import request'});
     return reply(200,{result:await db.rpc('smart_import',{p_hash,p_action:b.op,p_data:b.data})});
    }
    if(b.action==='leads'){
