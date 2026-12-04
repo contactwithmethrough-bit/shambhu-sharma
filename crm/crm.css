@@ -20,3 +20,4 @@ main{max-width:1550px}.core-section{border-top:1px solid var(--border);padding:2
 .c-ffe000{background:#ffe000;color:#111111}
 .c-00ffff{background:#00ffff;color:#111111}
 .c-ffe59a{background:#ffe59a;color:#111111}
+.report-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:0.75rem 0}.record textarea{min-height:100px}
