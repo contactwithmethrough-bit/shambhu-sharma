@@ -26,6 +26,9 @@ function client(c,fetcher) {
   if(!res.ok){
    if(data.message==='SESSION_REQUIRED')throw fail(401,'Login required');
    if(data.code==='42501')throw fail(403,'Access denied');
+   if(data.message==='INVALID_START_DATE')throw fail(400,'First LIVE date cannot be in the future or before 2000');
+   if(data.message==='HISTORICAL_START_REQUIRES_CONFIRMATION')throw fail(400,'Confirm verified uninterrupted past LIVE history');
+   if(path.endsWith('/da_crm_leads')&&['22023','22P02','22003','22007','22008','23502','23514'].includes(data.code))throw fail(400,({INVALID_PORTAL_LOGIN:'Choose an existing active Customer login; no staff accounts allowed',UNLINK_FIRST:'Unlink the existing customer login first',INVALID_FIELD_LABEL:'Enter a unique custom heading; standard headings are reserved',INVALID_CUSTOM_VALUES:'Custom fields changed; refresh the campaign and check the values',INVALID_LEAD_DETAILS:'Enter a phone or email and valid lead date/details',INVALID_GENERATED_TIME:'Source generation time cannot be after CRM entry',FIELD_LIMIT:'Maximum 40 custom columns per campaign',INVALID_ROWS:'Import 1–200 valid rows per batch',INVALID_FOLLOWUP:'Select a valid calling status'})[data.message]||'Invalid lead details or option; check values');
    if(['22023','22P02','22003','22007','22008','23502','23514'].includes(data.code))throw fail(400,'Invalid project or payment details; check required fields and options');
    if(data.code==='40001'||data.code==='23505')throw fail(409,'Record changed or already exists');
    if(path.includes('/token?')&&[400,401,422].includes(res.status))throw fail(401,'Incorrect User ID or password');
@@ -46,10 +49,11 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
    const c=config(env);
    if(req.headers.get('origin')!==c.origin||new URL(req.url).origin!==c.origin)return reply(403,{error:'Origin denied'});
    if(!req.headers.get('content-type')?.startsWith('application/json'))return reply(415,{error:'JSON required'});
-   if(Number(req.headers.get('content-length')||0)>8192)return reply(413,{error:'Request too large'});
-   const raw=await req.text();if(Buffer.byteLength(raw)>8192)return reply(413,{error:'Request too large'});
+   if(Number(req.headers.get('content-length')||0)>131072)return reply(413,{error:'Request too large'});
+   const raw=await req.text();if(Buffer.byteLength(raw)>131072)return reply(413,{error:'Request too large'});
    let b;try{b=JSON.parse(raw);}catch{return reply(400,{error:'Invalid JSON'});}
    if(!b||typeof b!=='object'||Array.isArray(b))return reply(400,{error:'Invalid request'});
+   if(Buffer.byteLength(raw)>8192 && !(b.action==='leads'&&b.op==='bulk_add'))return reply(413,{error:'Request too large'});
    const db=client(c,fetcher);
    if(b.action==='login'){
     const uid=loginId(b.loginId);if(!uid||typeof b.password!=='string'||b.password.length>256)return reply(401,{error:'Incorrect User ID or password'});
@@ -69,6 +73,10 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
    const me=await db.rpc('me',{p_hash});
    if(b.action==='me')return reply(200,{user:me});
    if(me.mustChangePassword&&b.action!=='changePassword')return reply(403,{error:'Change your temporary password first'});
+   if(b.action==='leads'){
+    if(!['list','portal_links','portal_link','detail','field_add','field_edit','bulk_add','lead_edit','followup','history'].includes(b.op)||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Invalid leads request'});
+    return reply(200,{result:await db.rpc('leads',{p_hash,p_action:b.op,p_data:b.data})});
+   }
    if(b.action==='campaigns'){
     if(!['list','summary','detail','business_add','campaign_add','campaign_edit','status','improvement','history'].includes(b.op)||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Invalid campaign request'});
     return reply(200,{result:await db.rpc('campaigns',{p_hash,p_action:b.op,p_data:b.data})});
