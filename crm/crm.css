@@ -31,3 +31,18 @@ header,.panel{background:linear-gradient(135deg,rgba(255,255,255,.07),transparen
 
 /* Smart import mapping: compact, responsive and readable. */
 .smart-map{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin:12px 0}.smart-map label{display:flex;flex-direction:column;gap:6px;min-width:0}.smart-map label span{overflow-wrap:anywhere}.smart-map select{width:100%;min-width:0}.smart-check{display:flex;align-items:center;gap:8px;margin:12px 0}.smart-check input{width:auto}
+
+/* UI.1: independent authenticated workspace scrolling; public portfolio untouched. */
+.header-actions{display:flex;align-items:center;gap:10px;flex-shrink:0}
+#workspaceBack{white-space:nowrap}#workspaceBack:disabled{cursor:default;opacity:.45}
+body.workspace-active{height:100vh;height:100dvh;min-height:0;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+body.workspace-active main{width:100%;max-width:1550px;margin:0 auto;padding:16px;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+body.workspace-active #message{flex:0 1 auto;max-height:25%;overflow:auto}
+body.workspace-active #workspace{flex:1 1 0;min-height:0;overflow:hidden}
+body.workspace-active .layout{height:100%;min-height:0;grid-template-rows:minmax(0,1fr)}
+body.workspace-active #menu{align-self:stretch;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;margin:0;padding:18px}
+body.workspace-active #menu>button{flex:0 0 auto;width:100%;white-space:normal;overflow-wrap:anywhere}
+body.workspace-active #workspaceContent{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;outline:none;padding:0 2px 0 0}
+body.workspace-active #workspaceContent>.panel{margin:0 0 12px}
+body.workspace-active footer{padding:6px 12px;font-size:11px}
+@media(max-width:700px){body.workspace-active main{padding:8px}body.workspace-active .layout{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px}body.workspace-active #menu{max-height:28vh;max-height:28dvh;padding:10px;gap:5px}body.workspace-active #menu>button{padding:8px 10px}body.workspace-active #workspaceContent{padding:0}body.workspace-active header{gap:8px;padding:10px}.header-actions{gap:5px}.header-actions button{padding:7px 8px}.brand{gap:7px;letter-spacing:0}.brand strong{font-size:12px}.brand small{font-size:10px}.mark{padding:7px}.panel{padding:14px}}
