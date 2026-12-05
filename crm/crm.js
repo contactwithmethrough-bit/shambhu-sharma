@@ -385,27 +385,37 @@ async function openScoreboard(state={month:istDate().slice(0,7),search:'',status
 async function followupRead(data){const ctx=accountView;return (await rawApi('followup_monitor',{op:'read',data,...(ctx?{targetId:ctx.user.id}:{})})).result;}
 async function openFollowupDirectory(state={search:'',offset:0},customer=null){
  if(!canScoreboard())throw Error('Follow-up monitoring unavailable');
- const key=customer?'followup-campaigns:'+customer.customer_id:'followup-customers',snap=navCopy(state),chosen=customer?navCopy(customer):null;
+ const portal=me.roles.includes('CUSTOMER'),campaignList=portal||!!customer;
+ const key=portal?'followup-campaigns:mine':customer?'followup-campaigns:'+customer.customer_id:'followup-customers',snap=navCopy(state),chosen=customer?navCopy(customer):null;
  navEnter(key,()=>openFollowupDirectory(snap,chosen));show('core');const root=$('coreBody');
- root.replaceChildren(el('h1',customer?customer.customer+' — Campaigns':'Follow-up Monitoring'),el('p',customer?'Select a campaign to monitor its leads and calling history.':'Select a customer to view their campaigns. Only your authorized customers are shown.','muted'));
- if(customer)root.append(button('Back to customers',navBack));
+ root.replaceChildren(el('h1',portal?'My Follow-ups':customer?customer.customer+' — Campaigns':'Follow-up Monitoring'),el('p',campaignList?'Select a campaign to monitor its leads and calling history.':'Select a customer to view their campaigns. Only your authorized customers are shown.','muted'));
+ if(customer&&!portal)root.append(button('Back to customers',navBack));
  const actor=me,ctx=accountView,mode=auditMode;
- form(root,[['search',customer?'Search business / campaign':'Search customer',state.search,{max:200}]],'Apply filters',v=>openFollowupDirectory({search:v.search,offset:0},customer));
+ const current=()=>me===actor&&accountView===ctx&&auditMode===mode&&navCurrent?.key===key;
+ form(root,[['search',campaignList?'Search business / campaign':'Search customer',state.search,{max:200}]],'Apply filters',v=>openFollowupDirectory({search:v.search,offset:0},customer));
  root.append(button('Refresh',()=>openFollowupDirectory(snap,chosen)));
- const d=await followupRead({...state,layout:customer?'campaigns':'customers',...(customer?{customer_id:customer.customer_id}:{})});
- if(me!==actor||accountView!==ctx||auditMode!==mode||navCurrent?.key!==key)return;
- const count=el('div','','v2-kpis');const card=el('div','','v2-card tone-accent');card.append(el('span',customer?'Total campaigns':'Total customers','v2-label'),el('strong',String(d.total),'v2-value'),el('span',state.search?'Matching your search':'Within your authorized scope','v2-sub'));count.append(card);root.append(count);
- const list=section(root,customer?'Select campaign':'Select customer');
- const rows=customer?d.campaigns:d.customers;
+ // A customer login maps to at most one customer (unique portal_user_id). Resolve it
+ // through the existing authorized directory, never from a name or login ID.
+ let selected=customer;
+ if(portal){const own=await followupRead({layout:'customers',search:'',offset:0});if(!current())return;
+  if(!Array.isArray(own.customers)||!Number.isInteger(own.total))throw Error('Customer campaign directory requires SQL 036.');
+  if(own.total>1)throw Error('Unexpected customer scope. Please contact your administrator.');
+  selected=own.customers[0]||null;
+ }
+ const d=portal&&!selected?{total:0,campaigns:[]}:await followupRead({...state,layout:campaignList?'campaigns':'customers',...(selected?{customer_id:selected.customer_id}:{})});
+ if(!current())return;
+ const count=el('div','','v2-kpis');const card=el('div','','v2-card tone-accent');card.append(el('span',campaignList?'Total campaigns':'Total customers','v2-label'),el('strong',String(d.total),'v2-value'),el('span',state.search?'Matching your search':'Within your authorized scope','v2-sub'));count.append(card);root.append(count);
+ const list=section(root,campaignList?'Select campaign':'Select customer');
+ const rows=campaignList?d.campaigns:d.customers;
  if(!Array.isArray(rows))throw Error('Customer campaign directory requires SQL 036.');
- if(!rows.length)list.append(el('p',customer?'No lead campaigns available.':'No matching customers.','muted'));
- else if(customer)table(list,['Business','Campaign','Platform','Objective','Status','Open'],rows.map(r=>[r.business,r.campaign,r.platform,r.objective,statusLabel(r.status),button('Open follow-up monitoring',()=>openFollowupMonitor({month:'',search:'',status:'all',offset:0,campaign:r}))]));
+ if(!rows.length)list.append(el('p',campaignList?'No lead campaigns available.':'No matching customers.','muted'));
+ else if(campaignList)table(list,['Business','Campaign','Platform','Objective','Status','Open'],rows.map(r=>[r.business,r.campaign,r.platform,r.objective,statusLabel(r.status),button('Open follow-up monitoring',()=>openFollowupMonitor({month:'',search:'',status:'all',offset:0,campaign:r}))]));
  else table(list,['Customer','Lead campaigns','Open'],rows.map(r=>[r.customer,r.campaign_count,button('View campaigns',()=>openFollowupDirectory({search:'',offset:0},r))]));
  const pager=el('div','','actions');if(state.offset>0)pager.append(button('Previous',()=>openFollowupDirectory({...state,offset:Math.max(0,state.offset-50)},customer)));if(state.offset+50<d.total)pager.append(button('Next',()=>openFollowupDirectory({...state,offset:state.offset+50},customer)));list.append(pager);
 }
 async function openFollowupMonitor(state={month:'',search:'',status:'all',offset:0}){
  if(!canScoreboard())throw Error('Follow-up monitoring unavailable');
- if(!me.roles.includes('CUSTOMER')&&!state.campaign)return openFollowupDirectory();
+ if(!state.campaign)return openFollowupDirectory();
  const c=state.campaign,key=c?'followup-monitor:'+c.campaign_id:'followup-monitor',snapshot=navCopy(state);navEnter(key,()=>openFollowupMonitor(snapshot));show('core');const root=$('coreBody');
  root.replaceChildren(el('h1',me.roles.includes('CUSTOMER')?'My Follow-ups':'Follow-up Monitoring'),el('p','Customer calling records · IST deadlines · All entry months by default, including older overdue tasks. No automatic calls or messages.','muted'));
  if(c){const context=el('div','','followup-context');context.setAttribute('aria-label','Selected customer and campaign');for(const [label,value,icon,detail] of [['Customer',c.customer,'♙',''],['Business',c.business,'▣',''],['Campaign',c.campaign,'◉',[c.platform,c.objective].filter(Boolean).join(' · ')]]){const item=el('div','','followup-context-card'),copy=el('div','','followup-context-copy'),name=el('strong',textOrDash(value));name.title=textOrDash(value);copy.append(el('span',label,'followup-context-label'),name);if(detail)copy.append(el('span',detail,'followup-context-detail'));item.append(uiIcon(icon,'followup-context-icon'),copy);context.append(item);}root.append(context,button('Back to campaigns',navBack));}
