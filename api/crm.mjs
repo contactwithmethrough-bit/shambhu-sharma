@@ -25,6 +25,7 @@ function client(c,fetcher) {
   let data;try{data=await res.json()}catch{throw fail(503,'Unexpected provider response');}
   if(!res.ok){
    if(data.message==='SESSION_REQUIRED')throw fail(401,'Login required');
+   if(data.message==='DAILY_ENTRY_COUNT_MISMATCH')throw fail(400,'Check entered leads: zero requires no known leads for that date; completion requires lead records.');
    if(data.code==='42501')throw fail(403,'Access denied');
    if(data.message==='INVALID_START_DATE')throw fail(400,'First LIVE date cannot be in the future or before 2000');
    if(data.message==='HISTORICAL_START_REQUIRES_CONFIRMATION')throw fail(400,'Confirm verified uninterrupted past LIVE history');
@@ -83,6 +84,15 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
    if(b.action==='scoreboard'||b.action==='followup_monitor'){
     if(b.op!=='read'||!b.data||typeof b.data!=='object'||Array.isArray(b.data)|| (b.targetId!==undefined&&(!uuid(b.targetId)||!me.roles?.some(r=>r==='ADMIN'||r==='SUPER_ADMIN'))))return reply(400,{error:'Invalid scoreboard request'});
     return reply(200,{result:await db.rpc(b.action,{p_hash,p_target:b.targetId??null,p_data:b.data})});
+   }
+   if(b.action==='daily_entry'){
+    if(!['read','declare','deadline'].includes(b.op)||!b.data||typeof b.data!=='object'||Array.isArray(b.data)||(b.targetId!==undefined&&!uuid(b.targetId)))return reply(400,{error:'Invalid daily entry request'});
+    if(!me.roles?.some(r=>['SUPER_ADMIN','ADMIN','PRIMARY_DEV','RM'].includes(r)))return reply(403,{error:'Access denied'});
+    if(b.targetId!==undefined&&(!me.roles.some(r=>r==='SUPER_ADMIN'||r==='ADMIN')||b.op!=='read'))return reply(403,{error:'Account view is read-only for developer declarations'});
+    if(b.op!=='read'&&me.auditMode===true)return reply(403,{error:'Audit Mode is read-only'});
+    if(b.op==='deadline'&&!me.roles.includes('SUPER_ADMIN'))return reply(403,{error:'Only Super Admin may change the deadline'});
+    if(b.op==='declare'&&(!me.roles.includes('PRIMARY_DEV')||me.roles.some(r=>r==='SUPER_ADMIN'||r==='ADMIN')))return reply(403,{error:'Only the assigned developer may declare completion'});
+    return reply(200,{result:await db.rpc('daily_entry',{p_hash,p_target:b.targetId??null,p_action:b.op,p_data:b.data})});
    }
    if(me.auditMode===true){
     const reads={core:['options','list','detail','summary','directory'],campaigns:['list','summary','detail','history'],reports:['list','detail'],leads:['list','detail','history','portal_links']};
