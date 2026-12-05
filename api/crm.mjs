@@ -80,9 +80,9 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     return reply(200,{user:await db.rpc('set_audit_mode',{p_hash,p_enabled:b.enabled})});
    }
    // Additive read-only scoreboard. The database independently authorizes the actual session and optional view target.
-   if(b.action==='scoreboard'){
+   if(b.action==='scoreboard'||b.action==='followup_monitor'){
     if(b.op!=='read'||!b.data||typeof b.data!=='object'||Array.isArray(b.data)|| (b.targetId!==undefined&&(!uuid(b.targetId)||!me.roles?.some(r=>r==='ADMIN'||r==='SUPER_ADMIN'))))return reply(400,{error:'Invalid scoreboard request'});
-    return reply(200,{result:await db.rpc('scoreboard',{p_hash,p_target:b.targetId??null,p_data:b.data})});
+    return reply(200,{result:await db.rpc(b.action,{p_hash,p_target:b.targetId??null,p_data:b.data})});
    }
    if(me.auditMode===true){
     const reads={core:['options','list','detail','summary','directory'],campaigns:['list','summary','detail','history'],reports:['list','detail'],leads:['list','detail','history','portal_links']};
