@@ -92,3 +92,17 @@ button[data-crm-busy=true]:disabled{opacity:1;cursor:progress}
 .crm-kpi-placeholder{min-height:126px;display:flex;align-items:center;justify-content:center}
 @media(max-width:700px){.crm-kpi-placeholder{min-height:108px}.search-results{backdrop-filter:none;-webkit-backdrop-filter:none}}
 @media(prefers-reduced-motion:reduce){button:not(:disabled):active{transform:none}.crm-loading>span{animation:none;width:100%}}
+
+/* Phase 1C.4.2 — compact horizontal lead grids; no changes to other tables. */
+.lead-grid .table-scroll table,.followup-lead-grid .table-scroll table{width:max-content;min-width:100%;table-layout:auto}
+.lead-grid .table-scroll :is(th,td),.followup-lead-grid .table-scroll :is(th,td){white-space:nowrap;overflow-wrap:normal;word-break:normal;max-width:none;padding:8px 12px;vertical-align:middle;line-height:1.4}
+.lead-grid .table-scroll :is(th,td):first-child{width:110px;min-width:110px;max-width:110px;position:sticky;left:0}
+.lead-grid .table-scroll :is(th,td):nth-child(2){width:180px;min-width:180px;max-width:180px;position:sticky;left:110px;background:#25344c;overflow:hidden;text-overflow:ellipsis}
+.lead-grid .table-scroll :is(th,td):nth-last-child(2){min-width:400px}
+.lead-grid .table-scroll :is(.lead-late,.lead-ok),.followup-lead-grid .table-scroll :is(.lead-late,.lead-ok){white-space:nowrap;overflow-wrap:normal;word-break:normal}
+.followup-lead-grid .table-scroll :is(th,td):first-child{position:sticky;left:0;background:#25344c;width:180px;min-width:180px;max-width:180px;overflow:hidden;text-overflow:ellipsis;z-index:1}
+.followup-lead-grid .table-scroll th:first-child{z-index:3}
+.followup-lead-grid .call-summary{display:grid;gap:2px;min-width:245px;font-size:12px;white-space:nowrap}
+.followup-lead-grid .call-summary strong{font-size:13px}
+.followup-lead-grid .call-summary .muted{font-size:12px}
+@media(max-width:700px){.lead-grid .table-scroll :is(th,td):nth-child(2){position:static}.followup-lead-grid .table-scroll :is(th,td):first-child{position:static}}
