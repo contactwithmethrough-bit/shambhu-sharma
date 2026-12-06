@@ -492,3 +492,125 @@ async function openDailyEntry(state={date:'',search:'',status:'all',developer_id
  card.append(actions);if(r.history?.length){const hist=el('details','');hist.append(el('summary','Declaration history (latest 20)'));table(hist,['Recorded (IST)','Declaration','Known leads','Entries'],r.history.map(x=>[stamp(x.recorded_at),x.outcome==='zero'?'No leads generated':'Completed',x.known_count,x.entry_count]));card.append(hist);}list.append(card);}
  const pager=el('div','','actions');if(state.offset>0)pager.append(button('Previous',()=>openDailyEntry({...state,offset:Math.max(0,state.offset-50)})));if(state.offset+d.rows.length<d.total_matching)pager.append(button('Next',()=>openDailyEntry({...state,offset:state.offset+50})));list.append(pager,el('p','As of '+stamp(d.as_of)+' IST · Refresh to recompute. No automated calls, notifications or platform verification.','muted'));
 }
+
+/* Digital Adbird CRM | Magnetic Liquid Glass | UI.14.1 slim trial
+   Load after existing crm.js. Presentation only, no write requests. */
+(() => {
+  'use strict';
+  if (typeof renderV2Dashboard !== 'function' || typeof dashboardTabs !== 'function' ||
+      typeof rawApi !== 'function' || typeof canDailyEntry !== 'function') {
+    console.warn('Magnetic Glass: compatible UI.13 CRM required.'); return;
+  }
+  if (document.documentElement.classList.contains('mlg-enabled')) return;
+  document.documentElement.classList.add('mlg-enabled');
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const glyphs = {
+    Overview: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+    Campaigns: 'M3 9v6l13 5V4L3 9zM7 16l2 5h3l-2-4M19 8l3-2M19 16l3 2',
+    Projects: 'M12 3 2 8l10 5 10-5-10-5zM2 12l10 5 10-5M2 16l10 5 10-5',
+    Customers: 'M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM17 4a4 4 0 0 1 0 7M21 21v-2a4 4 0 0 0-4-4',
+    Payments: 'M3 6h18v14H3zM3 10h18M15 15h3',
+    Team: 'M16 21v-2a4 4 0 0 0-4-4h-1a4 4 0 0 0-4 4v2M11.5 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 7a3 3 0 0 0 0 6M20 7a3 3 0 0 1 0 6M2 21v-2a3 3 0 0 1 3-3M22 21v-2a3 3 0 0 0-3-3'
+  };
+  function icon(label) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    for (const [k,v] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.6','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'})) svg.setAttribute(k,v);
+    const path = document.createElementNS(ns,'path'); path.setAttribute('d',glyphs[label] || glyphs.Overview); svg.append(path); return svg;
+  }
+  const originalTabs = dashboardTabs;
+  dashboardTabs = function(root) {
+    originalTabs(root);
+    const nav = root.querySelector('.ref-tabs'); if (!nav) return;
+    nav.classList.add('mlg-tabs');
+    const buttons = [...nav.querySelectorAll('button')];
+    if (!buttons.length) return;
+    const selected = buttons.find(b => b.getAttribute('aria-current') === 'page') || buttons[0];
+    const pill = el('span','','mlg-pill'); pill.setAttribute('aria-hidden','true'); nav.prepend(pill);
+    let target = selected;
+    function move(b) {
+      if (!nav.isConnected || !b || !nav.clientWidth) return;
+      target = b;
+      const outer = nav.getBoundingClientRect(), inner = b.getBoundingClientRect();
+      // CSSOM updates only; no inline stylesheet or eval. Scroll and border corrected.
+      pill.style.width = `${inner.width}px`;
+      pill.style.height = `${inner.height}px`;
+      pill.style.transform = `translate3d(${inner.left - outer.left - nav.clientLeft + nav.scrollLeft}px,${inner.top - outer.top - nav.clientTop + nav.scrollTop}px,0)`;
+      pill.classList.add('mlg-pill-ready');
+    }
+    buttons.forEach(b => {
+      const label = b.textContent.trim();
+      b.replaceChildren(icon(label),el('span',label));
+      b.addEventListener('pointerenter',e => {if(e.pointerType !== 'touch') move(b);});
+      b.addEventListener('focus',() => move(b));
+      b.addEventListener('click',() => move(b), {capture:true});
+    });
+    nav.addEventListener('pointerleave',() => move(selected));
+    nav.addEventListener('focusout',e => {if (!nav.contains(e.relatedTarget)) move(selected);});
+    requestAnimationFrame(() => move(selected));
+    // ResizeObserver lives only while the nav is mounted. No global resize listeners.
+    if (typeof ResizeObserver === 'function') {
+      const resize = new ResizeObserver(() => move(target)); resize.observe(nav);
+      const cleanup = new MutationObserver(() => {if(!nav.isConnected){resize.disconnect();cleanup.disconnect();}});
+      cleanup.observe(root,{childList:true});
+    }
+  };
+  // Keep all original role menus, filters, payment calculations and callbacks.
+  // Add deadline from the same read endpoint as openDailyEntry(), without calling its renderer.
+  const originalDashboard = renderV2Dashboard;
+  renderV2Dashboard = async function(...args) {
+    const actor = me, ctx = accountView, mode = auditMode;
+    const job = originalDashboard.apply(this,args);
+    const root = $('dashboardBody');
+    const top = root.querySelector('.ref-top');
+    const valid = () => !!actor && me===actor && accountView===ctx && auditMode===mode && top?.isConnected && navCurrent?.key==='dashboard';
+    if (!top || !canDailyEntry()) return job;
+    await job;
+    if (!valid()) return;
+    const hero = top.querySelector('.v2-hero');
+    if (!hero) return; // Preserve original errors/partial totals.
+    const trend = top.querySelector('.ref-trend');
+    if (trend) {
+      const detail = el('details','','record mlg-trend-details');
+      detail.append(el('summary','Payment collection trend'),trend);
+      const preview = root.querySelector('.ref-overview');
+      if (preview) preview.after(detail); else top.after(detail);
+    }
+    const card = el('button','','mlg-deadline'); card.type='button';
+    card.append(el('span','Daily Lead Entry Deadline','mlg-deadline-label'));
+    const value = el('strong','Loading…','mlg-deadline-value');
+    const note = el('span','IST · Daily monitoring','muted'); card.append(value,note);
+    card.addEventListener('click',() => run(() => openDailyEntry()));
+    top.append(card);
+    try {
+      const {result:d} = await rawApi('daily_entry',{op:'read',data:{date:'',search:'',status:'all',developer_id:'',offset:0},...(ctx?{targetId:ctx.user.id}:{})});
+      if (!valid() || !card.isConnected) return;
+      const due = d?.today_due_at || (d?.date===d?.today ? d?.due_at : null);
+      const date = due ? new Date(due) : null;
+      value.textContent = date && Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:true}).format(date).toUpperCase() : 'Not active';
+      note.textContent = d?.today ? `IST · ${d.today}` : 'IST · Daily monitoring';
+    } catch (_) { if(valid() && card.isConnected) {value.textContent='Unavailable';note.textContent='Open monitoring to retry';} }
+  };
+  // Animate only the visible content container, not the large blurred background.
+  // No DOM clones, no screen snapshots, and no navigation or mutation replay.
+  const content = $('workspaceContent');
+  let last = null, animation = null, frame = 0;
+  function transition() {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      const panel = content.querySelector(':scope > .panel:not([hidden])');
+      const key = me && panel ? `${me.id}|${auditMode}|${navCurrent?.key||panel.id}` : null;
+      if (key === last) return;
+      last = key;
+      if (animation) {animation.cancel(); animation=null;}
+      if (!key || reduced() || !panel.animate) return;
+      animation = panel.animate([{opacity:.72,transform:'translateY(7px)'},{opacity:1,transform:'translateY(0)'}],{duration:240,easing:'cubic-bezier(.2,.75,.25,1)'});
+    });
+  }
+  const observer = new MutationObserver(transition);
+  observer.observe(content,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});
+  // Session reset clears previous screen animation and does not retain account data.
+  const workspaceObserver = new MutationObserver(transition);
+  workspaceObserver.observe($('workspace'),{attributes:true,attributeFilter:['hidden']});
+  transition();
+})();

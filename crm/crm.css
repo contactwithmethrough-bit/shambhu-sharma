@@ -195,3 +195,93 @@ input::placeholder,textarea::placeholder{color:#b7b7c2}
 @media(max-width:450px){.ref-campaign-controls input{width:100%}.ref-campaigns{padding:10px}.ref-kpis .v2-card{gap:5px;grid-template-columns:30px minmax(0,1fr)}.ref-kpis .v2-icon{width:29px;height:29px}.ref-kpis .v2-value{font-size:20px}.ref-tabs{width:100%}.ref-tabs button{font-size:12px;min-height:32px;padding:6px 8px}}
 #dashboard .ref-extra-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}.ref-extra-kpis .v2-card{min-height:100px;padding:12px 16px;gap:5px}.ref-extra-kpis .v2-card-top{height:30px}.ref-extra-kpis .v2-value{font-size:22px}
 @media(min-width:1251px){#dashboard #welcome{margin-bottom:6px}#dashboard #roleText{margin:7px 0 8px}#dashboard .eyebrow{margin:6px 0 8px}#dashboard .v2-dashboard-heading{margin:10px 0 0}.ref-tabs{margin:9px 0 12px}.ref-top .v2-hero{padding:16px 20px}.ref-top .v2-hero p{margin:4px 0 6px}.ref-top .v2-amount{margin:5px 0 8px}.ref-chart{min-height:0;gap:1px}.ref-chart svg{max-height:110px}.ref-trend{padding:10px 13px;gap:5px}.ref-kpis .v2-card{min-height:116px;padding:12px 15px}.ref-campaigns{padding:12px}.ref-campaign-head{margin-bottom:6px}.ref-preview-content .table-scroll{margin:6px 0}}
+
+/* UI.14.1 Slim Magnetic Liquid Glass — load AFTER crm.css. CRM only. */
+html.mlg-enabled {
+  --bg:#08070d; --panel:rgba(24,20,34,.72); --border:rgba(222,207,255,.17);
+  --text:#f6f2ff; --muted:#c1b8cf; --gold:#d7baff; --primary:#7950ad;
+  --received:#83e7c4; --pending:#fcd34d; --partial:#93c5fd; --overdue:#fda4af;
+  --hero:rgba(82,43,111,.76);
+  --mlg-edge:rgba(237,218,255,.19);
+  --mlg-surface:linear-gradient(145deg,rgba(255,255,255,.055),rgba(126,77,177,.045) 56%,rgba(255,255,255,.015)),rgba(20,17,27,.75);
+  --mlg-shadow:0 12px 30px #0004,inset 0 1px 0 rgba(255,255,255,.10),inset 0 -1px 0 rgba(197,156,255,.06);
+}
+.mlg-enabled body {background:radial-gradient(ellipse at 58% 6%,rgba(90,35,139,.40),transparent 48%),radial-gradient(ellipse at 10% 65%,rgba(49,26,83,.17),transparent 55%),#08070d;color:var(--text);}
+.mlg-enabled header {background:rgba(17,13,25,.77);border:1px solid var(--mlg-edge);box-shadow:var(--mlg-shadow);backdrop-filter:blur(18px) saturate(125%);-webkit-backdrop-filter:blur(18px) saturate(125%);}
+.mlg-enabled header .brand {background:transparent;border:0;box-shadow:none;}
+.mlg-enabled .brand .brand-name {color:#fff;}
+.mlg-enabled .brand-name span {background:linear-gradient(120deg,#c69bff,#9762df);background-clip:text;-webkit-background-clip:text;}
+.mlg-enabled .panel,.mlg-enabled body.workspace-active #menu {background:var(--mlg-surface);border:1px solid var(--mlg-edge);box-shadow:var(--mlg-shadow);border-radius:24px;}
+.mlg-enabled body.workspace-active #menu {background:linear-gradient(145deg,rgba(90,54,130,.19),rgba(17,14,25,.82));backdrop-filter:blur(14px) saturate(120%);-webkit-backdrop-filter:blur(14px) saturate(120%);}
+.mlg-enabled #menu button {border-radius:999px;transition:background .18s,border-color .18s,box-shadow .18s;}
+.mlg-enabled #menu button[aria-current=page],.mlg-enabled .primary {color:#fff;background:linear-gradient(160deg,rgba(174,133,239,.76),rgba(100,61,158,.90) 58%,rgba(74,43,116,.86));border:1px solid #bda1ea80;box-shadow:inset 0 2px 7px #f4dcff40,inset 0 -3px 10px #d6b2ff22,0 3px 14px #8a54d42c;}
+.mlg-enabled #menu button:not(:disabled):hover,.mlg-enabled button:not(:disabled):hover {border-color:#c8a3ff99;background-color:#a57bdd18;}
+.mlg-enabled button:focus-visible,.mlg-enabled input:focus-visible,.mlg-enabled select:focus-visible,.mlg-enabled textarea:focus-visible {outline:2px solid #d7baff;outline-offset:2px;}
+.mlg-enabled button,.mlg-enabled input,.mlg-enabled select,.mlg-enabled textarea {background-color:rgba(24,18,34,.70);border-color:rgba(214,191,255,.23);color:var(--text);}
+.mlg-enabled select option {background:#21182e;color:var(--text);}
+.mlg-enabled .search-shell {background:rgba(43,30,58,.45);border-color:var(--mlg-edge);}
+.mlg-enabled .search-results {background:rgba(29,22,42,.94);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-color:#ab88dc66;}
+.mlg-enabled .record,.mlg-enabled .info,.mlg-enabled .receipt,.mlg-enabled .ref-trend,.mlg-enabled .ref-campaigns,.mlg-enabled .v2-quick,.mlg-enabled .v2-campaign,.mlg-enabled .followup-context-card,.mlg-enabled .daily-deadline {background:var(--mlg-surface);border-color:var(--mlg-edge);box-shadow:var(--mlg-shadow);border-radius:20px;}
+.mlg-enabled .table-scroll {border-color:var(--mlg-edge);}
+.mlg-enabled .table-scroll th {background:#2b2338;}
+.mlg-enabled .table-scroll tbody tr:nth-child(odd) {background:rgba(24,20,33,.88);}
+.mlg-enabled .table-scroll tbody tr:nth-child(even) {background:rgba(39,30,51,.82);}
+.mlg-enabled .table-scroll tbody tr:hover {background:#342641;}
+.mlg-enabled .lead-grid .table-scroll :is(th,td):first-child,.mlg-enabled .lead-grid .table-scroll :is(th,td):nth-child(2),.mlg-enabled .followup-lead-grid .table-scroll :is(th,td):first-child {background:#2b2338;}
+/* Do not alter existing status-chip color classes, authorization visibility or sticky positioning. */
+.mlg-enabled #dashboard {background:radial-gradient(ellipse at 52% 0%,rgba(75,30,118,.22),transparent 55%),rgba(13,11,19,.40);border:1px solid var(--mlg-edge);border-radius:28px;box-shadow:var(--mlg-shadow);padding:clamp(15px,2.2vw,30px);}
+.mlg-enabled #dashboard #welcome {font-size:clamp(25px,2.5vw,34px);font-weight:550;letter-spacing:-.045em;margin:10px 0 8px;}
+.mlg-enabled #dashboard .eyebrow {font-weight:550;letter-spacing:.17em;}
+.mlg-enabled #dashboard #roleText {font-size:13px;margin:0 0 16px;}
+.mlg-enabled #dashboard .v2-dashboard-heading {font-size:15px;color:var(--muted);font-weight:500;}
+/* One moving optical capsule, six accessible native buttons. */
+.mlg-enabled .ref-tabs.mlg-tabs {position:relative;display:flex;flex-wrap:nowrap;align-items:stretch;isolation:isolate;width:100%;max-width:100%;gap:3px;margin:22px 0 24px;padding:4px;min-height:47px;border:1px solid #d6c3f03b;border-radius:999px;background:linear-gradient(110deg,#a68ad619,rgba(112,61,164,.25),#a68ad612),rgba(24,19,34,.63);box-shadow:inset 0 2px 3px #fff1,inset 0 -2px 4px #bda0ec12,0 9px 24px #0005;}
+.mlg-enabled .mlg-tabs button {flex:1 1 0;min-width:0;position:relative;z-index:1;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:7px;min-height:37px;padding:0 6px;border:1px solid transparent;border-radius:999px;background:transparent;box-shadow:none;text-align:center;line-height:1.2;font-size:11px;white-space:nowrap;color:#d6cede;}
+.mlg-enabled .mlg-tabs button svg {width:16px;height:16px;flex:none;}
+.mlg-enabled .mlg-tabs button[aria-current=page] {background:transparent;color:#fff;font-weight:650;}
+.mlg-enabled .mlg-tabs button:not(:disabled):hover {background:transparent;border-color:transparent;color:#fff;}
+.mlg-enabled .mlg-tabs button:active {transform:none;}
+.mlg-enabled .mlg-pill {position:absolute;top:0;left:0;pointer-events:none;z-index:0;border-radius:999px;opacity:0;background:radial-gradient(ellipse at 43% 0%,rgba(232,203,255,.43),transparent 65%),linear-gradient(145deg,rgba(142,105,198,.76),rgba(79,45,125,.84) 76%);border:1px solid rgba(240,218,255,.48);box-shadow:inset 0 3px 10px #f2d7ff55,inset 0 -4px 13px #d8b5ff33,0 4px 16px #aa70f33b;}
+.mlg-enabled .mlg-pill-ready {opacity:1;transition:transform 360ms cubic-bezier(.19,.91,.27,1.04),width 320ms cubic-bezier(.2,.8,.2,1),height 220ms ease,opacity 180ms ease;}
+.mlg-enabled .mlg-tabs:not(:has(.mlg-pill-ready)) button[aria-current=page] {background:rgba(145,104,206,.65);}
+/* Reference: payment hero + current daily deadline, then 4 glass KPIs. */
+.mlg-enabled #dashboard .ref-top {grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;margin:0 0 15px;}
+.mlg-enabled #dashboard .ref-top .v2-hero {padding:22px;min-height:184px;border-radius:25px;background:radial-gradient(ellipse at 22% -10%,rgba(180,111,238,.25),transparent 65%),linear-gradient(145deg,rgba(105,58,143,.83),rgba(53,29,78,.85) 82%);border-color:#c89aff59;box-shadow:var(--mlg-shadow);}
+.mlg-enabled #dashboard .v2-amount {font-size:clamp(29px,3vw,42px);color:var(--received);letter-spacing:-.035em;}
+.mlg-enabled .v2-progress,.mlg-enabled .v2-progress::-webkit-progress-bar {background:rgba(231,216,255,.14);height:8px;}
+.mlg-enabled .v2-progress::-webkit-progress-value {background:linear-gradient(90deg,#82efcb,#62dbba);}
+.mlg-enabled .v2-progress::-moz-progress-bar {background:#82efcb;}
+.mlg-enabled .mlg-deadline {display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:15px;min-height:184px;text-align:left;padding:22px;border-radius:25px;background:var(--mlg-surface);border:1px solid var(--mlg-edge);box-shadow:var(--mlg-shadow);}
+.mlg-enabled .mlg-deadline-label {font-size:14px;color:var(--muted);}
+.mlg-enabled .mlg-deadline-value {font-size:clamp(24px,2.5vw,34px);color:#d5b4fc;letter-spacing:-.025em;overflow-wrap:anywhere;}
+.mlg-enabled .mlg-deadline:hover {border-color:#b58be1;}
+.mlg-enabled .v2-card {border:1px solid var(--mlg-edge);border-radius:24px;background:var(--mlg-surface);box-shadow:var(--mlg-shadow);transition:border-color .2s,box-shadow .2s,transform .2s;}
+.mlg-enabled .v2-card:not(:disabled):hover {background:linear-gradient(145deg,rgba(119,77,160,.27),rgba(24,19,35,.84))!important;box-shadow:0 8px 20px #0004,inset 0 1px 0 #e4c6ff30;border-color:#b895e3a0;}
+.mlg-enabled #dashboard .ref-kpis {grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:15px 0;}
+.mlg-enabled #dashboard .ref-kpis .v2-card {display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:9px;padding:17px;min-height:124px;}
+.mlg-enabled #dashboard .ref-kpis .v2-card-top {display:none;}
+.mlg-enabled #dashboard .ref-kpis .v2-label {font-size:13px;font-weight:500;}
+.mlg-enabled #dashboard .ref-kpis .v2-value {font-size:30px;}
+.mlg-enabled #dashboard .ref-kpis .v2-sub {font-size:11px;color:var(--muted);}
+.mlg-enabled #dashboard .ref-campaigns {padding:20px;border-radius:24px;}
+.mlg-enabled .mlg-trend-details {margin:12px 0;}
+.mlg-enabled .mlg-trend-details .ref-trend {margin-top:10px;}
+.mlg-enabled .ref-segment {background:rgba(16,12,25,.7);border-color:var(--mlg-edge);}
+.mlg-enabled .ref-segment button[aria-pressed=true] {background:rgba(145,104,206,.7);}
+.mlg-enabled .account-view-bar,.mlg-enabled .audit-mode-bar {background:#2e2044;border-color:#a381d6;}
+@media(max-width:1250px){.mlg-enabled #dashboard .ref-kpis {grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:850px){.mlg-enabled #dashboard .ref-top{grid-template-columns:minmax(0,1fr);}.mlg-enabled .mlg-deadline{min-height:138px;}.mlg-enabled .mlg-tabs button{font-size:11px;gap:6px;}.mlg-enabled .mlg-tabs button svg{width:15px;height:15px;}}
+@media(max-width:700px){.mlg-enabled header,.mlg-enabled body.workspace-active #menu,.mlg-enabled .search-results{backdrop-filter:none;-webkit-backdrop-filter:none;}.mlg-enabled #dashboard{padding:14px;border-radius:20px;}.mlg-enabled .ref-tabs.mlg-tabs{min-height:0;border-radius:24px;flex-wrap:wrap;padding:5px;}.mlg-enabled .mlg-tabs button{flex:1 1 29%;min-height:37px;}.mlg-enabled #dashboard .ref-kpis .v2-card{min-height:110px;padding:13px;}.mlg-enabled #dashboard .ref-kpis .v2-value{font-size:25px;}.mlg-enabled #dashboard .ref-campaigns{padding:12px;}.mlg-enabled #dashboard .ref-top .v2-hero{min-height:155px;padding:16px;}}
+@media(prefers-reduced-motion:reduce){.mlg-enabled .mlg-pill-ready,.mlg-enabled .v2-card,.mlg-enabled #menu button{transition:none!important;}}
+
+/* Slim glass rail responds to the actual workspace, not just viewport width. */
+.mlg-enabled #dashboard {container-type:inline-size;}
+.mlg-enabled .ref-tabs.mlg-tabs {backdrop-filter:blur(16px) saturate(120%);-webkit-backdrop-filter:blur(16px) saturate(120%);}
+.mlg-enabled .header-actions button {border-radius:999px;min-height:34px;white-space:nowrap;}
+.mlg-enabled #workspaceBack:disabled {opacity:.45;}
+.mlg-enabled #auditModeToggle.primary {background:linear-gradient(145deg,#7951aa,#4d306b);border-color:#c6a6f2;}
+.mlg-enabled #menu button[aria-current=page] {border-radius:14px;}
+.mlg-enabled #dashboard .ref-kpis .v2-card {min-height:104px;}
+@container (min-width:780px) {.mlg-enabled #dashboard .ref-kpis {grid-template-columns:repeat(4,minmax(0,1fr));}}
+@container (max-width:650px) {.mlg-enabled .ref-tabs.mlg-tabs {flex-wrap:wrap;border-radius:22px;min-height:0;}.mlg-enabled .mlg-tabs button {flex:1 1 30%;min-height:37px;}}
+@container (max-width:410px) {.mlg-enabled #dashboard .ref-top {grid-template-columns:minmax(0,1fr);}.mlg-enabled #dashboard .ref-kpis {grid-template-columns:repeat(2,minmax(0,1fr));}}
