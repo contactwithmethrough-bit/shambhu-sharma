@@ -128,3 +128,50 @@ button[data-crm-busy=true]:disabled{opacity:1;cursor:progress}
 
 /* Phase 1C.4.3 – compact deadline and daily campaign panels */
 .daily-deadline{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;margin:12px 0;background:linear-gradient(120deg,#242b46,#17243b);border:1px solid #665a87;border-radius:14px;color:#fff}.daily-deadline>div{display:grid;gap:4px;flex:1}.daily-deadline-value{font-size:1.35rem;color:#c4b5fd}.daily-deadline p{margin:0}.daily-entry-record{margin:12px 0}.daily-entry-record h2{margin:.3rem 0}.daily-entry-record .actions{flex-wrap:wrap}.daily-filters{margin:12px 0}.daily-entry-record button:disabled{opacity:.55;cursor:not-allowed}
+
+/* UI.12 trial — Clean Black Purple. Styling only; retains UI.10 layout and sizes. */
+:root{--bg:#09090b;--panel:#19191d;--border:#38383f;--text:#fff;--muted:#c5c5ce;--gold:#c4b5fd;--primary:#7636c4;--hero:#251638;--received:#6ee7b7;--pending:#fcd34d;--partial:#93c5fd;--overdue:#fda4af}
+body{background:var(--bg);color:var(--text)}
+header{background:#101013;border-color:var(--border);box-shadow:none}
+header .brand{background:#0d0d10;border-color:#34343a;box-shadow:none}
+.panel{background:var(--panel);border-color:var(--border);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:16px}
+body.workspace-active #menu{background:#151518;border-color:#38383f;box-shadow:none}
+#menu button{border-radius:999px;color:#e8e8ee}
+#menu button:hover{background:#27272d}
+#menu button[aria-current=page]{background:linear-gradient(105deg,#6b32b5,#813bc9);border-color:#9257d3;color:white}
+button,input,select,textarea{background:#141417;border-color:#50505a;color:white}
+button{border-radius:999px}
+input,select,textarea{border-radius:12px}
+button:not(:disabled):hover{background:#29292f;border-color:#9c7bc9}
+.primary{background:var(--primary);border-color:transparent;color:white}
+.primary:not(:disabled):hover{background:#8845d4;border-color:#c4b5fd}
+input::placeholder,textarea::placeholder{color:#b7b7c2}
+.search-shell{background:#19191d;border-color:#51515b;border-radius:999px}
+.search-shell input{background:transparent}
+.search-results{background:#202025;border-color:#51515b;box-shadow:0 8px 22px #0006;backdrop-filter:none;-webkit-backdrop-filter:none}
+.record,.info,.receipt{background:#141417;border-color:var(--border);box-shadow:none}
+.v2-card{background:linear-gradient(150deg,#202024,#19191d 80%);border-color:#3f3f47;border-radius:16px;box-shadow:inset 0 1px 0 #ffffff06}
+.v2-card:hover{background:#25252c!important;box-shadow:none;border-color:#8064a8}
+.v2-icon{background:#303036;border-radius:12px}
+.v2-hero{background:linear-gradient(110deg,#332044,#21152f);border-color:#8155ad;box-shadow:inset 0 1px 0 #ffffff0a}
+.v2-progress,.v2-progress::-webkit-progress-bar{background:#4a3b5c}
+.v2-quick{background:#17171b;box-shadow:none;border-color:var(--border)}
+.v2-quick-item{background:transparent;border-radius:16px}
+.v2-campaign{background:#1b1b20;border-radius:14px}
+.v2-sub,.muted,footer{color:var(--muted)}
+.core-section{border-color:var(--border)}
+.table-scroll{border-color:#45454e;border-radius:12px}
+.table-scroll th{background:#2a2a30;color:white}
+.table-scroll tbody tr:nth-child(odd){background:#19191d}
+.table-scroll tbody tr:nth-child(even){background:#202024}
+.table-scroll tbody tr:hover{background:#2b2732}
+.lead-grid .table-scroll :is(th,td):first-child,.lead-grid .table-scroll :is(th,td):nth-child(2),.followup-lead-grid .table-scroll :is(th,td):first-child{background:#2a2a30}
+.status-chip{border-radius:999px}
+.account-view-bar,.audit-mode-bar{background:#281e37;border-color:#7656a5;color:#eee8f6}
+#message:not(:empty){background:#282032;border:1px solid #65458b;color:#fff}
+.crm-loading{background:#38303f}.crm-placeholder{background:#19191d;border-color:var(--border);color:var(--muted)}
+.followup-context-card,.daily-deadline{background:linear-gradient(125deg,#2a2136,#1b1b20);border-color:#59476d;box-shadow:none}
+.followup-context-detail{color:var(--muted)}
+.call-dial-link,.call-dial-unavailable{border-radius:999px}
+/* Retain all existing semantic colors, sticky lead columns and responsive layout. */
+@media(min-width:701px){#dashboard{background:transparent;border:0;box-shadow:none}}
