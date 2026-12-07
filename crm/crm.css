@@ -676,3 +676,11 @@ html.mlg-enabled {
 .weekly-confirm{display:flex!important;align-items:flex-start;gap:8px;margin:10px 0;}
 .weekly-confirm input{width:auto!important;min-width:0!important;flex:none;}
 .weekly-csv-values table{min-width:300px;}
+
+/* Phase 1C.5.1 CSV draft application feedback only. */
+.weekly-csv-feedback{margin:16px 0 12px;padding:12px 16px;border:1px solid #86c6a4;border-radius:12px;background:#e7f6ed;color:#14532d;font-weight:650;scroll-margin-top:88px;}
+.weekly-csv-feedback[hidden]{display:none!important;}
+.weekly-import-preview button.weekly-csv-applied{background:#e7f6ed!important;color:#14532d!important;border-color:#86c6a4!important;}
+.weekly-entry-form input.weekly-csv-highlight{animation:weeklyCSVHighlight 2.2s ease-out;}
+@keyframes weeklyCSVHighlight{0%,35%{outline:2px solid #28985b;outline-offset:1px;background:#e7f6ed;}100%{outline:2px solid transparent;outline-offset:1px;}}
+@media(prefers-reduced-motion:reduce){.weekly-entry-form input.weekly-csv-highlight{animation:none;outline:2px solid #28985b;outline-offset:1px;}}
