@@ -625,3 +625,23 @@ html.mlg-enabled {
  .mlg-enabled #dashboard .ref-trend svg text{fill:#565761;}
 }
 @media(max-width:380px){.mlg-enabled body.workspace-active header .brand.compact-brand{width:103px;height:36px;}.mlg-enabled .header-actions button{padding:4px 6px;font-size:10px;}.mlg-enabled .header-actions{gap:3px;}.mlg-enabled #dashboard .ref-campaign-controls{grid-template-columns:minmax(0,1fr);}}
+
+/* UI.14.9.1 — resolution-independent brand artwork; existing matte container and sizing unchanged. */
+.mlg-enabled header .brand.compact-brand {gap:5px;}
+.compact-brand .da-vector-mark,.compact-brand .da-vector-bird {display:block;flex:0 0 auto;align-self:center;overflow:visible;}
+.compact-brand .da-vector-mark {width:27px;height:27px;}
+.compact-brand .da-vector-bird {width:20px;height:26px;}
+.compact-brand .da-vector-wordmark {display:flex;flex-direction:column;align-items:flex-start;justify-content:center;flex:0 0 auto;gap:0;color:#fff;font-family:system-ui,Arial,sans-serif;font-size:13px;font-weight:850;letter-spacing:.035em;line-height:1;white-space:nowrap;}
+.compact-brand .da-vector-digital,.compact-brand .da-vector-adbird {display:block;color:#fff;}
+.compact-brand .da-vector-ad {color:#f000b4;}
+@media(max-width:700px){
+ .mlg-enabled header .brand.compact-brand{gap:3px;padding-inline:5px;}
+ .compact-brand .da-vector-mark {width:23px;height:23px;}
+ .compact-brand .da-vector-bird {width:13px;height:19px;}
+ .compact-brand .da-vector-wordmark {font-size:10px;letter-spacing:0;}
+}
+@media(max-width:380px){
+ .compact-brand .da-vector-mark {width:21px;height:21px;}
+ .compact-brand .da-vector-bird {width:12px;height:17px;}
+ .compact-brand .da-vector-wordmark {font-size:9.5px;}
+}
