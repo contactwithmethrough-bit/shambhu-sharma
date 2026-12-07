@@ -453,11 +453,14 @@ html.mlg-enabled {
 .mlg-enabled .mlg-pill {background:var(--optical-pill);border-color:var(--optical-pill-edge);box-shadow:var(--optical-pill-shadow);}
 .mlg-enabled .mlg-tabs:not(:has(.mlg-pill-ready)) button[aria-current=page],.mlg-enabled #menu button[aria-current=page],.mlg-enabled .primary,.mlg-enabled #auditModeToggle.primary,.mlg-enabled .ref-segment button[aria-pressed=true] {background:var(--optical-pill);border-color:var(--optical-pill-edge);color:white;box-shadow:var(--optical-pill-shadow);}
 .mlg-enabled .mlg-tabs button[aria-current=page],.mlg-enabled .mlg-tabs button[aria-current=page]:hover,.mlg-enabled #menu button[aria-current=page] .nav-icon {color:white;}
-.mlg-enabled #dashboard .ref-top .v2-hero {background:linear-gradient(135deg,#367961,#2c7058);border-color:#c3dfd0;box-shadow:0 5px 14px #315d4f19;color:#fff;}
-.mlg-enabled #dashboard .v2-hero :is(h1,h2,h3,p,.muted,.v2-label,.v2-sub,.v2-amount) {color:#fff;}
+.mlg-enabled #dashboard .ref-top .v2-hero,
+.mlg-enabled #coreBody > .v2-hero {background:linear-gradient(135deg,#367961,#2c7058);border-color:#c3dfd0;box-shadow:0 5px 14px #315d4f19;color:#fff;}
+.mlg-enabled #dashboard .v2-hero :is(h1,h2,h3,p,.muted,.v2-label,.v2-sub,.v2-amount),
+.mlg-enabled #coreBody > .v2-hero :is(h1,h2,h3,p,.muted,.v2-label,.v2-sub,.v2-amount) {color:#fff;}
 .mlg-enabled #dashboard .v2-hero .primary {background:#fafbf9;color:#164e3c;border-color:#fff;box-shadow:none;}
 .mlg-enabled #dashboard .v2-hero .primary:hover {background:#e3efe9;}
-.mlg-enabled #dashboard .v2-hero .v2-progress,.mlg-enabled #dashboard .v2-hero .v2-progress::-webkit-progress-bar {background:#ffffff36;}
+.mlg-enabled #dashboard .v2-hero .v2-progress,.mlg-enabled #dashboard .v2-hero .v2-progress::-webkit-progress-bar,
+.mlg-enabled #coreBody > .v2-hero .v2-progress,.mlg-enabled #coreBody > .v2-hero .v2-progress::-webkit-progress-bar {background:#ffffff36;}
 .mlg-enabled .v2-progress::-webkit-progress-value {background:#e1c8f4;}
 .mlg-enabled .v2-progress::-moz-progress-bar {background:#e1c8f4;}
 .mlg-enabled .mlg-deadline {background:linear-gradient(135deg,#f4e6fd,#e4c9f3);border-color:#ffffffd0;box-shadow:var(--mlg-shadow);}
@@ -532,20 +535,15 @@ html.mlg-enabled {
 .mlg-enabled header .brand.compact-brand{box-sizing:border-box;flex:0 0 auto;width:var(--brand-match-width,201px);height:var(--brand-match-height,43px);margin-left:var(--brand-match-offset,4px);padding:5px 9px;gap:0;border:1px solid #25262c;border-radius:var(--brand-match-radius,14px);background:#000;box-shadow:0 2px 5px #171b2222;display:flex;align-items:center;justify-content:center;overflow:hidden;}
 .compact-brand-logo{display:block;max-width:100%;height:100%;width:auto;object-fit:contain;}
 @media(max-width:700px){.mlg-enabled header .brand.compact-brand{width:128px;height:38px;margin-left:0;padding:4px 7px;border-radius:14px;}}
-/* Earlier requested Payment Overview contrast correction; dashboard green card is untouched. */
-.mlg-enabled #coreBody > .v2-hero {background:#15161b;border-color:#292a32;color:#fff;}
-.mlg-enabled #coreBody > .v2-hero :is(.muted,.v2-amount,p){color:#fff;}
-.mlg-enabled #coreBody > .v2-hero .v2-progress,.mlg-enabled #coreBody > .v2-hero .v2-progress::-webkit-progress-bar{background:#ffffff40;}
+/* UI.14.9.3 — Payment Overview shares the dashboard green hero above. */
 
-/* Match existing Dashboard button surface exactly; only these two cards change. */
-.mlg-enabled header .brand.compact-brand,
-.mlg-enabled #coreBody > .v2-hero {
+/* Keep the logo on the original matte-dark surface. */
+.mlg-enabled header .brand.compact-brand {
   background:var(--optical-pill);
   border-color:var(--optical-pill-edge);
   box-shadow:var(--optical-pill-shadow);
   color:#fff;
 }
-.mlg-enabled #coreBody > .v2-hero :is(.muted,.v2-amount,p,.v2-label,.v2-sub){color:#fff;}
 
 
 /* UI.14.9 — mobile-first presentation, desktop theme unchanged. */
