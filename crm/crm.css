@@ -643,3 +643,25 @@ html.mlg-enabled {
  .compact-brand .da-vector-bird {width:12px;height:17px;}
  .compact-brand .da-vector-wordmark {font-size:9.5px;}
 }
+
+/* Preview only: white frosted surfaces. Preserve colored heroes, navigation and semantic badges. */
+html.mlg-enabled {
+ --white-frost:linear-gradient(151deg,rgba(255,255,255,.98) 0%,rgba(255,255,255,.70) 23%,rgba(255,255,255,.10) 24%,transparent 49%),linear-gradient(180deg,rgba(255,255,255,.84) 0%,rgba(255,255,255,.58) 43%,rgba(255,255,255,.46) 52%,rgba(255,255,255,.68) 100%);
+ --white-frost-hover:linear-gradient(151deg,rgba(255,255,255,.98),rgba(255,255,255,.75) 23%,rgba(255,255,255,.12) 24%,transparent 49%),linear-gradient(180deg,rgba(255,255,255,.9),rgba(255,255,255,.62) 52%,rgba(255,255,255,.78));
+ --white-frost-edge:rgba(255,255,255,.98);
+ --white-frost-shadow:inset 0 2px 2px #ffffff,inset 1px 0 2px #ffffffc9,inset 0 -2px 3px #ffffffb8,0 1px 3px #47516024,0 9px 22px #343c482b;
+}
+.mlg-enabled .panel:not(#dashboard),.mlg-enabled .ref-campaigns,.mlg-enabled .v2-card,.mlg-enabled .record,.mlg-enabled .info,.mlg-enabled .receipt,.mlg-enabled .ref-trend,.mlg-enabled .v2-quick,.mlg-enabled .v2-campaign,.mlg-enabled .followup-context-card,.mlg-enabled .daily-deadline {
+ background:var(--white-frost);border-color:var(--white-frost-edge);box-shadow:var(--white-frost-shadow);
+}
+/* Limited static blur on major surfaces, not on each nested record or table cell. */
+.mlg-enabled .panel:not(#dashboard),.mlg-enabled #dashboard .ref-kpis .v2-card,.mlg-enabled #dashboard .ref-extra-kpis .v2-card,.mlg-enabled #dashboard .ref-campaigns {
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+.mlg-enabled .v2-card:not(:disabled):hover {background:var(--white-frost-hover)!important;border-color:var(--white-frost-edge);box-shadow:var(--white-frost-shadow);}
+.mlg-enabled .campaign-metric:first-child:not([aria-pressed=true]) {background:var(--white-frost);border-color:var(--white-frost-edge);box-shadow:var(--white-frost-shadow);}
+@media(max-width:700px){
+ .mlg-enabled .ref-preview-content tbody tr{background:var(--white-frost);border-color:var(--white-frost-edge);box-shadow:var(--white-frost-shadow);}
+ .mlg-enabled .panel:not(#dashboard),.mlg-enabled #dashboard .ref-kpis .v2-card,.mlg-enabled #dashboard .ref-extra-kpis .v2-card,.mlg-enabled #dashboard .ref-campaigns {backdrop-filter:none;-webkit-backdrop-filter:none;}
+}
+
