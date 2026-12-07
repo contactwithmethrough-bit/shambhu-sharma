@@ -550,12 +550,9 @@ async function openDailyEntry(state={date:'',search:'',status:'all',developer_id
     buttons.forEach(b => {
       const label = b.textContent.trim();
       b.replaceChildren(icon(label),el('span',label));
-      b.addEventListener('pointerenter',e => {if(e.pointerType !== 'touch') move(b);});
-      b.addEventListener('focus',() => move(b));
-      b.addEventListener('click',() => move(b), {capture:true});
+      // Keep the active pill attached to the current page. Hover/focus is CSS-only;
+      // shortcut callbacks retain their original navigation behavior.
     });
-    nav.addEventListener('pointerleave',() => move(selected));
-    nav.addEventListener('focusout',e => {if (!nav.contains(e.relatedTarget)) move(selected);});
     requestAnimationFrame(() => move(selected));
     // ResizeObserver lives only while the nav is mounted. No global resize listeners.
     if (typeof ResizeObserver === 'function') {

@@ -492,3 +492,19 @@ html.mlg-enabled {
 /* Main canvas uses CSS gradients rather than animated full-screen blur. */
 .mlg-enabled body.workspace-active #menu,.mlg-enabled .ref-tabs.mlg-tabs,.mlg-enabled .v2-card,.mlg-enabled .record,.mlg-enabled .ref-campaigns {backdrop-filter:none;-webkit-backdrop-filter:none;}
 @media(max-width:700px){.mlg-enabled header,.mlg-enabled .search-results {backdrop-filter:none;-webkit-backdrop-filter:none;}}
+
+/* UI.14.7 — stable selected navigation, independent hover contrast. */
+.mlg-enabled .mlg-tabs button:not([aria-current=page]):not(:disabled):is(:hover,:focus-visible) {
+  background:#e9e3ee; color:#282831; border-color:transparent;
+}
+.mlg-enabled .mlg-tabs button[aria-current=page]:not(:disabled):is(:hover,:focus-visible,:active) {
+  color:#fff; background:transparent; border-color:transparent;
+}
+.mlg-enabled .mlg-tabs:not(:has(.mlg-pill-ready)) button[aria-current=page] {
+  background:var(--optical-pill); color:#fff; border-color:var(--optical-pill-edge);
+}
+.mlg-enabled #menu button[aria-current=page]:not(:disabled):is(:hover,:focus-visible,:active),
+.mlg-enabled .ref-segment button[aria-pressed=true]:not(:disabled):is(:hover,:focus-visible,:active) {
+  background:var(--optical-pill); color:#fff; border-color:var(--optical-pill-edge);
+}
+.mlg-enabled #menu button[aria-current=page] .nav-icon {color:#fff;}
