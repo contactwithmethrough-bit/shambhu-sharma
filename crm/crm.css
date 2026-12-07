@@ -508,3 +508,22 @@ html.mlg-enabled {
   background:var(--optical-pill); color:#fff; border-color:var(--optical-pill-edge);
 }
 .mlg-enabled #menu button[aria-current=page] .nav-icon {color:#fff;}
+
+/* Soft Sage: restore magnetic sliding pill. The visual target is independent of aria-current. */
+.mlg-enabled .mlg-tabs:has(.mlg-pill-ready) button:not(:disabled),
+.mlg-enabled .mlg-tabs:has(.mlg-pill-ready) button:not(:disabled):is(:hover,:focus-visible,:active) {
+  color:#282831; background:transparent; border-color:transparent; box-shadow:none;
+}
+.mlg-enabled .mlg-tabs:has(.mlg-pill-ready) button.mlg-pill-target:not(:disabled),
+.mlg-enabled .mlg-tabs:has(.mlg-pill-ready) button.mlg-pill-target:not(:disabled):is(:hover,:focus-visible,:active) {color:#fff;}
+/* Invert against the moving surface, including while the pill crosses a label.
+   A stable target class above provides a fallback in browsers without blend support. */
+@supports (mix-blend-mode:difference) {
+  .mlg-enabled .mlg-tabs:has(.mlg-pill-ready) button:not(:disabled),
+  .mlg-enabled .mlg-tabs:has(.mlg-pill-ready) button:not(:disabled):is(:hover,:focus-visible,:active),
+  .mlg-enabled .mlg-tabs:has(.mlg-pill-ready) button.mlg-pill-target:not(:disabled),
+  .mlg-enabled .mlg-tabs:has(.mlg-pill-ready) button.mlg-pill-target:not(:disabled):is(:hover,:focus-visible,:active) {
+    color:#fff; mix-blend-mode:difference;
+  }
+}
+.mlg-enabled .mlg-tabs button:focus-visible {outline:2px solid currentColor;outline-offset:-3px;}

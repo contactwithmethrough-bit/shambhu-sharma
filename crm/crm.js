@@ -540,6 +540,7 @@ async function openDailyEntry(state={date:'',search:'',status:'all',developer_id
     function move(b) {
       if (!nav.isConnected || !b || !nav.clientWidth) return;
       target = b;
+      buttons.forEach(tab => tab.classList.toggle('mlg-pill-target', tab === b));
       const outer = nav.getBoundingClientRect(), inner = b.getBoundingClientRect();
       // CSSOM updates only; no inline stylesheet or eval. Scroll and border corrected.
       pill.style.width = `${inner.width}px`;
@@ -550,9 +551,12 @@ async function openDailyEntry(state={date:'',search:'',status:'all',developer_id
     buttons.forEach(b => {
       const label = b.textContent.trim();
       b.replaceChildren(icon(label),el('span',label));
-      // Keep the active pill attached to the current page. Hover/focus is CSS-only;
-      // shortcut callbacks retain their original navigation behavior.
+      b.addEventListener('pointerenter',e => {if(e.pointerType !== 'touch') move(b);});
+      b.addEventListener('focus',() => move(b));
+      b.addEventListener('click',() => move(b), {capture:true});
     });
+    nav.addEventListener('pointerleave',() => move(selected));
+    nav.addEventListener('focusout',e => {if (!nav.contains(e.relatedTarget)) move(selected);});
     requestAnimationFrame(() => move(selected));
     // ResizeObserver lives only while the nav is mounted. No global resize listeners.
     if (typeof ResizeObserver === 'function') {
