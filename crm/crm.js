@@ -3,27 +3,125 @@ const $=id=>document.getElementById(id);
 let me=null, target=null, pending=false, accountView=null, auditMode=false;
 const sections=['dashboard','change','users','reset','core'];
 const msg=text=>{$('message').textContent=text||''};
-// UI.1: in-session navigation only. Restore screens via read operations, never replay mutations.
-let navCurrent=null, navStack=[], navRestoring=false, navReturning=false;
+// UI.14.9.2 — browser Back/Forward bridge. The history state contains opaque local IDs only.
+// Screen restoration uses the existing read-only navigation callbacks, never saved writes.
+let navCurrent=null, navStack=[], navRestoring=false, navReturning=false, navRestoreFrame=null;
 const navCopy=v=>JSON.parse(JSON.stringify(v));
+const navDocument=globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random()}`;
+let navEpoch=0,navSequence=0,navView=null,navPushRoot=false,navQueued=null,navExpected=null;
+const navFrames=new Map();
+function browserFrame(state=history.state){const s=state?.daCrmNavigation;return s?.document===navDocument&&Number.isSafeInteger(s.position)?s:null;}
+function writeBrowserFrame(frame,position,push=false){
+ const value={daCrmNavigation:{document:navDocument,epoch:navEpoch,id:frame?.id??0,position}};
+ if(push)history.pushState(value,'');else history.replaceState(value,'');
+ if(frame)frame.position=position;
+}
+function rememberFrame(frame,stack){navFrames.set(frame.id,{frame,stack:[...stack]});while(navFrames.size>120)navFrames.delete(navFrames.keys().next().value);}
 function syncNav(){syncMenu();syncAuditMode();const b=$('workspaceBack');b.hidden=!me;b.disabled=pending||!me||(!navStack.length&&!accountView);}
-function resetNav(){navCurrent=null;navStack=[];navRestoring=false;navReturning=false;$('workspaceContent').scrollTop=0;$('menu').scrollTop=0;syncNav();}
+function resetNav(){
+ navPushRoot=!!accountView&&navView!==accountView;navView=accountView;
+ navEpoch++;navFrames.clear();navCurrent=null;navStack=[];navRestoring=false;navReturning=false;navRestoreFrame=null;
+ $('workspaceContent').scrollTop=0;$('menu').scrollTop=0;
+ if(!me){navQueued=null;try{writeBrowserFrame(null,browserFrame()?.position??0);}catch{}}
+ syncNav();
+}
 function navEnter(key,restore){
  if(navCurrent?.key!==key)clearGlobal();
  const content=$('workspaceContent');
  if(navCurrent?.key==='reset'&&key!=='reset'){target=null;$('resetForm').reset();}
  if(navCurrent?.key===key){navCurrent.restore=restore;syncNav();return;}
+ let reused=null;
  if(!navRestoring&&navCurrent){
   navCurrent.scroll=content.scrollTop;
   const parent=(navReturning||navCurrent.key==='reset')?navStack.findLastIndex(x=>x.key===key):-1;
-  if(parent>=0)navStack=navStack.slice(0,parent);
+  if(parent>=0){reused=navStack[parent];navStack=navStack.slice(0,parent);}
   else if(navCurrent.key!=='reset')navStack.push(navCurrent);
+  else reused=navCurrent; // reset forms are not replayed as separate navigation destinations
   if(navStack.length>60)navStack.shift();
  }
- navCurrent={key,restore,scroll:0};content.scrollTop=0;syncNav();
+ if(navRestoring&&navRestoreFrame){reused=navRestoreFrame;navRestoreFrame=null;}
+ navCurrent=reused||{id:++navSequence,position:null,scroll:0};
+ Object.assign(navCurrent,{key,restore});content.scrollTop=0;
+ // Register a new screen immediately, before its data request finishes. This also
+ // lets Back work during a slow first load, not only after rendering completes.
+ if(!navRestoring&&!navQueued&&navCurrent.position===null){
+  try{
+   const here=browserFrame(),parent=navStack.at(-1),position=here?.position??0;
+   if(!parent){const push=navPushRoot&&!!here;writeBrowserFrame(navCurrent,position+(push?1:0),push);navPushRoot=false;rememberFrame(navCurrent,[]);}
+   else if(here?.epoch===navEpoch&&here.id===parent.id){writeBrowserFrame(navCurrent,position+1,true);rememberFrame(navCurrent,navStack);}
+  }catch(e){console.warn('CRM browser navigation unavailable',e?.message||'history error');}
+ }
+ syncNav();
 }
-async function navBack(){if(!me)return;if(!navStack.length){if(accountView)await exitAccountView();return;}const prev=navStack.pop();navRestoring=true;try{if(navCurrent?.key==='reset'){target=null;$('resetForm').reset();}navCurrent=null;await prev.restore();if(me)$('workspaceContent').scrollTop=prev.scroll||0;}finally{navRestoring=false;syncNav();}}
+async function restoreNavFrame(prev,parents){
+ if(!me||!prev)return;
+ if(navCurrent){navCurrent.scroll=$('workspaceContent').scrollTop;}
+ const scroll=prev.scroll||0;
+ closeMobileMenu();clearGlobal();
+ navRestoring=true;navRestoreFrame=prev;navStack=[...parents];
+ try{
+  if(navCurrent?.key==='reset'){target=null;$('resetForm').reset();}
+  navCurrent=null;await prev.restore();
+  if(me&&navCurrent)$('workspaceContent').scrollTop=scroll;
+ }finally{navRestoring=false;navRestoreFrame=null;syncNav();}
+}
+async function navBack(){if(!me)return;if(!navStack.length){if(accountView)await exitAccountView();return;}await restoreNavFrame(navStack.at(-1),navStack.slice(0,-1));}
 async function navParent(fn){navReturning=true;try{return await fn();}finally{navReturning=false;}}
+// Commit after each existing run() completes. Repeated filters/refreshes do not push history.
+async function commitBrowserNavigation(){
+ if(!me||!navCurrent||navQueued)return;
+ try{
+  let here=browserFrame(),position=here?.position??0;
+  const chain=[...navStack,navCurrent];
+  // First home (or a new permission/account scope) starts a fresh in-memory history.
+  // Entering Full Account View gets its own entry so native Back can exit to the owner.
+  if(chain[0].position===null){const push=navPushRoot&&!!here;writeBrowserFrame(chain[0],position+(push?1:0),push);navPushRoot=false;here=browserFrame();position=here.position;}
+  // In-app Back and explicit parent links traverse, rather than adding duplicate entries.
+  const anchor=chain.findLast(f=>f.position!==null);
+  if(anchor&&here?.epoch===navEpoch&&here.id!==anchor.id&&anchor.position!==position){
+   const delta=anchor.position-position;
+   await new Promise(resolve=>{
+    const finish=()=>{clearTimeout(timer);navExpected=null;resolve();};
+    const timer=setTimeout(finish,650);
+    navExpected={id:anchor.id,epoch:navEpoch,finish};
+    try{history.go(delta);}catch{finish();}
+   });
+   if(navQueued)return;
+   here=browserFrame();position=here?.position??position;
+  }
+  if(anchor&&here?.id!==anchor.id){writeBrowserFrame(anchor,position);here=browserFrame();}
+  for(let i=0;i<chain.length;i++){
+   const frame=chain[i];
+   if(frame.position===null){writeBrowserFrame(frame,(browserFrame()?.position??0)+1,true);}
+   rememberFrame(frame,chain.slice(0,i));
+  }
+ }catch(e){console.warn('CRM browser navigation unavailable',e?.message||'history error');}
+}
+function drainBrowserNavigation(){
+ if(pending||!navQueued||!me)return;
+ const requested=navQueued;navQueued=null;
+ void run(async()=>{
+  closeMobileMenu();
+  const state=requested.state;
+  if(state?.epoch===navEpoch){
+   if(state.id===navCurrent?.id)return;
+   const saved=navFrames.get(state.id);
+   if(saved){await restoreNavFrame(saved.frame,saved.stack);return;}
+  }
+  // Never restore an old role, Audit Mode state, or a logged-out session from browser history.
+  if(accountView){await exitAccountView();return;}
+  if(navStack.length){const home=navStack[0];await restoreNavFrame(home,[]);}
+  if(me&&navCurrent){try{writeBrowserFrame(navCurrent,state?.position??0);}catch{}}
+ });
+}
+window.addEventListener('popstate',event=>{
+ const state=browserFrame(event.state);
+ if(navExpected&&state?.id===navExpected.id&&state.epoch===navExpected.epoch){navExpected.finish();return;}
+ if(!me)return;
+ navQueued={state};
+ if(navExpected)navExpected.finish();
+ drainBrowserNavigation();
+});
 $('workspaceBack').addEventListener('click',()=>run(navBack));
 
 function show(id){if(auditMode&&['change','reset'].includes(id))throw Error('Audit Mode is read-only.');for(const s of sections)$(s).hidden=s!==id;if(id==='users')navEnter('users',async()=>{show('users');await loadUsers();});if(id==='change')navEnter('change',()=>show('change'));if(id==='reset')navEnter('reset',async()=>{target=null;$('resetForm').reset();show('users');await loadUsers();});}
@@ -94,7 +192,7 @@ async function openViewedAccountManagement(){return exitAccountView(ctx=>ctx.kin
 $('accountViewExit').addEventListener('click',()=>run(()=>exitAccountView()));
 $('accountViewManage').addEventListener('click',()=>run(openViewedAccountManagement));
 function animateHeading(){ /* Stable screen: no additional entry fade. */ }
-async function run(fn){if(pending)return;pending=true;msg('');const startKey=navCurrent?.key,startActor=me,startMode=auditMode;const buttons=[...document.querySelectorAll('button:not(:disabled)')];buttons.forEach(b=>{b.dataset.crmBusy='true';b.disabled=true;});const indicator=$('crmLoading');const timer=setTimeout(()=>{indicator.hidden=false;},120);try{await fn();}catch(e){msg(e.message||'Request failed');}finally{clearTimeout(timer);indicator.hidden=true;pending=false;buttons.forEach(b=>{delete b.dataset.crmBusy;b.disabled=false;});syncNav();if(me&&(startKey!==navCurrent?.key||startActor!==me||startMode!==auditMode))animateHeading();}}
+async function run(fn){if(pending)return;pending=true;msg('');const startKey=navCurrent?.key,startActor=me,startMode=auditMode;const buttons=[...document.querySelectorAll('button:not(:disabled)')];buttons.forEach(b=>{b.dataset.crmBusy='true';b.disabled=true;});const indicator=$('crmLoading');const timer=setTimeout(()=>{indicator.hidden=false;},120);try{await fn();}catch(e){msg(e.message||'Request failed');}finally{clearTimeout(timer);indicator.hidden=true;await commitBrowserNavigation();pending=false;buttons.forEach(b=>{delete b.dataset.crmBusy;b.disabled=false;});syncNav();if(me&&(startKey!==navCurrent?.key||startActor!==me||startMode!==auditMode))animateHeading();drainBrowserNavigation();}}
 function signedOut(){accountView=null;auditMode=false;syncAccountBanner();clearGlobal();$('globalSearch').hidden=true;$('menuToggle').hidden=true;$('menuToggle').setAttribute('aria-expanded','true');document.body.classList.remove('menu-collapsed','mobile-menu-open');syncMenuToggle();me=null;target=null;document.body.classList.remove('workspace-active');resetNav();$('login').hidden=false;$('workspace').hidden=true;$('logout').hidden=true;$('userList').replaceChildren();$('coreBody').replaceChildren();$('dashboardBody').replaceChildren();$('menu').replaceChildren();$('welcome').textContent='';$('roleText').textContent='';$('changeForm').reset();$('resetForm').reset();$('createForm').reset();$('loginForm').reset();}
 const privileged=()=>me.roles.includes('SUPER_ADMIN')||me.roles.includes('ADMIN');
 // UI.4: existing standalone RM role. Never switch an RM to the admin payment view.
