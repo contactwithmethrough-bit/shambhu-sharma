@@ -421,3 +421,45 @@ html.mlg-enabled { --mlg-shadow: inset 0 1px 2px rgba(255,255,255,.70), inset 0 
 .mlg-enabled form label,.mlg-enabled .form-grid > label{color:#111111;}
 /* Avoid expensive backdrop layers behind the scrolling workspace; identical static glass gradients and shadows remain. */
 .mlg-enabled body.workspace-active #menu,.mlg-enabled .ref-tabs.mlg-tabs{backdrop-filter:none;-webkit-backdrop-filter:none;}
+/* UI.10 original dark navy/purple palette, applied to current layout only. */
+html.mlg-enabled{color-scheme:dark;--bg:#080f20;--panel:#17243b;--border:#465773;--text:#f1f5f9;--muted:#d1dbe9;--gold:#c4b5fd;--primary:#6845bd;--received:#6ee7b7;--pending:#fcd34d;--partial:#93c5fd;--overdue:#fda4af;--hero:#212044;--mlg-edge:#536780;--mlg-surface:linear-gradient(145deg,#22324b 0%,#17243b 70%);--mlg-shadow:0 8px 24px #0003,inset 0 1px 0 #ffffff12;--optical-pill:linear-gradient(145deg,#7958c9,#6845bd 75%);--optical-pill-edge:#9375dc;--optical-pill-shadow:inset 0 1px 2px #ffffff19,0 3px 8px #0006}
+.mlg-enabled body{background:radial-gradient(ellipse at 12% 0%,rgba(88,73,165,.19),transparent 47%),radial-gradient(ellipse at 95% 22%,rgba(39,88,148,.15),transparent 44%),var(--bg);color:var(--text)}
+.mlg-enabled header{background:linear-gradient(115deg,#17253c,#10182a 62%,#1b1c38);border-color:var(--border);box-shadow:0 9px 28px #0005,inset 0 1px 0 #ffffff12;backdrop-filter:none;-webkit-backdrop-filter:none}
+.mlg-enabled body.workspace-active #menu{background:linear-gradient(150deg,#1b2b45,#121e32 54%)}
+.mlg-enabled #dashboard{background:transparent;border:0;box-shadow:none}
+.mlg-enabled #dashboard .ref-top .v2-hero{background:radial-gradient(ellipse at 5% 0%,#39315d 0%,transparent 72%),var(--hero);border-color:#8165ca;box-shadow:0 12px 34px #0004,inset 0 1px 0 #ffffff14}
+.mlg-enabled h1,.mlg-enabled h2,.mlg-enabled h3,.mlg-enabled .v2-label,.mlg-enabled #menu button,.mlg-enabled .mlg-tabs button,.mlg-enabled .mlg-deadline-label{color:var(--text)}
+.mlg-enabled .nav-icon,.mlg-enabled .v2-icon,.mlg-enabled .eyebrow,.mlg-enabled summary,.mlg-enabled .v2-card.tone-accent .v2-value,.mlg-enabled .mlg-deadline-value{color:var(--gold)}
+.mlg-enabled .v2-card.tone-received .v2-value,.mlg-enabled #dashboard .v2-amount,.mlg-enabled .status-live{color:var(--received)}
+.mlg-enabled button,.mlg-enabled input,.mlg-enabled select,.mlg-enabled textarea,.mlg-enabled .search-shell,.mlg-enabled .ref-segment,.mlg-enabled .search-results{background-color:#17243b;color:var(--text);border-color:#657993}
+.mlg-enabled .search-shell input,.mlg-enabled .mlg-tabs button,.mlg-enabled #menu button{background-color:transparent}
+.mlg-enabled input::placeholder,.mlg-enabled .search-shell input::placeholder,.mlg-enabled textarea::placeholder{color:#b9c7dc}
+.mlg-enabled select option{background:#17243b;color:var(--text)}
+.mlg-enabled button:not(:disabled):hover,.mlg-enabled #menu button:not(:disabled):hover{background-color:#293953;border-color:#b5a5f1}
+.mlg-enabled .mlg-tabs button:not(:disabled):hover{background-color:transparent;border-color:transparent}
+.mlg-enabled #menu button[aria-current=page],.mlg-enabled .primary,.mlg-enabled #auditModeToggle.primary,.mlg-enabled .ref-segment button[aria-pressed=true]{background:var(--primary);border-color:#9375dc;color:white;box-shadow:0 3px 8px #0004}
+.mlg-enabled .mlg-tabs button[aria-current=page],.mlg-enabled #menu button[aria-current=page] .nav-icon{color:#fff}
+.mlg-enabled .mlg-tabs:not(:has(.mlg-pill-ready)) button[aria-current=page]{background:var(--primary)}
+.mlg-enabled .table-scroll th,.mlg-enabled .lead-grid .table-scroll :is(th,td):first-child,.mlg-enabled .lead-grid .table-scroll :is(th,td):nth-child(2),.mlg-enabled .followup-lead-grid .table-scroll :is(th,td):first-child{background:#283953;color:#f1f5f9}
+.mlg-enabled .table-scroll tbody tr:nth-child(odd){background:#17243b}
+.mlg-enabled .table-scroll tbody tr:nth-child(even){background:#202f46}
+.mlg-enabled .table-scroll tbody tr:hover{background:#293953}
+.mlg-enabled .v2-progress,.mlg-enabled .v2-progress::-webkit-progress-bar{background:#463a68}
+.mlg-enabled .v2-progress::-webkit-progress-value{background:#34d399}
+.mlg-enabled .v2-progress::-moz-progress-bar{background:#34d399}
+.mlg-enabled .v2-icon{background:#293953}
+.mlg-enabled .account-view-bar,.mlg-enabled .audit-mode-bar{background:#212044;color:#e2e8f0;border-color:#8165ca}
+.mlg-enabled .crm-placeholder{background:#17243b;color:#d1dbe9;border-color:#465773}
+.mlg-enabled .campaign-metric-label{color:var(--muted)}
+.mlg-enabled .campaign-metric-icon{background:#293953;color:var(--gold);border-color:#536780;box-shadow:none}
+.mlg-enabled .campaign-budget-value,.mlg-enabled .campaign-conversions-value{color:var(--gold)}
+.mlg-enabled .campaign-leads-value{color:var(--received)}
+.mlg-enabled .campaign-count{border-color:#536780;box-shadow:none}
+.mlg-enabled .campaign-leads{background:#16453c;color:#6ee7b7}
+.mlg-enabled .campaign-converted{background:#39315d;color:#ded1ff}
+.mlg-enabled .campaign-status-card[aria-pressed=true]{border-color:#b5a5f1;outline-color:#b5a5f1}
+.mlg-enabled form label,.mlg-enabled .form-grid > label{color:#e8effa}
+
+/* Pure black page backdrop only. All card, header, navigation and status colors remain unchanged. */
+html.mlg-enabled{--bg:#000000;background:#000000;}
+.mlg-enabled body{background:#000000;}
