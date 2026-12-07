@@ -665,3 +665,14 @@ html.mlg-enabled {
  .mlg-enabled .panel:not(#dashboard),.mlg-enabled #dashboard .ref-kpis .v2-card,.mlg-enabled #dashboard .ref-extra-kpis .v2-card,.mlg-enabled #dashboard .ref-campaigns {backdrop-filter:none;-webkit-backdrop-filter:none;}
 }
 
+/* Phase 1C.5.1 scoped reporting surfaces; existing global theme unchanged. */
+.weekly-report-kpis{margin:14px 0;}
+.weekly-report-grid .table-scroll{overflow-x:auto;}
+.weekly-report-grid table{min-width:1770px;}
+.weekly-report-grid th,.weekly-report-grid td{white-space:nowrap;overflow-wrap:normal;}
+.weekly-report-grid td:nth-child(2){min-width:210px;}
+.weekly-entry-form textarea{min-height:80px;}
+.weekly-import-preview,.weekly-map,.weekly-derived{margin-top:12px;}
+.weekly-confirm{display:flex!important;align-items:flex-start;gap:8px;margin:10px 0;}
+.weekly-confirm input{width:auto!important;min-width:0!important;flex:none;}
+.weekly-csv-values table{min-width:300px;}

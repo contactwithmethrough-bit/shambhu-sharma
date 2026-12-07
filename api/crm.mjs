@@ -85,6 +85,15 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     if(b.op!=='read'||!b.data||typeof b.data!=='object'||Array.isArray(b.data)|| (b.targetId!==undefined&&(!uuid(b.targetId)||!me.roles?.some(r=>r==='ADMIN'||r==='SUPER_ADMIN'))))return reply(400,{error:'Invalid scoreboard request'});
     return reply(200,{result:await db.rpc(b.action,{p_hash,p_target:b.targetId??null,p_data:b.data})});
    }
+   // Phase 1C.5.1: additive, independently authorized report RPC.
+   if(b.action==='weekly_reports'){
+    if(!['list','detail','history','mapping','save'].includes(b.op)||!b.data||typeof b.data!=='object'||Array.isArray(b.data)||(b.targetId!==undefined&&!uuid(b.targetId)))return reply(400,{error:'Invalid weekly report request'});
+    if(!me.roles?.some(r=>['SUPER_ADMIN','ADMIN','PRIMARY_DEV','RM'].includes(r)))return reply(403,{error:'Access denied'});
+    if(b.targetId!==undefined&&(!me.roles.some(r=>r==='SUPER_ADMIN'||r==='ADMIN')||['save','mapping'].includes(b.op)))return reply(403,{error:'Account view is read-only for weekly reports'});
+    if(['save','mapping'].includes(b.op)&&me.auditMode===true)return reply(403,{error:'Audit Mode is read-only'});
+    if(['save','mapping'].includes(b.op)&&!me.roles.some(r=>['SUPER_ADMIN','ADMIN','PRIMARY_DEV'].includes(r)))return reply(403,{error:'Only assigned Primary Developer or Admin may edit reports'});
+    return reply(200,{result:await db.rpc('weekly_reports',{p_hash,p_target:b.targetId??null,p_action:b.op,p_data:b.data})});
+   }
    if(b.action==='daily_entry'){
     if(!['read','declare','deadline'].includes(b.op)||!b.data||typeof b.data!=='object'||Array.isArray(b.data)||(b.targetId!==undefined&&!uuid(b.targetId)))return reply(400,{error:'Invalid daily entry request'});
     if(!me.roles?.some(r=>['SUPER_ADMIN','ADMIN','PRIMARY_DEV','RM'].includes(r)))return reply(403,{error:'Access denied'});
