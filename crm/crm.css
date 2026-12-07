@@ -408,3 +408,16 @@ html.mlg-enabled { --mlg-shadow: inset 0 1px 2px rgba(255,255,255,.70), inset 0 
 .mlg-enabled .ref-preview-content :is(th,td):nth-child(n+7):nth-child(-n+11){text-align:center;}
 .mlg-enabled .ref-preview-content .campaign-count{min-width:33px;padding:4px 8px;}
 .mlg-enabled .ref-preview-content table{min-width:1050px;}
+
+/* UI.14.6.1 — keep campaign LIVE status intact, without changing other columns. */
+.mlg-enabled .ref-preview-content :is(th,td):nth-child(5) {min-width:72px;}
+.mlg-enabled .ref-preview-content td:nth-child(5) .status-chip {overflow-wrap:normal;word-break:normal;}
+.mlg-enabled .ref-preview-content td:nth-child(5) .status-live {white-space:nowrap;max-width:none;}
+
+/* UI.14.7 — global project status labels and readable form labels. */
+.mlg-enabled .table-scroll td:has(> .platform-status-chip){white-space:nowrap;overflow-wrap:normal;word-break:normal;}
+.mlg-enabled .platform-status-chip,.mlg-enabled .table-scroll .status-chip{display:inline-block;width:max-content;max-width:none;white-space:nowrap;word-break:normal;overflow-wrap:normal;border-radius:4px;padding:5px 9px;font-weight:650;line-height:1.4;}
+.mlg-enabled .table-scroll td:has(> .status-chip),.mlg-enabled .table-scroll td:has(> .platform-status-chip){width:1%;white-space:nowrap;overflow-wrap:normal;}
+.mlg-enabled form label,.mlg-enabled .form-grid > label{color:#111111;}
+/* Avoid expensive backdrop layers behind the scrolling workspace; identical static glass gradients and shadows remain. */
+.mlg-enabled body.workspace-active #menu,.mlg-enabled .ref-tabs.mlg-tabs{backdrop-filter:none;-webkit-backdrop-filter:none;}
