@@ -527,3 +527,22 @@ html.mlg-enabled {
   }
 }
 .mlg-enabled .mlg-tabs button:focus-visible {outline:2px solid currentColor;outline-offset:-3px;}
+
+/* Preview: match the existing Dashboard button border box, not sidebar width. */
+.mlg-enabled header .brand.compact-brand{box-sizing:border-box;flex:0 0 auto;width:var(--brand-match-width,201px);height:var(--brand-match-height,43px);margin-left:var(--brand-match-offset,4px);padding:5px 9px;gap:0;border:1px solid #25262c;border-radius:var(--brand-match-radius,14px);background:#000;box-shadow:0 2px 5px #171b2222;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+.compact-brand-logo{display:block;max-width:100%;height:100%;width:auto;object-fit:contain;}
+@media(max-width:700px){.mlg-enabled header .brand.compact-brand{width:128px;height:38px;margin-left:0;padding:4px 7px;border-radius:14px;}}
+/* Earlier requested Payment Overview contrast correction; dashboard green card is untouched. */
+.mlg-enabled #coreBody > .v2-hero {background:#15161b;border-color:#292a32;color:#fff;}
+.mlg-enabled #coreBody > .v2-hero :is(.muted,.v2-amount,p){color:#fff;}
+.mlg-enabled #coreBody > .v2-hero .v2-progress,.mlg-enabled #coreBody > .v2-hero .v2-progress::-webkit-progress-bar{background:#ffffff40;}
+
+/* Match existing Dashboard button surface exactly; only these two cards change. */
+.mlg-enabled header .brand.compact-brand,
+.mlg-enabled #coreBody > .v2-hero {
+  background:var(--optical-pill);
+  border-color:var(--optical-pill-edge);
+  box-shadow:var(--optical-pill-shadow);
+  color:#fff;
+}
+.mlg-enabled #coreBody > .v2-hero :is(.muted,.v2-amount,p,.v2-label,.v2-sub){color:#fff;}

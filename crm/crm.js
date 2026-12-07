@@ -628,3 +628,10 @@ async function openDailyEntry(state={date:'',search:'',status:'all',developer_id
   workspaceObserver.observe($('workspace'),{attributes:true,attributeFilter:['hidden']});
   transition();
 })();
+
+/* Compact brand sizing — visual only. */
+
+(()=>{const brand=document.querySelector('.compact-brand'),header=document.querySelector('header'),menu=document.getElementById('menu');let observed=null,frame=0;
+const ro=new ResizeObserver(schedule);function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(match)}function match(){const button=menu.querySelector('button[data-menu="Dashboard"]')||menu.querySelector('button');if(button!==observed){if(observed)ro.unobserve(observed);observed=button;if(button)ro.observe(button)}if(!button||innerWidth<=700||document.body.classList.contains('menu-collapsed')||!button.getClientRects().length){for(const k of ['width','height','radius','offset'])brand.style.removeProperty('--brand-match-'+k);return;}const b=button.getBoundingClientRect(),h=header.getBoundingClientRect(),cs=getComputedStyle(header);const offset=b.left-h.left-parseFloat(cs.paddingLeft)-parseFloat(cs.borderLeftWidth);brand.style.setProperty('--brand-match-width',b.width+'px');brand.style.setProperty('--brand-match-height',b.height+'px');brand.style.setProperty('--brand-match-radius',getComputedStyle(button).borderRadius);brand.style.setProperty('--brand-match-offset',offset+'px');}
+ro.observe(menu);new MutationObserver(schedule).observe(menu,{childList:true});new MutationObserver(schedule).observe(document.body,{attributes:true,attributeFilter:['class']});window.addEventListener('resize',schedule);schedule();})();
+
