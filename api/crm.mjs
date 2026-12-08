@@ -88,6 +88,8 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
    // Phase 1C.5.1: additive, independently authorized report RPC.
    if(b.action==='weekly_reports'){
     if(!['list','detail','history','mapping','save'].includes(b.op)||!b.data||typeof b.data!=='object'||Array.isArray(b.data)||(b.targetId!==undefined&&!uuid(b.targetId)))return reply(400,{error:'Invalid weekly report request'});
+    if(b.op==='save'&&(!Number.isSafeInteger(b.data.confirmed_conversions)||b.data.confirmed_conversions<0||b.data.confirmed_conversions>1e12))return reply(400,{error:'Enter total conversions as a whole number from 0 to 1,000,000,000,000.'});
+    if(b.op==='save'&&b.data.customer_update_source!==undefined&&!['','ADBRID_CRM','CUSTOMER_PERSONAL_CRM','GOOGLE_SHEET'].includes(b.data.customer_update_source))return reply(400,{error:'Choose a valid customer lead update source.'});
     if(!me.roles?.some(r=>['SUPER_ADMIN','ADMIN','PRIMARY_DEV','RM'].includes(r)))return reply(403,{error:'Access denied'});
     if(b.targetId!==undefined&&(!me.roles.some(r=>r==='SUPER_ADMIN'||r==='ADMIN')||['save','mapping'].includes(b.op)))return reply(403,{error:'Account view is read-only for weekly reports'});
     if(['save','mapping'].includes(b.op)&&me.auditMode===true)return reply(403,{error:'Audit Mode is read-only'});
