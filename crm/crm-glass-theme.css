@@ -11,7 +11,7 @@ html.mlg-enabled {
   --mlg-surface:var(--white-frost); --mlg-edge:var(--white-frost-edge); --mlg-shadow:var(--white-frost-shadow);
   --optical-pill:linear-gradient(115deg,#1263d9,#414bc9 65%,#674cce); --optical-pill-edge:#849bff; --optical-pill-shadow:inset 0 1px 0 #c5d5ff55,0 3px 10px #020d4438;
 }
-.mlg-enabled body {color:var(--text);background:radial-gradient(ellipse at 98% 6%,#5523a6 0%,transparent 52%),radial-gradient(ellipse at 5% 100%,#0759a8 0%,transparent 42%),linear-gradient(120deg,#050d31 0%,#0a195a 50%,#27146b 100%);background-attachment:fixed;}
+.mlg-enabled body {color:var(--text);background:radial-gradient(ellipse at 98% 6%,#5523a6 0%,transparent 52%),radial-gradient(ellipse at 5% 100%,#0759a8 0%,transparent 42%),linear-gradient(120deg,#050d31 0%,#0a195a 50%,#27146b 100%);background-attachment:scroll;}
 .mlg-enabled header,.mlg-enabled body.workspace-active header,.mlg-enabled body.workspace-active #menu,.mlg-enabled body.workspace-active.mobile-menu-open #menu {background:linear-gradient(145deg,#14285fbb,#1b1b51a8);border-color:var(--border);box-shadow:none;}
 .mlg-enabled header .brand.compact-brand{background:#091332;border-color:#7996dd77;box-shadow:none;color:#fff;}
 .mlg-enabled #dashboard{background:transparent;box-shadow:none;border:0;}
@@ -61,10 +61,10 @@ html.mlg-enabled {
 .mlg-enabled :focus-visible{outline-color:#bde8ff;}
 .mlg-enabled footer{color:#d1dcfa;}
 @media(max-width:700px){
- .mlg-enabled body{background-attachment:scroll;}
+
  .mlg-enabled .ref-preview-content tbody tr{background:var(--white-frost);border-color:var(--white-frost-edge);box-shadow:none;}
  .mlg-enabled .ref-preview-content tbody tr td::before{color:#c9d8fa;}
- .mlg-enabled .panel:not(#dashboard),.mlg-enabled #dashboard .ref-kpis .v2-card,.mlg-enabled #dashboard .ref-extra-kpis .v2-card,.mlg-enabled #dashboard .ref-campaigns{backdrop-filter:none;-webkit-backdrop-filter:none;}
+
 }
 
 /* Keep imported values readable through the existing CSV highlight timing. */
@@ -126,5 +126,24 @@ html.mlg-enabled {
       background: #899adb;
       border-radius: 6px;
     }
+  }
+}
+
+/* Tinted glass surfaces keep their gradients without filtering moving content. */
+.mlg-enabled header,
+.mlg-enabled .search-results,
+.mlg-enabled .panel:not(#dashboard),
+.mlg-enabled #dashboard :is(.ref-kpis, .ref-extra-kpis) .v2-card,
+.mlg-enabled #dashboard .ref-campaigns {
+  backdrop-filter: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mlg-enabled .mlg-pill-ready {
+    transition: transform 240ms cubic-bezier(.2,.8,.2,1), opacity 120ms ease-out;
+  }
+  .mlg-enabled #menu button,
+  .mlg-enabled .v2-card {
+    transition: transform 140ms ease-out, border-color 120ms ease-out;
   }
 }

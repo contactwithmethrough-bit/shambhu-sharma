@@ -729,16 +729,19 @@ async function openDailyEntry(state={date:'',search:'',status:'all',developer_id
     const note = el('span','IST · Daily monitoring','muted'); card.append(value,note);
     card.addEventListener('click',() => run(() => openDailyEntry()));
     top.append(card);
-    try {
-      const deadlineResult = await deadlineJob;
-      if(deadlineResult.error)throw deadlineResult.error;
-      const {result:d} = deadlineResult.data;
-      if (!valid() || !card.isConnected) return;
-      const due = d?.today_due_at || (d?.date===d?.today ? d?.due_at : null);
-      const date = due ? new Date(due) : null;
-      value.textContent = date && Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:true}).format(date).toUpperCase() : 'Not active';
-      note.textContent = d?.today ? `IST · ${d.today}` : 'IST · Daily monitoring';
-    } catch (_) { if(valid() && card.isConnected) {value.textContent='Unavailable';note.textContent='Open monitoring to retry';} }
+    // Let navigation finish while the deadline read completes independently.
+    void (async () => {
+      try {
+        const deadlineResult = await deadlineJob;
+        if(deadlineResult.error)throw deadlineResult.error;
+        const {result:d} = deadlineResult.data;
+        if (!valid() || !card.isConnected) return;
+        const due = d?.today_due_at || (d?.date===d?.today ? d?.due_at : null);
+        const date = due ? new Date(due) : null;
+        value.textContent = date && Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:true}).format(date).toUpperCase() : 'Not active';
+        note.textContent = d?.today ? `IST · ${d.today}` : 'IST · Daily monitoring';
+      } catch (_) { if(valid() && card.isConnected) {value.textContent='Unavailable';note.textContent='Open monitoring to retry';} }
+    })();
   };
   // UI.14.9: no full panel fade/slide. Keep magnetic pill animation only.
 })();
