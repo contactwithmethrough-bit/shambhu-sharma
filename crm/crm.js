@@ -699,6 +699,7 @@ async function openDailyEntry(state={date:'',search:'',status:'all',developer_id
     const pill = el('span','','mlg-pill'); pill.setAttribute('aria-hidden','true'); nav.prepend(pill);
     let target = selected, lastGeometry = '', resizeFrame = 0, movedAt = 0;
     let gesture = null, suppressPointerClick = false;
+    let hoverProbe = null, hoverTimer = 0, lastWheel = -Infinity;
     function move(b) {
       if (!nav.isConnected || !b || !nav.clientWidth) return;
       target = b;
@@ -715,6 +716,7 @@ async function openDailyEntry(state={date:'',search:'',status:'all',developer_id
       pill.classList.add('mlg-pill-ready');
     }
     async function activateShortcut(tab,open) {
+      clearHover();
       const frame=navCurrent;
       move(tab);
       if(tab!==selected&&!reduced()){
@@ -732,13 +734,42 @@ async function openDailyEntry(state={date:'',search:'',status:'all',developer_id
       const label=b.textContent.trim();
       b.replaceChildren(icon(label),el('span',label));
     }
+    function clearHover() {
+      clearTimeout(hoverTimer);
+      hoverProbe=null;
+    }
+    function resetHover() {
+      clearHover();
+      if(!gesture&&!pending&&target!==selected)move(selected);
+    }
+    function watchHover(event) {
+      if(event.pointerType!=='mouse'||event.buttons||pending||performance.now()-lastWheel<230)return;
+      const tab=tabAt(event);
+      if(!tab||tab===target){clearHover();return;}
+      const {clientX:x,clientY:y}=event;
+      if(hoverProbe?.tab===tab&&Math.hypot(x-hoverProbe.x,y-hoverProbe.y)<5)return;
+      clearHover();
+      hoverProbe={tab,x,y};
+      const frame=navCurrent, viewport=$('workspaceContent'), scrollTop=viewport.scrollTop;
+      hoverTimer=setTimeout(()=>{
+        hoverProbe=null;
+        if(!gesture&&!pending&&navCurrent===frame&&viewport.scrollTop===scrollTop&&tab.matches(':hover')&&!tab.disabled)move(tab);
+      },180);
+    }
+    nav.addEventListener('wheel',()=>{
+      lastWheel=performance.now();
+      resetHover();
+    },{passive:true});
+    nav.addEventListener('pointerleave',resetHover);
     nav.addEventListener('pointerdown',event=>{
-      if(event.pointerType!=='mouse'||event.button!==0||pending||tabAt(event)!==selected)return;
+      clearHover();
+      const tab=tabAt(event);
+      if(event.pointerType!=='mouse'||event.button!==0||pending||!tab||tab!==target)return;
       gesture={id:event.pointerId,x:event.clientX,y:event.clientY,dragging:false};
-      selected.setPointerCapture(event.pointerId);
+      tab.setPointerCapture(event.pointerId);
     });
     nav.addEventListener('pointermove',event=>{
-      if(gesture?.id!==event.pointerId)return;
+      if(gesture?.id!==event.pointerId){watchHover(event);return;}
       if(!gesture.dragging&&Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y)<6)return;
       gesture.dragging=true;
       move(tabAt(event)||selected);
@@ -769,7 +800,7 @@ async function openDailyEntry(state={date:'',search:'',status:'all',developer_id
     // ResizeObserver lives only while the nav is mounted. No global resize listeners.
     if (typeof ResizeObserver === 'function') {
       const resize = new ResizeObserver(() => {if(!resizeFrame)resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;move(target);});}); resize.observe(nav);
-      const cleanup = new MutationObserver(() => {if(!nav.isConnected){resize.disconnect();cleanup.disconnect();cancelAnimationFrame(resizeFrame);}});
+      const cleanup = new MutationObserver(() => {if(!nav.isConnected){resize.disconnect();cleanup.disconnect();cancelAnimationFrame(resizeFrame);clearHover();}});
       cleanup.observe(root,{childList:true});
     }
   };
