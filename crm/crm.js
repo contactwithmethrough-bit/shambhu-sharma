@@ -765,3 +765,13 @@ function match(){const button=menu.querySelector('button[data-menu="Dashboard"]'
 if(!button||mobileLayout.matches||document.body.classList.contains('menu-collapsed')||!button.getClientRects().length){if(last){for(const k of ['width','height','radius','offset'])brand.style.removeProperty('--brand-match-'+k);last='';}return;}
 const b=button.getBoundingClientRect(),h=header.getBoundingClientRect(),cs=getComputedStyle(header);const px=n=>Math.round(n*100)/100+'px';const values={width:px(b.width),height:px(b.height),radius:getComputedStyle(button).borderRadius,offset:px(b.left-h.left-parseFloat(cs.paddingLeft)-parseFloat(cs.borderLeftWidth))};const key=JSON.stringify(values);if(key===last)return;last=key;for(const [k,v] of Object.entries(values))brand.style.setProperty('--brand-match-'+k,v);}
 ro?.observe(menu);new MutationObserver(schedule).observe(menu,{childList:true});new MutationObserver(schedule).observe(document.body,{attributes:true,attributeFilter:['class']});window.addEventListener('resize',schedule,{passive:true});schedule();})();
+
+/* Visual scrollbar feedback follows native scrolling, including touch and keyboard. */
+for (const scrollPane of [$('workspaceContent'), $('menu')]) {
+  let hideScrollbar;
+  scrollPane.addEventListener('scroll', () => {
+    scrollPane.classList.add('workspace-scrolling');
+    clearTimeout(hideScrollbar);
+    hideScrollbar = setTimeout(() => scrollPane.classList.remove('workspace-scrolling'), 450);
+  }, {passive:true});
+}

@@ -93,36 +93,56 @@ html.mlg-enabled {
   border-radius: 14px;
 }
 
-@media (max-width: 700px) {
-  .mlg-enabled body.workspace-active #workspaceContent,
-  .mlg-enabled body.workspace-active #menu {
-    scrollbar-width: none;
+/* Keep scrollbar slots stable so cards stay aligned as their thumbs appear. */
+.mlg-enabled body.workspace-active :is(#workspaceContent, #menu) {
+  --workspace-scroll-thumb: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: var(--workspace-scroll-thumb) transparent;
+}
+.mlg-enabled body.workspace-active :is(#workspaceContent, #menu).workspace-scrolling {
+  --workspace-scroll-thumb: #899adb;
+}
+@supports selector(::-webkit-scrollbar) {
+  .mlg-enabled body.workspace-active :is(#workspaceContent, #menu) {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
   }
-  .mlg-enabled body.workspace-active #workspaceContent {
-    scrollbar-gutter: auto;
-    padding-inline: 0;
+  .mlg-enabled body.workspace-active :is(#workspaceContent, #menu)::-webkit-scrollbar {
+    width: 3px;
+    height: 3px;
+    background: transparent;
   }
-  .mlg-enabled body.workspace-active #workspaceContent::-webkit-scrollbar,
-  .mlg-enabled body.workspace-active #menu::-webkit-scrollbar {
+  .mlg-enabled body.workspace-active :is(#workspaceContent, #menu)::-webkit-scrollbar-thumb {
+    background: var(--workspace-scroll-thumb);
+    border-radius: 3px;
+  }
+  .mlg-enabled body.workspace-active :is(#workspaceContent, #menu)::-webkit-scrollbar-button {
     display: none;
   }
 }
 
+@media (max-width: 700px) {
+  .mlg-enabled body.workspace-active #workspaceContent {
+    scrollbar-gutter: stable both-edges;
+    padding-inline: 0;
+  }
+}
+
 @media (min-width: 701px) {
-  .mlg-enabled body.workspace-active :is(#workspaceContent, #menu, .table-scroll) {
+  .mlg-enabled body.workspace-active .table-scroll {
     scrollbar-width: thin;
     scrollbar-color: #899adb transparent;
   }
   @supports selector(::-webkit-scrollbar) {
-    .mlg-enabled body.workspace-active :is(#workspaceContent, #menu, .table-scroll) {
+    .mlg-enabled body.workspace-active .table-scroll {
       scrollbar-width: auto;
       scrollbar-color: auto;
     }
-    .mlg-enabled body.workspace-active :is(#workspaceContent, #menu, .table-scroll)::-webkit-scrollbar {
+    .mlg-enabled body.workspace-active .table-scroll::-webkit-scrollbar {
       width: 6px;
       height: 6px;
     }
-    .mlg-enabled body.workspace-active :is(#workspaceContent, #menu, .table-scroll)::-webkit-scrollbar-thumb {
+    .mlg-enabled body.workspace-active .table-scroll::-webkit-scrollbar-thumb {
       background: #899adb;
       border-radius: 6px;
     }
