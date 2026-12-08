@@ -56,6 +56,7 @@ function navEnter(key,restore){
   }catch(e){console.warn('CRM browser navigation unavailable',e?.message||'history error');}
  }
  syncNav();
+ animateHeading(navCurrent);
 }
 async function restoreNavFrame(prev,parents){
  if(!me||!prev)return;
@@ -195,8 +196,19 @@ async function exitAccountView(next){
 async function openViewedAccountManagement(){return exitAccountView(ctx=>ctx.kind==='customer'?openCustomerManagement(ctx.user.id):openTeamManagement(ctx.user.id,ctx.role));}
 $('accountViewExit').addEventListener('click',()=>run(()=>exitAccountView()));
 $('accountViewManage').addEventListener('click',()=>run(openViewedAccountManagement));
-function animateHeading(){ /* Stable screen: no additional entry fade. */ }
-async function run(fn){if(pending)return;pending=true;msg('');const startKey=navCurrent?.key,startActor=me,startMode=auditMode;const buttons=[...document.querySelectorAll('button:not(:disabled)')];buttons.forEach(b=>{b.dataset.crmBusy='true';b.disabled=true;});const indicator=$('crmLoading');const timer=setTimeout(()=>{indicator.hidden=false;},120);try{await fn();}catch(e){msg(e.message||'Request failed');}finally{clearTimeout(timer);indicator.hidden=true;await commitBrowserNavigation();pending=false;buttons.forEach(b=>{delete b.dataset.crmBusy;b.disabled=false;});syncNav();if(me&&(startKey!==navCurrent?.key||startActor!==me||startMode!==auditMode))animateHeading();drainBrowserNavigation();}}
+function animateHeading(frame){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ requestAnimationFrame(()=>{
+  if(!me||navCurrent!==frame)return;
+  const heading=$('workspaceContent').querySelector('section.panel:not([hidden]) :is(h1,h2)');
+  if(typeof heading?.animate!=='function')return;
+  heading.animate(
+   [{opacity:0.78,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],
+   {duration:150,easing:'cubic-bezier(.2,.7,.3,1)'}
+  );
+ });
+}
+async function run(fn){if(pending)return;pending=true;msg('');const buttons=[...document.querySelectorAll('button:not(:disabled)')];buttons.forEach(b=>{b.dataset.crmBusy='true';b.disabled=true;});const indicator=$('crmLoading');const timer=setTimeout(()=>{indicator.hidden=false;},120);try{await fn();}catch(e){msg(e.message||'Request failed');}finally{clearTimeout(timer);indicator.hidden=true;await commitBrowserNavigation();pending=false;buttons.forEach(b=>{delete b.dataset.crmBusy;b.disabled=false;});syncNav();drainBrowserNavigation();}}
 function signedOut(){accountView=null;auditMode=false;syncAccountBanner();clearGlobal();$('globalSearch').hidden=true;$('menuToggle').hidden=true;$('menuToggle').setAttribute('aria-expanded','true');document.body.classList.remove('menu-collapsed','mobile-menu-open');syncMenuToggle();me=null;target=null;document.body.classList.remove('workspace-active');resetNav();$('login').hidden=false;$('workspace').hidden=true;$('logout').hidden=true;$('userList').replaceChildren();$('coreBody').replaceChildren();$('dashboardBody').replaceChildren();$('menu').replaceChildren();$('welcome').textContent='';$('roleText').textContent='';$('changeForm').reset();$('resetForm').reset();$('createForm').reset();$('loginForm').reset();}
 const privileged=()=>me.roles.includes('SUPER_ADMIN')||me.roles.includes('ADMIN');
 // UI.4: existing standalone RM role. Never switch an RM to the admin payment view.
