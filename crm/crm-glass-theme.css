@@ -160,7 +160,7 @@ html.mlg-enabled {
 
 @media (prefers-reduced-motion: no-preference) {
   .mlg-enabled .mlg-pill-ready {
-    transition: transform 240ms cubic-bezier(.2,.8,.2,1), opacity 120ms ease-out;
+    transition: transform 110ms cubic-bezier(.2,.8,.2,1), opacity 100ms ease-out;
   }
   .mlg-enabled #menu button,
   .mlg-enabled .v2-card {
@@ -178,4 +178,16 @@ html.mlg-enabled {
 }
 #crmLoading > span {
   display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mlg-enabled .mlg-tabs button {
+    user-select: none;
+  }
+  .mlg-enabled .mlg-tabs button[aria-current=page]:not(:disabled) {
+    cursor: grab;
+  }
+  .mlg-enabled .mlg-tabs button[aria-current=page]:not(:disabled):active {
+    cursor: grabbing;
+  }
 }
