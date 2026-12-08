@@ -459,7 +459,7 @@ function paymentHero(t,open){const x=el('div','','v2-hero');const head=el('div',
 function openProjectFrom(view,label,id,ledger=false,kind=null){return (async()=>{viewState={view,label,kind,offset:0,search:''};show('core');$('coreBody').replaceChildren(el('p','Loading project…','muted'));const [options,detail]=await Promise.all([core('options'),core('detail',{view,id})]);registry=options;drawDetail(detail);if(ledger)$('paymentLedger')?.scrollIntoView({block:'start'});})();}
 async function openPaymentOverview(filter='all'){if(!canOverview()||(filter==='record'&&(!privileged()||auditMode)))throw Error('Payment overview action is restricted.');const view=overviewView(),label=overviewLabel();navEnter(filter==='all'?'payment-overview':'pay:'+filter,()=>openPaymentOverview(filter));show('core');const root=$('coreBody');root.replaceChildren(el('h1','Payment Overview'),el('p',(rmOverview()?'Your assigned operational projects · read-only. ':'')+'All recorded billing periods · verified receipts only. Pending is outstanding balance; partial and overdue are overlapping subsets. Manual YES / NO is unchanged.','muted'));const {rows,complete}=await readOverviewProjects();if(!complete){root.append(el('p','More than 500 projects. Aggregate totals are not shown; use Payment History to view records.','muted'),button('Open project list',()=>openCore(view,label)));return;}const t=periodTotals(rows);root.append(paymentHero(t,false));const grid=el('div','','v2-kpis');for(const [label,key,icon,tone] of [['Payment Received','verified','✓','received'],['Pending Payment','pending','◷','pending'],['Partial Payment','partial','wallet','partial'],['Overdue Payment','overdue','!','overdue']])grid.append(v2Card(label,money(t[key]/100),'View billing periods',icon,()=>openPaymentOverview(key),tone));root.append(grid);if(editable()&&privileged()){const add=button('+ Record Payment',()=>openPaymentOverview('record'));add.className='primary v2-record-payment';root.append(add);}root.append(button(privileged()?'Payment History':'Assigned project payment history',()=>openCore(view,label)));if(filter==='all')return;const list=section(root,filter==='record'?'Choose a project to record payment':'Matching billing periods');if(filter==='record'){for(const p of rows)list.append(button(p.customer.display_name+' · '+(p.customer.business_name||p.project_code),()=>openProjectFrom(view,label,p.id,true)));list.scrollIntoView({block:'start'});return;}const match=t.entries.filter(x=>filter==='verified'?x.v>0:filter==='pending'?x.balance>0:filter==='partial'?x.balance>0&&x.v>0:x.balance>0&&x.period.due&&x.period.due<istDate());table(list,['Customer','Billing period','Verified','Balance','Due','Open'],match.map(x=>[x.p.customer.display_name,x.period.scope+' · '+x.period.kind+' '+x.period.month,money(x.v/100),money(x.balance/100),x.period.due||'—',button('Open ledger',()=>openProjectFrom(view,label,x.p.id,true))]));if(!match.length)list.append(el('p','No matching billing periods.','muted'));list.scrollIntoView({block:'start'});}
 // UI.13 trial: dashboard composition only. Uses existing authorized reads.
-function dashboardTabs(root,selectShortcut=(_button,open)=>open()){const nav=el('nav','','ref-tabs');nav.setAttribute('aria-label','Dashboard shortcuts');for(const [label,fn] of [['Overview',()=>{$('workspaceContent').scrollTop=0;}],['Campaigns',()=>openCampaigns()],['Projects',()=>openProjectSubset('primary')],['Customers',()=>openCustomerIndex()],['Payments',()=>openPaymentOverview()],...(privileged()?[['Team',()=>openTeamIndex()]]:[])]){const b=button(label,()=>selectShortcut(b,fn));if(label==='Overview')b.setAttribute('aria-current','page');nav.append(b);}root.append(nav);}
+function dashboardTabs(root){const nav=el('nav','','ref-tabs');nav.setAttribute('aria-label','Dashboard shortcuts');for(const [label,fn] of [['Overview',()=>{$('workspaceContent').scrollTop=0;}],['Campaigns',()=>openCampaigns()],['Projects',()=>openProjectSubset('primary')],['Customers',()=>openCustomerIndex()],['Payments',()=>openPaymentOverview()],...(privileged()?[['Team',()=>openTeamIndex()]]:[])]){const b=button(label,fn);if(label==='Overview')b.setAttribute('aria-current','page');nav.append(b);}root.append(nav);}
 function collectionTrend(rows){const card=el('section','','ref-trend');const head=el('div','','ref-trend-head');head.append(el('h3','Payment Collection Trend'));const select=el('select','');select.setAttribute('aria-label','Payment trend range');for(const days of [30,7,90]){const o=el('option','Last '+days+' days');o.value=days;select.append(o);}head.append(select);card.append(head);const chart=el('div','','ref-chart');card.append(chart);const receipts=[];let valid=true;for(const p of rows)for(const period of p.periods){if(!Array.isArray(period.receipts)){if(Number(period.verified_total)!==0)valid=false;continue;}let sum=0;for(const r of period.receipts){if(r.verification_state!=='VERIFIED')continue;const value=Math.round(Number(r.amount)*100);if(!Number.isFinite(value)||!/^\d{4}-\d{2}-\d{2}$/.test(r.received_date||'')){valid=false;continue;}sum+=value;receipts.push({date:r.received_date,value});}if(sum!==Math.round(Number(period.verified_total)*100))valid=false;}
 const render=()=>{chart.replaceChildren();if(!valid){chart.append(el('p','Verified receipt dates unavailable for this view.','muted'));return;}const days=Number(select.value),today=istDate(),dates=Array.from({length:days},(_,i)=>{const d=new Date(today+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-days+1+i);return d.toISOString().slice(0,10);});const totals=new Map();for(const r of receipts)totals.set(r.date,(totals.get(r.date)||0)+r.value);let sum=0;const values=dates.map(d=>sum+=totals.get(d)||0);if(!sum){chart.append(el('p','No verified receipts in this period.','muted'));return;}const max=Math.max(...values,100),W=400,H=132;const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('role','img');svg.setAttribute('aria-label','Cumulative verified receipts: '+money(sum/100)+' over '+days+' days');function node(tag,attrs,txt){const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(txt)n.textContent=txt;svg.append(n);return n;}const x=i=>55+i/(days-1)*334,y=v=>100-v/max*82;for(const f of [0,.5,1]){node('line',{x1:55,x2:389,y1:y(max*f),y2:y(max*f),stroke:'#3b3543','stroke-width':.7});node('text',{x:49,y:y(max*f)+4,'text-anchor':'end',fill:'#c5c5ce','font-size':10},new Intl.NumberFormat('en-IN',{notation:'compact',maximumFractionDigits:1}).format(max*f/100));}const pts=values.map((v,i)=>`${x(i)},${y(v)}`).join(' ');node('polygon',{points:`55,100 ${pts} 389,100`,fill:'#8e45d5','fill-opacity':.16});node('polyline',{points:pts,fill:'none',stroke:'#b875ff','stroke-width':2.5,'stroke-linejoin':'round'});node('circle',{cx:389,cy:y(sum),r:3.5,fill:'#d7b4ff'});for(const i of [0,Math.floor((days-1)/2),days-1])node('text',{x:x(i),y:120,fill:'#c5c5ce','font-size':10,'text-anchor':i===0?'start':i===days-1?'end':'middle'},dates[i].slice(5));chart.append(svg,el('small','Cumulative verified receipts · '+money(sum/100),'muted'));};select.addEventListener('change',render);render();return card;}
 async function dashboardCampaignPreview(parent,isCurrent,signal){
@@ -690,16 +690,16 @@ async function openDailyEntry(state={date:'',search:'',status:'all',developer_id
   }
   const originalTabs = dashboardTabs;
   dashboardTabs = function(root) {
-    originalTabs(root,activateShortcut);
+    originalTabs(root);
     const nav = root.querySelector('.ref-tabs'); if (!nav) return;
     nav.classList.add('mlg-tabs');
     const buttons = [...nav.querySelectorAll('button')];
     if (!buttons.length) return;
     const selected = buttons.find(b => b.getAttribute('aria-current') === 'page') || buttons[0];
     const pill = el('span','','mlg-pill'); pill.setAttribute('aria-hidden','true'); nav.prepend(pill);
-    let target = selected, lastGeometry = '', resizeFrame = 0, movedAt = 0;
-    let gesture = null, suppressPointerClick = false;
-    let hoverProbe = null, hoverTimer = 0, lastWheel = -Infinity;
+    let target = selected, lastGeometry = '', resizeFrame = 0;
+    let scrollTimer, pointerX, pointerY;
+    const viewport=workspaceContent, listeners=new AbortController();
     function move(b) {
       if (!nav.isConnected || !b || !nav.clientWidth) return;
       target = b;
@@ -709,100 +709,54 @@ async function openDailyEntry(state={date:'',search:'',status:'all',developer_id
       const x=inner.left-outer.left-nav.clientLeft+nav.scrollLeft,y=inner.top-outer.top-nav.clientTop+nav.scrollTop;
       const geometry=[inner.width,inner.height,x,y].map(n=>Math.round(n*100)/100).join('|');
       if(geometry===lastGeometry)return; lastGeometry=geometry;
-      movedAt=performance.now();
       pill.style.width = `${inner.width}px`;
       pill.style.height = `${inner.height}px`;
       pill.style.transform = `translate3d(${x}px,${y}px,0)`;
       pill.classList.add('mlg-pill-ready');
     }
-    async function activateShortcut(tab,open) {
-      clearHover();
-      const frame=navCurrent;
-      move(tab);
-      if(tab!==selected&&!reduced()){
-        // Let a short visual selection finish before its dashboard tab disappears.
-        const remaining=115-(performance.now()-movedAt);
-        if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));
-      }
-      if(nav.isConnected&&navCurrent===frame&&!navQueued)return open();
-    }
-    function tabAt(event) {
-      const tab=document.elementFromPoint(event.clientX,event.clientY)?.closest('button');
-      return buttons.includes(tab)&&!tab.disabled?tab:null;
-    }
-    for(const b of buttons){
-      const label=b.textContent.trim();
+    buttons.forEach(b => {
+      const label = b.textContent.trim();
       b.replaceChildren(icon(label),el('span',label));
-    }
-    function clearHover() {
-      clearTimeout(hoverTimer);
-      hoverProbe=null;
-    }
-    function resetHover() {
-      clearHover();
-      if(!gesture&&!pending&&target!==selected)move(selected);
-    }
-    function watchHover(event) {
-      if(event.pointerType!=='mouse'||event.buttons||pending||performance.now()-lastWheel<230)return;
-      const tab=tabAt(event);
-      if(!tab||tab===target){clearHover();return;}
-      const {clientX:x,clientY:y}=event;
-      if(hoverProbe?.tab===tab&&Math.hypot(x-hoverProbe.x,y-hoverProbe.y)<5)return;
-      clearHover();
-      hoverProbe={tab,x,y};
-      const frame=navCurrent, viewport=$('workspaceContent'), scrollTop=viewport.scrollTop;
-      hoverTimer=setTimeout(()=>{
-        hoverProbe=null;
-        if(!gesture&&!pending&&navCurrent===frame&&viewport.scrollTop===scrollTop&&tab.matches(':hover')&&!tab.disabled)move(tab);
-      },180);
-    }
-    nav.addEventListener('wheel',()=>{
-      lastWheel=performance.now();
-      resetHover();
-    },{passive:true});
-    nav.addEventListener('pointerleave',resetHover);
-    nav.addEventListener('pointerdown',event=>{
-      clearHover();
-      const tab=tabAt(event);
-      if(event.pointerType!=='mouse'||event.button!==0||pending||!tab||tab!==target)return;
-      gesture={id:event.pointerId,x:event.clientX,y:event.clientY,dragging:false};
-      tab.setPointerCapture(event.pointerId);
+
+      b.addEventListener('focus',() => move(b));
+      b.addEventListener('click',() => move(b), {capture:true});
     });
+    // A stationary cursor must not retarget the pill as a scrolling page moves under it.
     nav.addEventListener('pointermove',event=>{
-      if(gesture?.id!==event.pointerId){watchHover(event);return;}
-      if(!gesture.dragging&&Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y)<6)return;
-      gesture.dragging=true;
-      move(tabAt(event)||selected);
+      if(event.pointerType!=='mouse'||event.buttons)return;
+      const {clientX:x,clientY:y}=event;
+      if(x===pointerX&&y===pointerY)return;
+      pointerX=x;pointerY=y;
+      if(nav.classList.contains('mlg-pill-scroll-lock'))return;
+      const tab=event.target.closest('button');
+      if(buttons.includes(tab)&&tab!==target&&!tab.disabled)move(tab);
     });
-    nav.addEventListener('pointerup',event=>{
-      if(gesture?.id!==event.pointerId)return;
-      const dragging=gesture.dragging;
-      gesture=null;
-      if(!dragging)return;
-      // The browser may send a click to the captured button after the drop.
-      suppressPointerClick=true;
-      setTimeout(()=>{suppressPointerClick=false;},0);
-      const destination=tabAt(event);
-      if(destination&&destination!==selected)destination.click();
-      else move(selected);
-    });
-    const cancelDrag=event=>{
-      if(gesture?.id!==event.pointerId)return;
-      gesture=null;
-      move(selected);
-    };
-    nav.addEventListener('pointercancel',cancelDrag);
-    nav.addEventListener('lostpointercapture',cancelDrag);
-    nav.addEventListener('click',event=>{
-      if(suppressPointerClick&&event.detail>0)event.stopImmediatePropagation();
-    },true);
-    requestAnimationFrame(() => move(selected));
-    // ResizeObserver lives only while the nav is mounted. No global resize listeners.
-    if (typeof ResizeObserver === 'function') {
-      const resize = new ResizeObserver(() => {if(!resizeFrame)resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;move(target);});}); resize.observe(nav);
-      const cleanup = new MutationObserver(() => {if(!nav.isConnected){resize.disconnect();cleanup.disconnect();cancelAnimationFrame(resizeFrame);clearHover();}});
-      cleanup.observe(root,{childList:true});
+    function pauseScrollHover(){
+      if(navCurrent?.key!=='dashboard'||nav.closest('[hidden]'))return;
+      nav.classList.add('mlg-pill-scroll-lock');
+      if(target!==selected)move(selected);
+      clearTimeout(scrollTimer);
+      scrollTimer=setTimeout(()=>nav.classList.remove('mlg-pill-scroll-lock'),140);
     }
+    const scrollOptions={passive:true,signal:listeners.signal};
+    viewport.addEventListener('wheel',pauseScrollHover,scrollOptions);
+    viewport.addEventListener('scroll',pauseScrollHover,scrollOptions);
+    nav.addEventListener('pointerleave',() => move(selected));
+    nav.addEventListener('focusout',e => {if (!nav.contains(e.relatedTarget)) move(selected);});
+    requestAnimationFrame(() => move(selected));
+    const resize=typeof ResizeObserver==='function'?new ResizeObserver(()=>{
+      if(!resizeFrame)resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;move(target);});
+    }):null;
+    resize?.observe(nav);
+    const cleanup=new MutationObserver(()=>{
+      if(nav.isConnected)return;
+      listeners.abort();
+      resize?.disconnect();
+      cleanup.disconnect();
+      cancelAnimationFrame(resizeFrame);
+      clearTimeout(scrollTimer);
+    });
+    cleanup.observe(root,{childList:true});
   };
   // Keep all original role menus, filters, payment calculations and callbacks.
   // Add deadline from the same read endpoint as openDailyEntry(), without calling its renderer.
