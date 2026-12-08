@@ -1,0 +1,130 @@
+/* Digital AdBird CRM: Navy / violet glass candidate. Load AFTER crm.css.
+   Theme-only: no layout, data, permissions or event-handler changes. */
+html.mlg-enabled {
+  color-scheme:dark;
+  --bg:#070f36; --panel:#17275b; --text:#f8faff; --muted:#d5def7;
+  --border:rgba(177,194,255,.36); --gold:#d8caff; --primary:#3164d9;
+  --received:#8bf4b9; --pending:#ffe19a; --partial:#b6d8ff; --overdue:#ffc3cf;
+  --white-frost:linear-gradient(150deg,rgba(126,155,243,.25),rgba(128,101,210,.13));
+  --white-frost-hover:linear-gradient(150deg,rgba(141,168,255,.34),rgba(157,119,240,.22));
+  --white-frost-edge:rgba(181,195,255,.48); --white-frost-shadow:0 5px 16px rgba(0,0,0,.12),inset 0 1px 0 rgba(221,232,255,.17);
+  --mlg-surface:var(--white-frost); --mlg-edge:var(--white-frost-edge); --mlg-shadow:var(--white-frost-shadow);
+  --optical-pill:linear-gradient(115deg,#1263d9,#414bc9 65%,#674cce); --optical-pill-edge:#849bff; --optical-pill-shadow:inset 0 1px 0 #c5d5ff55,0 3px 10px #020d4438;
+}
+.mlg-enabled body {color:var(--text);background:radial-gradient(ellipse at 98% 6%,#5523a6 0%,transparent 52%),radial-gradient(ellipse at 5% 100%,#0759a8 0%,transparent 42%),linear-gradient(120deg,#050d31 0%,#0a195a 50%,#27146b 100%);background-attachment:fixed;}
+.mlg-enabled header,.mlg-enabled body.workspace-active header,.mlg-enabled body.workspace-active #menu,.mlg-enabled body.workspace-active.mobile-menu-open #menu {background:linear-gradient(145deg,#14285fbb,#1b1b51a8);border-color:var(--border);box-shadow:none;}
+.mlg-enabled header .brand.compact-brand{background:#091332;border-color:#7996dd77;box-shadow:none;color:#fff;}
+.mlg-enabled #dashboard{background:transparent;box-shadow:none;border:0;}
+.mlg-enabled .panel:not(#dashboard),.mlg-enabled .ref-campaigns,.mlg-enabled #dashboard .ref-campaigns,.mlg-enabled .v2-card,.mlg-enabled .record,.mlg-enabled .info,.mlg-enabled .receipt,.mlg-enabled .ref-trend,.mlg-enabled .v2-quick,.mlg-enabled .v2-campaign,.mlg-enabled .followup-context-card,.mlg-enabled .daily-deadline {background:var(--white-frost);border-color:var(--white-frost-edge);box-shadow:var(--white-frost-shadow);color:var(--text);}
+.mlg-enabled .v2-card:not(:disabled):hover {background:var(--white-frost-hover)!important;border-color:#c9d5ff;box-shadow:var(--white-frost-shadow);}
+.mlg-enabled :is(h1,h2,h3,h4,.v2-label,.v2-value,.v2-card.tone-accent .v2-value,.campaign-metric-value,.stat-grid .info div,.mlg-deadline-value){color:#f8faff;}
+.mlg-enabled :is(.muted,.v2-sub,.campaign-metric-label,.eyebrow,summary,.mlg-deadline-label),.mlg-enabled form label,.mlg-enabled .form-grid>label{color:var(--muted);}
+.mlg-enabled .v2-card.tone-received .v2-value,.mlg-enabled .campaign-leads-value{color:#a5f5c6;}
+.mlg-enabled :is(.tone-pending,.v2-card.tone-pending .v2-value){color:#ffe19a;}
+.mlg-enabled :is(.tone-overdue,.lead-late){color:#ffc3cf;}
+.mlg-enabled :is(button,input,select,textarea,.search-shell,.search-results){background:#101e4ebd;color:var(--text);border-color:var(--border);box-shadow:none;}
+.mlg-enabled :is(input,textarea)::placeholder,.mlg-enabled .search-shell input::placeholder{color:#c6d1ed;opacity:1;}
+.mlg-enabled .search-shell input{background:transparent;color:var(--text);}
+.mlg-enabled .search-shell span{color:#dbe5ff;}
+.mlg-enabled select option{background:#12214d;color:#fff;}
+.mlg-enabled button:not(:disabled):hover,.mlg-enabled #menu button:not(:disabled):hover{background-color:#39569a;color:#fff;border-color:#a6baff;}
+.mlg-enabled button:not(.v2-card):not(.campaign-metric):not(.search-result){border-radius:999px;}
+.mlg-enabled #menu button,.mlg-enabled #menu .nav-icon{color:#f2f5ff;}
+.mlg-enabled #menu button[aria-current=page],.mlg-enabled #menu button[aria-current=page]:not(:disabled):is(:hover,:focus-visible,:active),.mlg-enabled .primary,.mlg-enabled #auditModeToggle.primary,.mlg-enabled .ref-segment button[aria-pressed=true],.mlg-enabled .ref-segment button[aria-pressed=true]:not(:disabled):is(:hover,:focus-visible,:active){background:var(--optical-pill);border-color:var(--optical-pill-edge);color:#fff;box-shadow:var(--optical-pill-shadow);}
+.mlg-enabled #menu button[aria-current=page] .nav-icon{color:#fff;}
+.mlg-enabled .ref-tabs.mlg-tabs,.mlg-enabled #dashboard .ref-tabs.mlg-tabs,.mlg-enabled .ref-segment{background:#11245e99;border-color:var(--border);box-shadow:none;}
+/* Preserve existing magnetic element and its JS motion; avoid blend-mode on dark surfaces. */
+.mlg-enabled .mlg-pill{background:var(--optical-pill);border-color:var(--optical-pill-edge);box-shadow:var(--optical-pill-shadow);}
+.mlg-enabled .mlg-tabs:has(.mlg-pill-ready) button:not(:disabled),.mlg-enabled .mlg-tabs:has(.mlg-pill-ready) button:not(:disabled):is(:hover,:focus-visible,:active),.mlg-enabled .mlg-tabs:has(.mlg-pill-ready) button.mlg-pill-target:not(:disabled),.mlg-enabled .mlg-tabs:has(.mlg-pill-ready) button.mlg-pill-target:not(:disabled):is(:hover,:focus-visible,:active),.mlg-enabled .mlg-tabs button,.mlg-enabled .mlg-tabs button:not(:disabled):hover{color:#fff;background:transparent;border-color:transparent;mix-blend-mode:normal;box-shadow:none;}
+.mlg-enabled .mlg-tabs:not(:has(.mlg-pill-ready)) button[aria-current=page]{background:var(--optical-pill);border-color:var(--optical-pill-edge);color:#fff;}
+.mlg-enabled .v2-icon,.mlg-enabled .campaign-metric-icon,.mlg-enabled .avatar{background:linear-gradient(135deg,#2864d6,#7951c5);color:#fff;border-color:#a6baff66;box-shadow:none;}
+/* Preserve payment and status meaning in darker glass. */
+.mlg-enabled #dashboard .ref-top .v2-hero,.mlg-enabled #coreBody > .v2-hero{background:linear-gradient(145deg,#144e60df,#175b4ebd);border-color:#9de8ce88;box-shadow:var(--white-frost-shadow);color:#fff;}
+.mlg-enabled #dashboard .v2-hero .primary,.mlg-enabled #dashboard .v2-hero .primary:hover{background:#153d45;color:#effff8;border-color:#a6ead6;}
+.mlg-enabled .mlg-deadline,.mlg-enabled #dashboard .mlg-deadline{background:linear-gradient(145deg,#5945a8aa,#7153bd75);border-color:#c6b9ff88;box-shadow:var(--white-frost-shadow);}
+.mlg-enabled .mlg-deadline-label,.mlg-enabled .mlg-deadline-value{color:#fff;}
+.mlg-enabled .campaign-metric,.mlg-enabled .campaign-metric:first-child:not([aria-pressed=true]),.mlg-enabled .campaign-metric:nth-child(2),.mlg-enabled .campaign-metric:nth-child(3){background:var(--white-frost);border-color:var(--white-frost-edge);box-shadow:none;color:#fff;}
+.mlg-enabled .campaign-status-card:not(:disabled):hover{background:#38538d;border-color:#b4c8ff;}
+.mlg-enabled .campaign-status-card[aria-pressed=true]{outline-color:#a5f5c6;border-color:#a5f5c6;background:#254d65;}
+.mlg-enabled .campaign-leads{background:#205747;color:#bdfadd;}.mlg-enabled .campaign-converted{background:#48367d;color:#eee5ff;}
+.mlg-enabled .status-chip.status-live{background:#176448;color:#e1ffec;}
+.mlg-enabled .table-scroll{border-color:var(--border);background:#10205138;}
+.mlg-enabled .table-scroll th,.mlg-enabled .lead-grid .table-scroll :is(th,td):first-child,.mlg-enabled .lead-grid .table-scroll :is(th,td):nth-child(2),.mlg-enabled .followup-lead-grid .table-scroll :is(th,td):first-child{background:#182c66;color:#f4f7ff;}
+.mlg-enabled .table-scroll tbody tr:nth-child(odd){background:#15285766;}.mlg-enabled .table-scroll tbody tr:nth-child(even){background:#293d7855;}.mlg-enabled .table-scroll tbody tr:hover{background:#3a519188;}
+.mlg-enabled .table-scroll td,.mlg-enabled .table-scroll th{border-color:#a0b9f52b;}
+.mlg-enabled .ref-trend svg text,.mlg-enabled #dashboard .ref-trend svg text{fill:#dce7ff;}
+.mlg-enabled .account-view-bar,.mlg-enabled .audit-mode-bar,.mlg-enabled .crm-placeholder,.mlg-enabled #message:not(:empty),.mlg-enabled .crm-loading{background:#2a376a;color:#f8faff;border-color:#a6baff77;}
+.mlg-enabled .weekly-report-kpis .weekly-applicable-weeks,.mlg-enabled .weekly-derived .info{background:#153f49bb;border-color:#85d7b477;}
+.mlg-enabled .weekly-report-kpis .weekly-applicable-weeks small,.mlg-enabled .weekly-derived .info small{color:#dcf9ea;}
+.mlg-enabled .weekly-report-kpis .weekly-applicable-weeks div,.mlg-enabled .weekly-derived .info div{color:#a5f5c6;}
+.mlg-enabled .weekly-csv-feedback{background:#174e3d;color:#e4fff0;border-color:#91d7ac;}
+.mlg-enabled :focus-visible{outline-color:#bde8ff;}
+.mlg-enabled footer{color:#d1dcfa;}
+@media(max-width:700px){
+ .mlg-enabled body{background-attachment:scroll;}
+ .mlg-enabled .ref-preview-content tbody tr{background:var(--white-frost);border-color:var(--white-frost-edge);box-shadow:none;}
+ .mlg-enabled .ref-preview-content tbody tr td::before{color:#c9d8fa;}
+ .mlg-enabled .panel:not(#dashboard),.mlg-enabled #dashboard .ref-kpis .v2-card,.mlg-enabled #dashboard .ref-extra-kpis .v2-card,.mlg-enabled #dashboard .ref-campaigns{backdrop-filter:none;-webkit-backdrop-filter:none;}
+}
+
+/* Keep imported values readable through the existing CSV highlight timing. */
+@media (prefers-reduced-motion: no-preference) {
+  .mlg-enabled .weekly-entry-form input.weekly-csv-highlight {
+    animation-name: navyVioletCSVHighlight;
+  }
+}
+@keyframes navyVioletCSVHighlight {
+  0%, 35% {
+    outline: 2px solid #91d7ac;
+    outline-offset: 1px;
+    background-color: #174e3d;
+  }
+  100% {
+    outline: 2px solid transparent;
+    outline-offset: 1px;
+  }
+}
+
+/* Align the deadline card with the dashboard's rectangular cards. */
+.mlg-enabled #dashboard .ref-top .mlg-deadline {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border-radius: 14px;
+}
+
+@media (max-width: 700px) {
+  .mlg-enabled body.workspace-active #workspaceContent,
+  .mlg-enabled body.workspace-active #menu {
+    scrollbar-width: none;
+  }
+  .mlg-enabled body.workspace-active #workspaceContent {
+    scrollbar-gutter: auto;
+    padding-inline: 0;
+  }
+  .mlg-enabled body.workspace-active #workspaceContent::-webkit-scrollbar,
+  .mlg-enabled body.workspace-active #menu::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (min-width: 701px) {
+  .mlg-enabled body.workspace-active :is(#workspaceContent, #menu, .table-scroll) {
+    scrollbar-width: thin;
+    scrollbar-color: #899adb transparent;
+  }
+  @supports selector(::-webkit-scrollbar) {
+    .mlg-enabled body.workspace-active :is(#workspaceContent, #menu, .table-scroll) {
+      scrollbar-width: auto;
+      scrollbar-color: auto;
+    }
+    .mlg-enabled body.workspace-active :is(#workspaceContent, #menu, .table-scroll)::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .mlg-enabled body.workspace-active :is(#workspaceContent, #menu, .table-scroll)::-webkit-scrollbar-thumb {
+      background: #899adb;
+      border-radius: 6px;
+    }
+  }
+}
