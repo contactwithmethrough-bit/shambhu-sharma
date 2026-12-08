@@ -10,6 +10,7 @@ const navCopy=v=>JSON.parse(JSON.stringify(v));
 const navDocument=globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random()}`;
 let navEpoch=0,navSequence=0,navView=null,navPushRoot=false,navQueued=null,navExpected=null;
 const navFrames=new Map();
+let pageEntryAnimation=null;
 let dashboardPreview=null;
 function stopDashboardPreview(){dashboardPreview?.abort();dashboardPreview=null;}
 function browserFrame(state=history.state){const s=state?.daCrmNavigation;return s?.document===navDocument&&Number.isSafeInteger(s.position)?s:null;}
@@ -21,6 +22,8 @@ function writeBrowserFrame(frame,position,push=false){
 function rememberFrame(frame,stack){navFrames.set(frame.id,{frame,stack:[...stack]});while(navFrames.size>120)navFrames.delete(navFrames.keys().next().value);}
 function syncNav(){syncMenu();syncAuditMode();const b=$('workspaceBack');b.hidden=!me;b.disabled=pending||!me||(!navStack.length&&!accountView);}
 function resetNav(){
+ pageEntryAnimation?.cancel();
+ pageEntryAnimation=null;
  stopDashboardPreview();
  navPushRoot=!!accountView&&navView!==accountView;navView=accountView;
  navEpoch++;navFrames.clear();navCurrent=null;navStack=[];navRestoring=false;navReturning=false;navRestoreFrame=null;
@@ -56,7 +59,7 @@ function navEnter(key,restore){
   }catch(e){console.warn('CRM browser navigation unavailable',e?.message||'history error');}
  }
  syncNav();
- animateHeading(navCurrent);
+ animatePageEntry(navCurrent);
 }
 async function restoreNavFrame(prev,parents){
  if(!me||!prev)return;
@@ -196,24 +199,18 @@ async function exitAccountView(next){
 async function openViewedAccountManagement(){return exitAccountView(ctx=>ctx.kind==='customer'?openCustomerManagement(ctx.user.id):openTeamManagement(ctx.user.id,ctx.role));}
 $('accountViewExit').addEventListener('click',()=>run(()=>exitAccountView()));
 $('accountViewManage').addEventListener('click',()=>run(openViewedAccountManagement));
-function animateHeading(frame){
+function animatePageEntry(frame){
+ pageEntryAnimation?.cancel();
+ pageEntryAnimation=null;
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  requestAnimationFrame(()=>{
-  if(!me||navCurrent!==frame)return;
-  const heading=$('workspaceContent').querySelector('section.panel:not([hidden]) :is(h1,h2)');
-  if(typeof heading?.animate!=='function')return;
-  heading.animate(
-   [{opacity:0.85,transform:'translateY(4px)'},{opacity:1,transform:'translateY(0)'}],
-   {duration:220,easing:'cubic-bezier(.22,1,.36,1)'}
+  if(!me||navCurrent!==frame||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const viewport=$('workspaceContent');
+  if(typeof viewport.animate!=='function')return;
+  pageEntryAnimation=viewport.animate(
+   [{opacity:0.97,transform:'translateY(7px)'},{opacity:1,transform:'translateY(0)'}],
+   {duration:260,easing:'cubic-bezier(.22,.80,.25,1)'}
   );
-  if(!document.querySelector('link[href^="./crm-glass-theme.css"]'))return;
-  heading.querySelector('.crm-route-wings')?.remove();
-  const wings=el('span','','crm-route-wings');
-  wings.setAttribute('aria-hidden','true');
-  const removeWings=()=>wings.remove();
-  wings.addEventListener('animationend',removeWings,{once:true});
-  wings.addEventListener('animationcancel',removeWings,{once:true});
-  heading.append(wings);
  });
 }
 async function run(fn){if(pending)return;pending=true;msg('');const buttons=[...document.querySelectorAll('button:not(:disabled)')];buttons.forEach(b=>{b.dataset.crmBusy='true';b.disabled=true;});const indicator=$('crmLoading');const timer=setTimeout(()=>{indicator.hidden=false;},120);try{await fn();}catch(e){msg(e.message||'Request failed');}finally{clearTimeout(timer);indicator.hidden=true;await commitBrowserNavigation();pending=false;buttons.forEach(b=>{delete b.dataset.crmBusy;b.disabled=false;});syncNav();drainBrowserNavigation();}}
