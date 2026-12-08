@@ -53,7 +53,7 @@ html.mlg-enabled {
 .mlg-enabled .table-scroll tbody tr:nth-child(odd){background:#15285766;}.mlg-enabled .table-scroll tbody tr:nth-child(even){background:#293d7855;}.mlg-enabled .table-scroll tbody tr:hover{background:#3a519188;}
 .mlg-enabled .table-scroll td,.mlg-enabled .table-scroll th{border-color:#a0b9f52b;}
 .mlg-enabled .ref-trend svg text,.mlg-enabled #dashboard .ref-trend svg text{fill:#dce7ff;}
-.mlg-enabled .account-view-bar,.mlg-enabled .audit-mode-bar,.mlg-enabled .crm-placeholder,.mlg-enabled #message:not(:empty),.mlg-enabled .crm-loading{background:#2a376a;color:#f8faff;border-color:#a6baff77;}
+.mlg-enabled .account-view-bar,.mlg-enabled .audit-mode-bar,.mlg-enabled .crm-placeholder,.mlg-enabled #message:not(:empty){background:#2a376a;color:#f8faff;border-color:#a6baff77;}
 .mlg-enabled .weekly-report-kpis .weekly-applicable-weeks,.mlg-enabled .weekly-derived .info{background:#153f49bb;border-color:#85d7b477;}
 .mlg-enabled .weekly-report-kpis .weekly-applicable-weeks small,.mlg-enabled .weekly-derived .info small{color:#dcf9ea;}
 .mlg-enabled .weekly-report-kpis .weekly-applicable-weeks div,.mlg-enabled .weekly-derived .info div{color:#a5f5c6;}
@@ -166,4 +166,16 @@ html.mlg-enabled {
   .mlg-enabled .v2-card {
     transition: transform 140ms ease-out, border-color 120ms ease-out;
   }
+}
+
+/* Retain the loading status for assistive tech without drawing the header bar. */
+#crmLoading {
+  inset: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#crmLoading > span {
+  display: none;
 }
