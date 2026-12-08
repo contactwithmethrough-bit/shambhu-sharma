@@ -203,9 +203,17 @@ function animateHeading(frame){
   const heading=$('workspaceContent').querySelector('section.panel:not([hidden]) :is(h1,h2)');
   if(typeof heading?.animate!=='function')return;
   heading.animate(
-   [{opacity:0.78,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],
-   {duration:150,easing:'cubic-bezier(.2,.7,.3,1)'}
+   [{opacity:0.85,transform:'translateY(4px)'},{opacity:1,transform:'translateY(0)'}],
+   {duration:220,easing:'cubic-bezier(.22,1,.36,1)'}
   );
+  if(!document.querySelector('link[href^="./crm-glass-theme.css"]'))return;
+  heading.querySelector('.crm-route-wings')?.remove();
+  const wings=el('span','','crm-route-wings');
+  wings.setAttribute('aria-hidden','true');
+  const removeWings=()=>wings.remove();
+  wings.addEventListener('animationend',removeWings,{once:true});
+  wings.addEventListener('animationcancel',removeWings,{once:true});
+  heading.append(wings);
  });
 }
 async function run(fn){if(pending)return;pending=true;msg('');const buttons=[...document.querySelectorAll('button:not(:disabled)')];buttons.forEach(b=>{b.dataset.crmBusy='true';b.disabled=true;});const indicator=$('crmLoading');const timer=setTimeout(()=>{indicator.hidden=false;},120);try{await fn();}catch(e){msg(e.message||'Request failed');}finally{clearTimeout(timer);indicator.hidden=true;await commitBrowserNavigation();pending=false;buttons.forEach(b=>{delete b.dataset.crmBusy;b.disabled=false;});syncNav();drainBrowserNavigation();}}
