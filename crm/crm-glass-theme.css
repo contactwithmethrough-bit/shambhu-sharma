@@ -94,6 +94,35 @@ html.mlg-enabled {
   border-radius: 14px;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .mlg-enabled #workspaceContent .crm-loaded-content {
+    animation: crm-content-in 180ms ease-out;
+  }
+
+  @supports selector(details::details-content) and (interpolate-size: allow-keywords) and (transition-behavior: allow-discrete) {
+    .mlg-enabled #workspaceContent details::details-content {
+      interpolate-size: allow-keywords;
+      block-size: 0;
+      overflow: clip;
+      transition: block-size 220ms cubic-bezier(.22,.8,.25,1), content-visibility 220ms allow-discrete;
+    }
+    .mlg-enabled #workspaceContent details[open]::details-content {
+      block-size: auto;
+    }
+  }
+
+  @supports not (selector(details::details-content) and (interpolate-size: allow-keywords) and (transition-behavior: allow-discrete)) {
+    .mlg-enabled #workspaceContent details[open] > :not(summary) {
+      animation: crm-content-in 180ms ease-out;
+    }
+  }
+}
+
+@keyframes crm-content-in {
+  from { opacity: .5; }
+  to { opacity: 1; }
+}
+
 /* Leave native scrolling intact and draw an overlay with no layout footprint. */
 .mlg-enabled body.workspace-active :is(#workspaceContent, #menu) {
   scrollbar-width: none;
