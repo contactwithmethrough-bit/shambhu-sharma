@@ -48,6 +48,7 @@ html.mlg-enabled {
 .mlg-enabled .campaign-status-card[aria-pressed=true]{outline-color:#a5f5c6;border-color:#a5f5c6;background:#254d65;}
 .mlg-enabled .campaign-leads{background:#205747;color:#bdfadd;}.mlg-enabled .campaign-converted{background:#48367d;color:#eee5ff;}
 .mlg-enabled .status-chip.status-live{background:#176448;color:#e1ffec;}
+.mlg-enabled .campaign-card > summary > .status-live{color:#a5f5c6;}
 .mlg-enabled .table-scroll{border-color:var(--border);background:#10205138;}
 .mlg-enabled .table-scroll th,.mlg-enabled .lead-grid .table-scroll :is(th,td):first-child,.mlg-enabled .lead-grid .table-scroll :is(th,td):nth-child(2),.mlg-enabled .followup-lead-grid .table-scroll :is(th,td):first-child{background:#182c66;color:#f4f7ff;}
 .mlg-enabled .table-scroll tbody tr:nth-child(odd){background:#15285766;}.mlg-enabled .table-scroll tbody tr:nth-child(even){background:#293d7855;}.mlg-enabled .table-scroll tbody tr:hover{background:#3a519188;}
