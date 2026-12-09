@@ -94,39 +94,23 @@ html.mlg-enabled {
   border-radius: 14px;
 }
 
-/* Keep scrollbar slots stable so cards stay aligned as their thumbs appear. */
+/* Leave native scrolling intact and draw an overlay with no layout footprint. */
 .mlg-enabled body.workspace-active :is(#workspaceContent, #menu) {
-  --workspace-scroll-thumb: transparent;
-  scrollbar-width: thin;
-  scrollbar-color: var(--workspace-scroll-thumb) transparent;
+  scrollbar-width: none;
+  scrollbar-gutter: auto;
 }
-.mlg-enabled body.workspace-active :is(#workspaceContent, #menu).workspace-scrolling {
-  --workspace-scroll-thumb: #899adb;
+.mlg-enabled body.workspace-active :is(#workspaceContent, #menu)::-webkit-scrollbar {
+  display: none;
 }
-@supports selector(::-webkit-scrollbar) {
-  .mlg-enabled body.workspace-active :is(#workspaceContent, #menu) {
-    scrollbar-width: auto;
-    scrollbar-color: auto;
-  }
-  .mlg-enabled body.workspace-active :is(#workspaceContent, #menu)::-webkit-scrollbar {
-    width: 3px;
-    height: 3px;
-    background: transparent;
-  }
-  .mlg-enabled body.workspace-active :is(#workspaceContent, #menu)::-webkit-scrollbar-thumb {
-    background: var(--workspace-scroll-thumb);
-    border-radius: 3px;
-  }
-  .mlg-enabled body.workspace-active :is(#workspaceContent, #menu)::-webkit-scrollbar-button {
-    display: none;
-  }
-}
-
-@media (max-width: 700px) {
-  .mlg-enabled body.workspace-active #workspaceContent {
-    scrollbar-gutter: stable both-edges;
-    padding-inline: 0;
-  }
+.crm-scroll-indicator {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 19;
+  width: 2px;
+  height: 22px;
+  border-radius: 2px;
+  background: #899adb;
+  pointer-events: none;
 }
 
 @media (min-width: 701px) {

@@ -25,6 +25,7 @@ function keepDashboardSnapshot(action,body) {
  return Object.hasOwn(dashboardReads,action)&&dashboardReads[action].includes(body.op);
 }
 let navDeparture=null, stopScrollRestore=null;
+let resetScrollFeedback=()=>{};
 function workspacePosition(source) {
  const viewport=$('workspaceContent');
  const anchor=source?.closest('[data-nav-anchor]');
@@ -38,9 +39,10 @@ function saveWorkspacePosition(frame) {
  Object.assign(frame,navDeparture?.frame===frame?navDeparture.position:workspacePosition());
 }
 function restoreWorkspacePosition(frame) {
+ resetScrollFeedback();
  stopScrollRestore?.();
  const {scroll=0,anchor}=frame;
- if(!scroll&&!anchor){workspaceContent.scrollTop=0;return;}
+ if(!scroll&&!anchor){$('workspaceContent').scrollTop=0;return;}
  const viewport=$('workspaceContent');
  const panel=viewport.querySelector(':scope > .panel:not([hidden])');
  if(!panel)return;
@@ -91,6 +93,7 @@ function writeBrowserFrame(frame,position,push=false){
 function rememberFrame(frame,stack){navFrames.set(frame.id,{frame,stack:[...stack]});while(navFrames.size>120)navFrames.delete(navFrames.keys().next().value);}
 function syncNav(){syncMenu();syncAuditMode();const b=$('workspaceBack');b.hidden=!me;b.disabled=pending||!me||(!navStack.length&&!accountView);}
 function resetNav(){
+ resetScrollFeedback();
  stopScrollRestore?.();
  navDeparture=null;
  pageEntryAnimation?.cancel();
@@ -108,6 +111,7 @@ function navEnter(key,restore){
  const content=$('workspaceContent');
  if(navCurrent?.key==='reset'&&key!=='reset'){target=null;$('resetForm').reset();}
  if(navCurrent?.key===key){navCurrent.restore=restore;syncNav();return;}
+ resetScrollFeedback();
  stopScrollRestore?.();
  let reused=null;
  if(!navRestoring&&navCurrent){
@@ -284,6 +288,7 @@ async function openViewedAccountManagement(){return exitAccountView(ctx=>ctx.kin
 $('accountViewExit').addEventListener('click',()=>run(()=>exitAccountView()));
 $('accountViewManage').addEventListener('click',()=>run(openViewedAccountManagement));
 function animatePageEntry(frame){
+ resetScrollFeedback();
  pageEntryAnimation?.cancel();
  pageEntryAnimation=null;
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -938,12 +943,50 @@ if(!button||mobileLayout.matches||document.body.classList.contains('menu-collaps
 const b=button.getBoundingClientRect(),h=header.getBoundingClientRect(),cs=getComputedStyle(header);const px=n=>Math.round(n*100)/100+'px';const values={width:px(b.width),height:px(b.height),radius:getComputedStyle(button).borderRadius,offset:px(b.left-h.left-parseFloat(cs.paddingLeft)-parseFloat(cs.borderLeftWidth))};const key=JSON.stringify(values);if(key===last)return;last=key;for(const [k,v] of Object.entries(values))brand.style.setProperty('--brand-match-'+k,v);}
 ro?.observe(menu);new MutationObserver(schedule).observe(menu,{childList:true});new MutationObserver(schedule).observe(document.body,{attributes:true,attributeFilter:['class']});window.addEventListener('resize',schedule,{passive:true});schedule();})();
 
-/* Visual scrollbar feedback follows native scrolling, including touch and keyboard. */
-for (const scrollPane of [$('workspaceContent'), $('menu')]) {
-  let hideScrollbar;
-  scrollPane.addEventListener('scroll', () => {
-    scrollPane.classList.add('workspace-scrolling');
-    clearTimeout(hideScrollbar);
-    hideScrollbar = setTimeout(() => scrollPane.classList.remove('workspace-scrolling'), 450);
-  }, {passive:true});
+/* Fixed-size feedback for user scrolls, independent of pane size and route motion. */
+if(document.querySelector('link[href^="./crm-glass-theme.css"]')){
+ const thumb=el('span','','crm-scroll-indicator');
+ thumb.hidden=true;
+ thumb.setAttribute('aria-hidden','true');
+ document.body.append(thumb);
+ let hideTimer=0, paint=0, intendedPane=null, intentUntil=0;
+ const hide=()=>{
+  intendedPane=null;
+  thumb.hidden=true;
+  clearTimeout(hideTimer);
+ };
+ resetScrollFeedback=()=>{
+  cancelAnimationFrame(paint);
+  paint=0;
+  hide();
+ };
+ for(const pane of [$('workspaceContent'),$('menu')]){
+  const markIntent=()=>{
+   intendedPane=pane;
+   intentUntil=performance.now()+700;
+  };
+  pane.addEventListener('wheel',markIntent,{passive:true});
+  pane.addEventListener('touchmove',markIntent,{passive:true});
+  pane.addEventListener('keydown',event=>{
+   if(!event.defaultPrevented&&event.target===pane
+    &&['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '].includes(event.key))markIntent();
+  });
+  pane.addEventListener('scroll',()=>{
+   if(paint||pane!==intendedPane||performance.now()>intentUntil||pending||navRestoring
+    ||pageEntryAnimation?.playState==='running')return;
+   paint=requestAnimationFrame(()=>{
+    paint=0;
+    if(pane!==intendedPane||pending||navRestoring||pageEntryAnimation?.playState==='running')return;
+    const bounds=pane.getBoundingClientRect();
+    const range=pane.scrollHeight-pane.clientHeight;
+    if(range<1||bounds.height<26){hide();return;}
+    const fraction=Math.max(0,Math.min(1,pane.scrollTop/range));
+    const top=bounds.top+2+(bounds.height-26)*fraction;
+    thumb.style.transform='translate3d('+Math.round(bounds.right-3)+'px,'+Math.round(top)+'px,0)';
+    thumb.hidden=false;
+    clearTimeout(hideTimer);
+    hideTimer=setTimeout(hide,450);
+   });
+  },{passive:true});
+ }
 }
