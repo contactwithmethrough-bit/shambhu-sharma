@@ -1,4 +1,4 @@
-/* UI.15 Universal Premium Glass — original icon sizes, loaded after the existing theme.
+/* UI.15.1 Universal Premium Glass — original icon sizes, loaded after the existing theme.
    No layout-wide reset; explicit semantic tones shared by cards, badges and alerts. */
 .mlg-enabled [data-ui15-tone="green"]{--ui15-bg:#12603e;--ui15-edge:#65d594;--ui15-fg:#f0fff4}
 .mlg-enabled [data-ui15-tone="orange"]{--ui15-bg:#a4470b;--ui15-edge:#ffc278;--ui15-fg:#fff5e8}
@@ -23,7 +23,7 @@
 .mlg-enabled .ui15-badge{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:8px 10px;min-height:36px;max-width:100%;font-size:12px;font-weight:700;line-height:1.35;vertical-align:middle;white-space:normal;overflow-wrap:anywhere}
 .mlg-enabled .ui15-badge-group{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
 .mlg-enabled .ui15-alert{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:10px;margin:12px 0;font-size:13px;font-weight:700;line-height:1.4}
-.mlg-enabled :is(.ui15-alert,.ui15-badge[data-ui15-tone="red"]) .ui15-status-icon svg{width:20px;height:20px}
+.mlg-enabled .ui15-alert .ui15-status-icon svg{width:20px;height:20px}
 .mlg-enabled .ui15-week-card{display:grid;grid-template-columns:35px minmax(0,1fr);align-items:center;gap:8px;padding:12px;text-align:left;min-height:84px}
 .mlg-enabled .ui15-week-card .ui15-status-icon{width:35px;height:35px;border-radius:10px;background:#ffffff17;border:1px solid #ffffff30}
 .mlg-enabled .ui15-week-card .ui15-status-icon svg{width:20px;height:20px}
@@ -34,9 +34,215 @@
 .mlg-enabled .daily-entry-record[data-ui15-tone]:not([data-ui15-tone=""]){border-inline-start:3px solid var(--ui15-edge)}
 .mlg-enabled .v2-hero.ui15-tone :is(p,.v2-amount){color:var(--ui15-fg)!important}
 .mlg-enabled .v2-quick .v2-icon svg{width:20px;height:20px}
-.mlg-enabled .weekly-report-grid tr:has(>td>.ui15-badge[data-ui15-tone="red"])>td:first-child{border-left:3px solid #ff8293}
-.mlg-enabled .weekly-report-grid tr:has(>td>.ui15-badge[data-ui15-tone="orange"])>td:first-child{border-left:3px solid #ffc278}
-.mlg-enabled .weekly-report-grid tr:has(>td>.ui15-badge[data-ui15-tone="green"])>td:first-child{border-left:3px solid #65d594}
-.mlg-enabled .weekly-report-grid tr:has(>td>.ui15-badge[data-ui15-tone="blue"])>td:first-child{border-left:3px solid #93b5ff}
 @media(max-width:700px){.mlg-enabled .ui15-badge{font-size:11px;padding:7px 8px}.mlg-enabled .ui15-week-card{min-height:78px}.mlg-enabled #dashboard .ref-kpis .ui15-card .v2-card-top{height:35px}}
 @media(prefers-reduced-motion:reduce){.mlg-enabled .ui15-tone{animation:none!important;transition:none!important}}
+
+/* UI.15.1 shared cards, table accents and narrow workspace layout. */
+.mlg-enabled :is(.v2-kpis,.weekly-report-kpis,.campaign-metrics,.v2-quick) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+.mlg-enabled #dashboard :is(.ref-kpis,.ref-extra-kpis) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 12px;
+}
+.mlg-enabled .v2-card.ui15-card,
+.mlg-enabled #dashboard .ref-kpis .v2-card.ui15-card {
+  display: grid;
+  grid-template: "icon label" minmax(35px, auto) "value value" auto "detail detail" 1fr / 35px minmax(0, 1fr);
+  align-content: start;
+  align-items: center;
+  gap: 8px 10px;
+  width: 100%;
+  min-height: 112px;
+  padding: 13px;
+  border-radius: 15px;
+  text-align: start;
+}
+.mlg-enabled .ui15-card:not(.ui15-tone) {
+  background: linear-gradient(145deg, #233c7deb, #222452df);
+  border: 1px solid #899ded70;
+  box-shadow: inset 0 1px #ffffff18;
+}
+.mlg-enabled .ui15-card:not(.ui15-tone):not(:disabled):hover {
+  border-color: #b5c6ff;
+}
+.mlg-enabled .ui15-card .v2-card-top,
+.mlg-enabled #dashboard .ref-kpis .ui15-card .v2-card-top {
+  grid-area: icon;
+  display: block;
+}
+.mlg-enabled .ui15-card .v2-arrow {display: none}
+.mlg-enabled .ui15-card .v2-label {grid-area: label;font-size: 13px;font-weight: 700;line-height: 1.25}
+.mlg-enabled .ui15-card .v2-value {grid-area: value;font-size: clamp(23px, 2.8vw, 32px);font-weight: 750;line-height: 1.05;font-variant-numeric: tabular-nums}
+.mlg-enabled .ui15-card .v2-sub {grid-area: detail;font-size: 12px;line-height: 1.35;align-self: start}
+.mlg-enabled .ui15-card :is(.v2-label,.v2-value,.v2-sub) {min-width: 0;overflow-wrap: anywhere}
+.mlg-enabled .ui15-card:not(.ui15-tone) :is(.v2-label,.v2-value) {color: #f3f6ff}
+.mlg-enabled .ui15-card:not(.ui15-tone) .v2-sub {color: #d0dcf7}
+.mlg-enabled .ui15-card:not(.ui15-tone) .v2-icon {color: #e3ecff}
+.mlg-enabled .v2-quick .v2-icon {
+  width: 35px;
+  height: 35px;
+  flex: 0 0 35px;
+  display: inline-grid;
+  place-items: center;
+}
+.mlg-enabled .v2-quick-item {min-width: 0;overflow-wrap: anywhere}
+.mlg-enabled .campaign-status-card.ui15-tone {
+  display: grid;
+  grid-template-columns: 35px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 78px;
+  padding: 11px;
+  border-radius: 15px;
+}
+.mlg-enabled .campaign-status-card .campaign-metric-copy {min-width: 0}
+.mlg-enabled .campaign-status-card .campaign-metric-label {white-space: normal;overflow-wrap: anywhere}
+.mlg-enabled .campaign-status-card .campaign-metric-value {font-variant-numeric: tabular-nums;overflow-wrap: anywhere}
+.mlg-enabled .ui15-badge .ui15-status-icon svg {width: 17px;height: 17px}
+.mlg-enabled .ui15-alert .ui15-status-icon svg {width: 20px;height: 20px}
+.mlg-enabled .ui15-alert {border-inline-start-width: 4px !important}
+.mlg-enabled :is(tr,.record)[data-ui15-tone] > td:first-child,
+.mlg-enabled .record[data-ui15-tone] {
+  box-shadow: inset 3px 0 color-mix(in srgb, var(--ui15-edge) 72%, transparent);
+}
+.mlg-enabled .daily-entry-record[data-ui15-tone]:not([data-ui15-tone=""]) {border-inline-start-width: 1px}
+.mlg-enabled .table-scroll {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.mlg-enabled .table-scroll .ui15-badge {
+  width: max-content;
+  max-width: min(16rem, 55vw);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.mlg-enabled .lead-grid {--lead-date-width: 110px;--lead-name-width: 180px}
+.mlg-enabled .lead-grid .table-scroll :is(th,td):first-child {
+  position: sticky;
+  left: 0;
+  width: var(--lead-date-width);
+  min-width: var(--lead-date-width);
+  max-width: var(--lead-date-width);
+  z-index: 2;
+}
+.mlg-enabled .lead-grid .table-scroll :is(th,td):nth-child(2) {
+  position: sticky;
+  left: var(--lead-date-width);
+  width: var(--lead-name-width);
+  min-width: var(--lead-name-width);
+  max-width: var(--lead-name-width);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  z-index: 2;
+  border-inline-end: 1px solid #8299d75e;
+}
+.mlg-enabled .lead-grid .table-scroll th:nth-child(-n+2) {z-index: 3}
+.mlg-enabled .lead-grid .table-scroll :is(th,td):nth-last-child(2) {min-width: 0}
+.mlg-enabled .lead-grid .table-scroll .ui15-badge {width: min(15rem, 56vw)}
+.mlg-enabled .lead-results,
+.mlg-enabled .ui15-lead-summary,
+.mlg-enabled .ui15-lead-summary .v2-kpis {min-width: 0}
+.mlg-enabled .ui15-lead-summary {margin: 12px 0}
+.mlg-enabled .ui15-lead-summary h3 {margin: 0 0 4px}
+.mlg-enabled .ui15-lead-summary > p {margin: 4px 0 10px}
+.mlg-enabled .ui15-lead-summary .v2-kpis {grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr))}
+.mlg-enabled .ui15-table-hint {font-size: 12px}
+.mlg-enabled .ui15-pagination {display: flex;align-items: center;flex-wrap: wrap;gap: 8px}
+.mlg-enabled .ui15-pagination small {margin-inline-end: auto}
+.mlg-enabled #workspaceContent :is(.panel,.core-section,.record,.form-grid),
+.mlg-enabled #workspaceContent :is(input,select,textarea) {min-width: 0;max-width: 100%}
+.mlg-enabled #workspaceContent :is(h1,h2,h3,summary) {overflow-wrap: anywhere}
+
+@media (min-width: 801px) and (max-width: 1100px) {
+  .mlg-enabled body.workspace-active:not(.menu-collapsed) .layout {grid-template-columns: minmax(166px, 19vw) minmax(0, 1fr)}
+  .mlg-enabled body.workspace-active #menu {padding: 9px}
+}
+@media (max-width: 800px) {
+  .mlg-enabled body.workspace-active header {
+    display: grid;
+    grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+    gap: 6px 8px;
+    padding: 8px 10px;
+  }
+  .mlg-enabled body.workspace-active .header-actions {min-width: 0;display: flex;flex-wrap: wrap;justify-content: flex-end;gap: 4px}
+  .mlg-enabled body.workspace-active .header-actions button {min-width: 44px;min-height: 44px;padding-inline: 7px}
+  .mlg-enabled body.workspace-active .global-search {grid-column: 1 / -1;grid-row: 2;width: 100%;max-width: none;min-width: 0}
+  .mlg-enabled body.workspace-active .search-shell {min-height: 44px;border-radius: 12px}
+  .mlg-enabled body.workspace-active .search-shell input {font-size: 16px}
+  .mlg-enabled body.workspace-active main {padding: 7px 8px}
+  .mlg-enabled body.workspace-active .layout,
+  .mlg-enabled body.workspace-active.menu-collapsed .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 7px;
+  }
+  .mlg-enabled body.workspace-active:not(.mobile-menu-open) #menu {display: none}
+  .mlg-enabled body.workspace-active.mobile-menu-open .layout {grid-template-rows: auto minmax(0, 1fr)}
+  .mlg-enabled body.workspace-active.mobile-menu-open #menu {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: 42dvh;
+    overflow: auto;
+    gap: 6px;
+    padding: 8px;
+    border-radius: 14px;
+    background: #18285c;
+  }
+  .mlg-enabled body.workspace-active.mobile-menu-open #menu > button {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-direction: row;
+    min-height: 44px;
+    min-width: 0;
+    width: 100%;
+    max-width: none;
+    gap: 7px;
+    padding: 7px 8px;
+    text-align: start;
+    font-size: 12px;
+    line-height: 1.2;
+    border-radius: 9px;
+  }
+  .mlg-enabled body.workspace-active.mobile-menu-open #menu .nav-label {display: block;overflow-wrap: anywhere}
+  .mlg-enabled body.workspace-active.mobile-menu-open #menu .nav-icon {flex: 0 0 18px;width: 18px;min-width: 18px}
+  .mlg-enabled body.workspace-active #workspaceContent {padding: 0;scrollbar-gutter: auto}
+  .mlg-enabled #workspaceContent > .panel:not(#dashboard) {padding: 12px;border-radius: 15px}
+  .mlg-enabled #workspaceContent :is(h1,#dashboard #welcome) {font-size: clamp(20px, 5.6vw, 25px);line-height: 1.16;margin: 5px 0 9px}
+  .mlg-enabled #workspaceContent h2 {font-size: 17px;line-height: 1.25}
+  .mlg-enabled #workspaceContent h3 {font-size: 15px;line-height: 1.25}
+  .mlg-enabled #workspaceContent .form-grid {grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));gap: 8px}
+  .mlg-enabled #workspaceContent :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea) {width: 100%;font-size: 16px}
+  .mlg-enabled #workspaceContent :is(button,input:not([type="checkbox"]):not([type="radio"]),select) {min-height: 44px}
+  .mlg-enabled #workspaceContent button {white-space: normal;overflow-wrap: anywhere}
+  .mlg-enabled #workspaceContent .actions {flex-wrap: wrap}
+  .mlg-enabled #workspaceContent .v2-kpis,
+  .mlg-enabled #dashboard :is(.ref-kpis,.ref-extra-kpis),
+  .mlg-enabled .weekly-report-kpis {grid-template-columns: repeat(2,minmax(0,1fr));gap: 8px}
+  .mlg-enabled .v2-card.ui15-card,
+  .mlg-enabled #dashboard .ref-kpis .v2-card.ui15-card {padding: 9px;gap: 6px 7px;min-height: 96px;border-radius: 12px}
+  .mlg-enabled .v2-card.ui15-card .v2-label {font-size: 12px}
+  .mlg-enabled .v2-card.ui15-card .v2-value {font-size: 23px}
+  .mlg-enabled .campaign-metrics {grid-template-columns: repeat(auto-fit,minmax(min(100%,11rem),1fr));gap: 8px}
+  .mlg-enabled .campaign-status-card.ui15-tone {min-height: 65px;gap: 8px;padding: 9px}
+  .mlg-enabled .ui15-badge {font-size: 12px;padding: 6px 8px;line-height: 1.25}
+  .mlg-enabled .ui15-alert {padding: 9px 11px}
+  .mlg-enabled .lead-grid {--lead-date-width: 76px;--lead-name-width: clamp(84px,25vw,124px)}
+  .mlg-enabled .lead-grid .table-scroll :is(td,th):nth-child(-n+2) {padding: 7px 6px;font-size: 12px}
+}
+@media (max-width: 430px) {
+  .mlg-enabled #workspaceContent .form-grid {grid-template-columns: minmax(0, 1fr)}
+  .mlg-enabled .campaign-metrics {grid-template-columns: minmax(0, 1fr)}
+  .mlg-enabled .account-view-bar,
+  .mlg-enabled .audit-mode-bar {gap: 4px;padding: 6px 8px;overflow-wrap: anywhere}
+  .mlg-enabled .account-view-actions button {min-height: 44px}
+}
+@media (prefers-reduced-motion: reduce) {
+  .mlg-enabled .ui15-card {transition: none !important}
+}
