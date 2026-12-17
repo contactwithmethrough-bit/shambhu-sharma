@@ -1,0 +1,161 @@
+/* UI.15.3 Pearl Frost — opt-in identity and summary components.
+   Load after the existing theme, UI15 and layout fixes. No global alignment reset. */
+.mlg-enabled .pf-customer {--pf-rgb:255,207,142;--pf-label:#ffdfaa;--pf-edge:#dec198}
+.mlg-enabled .pf-campaign {--pf-rgb:205,188,255;--pf-label:#e1d5ff;--pf-edge:#c5b4f3}
+.mlg-enabled .pf-primary {--pf-rgb:145,234,219;--pf-label:#b4f3e6;--pf-edge:#9ad8cb}
+.mlg-enabled .pf-major {--pf-rgb:255,165,192;--pf-label:#ffd1df;--pf-edge:#dfacc6}
+.mlg-enabled .pf-identity,
+.mlg-enabled #workspaceContent .pf-kpi:is(.pf-customer,.pf-campaign,.pf-primary,.pf-major):not(.ui15-tone),
+.mlg-enabled #dashboard .pf-kpi:is(.pf-customer,.pf-campaign,.pf-primary,.pf-major):not(.ui15-tone) {
+  box-sizing:border-box;min-width:0;max-width:100%;border-radius:12px;
+  background:linear-gradient(150deg,rgba(var(--pf-rgb),.24),rgba(var(--pf-rgb),.08)),#101a3d45!important;
+  border:1px solid var(--pf-edge)!important;color:#fff!important;
+  box-shadow:inset 0 1px 0 #ffffff52!important;
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+}
+/* Stable icon rail + equal right spacer: icon never moves horizontally with name length.
+   Text is centered on the card itself, not just in the residual space. */
+.mlg-enabled .pf-identity {
+  display:grid!important;grid-template-columns:20px minmax(0,1fr) 20px;
+  align-items:center;gap:8px;padding:10px 12px;text-align:center!important;
+  width:100%;white-space:normal;overflow-wrap:anywhere;
+}
+.mlg-enabled .pf-identity-icon {grid-column:1;grid-row:1;display:grid;place-items:center;width:20px;height:20px;color:var(--pf-label)!important;flex:none}
+.mlg-enabled .pf-identity-icon svg {width:20px;height:20px;display:block;stroke:currentColor;flex:none}
+.mlg-enabled .pf-identity-copy {grid-column:2;grid-row:1;min-width:0;text-align:center;display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
+.mlg-enabled .pf-identity-label {font-size:10px;line-height:1.35;font-weight:700;letter-spacing:.6px;color:var(--pf-label)!important}
+.mlg-enabled .pf-identity-name {font-size:14px;line-height:1.4;font-weight:750;color:#fff!important;overflow-wrap:anywhere;white-space:normal}
+.mlg-enabled .pf-identity-detail {font-size:11px;line-height:1.4;color:#eef3ff!important;overflow-wrap:anywhere;white-space:normal}
+.mlg-enabled .pf-identities {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0}
+.mlg-enabled .pf-identities > * {min-width:0}
+.mlg-enabled .pf-stack {display:grid;gap:12px;min-width:0}
+.mlg-enabled .pf-summary-meta {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;text-align:center;min-width:0}
+.mlg-enabled .pf-summary-meta > * {min-width:0;overflow-wrap:anywhere}
+/* Center display-only fields; do not center forms, narrative text or all tables. */
+.mlg-enabled .pf-details {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;text-align:center;min-width:0}
+.mlg-enabled .pf-field {display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;min-width:0;text-align:center!important}
+.mlg-enabled .pf-field-label {font-size:11px;line-height:1.4;color:#d2dcf5!important}
+.mlg-enabled .pf-field-value {font-size:15px;line-height:1.4;font-weight:700;color:#fff!important;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.mlg-enabled .pf-field-note {font-size:10px;line-height:1.3;color:#d2dcf5!important;overflow-wrap:anywhere}
+.mlg-enabled .pf-field .ui15-badge {justify-content:center;max-width:100%;text-align:center}
+/* Explicit KPI opt-in. Operational tones remain defined by UI15, not by identity tint. */
+.mlg-enabled #workspaceContent .pf-kpi,.mlg-enabled #dashboard .pf-kpi {text-align:center!important;min-width:0;align-items:center;justify-content:center}
+.mlg-enabled #workspaceContent .pf-kpi .v2-card-top,.mlg-enabled #dashboard .pf-kpi .v2-card-top {display:grid!important;grid-template-columns:minmax(0,1fr) 35px minmax(0,1fr);align-items:center;width:100%;height:35px;gap:4px}
+.mlg-enabled .pf-kpi .v2-card-top .v2-icon {grid-column:2;grid-row:1;display:grid;place-items:center;width:35px;height:35px;flex:none}
+.mlg-enabled .pf-kpi .v2-card-top .v2-arrow {grid-column:3;grid-row:1;justify-self:end}
+.mlg-enabled .pf-kpi .v2-icon svg {width:20px;height:20px}
+.mlg-enabled .pf-kpi:is(.pf-customer,.pf-campaign,.pf-primary,.pf-major):not(.ui15-tone) :is(.v2-label,.v2-value,.v2-sub,.v2-arrow) {color:#fff!important;text-align:center;white-space:normal;overflow-wrap:anywhere}
+.mlg-enabled .pf-kpi:is(.pf-customer,.pf-campaign,.pf-primary,.pf-major):not(.ui15-tone) :is(.v2-label,.v2-icon) {color:var(--pf-label)!important}
+.mlg-enabled .pf-kpi:is(.pf-customer,.pf-campaign,.pf-primary,.pf-major):not(.ui15-tone) .v2-icon {background:rgba(var(--pf-rgb),.16)!important;border:1px solid var(--pf-edge)!important;border-radius:9px}
+.mlg-enabled .pf-kpi:focus-visible,.mlg-enabled .pf-identity:focus-visible {outline:2px solid #fff;outline-offset:2px}
+/* Keep native details behavior. Use the opt-in stack as ONE child of summary.
+   Avoid applying flex centering to the native marker or overriding all summary nodes. */
+.mlg-enabled #workspaceContent details.record > summary {min-width:0;overflow-wrap:anywhere;white-space:normal}
+.mlg-enabled #workspaceContent details.pf-record > summary {display:grid!important;grid-template-columns:12px minmax(0,1fr);align-items:center;gap:10px;list-style:none}
+.mlg-enabled #workspaceContent details.pf-record > summary::-webkit-details-marker {display:none}
+.mlg-enabled #workspaceContent details.pf-record > summary::marker {content:''}
+.mlg-enabled #workspaceContent details.pf-record > summary::before {content:'';display:block;width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);grid-column:1;grid-row:1;justify-self:center}
+.mlg-enabled #workspaceContent details.pf-record[open] > summary::before {transform:rotate(45deg)}
+.mlg-enabled #workspaceContent details.pf-record > summary > .pf-summary {grid-column:2!important;grid-row:1!important;min-width:0;width:100%}
+/* Table-backed dashboard: apply only when renderer emits explicit pf-campaign-row
+   and uses data-label for each existing/new field. Preserve desktop table semantics. */
+.mlg-enabled .ref-preview-content tr.pf-campaign-row > td {text-align:center;vertical-align:middle;overflow-wrap:anywhere}
+.mlg-enabled .ref-preview-content tr.pf-campaign-row > td[data-label="Campaign"],
+.mlg-enabled .ref-preview-content tr.pf-campaign-row > td[data-label="Customer / Business"] {min-width:170px}
+@media(max-width:700px){
+ .mlg-enabled .pf-identities {grid-template-columns:1fr}
+ .mlg-enabled .pf-details {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .mlg-enabled #workspaceContent .ref-preview-content tbody > tr.pf-campaign-row {grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto;gap:12px;padding:12px;min-width:0}
+ .mlg-enabled #workspaceContent .ref-preview-content tbody > tr.pf-campaign-row > td {display:flex;flex-direction:column;align-items:center!important;justify-content:flex-start;text-align:center!important;gap:5px;min-width:0!important;max-width:none!important;padding:0!important;color:#fff!important;border:0!important;box-shadow:none!important;background-image:none!important;white-space:normal;overflow-wrap:anywhere}
+ .mlg-enabled .ref-preview-content tbody > tr.pf-campaign-row > td::before {color:#d2dcf5!important;font-size:11px}
+ .mlg-enabled .ref-preview-content tr.pf-campaign-row > td:is([data-label="Campaign"],[data-label="Customer / Business"],[data-label="Action"]) {grid-column:1/-1}
+ .mlg-enabled .ref-preview-content tr.pf-campaign-row > td:is([data-label="Campaign"],[data-label="Customer / Business"],[data-label="Action"])::before {display:none}
+ /* Keep DOM order customer, campaign, platform, objective, daily, total,
+    leads, conversions, status, days, weeks, months, action in renderer. */
+ .mlg-enabled .ref-preview-content tr.pf-campaign-row > td[data-label="Action"] button {width:100%;min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){.mlg-enabled :is(.pf-identity,.pf-kpi){transition:none!important;animation:none!important}}
+
+/* Matched component grids and centered read-only values. */
+.mlg-enabled #workspaceContent .table-scroll td:has(> .ui15-badge) {text-align:center}
+.mlg-enabled #workspaceContent :is(.v2-kpis,.campaign-metrics,.v2-quick,.weekly-report-kpis,.pf-display-grid,.pf-details,.progress-grid,.records) {
+  gap:12px;
+}
+.mlg-enabled #workspaceContent :is(.record,.receipt) + :is(.record,.receipt) {margin-block-start:12px}
+.mlg-enabled #workspaceContent :is(.records,.progress-grid,.info-grid) > :is(.record,.receipt) + :is(.record,.receipt) {margin-block-start:0}
+.mlg-enabled #workspaceContent :is(.section-head,.lead-campaign,.ref-campaign-head) {min-width:0;flex-wrap:wrap;gap:12px}
+.mlg-enabled #workspaceContent :is(.section-head,.ref-campaign-controls,.lead-campaign,.form-grid,.info-grid,.stat-grid) > * {min-width:0}
+.mlg-enabled #workspaceContent :is(.form-grid,.ref-campaign-controls) :is(input,select,textarea) {min-width:0;max-width:100%}
+.mlg-enabled .pf-title {margin:0;min-width:0}
+.mlg-enabled .pf-title + .pf-title {margin-block-start:12px}
+.mlg-enabled .pf-identities,.mlg-enabled .pf-linked-campaigns {margin-block:12px}
+.mlg-enabled .pf-identities > .pf-title {margin:0}
+.mlg-enabled .pf-identities .pf-identity {height:100%}
+.mlg-enabled .pf-report-meta {margin-block:12px}
+.mlg-enabled #workspaceContent .pf-identity-button {
+  display:block;width:100%;min-width:0;min-height:44px;
+  padding:0;border:0;border-radius:12px;
+}
+.mlg-enabled .table-scroll .pf-identity-button {min-width:9rem}
+.mlg-enabled .pf-campaign-list-title {flex:1 1 14rem;max-width:100%;min-width:0}
+.mlg-enabled .pf-record .lead-campaign {display:grid;align-items:center;margin-block-start:12px;padding:0}
+.mlg-enabled .pf-record .lead-campaign > button {justify-self:center;min-width:min(100%,11rem)}
+.mlg-enabled .pf-summary-meta .ui15-badge,.mlg-enabled .pf-campaign-row .ui15-badge {justify-content:center;text-align:center}
+.mlg-enabled #workspaceContent .ui15-badge {min-width:0;vertical-align:middle}
+.mlg-enabled #workspaceContent .ui15-badge > :not(.ui15-status-icon) {min-width:0;overflow-wrap:anywhere}
+.mlg-enabled #workspaceContent .ui15-badge-group {justify-content:center;align-items:center;gap:8px}
+.mlg-enabled #workspaceContent .ui15-alert > :not(.ui15-status-icon) {min-width:0;overflow-wrap:anywhere}
+.mlg-enabled .pf-display-grid .info,.mlg-enabled .pf-details .pf-field {
+  padding:10px;border:1px solid #9caeff59;border-radius:12px;
+  background:linear-gradient(145deg,#dce8ff13,#bec8ff05);
+  min-width:0;text-align:center;
+}
+.mlg-enabled .pf-display-grid .info > :is(small,div) {overflow-wrap:anywhere}
+.mlg-enabled .pf-display-grid .info > div,.mlg-enabled .weekly-report-kpis .info > div {color:#fff;white-space:normal}
+.mlg-enabled .pf-short-value {display:block;text-align:center;overflow-wrap:anywhere}
+.mlg-enabled .pf-payment-summary .v2-hero-head {flex-wrap:wrap;justify-content:center;text-align:center}
+.mlg-enabled .pf-payment-record > h2,.mlg-enabled .weekly-report-kpis .info {text-align:center}
+.mlg-enabled .weekly-report-kpis .info,.mlg-enabled .pf-short-value,.mlg-enabled .v2-value {font-variant-numeric:tabular-nums}
+.mlg-enabled #workspaceContent .pf-kpi.ui15-card,.mlg-enabled #dashboard .pf-kpi.ui15-card {
+  grid-template:"icon" 35px "label" minmax(2.5em,auto) "value" auto "detail" 1fr / minmax(0,1fr);
+  justify-items:center;align-items:center;align-content:start;
+  gap:6px;padding:12px;min-height:0;
+}
+.mlg-enabled .pf-kpi.ui15-card .v2-card-top {grid-area:icon}
+.mlg-enabled .pf-kpi:not(.ui15-tone):not(:is(.pf-customer,.pf-campaign,.pf-primary,.pf-major)) {
+  background:linear-gradient(145deg,#5064a880,#29305f85);
+  border-color:#a2b6ef73;
+  box-shadow:inset 0 1px #ffffff25;
+}
+.mlg-enabled .pf-kpi.ui15-card :is(.v2-label,.v2-value,.v2-sub) {max-width:100%;text-align:center;overflow-wrap:anywhere}
+.mlg-enabled .pf-kpi.ui15-card .v2-value {font-size:clamp(21px,3vw,32px);line-height:1.12}
+.mlg-enabled .campaign-status-card.ui15-tone {grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}
+.mlg-enabled .campaign-status-card .campaign-metric-copy {justify-items:center;text-align:center}
+.mlg-enabled .campaign-status-card .campaign-metric-value {font-size:clamp(21px,3vw,30px);line-height:1.15}
+.mlg-enabled .ui15-week-card {grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}
+.mlg-enabled #workspaceContent details.pf-record > summary {padding-block:10px;line-height:1.45}
+.mlg-enabled .pf-record > .pf-details {margin-block:12px}
+.mlg-enabled .ref-preview-content table {min-width:1120px}
+.mlg-enabled .ref-preview-content .pf-campaign-row > td {color:#fff;font-variant-numeric:tabular-nums}
+.mlg-enabled .ref-preview-content .pf-campaign-row > td[data-label="Action"] {min-width:110px}
+.mlg-enabled .ref-preview-content .pf-campaign-row [data-label="Status"] .ui15-badge {min-width:0;max-width:11rem}
+.mlg-enabled .ref-preview-content .pf-campaign-row :is(.pf-identity,.ui15-badge) {font-variant-numeric:normal}
+
+@media(max-width:800px){
+  .mlg-enabled .pf-identity,
+  .mlg-enabled #workspaceContent .pf-kpi:is(.pf-customer,.pf-campaign,.pf-primary,.pf-major):not(.ui15-tone) {
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+  }
+}
+@media(max-width:700px){
+  .mlg-enabled .ref-preview-content table {min-width:0}
+  .mlg-enabled .ref-preview-content tbody {gap:12px}
+  .mlg-enabled #workspaceContent .ref-preview-content tbody > tr.pf-campaign-row {
+    background:linear-gradient(145deg,#344881a8,#252b5ccd);border-radius:15px;
+    gap:12px;box-shadow:inset 0 1px #ffffff26;
+  }
+  .mlg-enabled #workspaceContent .ref-preview-content tbody > tr.pf-campaign-row[data-ui15-tone] {
+    box-shadow:inset 3px 0 var(--ui15-edge),inset 0 1px #ffffff26;
+  }
+  .mlg-enabled .ref-preview-content .pf-campaign-row :is(.pf-identity,.ui15-badge) {max-width:100%}
+}
