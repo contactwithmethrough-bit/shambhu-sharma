@@ -1,0 +1,25 @@
+/* CRM-only opt-in. Load after existing UI.15.4 styles. */
+.da-pan-scroll { min-width: 0; max-width: 100%; scroll-behavior: auto !important; }
+.da-pan-scroll.da-pan-active, .da-pan-scroll.da-pan-active * {
+  cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important;
+}
+@media (any-pointer: fine) {
+  .da-pan-scroll.da-pan-draggable.da-pan-overflow :is(tbody td,thead th) { cursor: grab; }
+  .da-pan-scroll.da-pan-draggable.da-pan-overflow :is(button,a,input,select,textarea,label,summary,[contenteditable],[role=button],[role=link],[data-no-pan]) { cursor: revert; }
+}
+/* The separate accessible range replaces only the horizontal native bar in
+   Chromium/WebKit when it is present. Vertical native scroll is untouched.
+   Firefox and unsupported engines retain their native bar as a fallback. */
+@supports selector(::-webkit-scrollbar) {
+  .da-pan-scroll.da-pan-has-range { scrollbar-width: auto; }
+  .da-pan-scroll.da-pan-has-range::-webkit-scrollbar:horizontal { height: 0 !important; }
+}
+.da-pan-scroll:not(.da-pan-has-range)::-webkit-scrollbar:horizontal { height: 12px; }
+.da-pan-scroll::-webkit-scrollbar-thumb { background-color: #a9b9ef; border-radius: 8px; }
+.da-pan-scroll::-webkit-scrollbar-track { background-color: #263855; }
+.da-pan-controls { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 2px 8px; color: #e7efff; }
+.da-pan-controls[hidden] { display: none !important; }
+.da-pan-controls input[type=range] { flex: 1 1 0; min-width: 0; width: 100%; height: 34px; padding: 0; margin: 0; accent-color: #a9b9ef; cursor: ew-resize; touch-action: pan-y; }
+.da-pan-controls input[type=range]:focus-visible { outline: 2px solid #e1e9ff; outline-offset: 2px; }
+.da-pan-controls span { font-size: 12px; white-space: nowrap; }
+@media (any-pointer: coarse) { .da-pan-controls input[type=range] { height: 44px; } }

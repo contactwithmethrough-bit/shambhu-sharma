@@ -1,0 +1,62 @@
+/* UI.15.6 opt-in layout. Load after High Visibility and scrolling styles.
+   Native details/summary retained. The parent and child identity cards share one rail. */
+#workspaceContent details.da-aligned-record {
+  --da-rail: 20px; --da-rail-gap: 8px; --da-record-gap: 12px;
+  box-sizing: border-box; min-inline-size: 0; max-inline-size: 100%;
+  padding: 12px !important; border-radius: 14px;
+}
+#workspaceContent details.da-aligned-record + details.da-aligned-record { margin-block-start: 12px !important; }
+#workspaceContent .da-aligned-record > summary.da-aligned-summary {
+  display: grid !important; grid-template-columns: var(--da-rail) minmax(0,1fr);
+  align-items: center; gap: var(--da-rail-gap); padding: 0 !important; margin: 0 !important;
+  list-style: none; min-inline-size: 0; cursor: pointer; background: none; border: 0;
+}
+#workspaceContent .da-aligned-summary::-webkit-details-marker { display: none; }
+#workspaceContent .da-aligned-summary::marker { content: ''; }
+#workspaceContent .da-aligned-summary::before {
+  content: ''; display: block; inline-size: 9px; block-size: 9px;
+  border-inline-end: 2px solid currentColor; border-block-end: 2px solid currentColor;
+  transform: rotate(-45deg); justify-self: center; align-self: center;
+}
+#workspaceContent details.da-aligned-record[open] > .da-aligned-summary::before { transform: rotate(45deg); }
+#workspaceContent .da-aligned-summary::after { content: none !important; }
+#workspaceContent .da-aligned-summary:focus-visible { outline: 2px solid #c5d6ff; outline-offset: 3px; border-radius: 8px; }
+#workspaceContent .da-aligned-record > .da-aligned-body {
+  box-sizing: border-box; min-inline-size: 0; max-inline-size: 100%;
+  padding: 12px 0 0 calc(var(--da-rail) + var(--da-rail-gap)) !important;
+  margin: 0 !important; border: 0; display: grid; gap: var(--da-record-gap);
+  animation: none !important; transition: none !important;
+}
+#workspaceContent details.da-aligned-record:not([open]) > .da-aligned-body { display: none !important; }
+#workspaceContent .da-aligned-record .da-aligned-child {
+  box-sizing: border-box; display: grid !important; grid-template-columns: minmax(0,1fr);
+  align-items: center; gap: 8px; padding: 0 !important; margin: 0 !important;
+  min-inline-size: 0; max-inline-size: 100%; border: 0; background: transparent;
+  animation: none !important; transition: none !important;
+}
+#workspaceContent .da-aligned-record .da-aligned-identity {
+  box-sizing: border-box; display: grid !important;
+  grid-template-columns: 20px minmax(0,1fr) 20px; gap: 7px;
+  inline-size: 100% !important; max-inline-size: 100% !important; min-inline-size: 0;
+  min-block-size: 76px; block-size: auto; margin: 0 !important; padding: 9px 10px !important;
+  align-items: center; text-align: center; border-radius: 10px;
+}
+#workspaceContent .da-aligned-identity .pf-identity-icon { grid-column: 1; grid-row: 1; inline-size: 20px; block-size: 20px; align-self:center; }
+#workspaceContent .da-aligned-identity .pf-identity-copy { grid-column: 2; grid-row: 1; min-inline-size: 0; text-align: center; overflow-wrap: anywhere; }
+#workspaceContent .da-aligned-record .da-aligned-meta {
+  display: flex; justify-content: center; align-items: center; flex-wrap: wrap;
+  gap: 8px 12px; min-inline-size: 0; padding: 0 0 4px; margin: 0;
+}
+#workspaceContent .da-aligned-meta > * { min-inline-size: 0; max-inline-size: 100%; overflow-wrap: anywhere; }
+#workspaceContent .da-aligned-meta button { min-block-size: 44px; max-inline-size: 100%; white-space: normal; }
+@media (max-width: 600px) {
+  #workspaceContent details.da-aligned-record { --da-rail: 16px; --da-rail-gap: 7px; padding: 10px !important; }
+  #workspaceContent .da-aligned-record .da-aligned-identity { padding: 8px 7px !important; gap: 5px; }
+}
+
+/* Existing equivalent grids retain their own breakpoints. Keep their display cards aligned. */
+#workspaceContent :is(.v2-kpis,.weekly-report-kpis,.records) {align-items:stretch;gap:12px}
+#workspaceContent :is(.v2-kpis,.weekly-report-kpis,.records) > :is(.v2-card,.ui15-week-card,.record,.info) {
+ min-inline-size:0;max-inline-size:100%;box-sizing:border-box;overflow-wrap:anywhere;
+}
+#workspaceContent .records > .record + .record {margin-block-start:0}
