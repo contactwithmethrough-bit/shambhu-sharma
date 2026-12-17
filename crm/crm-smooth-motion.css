@@ -1,0 +1,41 @@
+/* UI.15.4 High Visibility — performance layer. CRM-only; load last.
+   Keep glass tints, borders, gradients and status tokens; avoid repeated filters and
+   animated layout on the moving scroll surface. No geometry or permission changes. */
+html.mlg-enabled.hv-enabled body { background-attachment: scroll; }
+html.mlg-enabled.hv-enabled :is(#workspaceContent,#menu,.table-scroll) {scroll-behavior:auto;}
+html.mlg-enabled.hv-enabled :is(header,#menu,.panel,.record,.info,.receipt,.ref-campaigns,.ref-tabs,.v2-card,.campaign-metric,.pf-identity,.pf-kpi,.pf-field,.hv-campaign-table td,.search-results,.mlg-deadline,.daily-deadline,.audit-mode-bar,.account-view-bar) {
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+/* Frosted appearance is provided by the approved static gradients; nested blur is
+   deliberately not applied to each card or table row. */
+html.mlg-enabled.hv-enabled #workspaceContent .crm-loaded-content,
+html.mlg-enabled.hv-enabled #workspaceContent details[open] > :not(summary) {animation:none!important;}
+@supports selector(details::details-content) {
+ html.mlg-enabled.hv-enabled #workspaceContent details::details-content {transition:none!important;}
+}
+html.mlg-enabled.hv-enabled :is(#workspaceContent,#menu) :is(button,.v2-card,.campaign-metric,.pf-identity,.pf-kpi) {
+ transition: background-color 120ms ease-out,border-color 120ms ease-out,color 120ms ease-out,opacity 120ms ease-out;
+}
+html.mlg-enabled.hv-enabled :is(#workspaceContent,#menu) :is(button,.v2-card,.campaign-metric):is(:hover,:active) {transform:none;}
+/* Keep the magnetic tab's small compositor-friendly movement, not width/height animation. */
+html.mlg-enabled.hv-enabled .mlg-pill-ready {transition:transform 160ms ease-out,opacity 100ms ease-out;}
+html.mlg-enabled.hv-enabled .mlg-tabs.mlg-pill-scroll-lock .mlg-pill-ready {transition:none;}
+/* Existing accessible pending indicator: lightweight static strip, no spinner or overlay.
+   Keep the hidden attribute authoritative. */
+html.mlg-enabled.hv-enabled #crmLoading:not([hidden]) {position:absolute;inset:auto 0 0;width:auto;height:2px;clip-path:none;overflow:hidden;pointer-events:none;background:#536aa0;}
+html.mlg-enabled.hv-enabled #crmLoading:not([hidden]) > span {display:block;width:100%;height:100%;background:#c4b5fd;animation:none;transform:none;}
+@media (hover:none),(pointer:coarse) {
+ html.mlg-enabled.hv-enabled .mlg-pill-ready {transition:none;}
+ html.mlg-enabled.hv-enabled :is(#workspaceContent,#menu) :is(button,.v2-card,.campaign-metric) {transition:none;}
+}
+@media (prefers-reduced-motion:reduce) {
+ html.mlg-enabled.hv-enabled :is(#workspaceContent,#menu) :is(button,.v2-card,.campaign-metric,.pf-identity,.pf-kpi),
+ html.mlg-enabled.hv-enabled .mlg-pill-ready {transition:none!important;}
+}
+/* Stacked gradients supply the appearance without legacy visual filters. */
+html.mlg-enabled.hv-enabled #workspaceContent :is(.pf-identity,.v2-card,.record) {filter:none}
+html.mlg-enabled.hv-enabled .mlg-tabs button svg {width:20px;height:20px;flex:none}
+@media (hover:none),(pointer:coarse) {
+ html.mlg-enabled.hv-enabled .crm-scroll-indicator {display:none}
+}
