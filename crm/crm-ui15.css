@@ -1,0 +1,42 @@
+/* UI.15 Universal Premium Glass — original icon sizes, loaded after the existing theme.
+   No layout-wide reset; explicit semantic tones shared by cards, badges and alerts. */
+.mlg-enabled [data-ui15-tone="green"]{--ui15-bg:#12603e;--ui15-edge:#65d594;--ui15-fg:#f0fff4}
+.mlg-enabled [data-ui15-tone="orange"]{--ui15-bg:#a4470b;--ui15-edge:#ffc278;--ui15-fg:#fff5e8}
+.mlg-enabled [data-ui15-tone="red"]{--ui15-bg:#a91f39;--ui15-edge:#ff8293;--ui15-fg:#fff1f3}
+.mlg-enabled [data-ui15-tone="blue"]{--ui15-bg:#244e9c;--ui15-edge:#93b5ff;--ui15-fg:#f0f6ff}
+.mlg-enabled [data-ui15-tone="grey"]{--ui15-bg:#475569;--ui15-edge:#a5b3c8;--ui15-fg:#f8fafc}
+.mlg-enabled [data-ui15-tone="violet"]{--ui15-bg:#6043a3;--ui15-edge:#bba2ff;--ui15-fg:#f7f3ff}
+/* Scope !important to explicit components because the legacy theme has important hover/background rules. */
+.mlg-enabled .ui15-tone,
+.mlg-enabled .ui15-tone:not(:disabled):is(:hover,:focus-visible,:active,[aria-pressed="true"]){background:var(--ui15-bg)!important;color:var(--ui15-fg)!important;border:1px solid var(--ui15-edge)!important;background-image:none!important;box-shadow:none}
+.mlg-enabled .ui15-tone :is(.v2-label,.v2-value,.v2-sub,.v2-arrow,.campaign-metric-label,.campaign-metric-value,.ui15-status-icon){color:var(--ui15-fg)!important}
+.mlg-enabled .ui15-tone:focus-visible,.mlg-enabled .ui15-tone[aria-pressed="true"]{outline:2px solid var(--ui15-fg);outline-offset:2px}
+.mlg-enabled .ui15-tone:disabled{cursor:default}
+.mlg-enabled .ui15-card,.mlg-enabled button.ui15-week-card.ui15-tone,.mlg-enabled .campaign-status-card.ui15-tone{border-radius:12px;min-width:0}
+.mlg-enabled #dashboard .ref-kpis .ui15-card .v2-card-top{display:flex;align-items:center;justify-content:space-between;width:100%;height:35px}
+.mlg-enabled .ui15-card .v2-icon,.mlg-enabled .campaign-status-card.ui15-tone .campaign-metric-icon{display:inline-flex;align-items:center;justify-content:center;width:35px;height:35px;flex:0 0 35px;border-radius:10px;background:#ffffff17;border:1px solid #ffffff30;color:inherit;box-shadow:none}
+.mlg-enabled .ui15-tone .v2-icon,.mlg-enabled .ui15-tone .campaign-metric-icon{color:var(--ui15-fg)!important;background:#ffffff17!important;border-color:#ffffff30!important}
+.mlg-enabled .ui15-card .v2-icon svg,.mlg-enabled .campaign-status-card.ui15-tone .campaign-metric-icon svg{width:20px;height:20px}
+.mlg-enabled #menu .nav-icon svg{width:18px;height:18px}
+.mlg-enabled .ui15-status-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;line-height:1}
+.mlg-enabled .ui15-status-icon svg{width:17px;height:17px;display:block}
+.mlg-enabled .ui15-badge{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:8px 10px;min-height:36px;max-width:100%;font-size:12px;font-weight:700;line-height:1.35;vertical-align:middle;white-space:normal;overflow-wrap:anywhere}
+.mlg-enabled .ui15-badge-group{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
+.mlg-enabled .ui15-alert{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:10px;margin:12px 0;font-size:13px;font-weight:700;line-height:1.4}
+.mlg-enabled :is(.ui15-alert,.ui15-badge[data-ui15-tone="red"]) .ui15-status-icon svg{width:20px;height:20px}
+.mlg-enabled .ui15-week-card{display:grid;grid-template-columns:35px minmax(0,1fr);align-items:center;gap:8px;padding:12px;text-align:left;min-height:84px}
+.mlg-enabled .ui15-week-card .ui15-status-icon{width:35px;height:35px;border-radius:10px;background:#ffffff17;border:1px solid #ffffff30}
+.mlg-enabled .ui15-week-card .ui15-status-icon svg{width:20px;height:20px}
+.mlg-enabled .ui15-week-card strong{font-size:25px;line-height:1.1}
+.mlg-enabled .ui15-week-card>span:last-child{grid-column:1/-1;font-size:12px;font-weight:650;overflow-wrap:anywhere}
+.mlg-enabled .weekly-report-grid tr[hidden]{display:none!important}
+/* Accent records with a single existing status. */
+.mlg-enabled .daily-entry-record[data-ui15-tone]:not([data-ui15-tone=""]){border-inline-start:3px solid var(--ui15-edge)}
+.mlg-enabled .v2-hero.ui15-tone :is(p,.v2-amount){color:var(--ui15-fg)!important}
+.mlg-enabled .v2-quick .v2-icon svg{width:20px;height:20px}
+.mlg-enabled .weekly-report-grid tr:has(>td>.ui15-badge[data-ui15-tone="red"])>td:first-child{border-left:3px solid #ff8293}
+.mlg-enabled .weekly-report-grid tr:has(>td>.ui15-badge[data-ui15-tone="orange"])>td:first-child{border-left:3px solid #ffc278}
+.mlg-enabled .weekly-report-grid tr:has(>td>.ui15-badge[data-ui15-tone="green"])>td:first-child{border-left:3px solid #65d594}
+.mlg-enabled .weekly-report-grid tr:has(>td>.ui15-badge[data-ui15-tone="blue"])>td:first-child{border-left:3px solid #93b5ff}
+@media(max-width:700px){.mlg-enabled .ui15-badge{font-size:11px;padding:7px 8px}.mlg-enabled .ui15-week-card{min-height:78px}.mlg-enabled #dashboard .ref-kpis .ui15-card .v2-card-top{height:35px}}
+@media(prefers-reduced-motion:reduce){.mlg-enabled .ui15-tone{animation:none!important;transition:none!important}}
