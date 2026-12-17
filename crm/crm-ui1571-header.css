@@ -1,0 +1,48 @@
+/* Royal Crystal selected design. Load LAST. Scope to explicit header root, not all buttons. */
+header.da1571-royal{box-sizing:border-box!important;display:block!important;padding:12px!important;min-height:0!important;height:auto!important;max-height:none!important;background:linear-gradient(110deg,#101c32 24%,#30284e)!important;border:0!important;border-bottom:2px solid #c5b4f3!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;color:#fff!important;overflow:visible!important;container-type:inline-size}
+.da1571-royal .r-bar{display:flex;align-items:center;gap:10px;min-width:0;box-sizing:border-box}
+.da1571-royal .r-brand{display:flex!important;align-items:center!important;gap:6px!important;flex:0 0 auto!important;width:auto!important;max-width:none!important;min-width:0!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;opacity:1!important;filter:none!important;backdrop-filter:none!important;transform:none!important}
+.da1571-royal .r-brand :is(img,svg,span){opacity:1!important;filter:none!important;mix-blend-mode:normal!important}
+.da1571-royal .r-brand .da-vector-mark{width:38px!important;height:38px!important;flex:none!important}
+.da1571-royal .r-brand .da-vector-bird{width:25px!important;height:31px!important;flex:none!important}
+.da1571-royal .r-brand .da-vector-wordmark{display:flex!important;flex-direction:column!important;font-size:13px!important;font-weight:950!important;letter-spacing:.55px!important;line-height:1.12!important;color:white!important;white-space:nowrap!important}
+.da1571-royal .r-brand img{display:block!important;width:auto!important;height:38px!important;max-width:160px!important;object-fit:contain!important}
+.da1571-royal .r-search{flex:1 1 120px;min-width:0;margin:0!important;width:auto!important;max-width:none!important}
+.da1571-royal .r-search .search-shell{display:flex!important;align-items:center;gap:8px;min-width:0;background:#09172d!important;border:1px solid #bba2e6!important;border-radius:10px!important;padding:0 10px!important;margin:0!important;box-shadow:none!important;color:#eef5ff}
+.da1571-royal .r-search input{width:100%!important;min-width:0!important;min-height:44px!important;height:44px!important;padding:8px 0!important;margin:0!important;font:400 16px/1.2 system-ui,sans-serif!important;background:none!important;color:white!important;border:0!important;box-shadow:none!important;outline:none!important}
+.da1571-royal .r-search input::placeholder{font-size:12px;color:#cfddf1}
+.da1571-royal .r-search .search-shell:focus-within{outline:2px solid #a8c8ff}
+.da1571-royal .r-dock{box-sizing:border-box;display:flex!important;align-items:center!important;flex:0 0 auto!important;gap:0!important;width:auto!important;min-width:0!important;height:auto!important;min-height:0!important;padding:2px!important;margin:0!important;background:linear-gradient(145deg,#65547e,#342c50)!important;border:1px solid #d3c1ff!important;border-radius:11px!important;box-shadow:inset 0 1px 0 #ffffff65!important;backdrop-filter:none!important;overflow:visible!important}
+/* Reset legacy round button/hover/pseudo styles ONLY on explicit royal controls. */
+.da1571-royal .r-control{appearance:none!important;box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;flex:0 0 auto!important;width:auto!important;min-width:44px!important;max-width:none!important;height:44px!important;min-height:44px!important;max-height:44px!important;padding:8px!important;margin:0!important;font:650 12px/1.2 system-ui,sans-serif!important;color:#fff!important;background:none!important;border:0!important;border-radius:8px!important;box-shadow:none!important;transform:none!important;transition:background-color 120ms ease!important;filter:none!important;opacity:1!important;white-space:nowrap!important;cursor:pointer}
+.da1571-royal .r-control::before,.da1571-royal .r-control::after{content:none!important;display:none!important}
+.da1571-royal .r-dock>.r-control+.r-control{border-left:1px solid #c5d9ef50!important;border-radius:0!important}
+.da1571-royal .r-control[aria-pressed=true],.da1571-royal .r-control[aria-expanded=true]{background:#6043a3!important;color:white!important}
+.da1571-royal .r-control:disabled{opacity:.55!important;cursor:default!important}
+.da1571-royal .r-icon{display:block!important;width:20px!important;height:20px!important;min-width:20px!important;max-width:20px!important;flex:none!important;fill:none!important;stroke:currentColor!important;stroke-width:1.9!important;stroke-linecap:round!important;stroke-linejoin:round!important;filter:none!important;transform:none!important}
+.da1571-royal .r-icon .r-dot{fill:currentColor;stroke:none}
+.da1571-royal .r-menu{max-width:250px;margin:9px 0 0 auto;background:#22354e;border:1px solid #acc2df;border-radius:10px;padding:5px}
+.da1571-royal .r-menu>.r-control{justify-content:flex-start!important;width:100%!important;text-align:left!important;height:auto!important;max-height:none!important;white-space:normal!important}
+.da1571-royal .r-menu>.r-danger{color:#ffb7c5!important;border-top:1px solid #a6bdd53b!important}
+.da1571-royal .r-context{display:flex;align-items:center;gap:10px;margin-top:8px;border-top:1px solid #a8c1dd35;padding-top:5px;color:#e7efff;font-size:13px}
+.da1571-royal .r-auditflag{background:#6043a3;border:1px solid #bba2ff;border-radius:8px;font-size:12px;color:#fff;text-align:center;padding:8px;margin-top:9px}
+.da1571-royal .r-search-toggle{display:none!important}
+.da1571-royal :is(button,input):focus-visible{outline:2px solid #bed9ff!important;outline-offset:2px}
+.da1571-royal [hidden]{display:none!important}
+@media(max-width:700px){
+ header.da1571-royal{padding:9px 10px!important}
+ .da1571-royal .r-bar{gap:5px;flex-wrap:wrap}
+ .da1571-royal .r-brand{margin-right:auto!important}
+ .da1571-royal .r-brand .da-vector-mark{width:34px!important;height:34px!important}
+ .da1571-royal .r-brand .da-vector-wordmark{font-size:12px!important}
+ .da1571-royal .r-brand .da-vector-bird{width:21px!important;height:27px!important}
+ .da1571-royal .r-brand img{height:34px!important;max-width:145px!important}
+ .da1571-royal .r-search{order:3;flex:1 0 100%;display:none}
+ .da1571-royal[data-search-open=true] .r-search:not([hidden]){display:block!important;margin-top:4px!important}
+ .da1571-royal .r-search-toggle:not([hidden]){display:inline-flex!important}
+ .da1571-royal .r-dock .r-label{display:none!important}
+ .da1571-royal .r-dock>.r-control{width:44px!important;padding:8px!important}
+}
+@media(max-width:350px){.da1571-royal .r-brand .da-vector-mark{width:29px!important;height:29px!important}.da1571-royal .r-brand .da-vector-wordmark{font-size:10px!important}.da1571-royal .r-brand .da-vector-bird{width:18px!important;height:23px!important}.da1571-royal .r-brand img{height:29px!important;max-width:125px!important}}
+@media(prefers-reduced-motion:reduce){.da1571-royal .r-control{transition:none!important}}
+.da1571-royal .r-brand .da-vector-ad{color:#f000b4!important}
