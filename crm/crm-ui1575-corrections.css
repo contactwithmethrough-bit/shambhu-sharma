@@ -1,0 +1,293 @@
+/* UI.15.7.5 — targeted Color Satin / Gemstone Night regression corrections.
+   Load after UI1574. Only existing display nodes; no changes to business logic. */
+html:root {
+  --da74-bg:light-dark(#fafafa,#000000);
+  --da75-carbon:#202936;
+  --da75-blue:#234c87;
+  --da75-glass:light-dark(#edf1f5bf,#242a34c9);
+  --da75-outline:light-dark(#c9d2dc,#616b76);
+  --da75-mint:light-dark(#d5eee6,#2c544b);
+  --da75-mint-ink:light-dark(#183e35,#f1fff9);
+  background:var(--da74-bg)!important;
+}
+html body.da1573.da1573,html body.da1573.da1573.workspace-active {
+ background:var(--da74-bg)!important;color:var(--da74-text)!important;
+}
+/* Match the status and navigation safe-area canvas, including light theme. */
+html body:is(.da1573,#da1575-specificity) > header,
+html body:is(.da1573,#da1575-specificity).workspace-active > header.da1571-royal {
+ background:var(--da74-bg)!important;background-image:none!important;
+ border:0!important;border-bottom:0!important;box-shadow:none!important;
+ outline:none!important;backdrop-filter:none!important;
+}
+html body:is(.da1573,#da1575-specificity) > header::after {
+ border:0!important;box-shadow:none!important;background:none!important;
+}
+html body:is(.da1573,#da1575-specificity) > footer {
+ background:var(--da74-bg)!important;border:0!important;box-shadow:none!important;
+}
+html body:is(.da1573,#da1575-specificity) header.da1571-royal .r-bar {
+ background:transparent!important;border:0!important;box-shadow:none!important;
+}
+html body:is(.da1573,#da1575-specificity) header.da1571-royal .r-dock {
+ background:var(--da75-carbon)!important;border:1px solid #3c4757!important;
+ color:#fff!important;box-shadow:none!important;transition:opacity 160ms ease,visibility 160ms;
+}
+html body:is(.da1573,#da1575-specificity) header.da1571-royal .r-dock .r-control {
+ color:#fff!important;background:transparent!important;border-color:transparent!important;
+}
+html body:is(.da1573,#da1575-specificity) header.da1571-royal .r-dock .r-control:is([aria-pressed=true],[aria-expanded=true]) {
+ background:var(--da75-blue)!important;color:#fff!important;
+}
+html body:is(.da1573,#da1575-specificity) header.da1571-royal .r-dock :is(.r-icon,svg) {color:#fff!important;stroke:currentColor!important}
+@media(max-width:700px) {
+ html body.da1573 header.da1571-royal.da1575-scrolling .r-dock {
+  opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+ }
+}
+@media(prefers-reduced-motion:reduce){html body.da1573 header .r-dock{transition:none!important}}
+html body:is(.da1573,#da1575-specificity) header #globalSearch .search-shell {
+ background:var(--da74-field)!important;background-image:none!important;
+ border:1px solid var(--da74-edge)!important;color:var(--da74-text)!important;
+ border-radius:14px!important;box-shadow:none!important;
+}
+html body:is(.da1573,#da1575-specificity) header #globalSearch .search-shell #globalQuery,
+html body:is(.da1573,#da1575-specificity) header #globalSearch .search-shell #globalQuery:is(:focus,:hover,:active,:focus-visible) {
+ background:transparent!important;background-image:none!important;color:var(--da74-text)!important;
+ border:0!important;box-shadow:none!important;
+}
+html body:is(.da1573,#da1575-specificity) header #globalSearch #globalQuery::placeholder {color:var(--da74-muted)!important;opacity:1}
+html body:is(.da1573,#da1575-specificity) header #globalSearch .search-shell > span {color:var(--da74-text)!important}
+html body:is(.da1573,#da1575-specificity) header #globalSearch #globalResults {
+ background:var(--da74-panel)!important;color:var(--da74-text)!important;border-color:var(--da74-edge)!important;
+}
+/* The actual dashboard uses .d-kpis in some integrated renderers. */
+html body:is(.da1573,#da1575-specificity) #dashboard :is(.da1573-overview-kpis,.d-kpis,.da1575-kpis) {
+ display:grid!important;gap:10px!important;overflow:visible!important;background:none!important;
+ border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important;
+}
+html body:is(.da1573,#da1575-specificity) #dashboard :is(.da1573-overview-kpis,.d-kpis,.da1575-kpis)>* {
+ border:0!important;border-radius:18px!important;overflow:hidden!important;
+ box-shadow:0 3px 10px #00000016,inset 0 1px 0 #ffffff26!important;
+ margin:0!important;min-width:0!important;
+}
+html body:is(.da1573,#da1575-specificity) #dashboard :is(.da1573-overview-kpis,.d-kpis,.da1575-kpis)>*::before {
+ border:0!important;box-shadow:none!important;
+}
+@media(max-width:700px) {
+ html body:is(.da1573,#da1575-specificity) #dashboard :is(.da1573-overview-kpis,.d-kpis,.da1575-kpis) {
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ }
+}
+/* Remove only the existing authorized payment action's visual button.
+   Its native handler and keyboard focus remain intact. */
+html body:is(.da1573,#da1575-specificity) #dashboard [data-da1575-pay-card] {
+ position:relative!important;cursor:pointer;
+}
+html body:is(.da1573,#da1575-specificity) #dashboard [data-da1575-pay-action] {
+ position:absolute!important;inset:auto!important;width:1px!important;height:1px!important;
+ min-width:0!important;min-height:0!important;max-width:1px!important;max-height:1px!important;
+ padding:0!important;margin:0!important;overflow:hidden!important;clip-path:inset(50%)!important;
+ opacity:0!important;border:0!important;white-space:nowrap!important;
+}
+html body:is(.da1573,#da1575-specificity) #dashboard [data-da1575-pay-card]:has([data-da1575-pay-action]:focus-visible) {
+ outline:3px solid var(--da74-focus)!important;outline-offset:3px!important;
+}
+/* Active and inactive campaign tabs remain legible in both themes. */
+html body:is(.da1573,#da1575-specificity) #workspaceContent .ref-segment {
+ background:var(--da75-carbon)!important;border:1px solid #445064!important;
+ box-shadow:none!important;color:#fff!important;
+}
+html body:is(.da1573,#da1575-specificity) #workspaceContent .ref-segment button {
+ background:transparent!important;color:#fff!important;border-color:transparent!important;box-shadow:none!important;
+}
+html body:is(.da1573,#da1575-specificity) #workspaceContent .ref-segment button:is([aria-pressed=true],[aria-selected=true],.active) {
+ background:var(--da75-blue)!important;color:#fff!important;border-color:transparent!important;box-shadow:none!important;
+}
+html body:is(.da1573,#da1575-specificity) #workspaceContent .ref-campaign-controls button:not(.ref-segment button) {
+ background:var(--da75-blue)!important;color:#fff!important;border-color:transparent!important;
+}
+html body:is(.da1573,#da1575-specificity) #workspaceContent :is(.ref-campaign-head h2,.ref-campaigns h2,.da1573-campaign-summary h2) {
+ color:var(--da74-text)!important;
+}
+html body:is(.da1573,#da1575-specificity) #workspaceContent :is(.da1573-campaign-open,.ref-campaigns,.da1573-campaign-list,.ref-preview-content) {
+ background:transparent!important;border:0!important;box-shadow:none!important;
+}
+html body:is(.da1573,#da1575-specificity) #workspaceContent :is(.d-campaign-record,.da1573-campaign-item,.da1575-campaign-record) {
+ background:linear-gradient(145deg,var(--da75-glass),light-dark(#fff9,#171b23ba))!important;
+ border:1px solid var(--da75-outline)!important;border-inline-start-width:1px!important;
+ border-radius:15px!important;box-shadow:0 5px 18px #00000016,inset 0 1px 0 #ffffff24!important;
+ backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+ color:var(--da74-text)!important;
+}
+html body:is(.da1573,#da1575-specificity) #workspaceContent :is(.d-campaign-record,.da1573-campaign-item,.da1575-campaign-record)::before {
+ border:0!important;box-shadow:none!important;background:none!important;
+}
+/* Scope contrasting foreground to the actual mint details surface.
+   Retain the existing status badges (green/purple/red). */
+html body:is(.da1573,#da1575-specificity) #workspaceContent .d-mint-details {
+ background:linear-gradient(145deg,var(--da75-mint),light-dark(#c6e5da,#203e38))!important;
+ border-color:light-dark(#99bfb1,#6fa69b)!important;color:var(--da75-mint-ink)!important;
+ --ink:var(--da75-mint-ink);--rg-ink:var(--da75-mint-ink);
+}
+html body:is(.da1573,#da1575-specificity) #workspaceContent .d-mint-details > .d-metric {
+ border-color:light-dark(#7fa79b66,#d4fff22b)!important;
+}
+html body:is(.da1573,#da1575-specificity) #workspaceContent .d-mint-details :is(.d-label,.d-value) {
+ color:var(--da75-mint-ink)!important;
+}
+html body:is(.da1573,#da1575-specificity) #workspaceContent .d-mint-details .d-chip,
+html body:is(.da1573,#da1575-specificity) #workspaceContent .d-mint-details .campaign-count {color:#fff!important}
+html body:is(.da1573,#da1575-specificity) #workspaceContent .d-mint-details .d-chip .d-icon {color:inherit!important}
+html body:is(.da1573,#da1575-specificity) #workspaceContent .d-mint-details .d-icon {color:var(--da75-mint-ink)!important}
+html body:is(.da1573,#da1575-specificity) #workspaceContent :is(.d-id.d-violet,.da1575-campaign-name) {
+ --ink:#fff;--rg-ink:#fff;color:#fff!important;
+ background:linear-gradient(145deg,#7255bc,#503791)!important;
+}
+html body:is(.da1573,#da1575-specificity) #workspaceContent :is(.d-id.d-violet,.da1575-campaign-name) :is(.d-label,.d-value,.d-icon,.d-copy) {color:#fff!important}
+html body:is(.da1573,#da1575-specificity) #workspaceContent :is(.campaign-metric,.campaign-status-card) :is(.campaign-metric-label,.campaign-metric-value) {color:#fff!important}
+/* Neutral headings, controls and labels use device foreground. */
+html body:is(.da1573,#da1575-specificity) #workspaceContent :is(.section-head,.ref-campaign-head,.d-panel.d-neutral,.d-panel.d-silver) > :is(h1,h2,h3,.d-title) {color:var(--da74-text)!important}
+html body:is(.da1573,#da1575-specificity) #workspaceContent :is(.ref-campaign-controls input,.ref-campaign-controls select) {background:var(--da74-field)!important;color:var(--da74-text)!important;border-color:var(--da74-edge)!important}
+html body:is(.da1573,#da1575-specificity) header .da-vector-wordmark {color:var(--da74-text)!important}
+html body:is(.da1573,#da1575-specificity) header .da-vector-wordmark .da-vector-ad {color:#e900ac!important}
+html body:is(.da1573,#da1575-specificity) #dashboard :is(.da1573-overview-kpis,.d-kpis,.da1575-kpis)>:is(.d-gold,.da1573-tone-gold) {background:linear-gradient(145deg,var(--da74-gold-a),var(--da74-gold-b))!important;--ink:var(--da74-gold-ink);--da75-kpi-ink:var(--da74-gold-ink)}
+html body:is(.da1573,#da1575-specificity) #dashboard :is(.da1573-overview-kpis,.d-kpis,.da1575-kpis)>:is(.d-sapphire,.da1573-tone-sky) {background:linear-gradient(145deg,var(--da74-sky-a),var(--da74-sky-b))!important;--ink:var(--da74-sky-ink);--da75-kpi-ink:var(--da74-sky-ink)}
+html body:is(.da1573,#da1575-specificity) #dashboard :is(.da1573-overview-kpis,.d-kpis,.da1575-kpis)>:is(.d-mint,.da1573-tone-mint) {background:linear-gradient(145deg,var(--da74-mint-a),var(--da74-mint-b))!important;--ink:var(--da74-mint-ink);--da75-kpi-ink:var(--da74-mint-ink)}
+html body:is(.da1573,#da1575-specificity) #dashboard :is(.da1573-overview-kpis,.d-kpis,.da1575-kpis)>:is(.d-rose,.da1573-tone-rose) {background:linear-gradient(145deg,var(--da74-rose-a),var(--da74-rose-b))!important;--ink:var(--da74-rose-ink);--da75-kpi-ink:var(--da74-rose-ink)}
+html body:is(.da1573,#da1575-specificity) #dashboard :is(.da1573-overview-kpis,.d-kpis,.da1575-kpis)>* :is(.d-label,.d-value,.v2-label,.v2-value,.v2-sub,.da1573-label,.da1573-value,.da1573-kpi-meta) {color:var(--da75-kpi-ink,var(--da74-text))!important}
+html body:is(.da1573,#da1575-specificity) #workspaceContent .d-mint-details .d-chip .d-icon {color:#fff!important}
+html body:is(.da1573,#da1575-specificity) #workspaceContent .d-mint-details .d-chip .d-icon svg {stroke:currentColor!important}
+html body:is(.da1573,#da1575-specificity) #workspaceContent .ref-segment .mlg-pill {background:var(--da75-blue)!important;border:0!important;box-shadow:none!important}
+html body:is(.da1573,#da1575-specificity) #workspaceContent .ref-segment button.mlg-pill-target {color:#fff!important}
+
+/* FINAL approved palette and edge-to-edge mobile layout, revision 2. */
+html:root {
+ --da75-kpi-ink:light-dark(#000,#fff);
+ --da74-gold-a:light-dark(#ffcf7a,#a46918);--da74-gold-b:light-dark(#ecae4f,#75420d);
+ --da74-sky-a:light-dark(#8ac8ff,#2766b8);--da74-sky-b:light-dark(#61a7eb,#174881);
+ --da74-mint-a:light-dark(#8be0ca,#167d76);--da74-mint-b:light-dark(#52c5ad,#105952);
+ --da74-rose-a:light-dark(#f3bbdf,#99417f);--da74-rose-b:light-dark(#d98ac8,#6c255f);
+ --da74-gold-ink:var(--da75-kpi-ink);--da74-gold-value:var(--da75-kpi-ink);
+ --da74-sky-ink:var(--da75-kpi-ink);--da74-sky-value:var(--da75-kpi-ink);
+ --da74-mint-ink:var(--da75-kpi-ink);--da74-mint-value:var(--da75-kpi-ink);
+ --da74-rose-ink:var(--da75-kpi-ink);--da74-rose-value:var(--da75-kpi-ink);
+ --da74-pay-a:#118e60;--da74-pay-b:#075d3e;--da74-due-a:#7954da;--da74-due-b:#4c2ca4;
+ --da75-mint:light-dark(#cbeee1,#2c544b);
+ --da75-dock:light-dark(#fff,#202936);--da75-dock-ink:light-dark(#000,#fff);
+ --da75-dock-active:light-dark(#e3e9f3,#234c87);
+}
+html body:is(.da1573,#da1575-specificity) #dashboard .da1575-kpis>[data-da1575-kpi] {
+ background:linear-gradient(145deg,var(--da75-card-a),var(--da75-card-b))!important;
+ color:var(--da75-kpi-ink)!important;
+}
+html body:is(.da1573,#da1575-specificity) #dashboard .da1575-kpis>[data-da1575-kpi] :is(span,strong,div,small,p,b,h2,h3,svg) {
+ color:var(--da75-kpi-ink)!important;
+}
+html body:is(.da1573,#da1575-specificity) #dashboard .da1575-kpis>[data-da1575-kpi="gold"] {--da75-card-a:var(--da74-gold-a);--da75-card-b:var(--da74-gold-b)}
+html body:is(.da1573,#da1575-specificity) #dashboard .da1575-kpis>[data-da1575-kpi="sky"] {--da75-card-a:var(--da74-sky-a);--da75-card-b:var(--da74-sky-b)}
+html body:is(.da1573,#da1575-specificity) #dashboard .da1575-kpis>[data-da1575-kpi="mint"] {--da75-card-a:var(--da74-mint-a);--da75-card-b:var(--da74-mint-b)}
+html body:is(.da1573,#da1575-specificity) #dashboard .da1575-kpis>[data-da1575-kpi="rose"] {--da75-card-a:var(--da74-rose-a);--da75-card-b:var(--da74-rose-b)}
+html body:is(.da1573,#da1575-specificity) header.da1571-royal .r-dock {
+ background:var(--da75-dock)!important;border-color:light-dark(#dce0e5,#3c4757)!important;
+ color:var(--da75-dock-ink)!important;transition:opacity 160ms ease,transform 160ms ease,visibility 160ms;
+}
+html body:is(.da1573,#da1575-specificity) header.da1571-royal .r-dock .r-control,
+html body:is(.da1573,#da1575-specificity) header.da1571-royal .r-dock :is(.r-icon,svg) {
+ color:var(--da75-dock-ink)!important;
+}
+html body:is(.da1573,#da1575-specificity) header.da1571-royal .r-dock .r-control:is([aria-pressed=true],[aria-expanded=true]) {
+ background:var(--da75-dock-active)!important;color:var(--da75-dock-ink)!important;
+}
+/* Footer is hidden ONLY after the actual existing More menu gains Phase details. */
+html body:is(.da1573,#da1575-specificity).da1575-phase-ready > footer {display:none!important}
+html body.da1572.da1575-phase-ready.workspace-active:not(.da1575-edge-ready) {grid-template-rows:auto minmax(0,1fr)!important}
+html body.da1573 header .r-menu .da1575-phase-button {
+ display:flex!important;align-items:center;justify-content:flex-start;min-height:44px;width:100%;
+ padding:8px 10px!important;background:var(--da74-panel)!important;color:var(--da74-text)!important;border:0!important;border-radius:9px!important;text-align:left;
+}
+#da1575-phase-dialog {
+ color:var(--da74-text)!important;background:var(--da74-panel)!important;
+ border:1px solid var(--da74-edge)!important;border-radius:20px!important;
+ padding:18px!important;width:min(340px,calc(100% - 32px));max-width:calc(100% - 32px);
+ max-height:80dvh;overflow:auto;box-shadow:0 12px 35px #0004;
+}
+#da1575-phase-dialog::backdrop {background:#0008}
+#da1575-phase-dialog .da1575-dialog-head {display:flex;justify-content:space-between;align-items:center;gap:12px}
+#da1575-phase-dialog h2 {color:var(--da74-text)!important;font-size:18px;margin:0}
+#da1575-phase-dialog button {background:var(--da74-soft)!important;color:var(--da74-text)!important;border:1px solid var(--da74-edge)!important;min-height:44px;min-width:44px;border-radius:12px}
+#da1575-phase-dialog p {color:var(--da74-text)!important;line-height:1.6;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:700px){
+ /* Keep the original single scroll owner, but let it extend from top to bottom.
+    Header overlays it; padding is inside the scrolling content, not a blocked row. */
+ html body:is(.da1573,#da1575-specificity).da1575-edge-ready.workspace-active {
+   position:relative!important;grid-template-rows:minmax(0,1fr)!important;
+ }
+ html body:is(.da1573,#da1575-specificity).da1575-edge-ready.workspace-active > main {
+   grid-row:1!important;min-height:0!important;height:100%!important;
+ }
+ html body:is(.da1573,#da1575-specificity).da1575-edge-ready.workspace-active > header.da1571-royal {
+   position:absolute!important;inset:0 0 auto!important;width:100%!important;z-index:30!important;
+   background:linear-gradient(180deg,color-mix(in srgb,var(--da74-bg) 98%,transparent),color-mix(in srgb,var(--da74-bg) 70%,transparent) 76%,transparent)!important;
+   pointer-events:none!important;overflow:visible!important;
+ }
+ html body:is(.da1573,#da1575-specificity).da1575-edge-ready.workspace-active > header.da1571-royal :is(.r-brand,.r-dock,.r-search,.r-menu,.r-context,.r-auditflag,#globalSearch) {pointer-events:auto}
+ html body:is(.da1573,#da1575-specificity).da1575-edge-ready.workspace-active > header.da1571-royal[data-search-open=true] {background:var(--da74-bg)!important}
+ html body:is(.da1573,#da1575-specificity).da1575-edge-ready.workspace-active #workspaceContent {
+   padding-top:var(--da1575-header-space,68px)!important;
+   scroll-padding-top:var(--da1575-header-space,68px)!important;
+   padding-bottom:max(12px,env(safe-area-inset-bottom,0px))!important;
+   scroll-padding-bottom:max(12px,env(safe-area-inset-bottom,0px))!important;
+ }
+ html body:is(.da1573,#da1575-specificity).da1575-edge-ready.workspace-active > header.da1575-scrolling .r-dock {
+   opacity:0!important;visibility:hidden!important;transform:translateY(-5px)!important;pointer-events:none!important;
+ }
+ html body:is(.da1573,#da1575-specificity).da1575-edge-ready.workspace-active > header .r-brand .da-vector-wordmark {
+   text-shadow:0 0 5px var(--da74-bg),0 0 8px var(--da74-bg);
+ }
+ /* System/account banners remain usable and are not covered by the overlay. */
+ html body.da1575-edge-ready.workspace-active > main:has(> :is(#auditModeBar,#accountViewBar):not([hidden])) {padding-top:var(--da1575-header-space,68px)!important}
+ html body.da1575-edge-ready.workspace-active > main:has(> :is(#auditModeBar,#accountViewBar):not([hidden])) #workspaceContent {padding-top:0!important}
+}
+@media(prefers-reduced-motion:reduce){html body.da1573 header .r-dock{transition:none!important}}
+/* A cached previous session-loader image must not display the old logo. */
+html body.da1573 img[src*="android-app-icon.png"] {content:url("./android-app-icon.png?v=1575-3")}
+
+/* Revision 3: match Overview's neutral rounded card + black selected pill.
+   The campaign tabs keep their original handlers and ARIA-selected state. */
+html:root {
+ --da75-segment-surface:var(--da74-soft);
+ --da75-segment-ink:light-dark(#1a1b20,#f6f7fa);
+ --da75-segment-selected:light-dark(#202936,#000000);
+}
+html body:is(.da1573,#da1575-specificity) #workspaceContent .ref-segment {
+ background:var(--da75-segment-surface)!important;border:1px solid var(--da74-edge)!important;
+ border-radius:20px!important;padding:5px!important;gap:4px!important;
+ box-shadow:none!important;color:var(--da75-segment-ink)!important;
+}
+html body:is(.da1573,#da1575-specificity) #workspaceContent .ref-segment button,
+html body:is(.da1573,#da1575-specificity) #workspaceContent .ref-segment button:is(:hover,:focus-visible,:active) {
+ min-width:0!important;min-height:44px!important;border-radius:15px!important;
+ background:transparent!important;border:0!important;color:var(--da75-segment-ink)!important;box-shadow:none!important;
+}
+html body:is(.da1573,#da1575-specificity) #workspaceContent .ref-segment button:is([aria-pressed=true],[aria-selected=true],.active,.mlg-pill-target),
+html body:is(.da1573,#da1575-specificity) #workspaceContent .ref-segment button:is([aria-pressed=true],[aria-selected=true],.active,.mlg-pill-target):is(:hover,:focus-visible,:active) {
+ background:var(--da75-segment-selected)!important;color:#fff!important;font-weight:700!important;
+ border:0!important;box-shadow:inset 0 0 0 1px light-dark(transparent,#46505f)!important;
+}
+html body:is(.da1573,#da1575-specificity) #workspaceContent .ref-segment .mlg-pill {
+ background:var(--da75-segment-selected)!important;border-radius:15px!important;border:0!important;box-shadow:none!important;
+}
+html body:is(.da1573,#da1575-specificity) #workspaceContent .ref-segment button svg {color:inherit!important}
+@media(max-width:700px){
+ html body:is(.da1573,#da1575-specificity) #workspaceContent .ref-segment button {flex:1 1 0!important;padding-inline:5px!important;white-space:normal!important}
+ /* Brand is visible only at the actual top. Its space remains reserved in
+    the overlay row so the returning three-icon dock never jumps sideways. */
+ html body:is(.da1573,#da1575-specificity).da1575-edge-ready.workspace-active > header.da1571-royal.da1575-away-top :is(.r-brand,.compact-brand) {
+   opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+ }
+ /* A hidden brand should not leave a tinted sheet covering the data. */
+ html body:is(.da1573,#da1575-specificity).da1575-edge-ready.workspace-active > header.da1571-royal.da1575-away-top:not([data-search-open=true]) {
+   background:transparent!important;backdrop-filter:none!important;
+ }
+}
