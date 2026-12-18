@@ -18,7 +18,7 @@ public class MainActivity extends BridgeActivity {
                 if (backPending) return;
                 WebView web = getBridge().getWebView();
                 backPending = true;
-                web.evaluateJavascript("(function(){if(location.origin==='https://shambhu-sharma-git-android-app-digital-adbird.vercel.app' && typeof window.daAndroidBack==='function')return window.daAndroidBack();return false;})()", result -> {
+                web.evaluateJavascript("(function(){if(location.origin==='https://shambhu-sharma-ecru.vercel.app' && typeof window.daAndroidBack==='function')return window.daAndroidBack();return false;})()", result -> {
                     backPending = false;
                     if (!"true".equals(result) && !isFinishing()) {
                         new AlertDialog.Builder(MainActivity.this)
