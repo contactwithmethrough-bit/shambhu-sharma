@@ -1,0 +1,9 @@
+{
+  "appId": "com.digitaladbird.crm",
+  "appName": "Digital Adbird CRM",
+  "webDir": "crm",
+  "server": {
+    "url": "https://shambhu-sharma-ecru.vercel.app/crm/index.html",
+    "cleartext": false
+  }
+}
