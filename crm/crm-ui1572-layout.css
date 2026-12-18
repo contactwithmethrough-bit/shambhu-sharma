@@ -1,0 +1,259 @@
+/* UI.15.7.2 — layout/containment repair. Load AFTER all UI.15.7.1 and legacy styles.
+   Opt in on the actual CRM body via class da1572. Keep original colors, logo, icons.
+   Do not add a second scroll owner or apply global overflow:hidden to cards. */
+body.da1572 { --da-space:12px; --da-action-gap:8px; }
+html:has(body.da1572.workspace-active) { height:100%; overflow:clip; }
+body.da1572.workspace-active {
+  box-sizing:border-box;
+  margin:0!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto minmax(0,1fr) auto!important;
+  height:100vh!important;
+  height:100dvh!important;
+  height:var(--da-keyboard-height,100dvh)!important;
+  min-height:0!important; max-height:none!important;
+  overflow:clip!important;
+}
+/* Header and footer occupy their own rows, never overlay the content. */
+body.da1572.workspace-active > header,
+body.da1572.workspace-active > footer {
+  position:relative!important; inset:auto!important;
+  min-width:0!important; max-width:100%; transform:none!important;
+}
+body.da1572.workspace-active > header { grid-row:1; z-index:20; }
+body.da1572.workspace-active > main {
+  grid-row:2; box-sizing:border-box;
+  display:flex!important; flex-direction:column!important;
+  width:100%; min-width:0!important; min-height:0!important;
+  height:auto!important; max-height:none!important;
+  margin:0 auto!important; overflow:clip!important;
+}
+body.da1572.workspace-active > footer {
+  grid-row:3; margin:0!important;
+  padding:8px 12px max(8px,env(safe-area-inset-bottom))!important;
+  overflow-wrap:anywhere; text-align:center; line-height:1.4;
+}
+body.da1572.workspace-active #workspace {
+  flex:1 1 0!important; min-height:0!important; min-width:0!important;
+  height:auto!important; max-height:none!important; overflow:clip!important;
+}
+body.da1572.workspace-active #workspace > .layout {
+  height:100%!important; min-height:0!important; max-height:none!important;
+  min-width:0!important; overflow:visible!important;
+}
+body.da1572.workspace-active #workspaceContent {
+  box-sizing:border-box; min-width:0!important; min-height:0!important;
+  height:auto!important; max-height:none!important;
+  align-self:stretch!important; overflow-y:auto!important;
+  overflow-x:hidden!important; overscroll-behavior-y:contain;
+  scroll-padding-block:var(--da-space); scroll-behavior:auto!important;
+  -webkit-overflow-scrolling:touch;
+}
+body.da1572.workspace-active #workspaceContent > .panel {
+  min-width:0!important; min-height:0!important; height:auto!important;
+  max-height:none!important; max-width:100%; overflow:visible!important;
+  margin-block:0 var(--da-space)!important;
+}
+body.da1572.workspace-active :is(#coreBody,#dashboardBody) {
+  min-width:0!important; min-height:0!important; height:auto!important;
+  max-height:none!important; overflow:visible!important;
+}
+@media(max-width:800px) {
+  body.da1572.workspace-active #workspace > .layout {
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:minmax(0,1fr)!important;
+    gap:var(--da-action-gap);
+  }
+  /* For the actual mobile nav, the renderer must synchronize this attribute
+     with visibility. Never override existing authorization/hidden state. */
+  body.da1572.workspace-active[data-da-mobile-menu="open"] #workspace > .layout {
+    grid-template-rows:auto minmax(0,1fr)!important;
+  }
+  body.da1572.workspace-active:not([data-da-mobile-menu="open"]) #menu { display:none!important; }
+  body.da1572.workspace-active #workspaceContent { grid-row:1; scrollbar-gutter:auto; }
+  body.da1572.workspace-active[data-da-mobile-menu="open"] #workspaceContent { grid-row:2; }
+  body.da1572.workspace-active[data-da-mobile-menu="open"] #menu {
+    grid-row:1; min-height:0; max-height:min(28dvh,240px)!important;
+    overflow:auto!important;
+  }
+  body.da1572.workspace-active #workspaceContent > .panel { padding-bottom:var(--da-space); }
+}
+/* Real separate groups only: retain deliberate segmented tabs/metric cells. */
+body.da1572 #workspaceContent :is(.actions,.da1572-actions) {
+  display:flex; flex-wrap:wrap; align-items:center;
+  gap:var(--da-action-gap)!important; min-width:0; max-width:100%;
+}
+body.da1572 #workspaceContent :is(.actions,.da1572-actions) > :is(button,a,[role=button],.da1572-pill) {
+  margin:0!important; min-width:0; max-width:100%;
+  height:auto!important; min-height:44px; flex:0 1 auto;
+  white-space:normal!important; overflow-wrap:anywhere; word-break:normal;
+}
+body.da1572 #workspaceContent :is(.actions,.da1572-actions) + :is(.core-section,.panel,.record,.d-card,.d-panel,.da1572-card,.d-studio,.info-grid,.v2-kpis,.d-ids,.d-team) {
+  margin-block-start:var(--da-space)!important;
+}
+body.da1572 #workspaceContent :not(.d-records,.records,.d-profile,.da1572-stack,.da1572-card-grid) > :is(.core-section,.record,.d-card,.d-panel,.da1572-card) + :is(.core-section,.record,.d-card,.d-panel,.da1572-card) {
+  margin-block-start:var(--da-space);
+}
+body.da1572 #workspaceContent .da1572-stack {
+  display:flex; flex-direction:column; align-items:stretch; min-width:0;
+  gap:var(--da-space)!important;
+}
+body.da1572 #workspaceContent .da1572-stack > * { margin-block:0!important; min-width:0; }
+body.da1572 #workspaceContent .da1572-card-grid {
+  display:grid; gap:var(--da-space)!important;
+  grid-template-columns:repeat(var(--da-cols,2),minmax(0,1fr));
+  align-items:stretch; min-width:0;
+}
+body.da1572 #workspaceContent .da1572-card-grid > * { margin:0!important; min-width:0; }
+body.da1572 #workspaceContent :is(.da1572-card,.core-section,.record,.receipt,.info,.d-card,.d-panel,.d-teamcard,.d-id,.d-metric,.v2-card,.v2-hero,.pf-identity) {
+  box-sizing:border-box; min-width:0!important; max-width:100%;
+  height:auto; overflow-wrap:anywhere; word-break:normal;
+}
+body.da1572 #workspaceContent :is(.da1572-card,.core-section,.record,.d-card,.d-panel,.info) :is(h1,h2,h3,p,small,.d-label,.d-value,.v2-value,.v2-label,.v2-sub,.d-copy,.info>div) {
+  min-width:0; max-width:100%; overflow-wrap:anywhere; word-break:normal;
+}
+body.da1572 #workspaceContent :is(.da1572-pill,.status-chip,.platform-status-chip,.d-chip) {
+  box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center;
+  min-width:0!important; max-width:100%!important; min-height:0;
+  height:auto!important; white-space:normal!important; text-align:center;
+  overflow-wrap:anywhere; word-break:normal; line-height:1.4;
+  padding-block:4px; padding-inline:8px;
+}
+body.da1572 #workspaceContent .da1572-pill-row {
+  display:flex; flex-wrap:wrap; align-items:center; gap:var(--da-action-gap)!important;
+  min-width:0;
+}
+body.da1572 #workspaceContent .da1572-pill-row > * { min-width:0; margin:0!important; }
+body.da1572 #workspaceContent :is(.form-grid,.d-form) > :is(label,fieldset) { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+body.da1572 #workspaceContent :is(.form-grid,.d-form) :is(input,select,textarea) {
+  box-sizing:border-box; min-width:0; max-width:100%;
+}
+body.da1572 #workspaceContent :is(.da1572-card,.core-section,.record) :is(img,video) { max-width:100%; height:auto; }
+body.da1572 #workspaceContent #paymentLedger { scroll-margin-block:var(--da-space); min-width:0; }
+body.da1572 #workspaceContent .da1572-chooser {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:var(--da-action-gap);
+  min-width:0; align-items:stretch;
+}
+body.da1572 #workspaceContent .da1572-chooser > button {
+  box-sizing:border-box; width:100%; min-width:0!important; max-width:100%;
+  min-height:44px; height:auto!important; margin:0!important;
+  white-space:normal!important; overflow-wrap:anywhere; word-break:normal;
+}
+/* Only one search surface. The wrapper owns visible keyboard focus. */
+body.da1572 header #globalSearch {
+  box-sizing:border-box; min-width:0!important; max-width:100%;
+  background:none!important; border:0!important; box-shadow:none!important;
+  outline:0!important; padding:0!important; overflow:visible!important;
+}
+body.da1572 header #globalSearch .search-shell {
+  box-sizing:border-box; display:flex!important; align-items:center;
+  gap:8px!important; min-width:0; width:100%; min-height:44px;
+  height:auto!important; margin:0!important; padding:0 10px!important;
+  border:1px solid #bba2e6!important; border-radius:10px!important;
+  background:#09172d!important; box-shadow:none!important;
+  outline:none!important;
+}
+body.da1572 header #globalSearch .search-shell:focus-within {
+  border-color:#bed9ff!important; outline:2px solid #bed9ff!important;
+  outline-offset:2px!important;
+}
+body.da1572 header #globalSearch .search-shell > span { flex:none; display:inline-flex; align-items:center; }
+body.da1572 header #globalSearch .search-shell > span svg { flex:none; width:20px; height:20px; }
+body.da1572 header #globalSearch .search-shell #globalQuery,
+body.da1572 header #globalSearch .search-shell #globalQuery:is(:focus,:focus-visible,:active,:hover) {
+  appearance:none!important; box-sizing:border-box;
+  flex:1 1 0!important; min-width:0!important; max-width:100%!important; width:100%!important;
+  min-height:44px; height:44px!important; margin:0!important; padding:8px 0!important;
+  font-size:16px!important; color:#fff!important; background:transparent!important;
+  border:0!important; border-radius:0!important; outline:0!important; box-shadow:none!important;
+  transform:none!important;
+}
+body.da1572 header #globalSearch .search-shell #globalQuery::placeholder { color:#cfddf1; opacity:1; }
+body.da1572 header #globalSearch #globalResults { max-width:100%; overflow-wrap:anywhere; }
+body.da1572 header #globalSearch #globalResults[hidden] { display:none!important; }
+@media(max-width:420px) {
+  body.da1572 #workspaceContent .da1572-card-grid.da1572-single-small { --da-cols:1; }
+}
+
+/* Actual CRM uses an 800px menu breakpoint and the pure Royal Crystal header.
+   Keep a single scroll owner and preserve the existing joined segments. */
+body.da1572.workspace-active #workspaceContent:focus-visible{outline:2px solid #bed9ff;outline-offset:-2px}
+body.da1572 #workspaceContent :is(.records,.d-records,.d-profile,.d-ids,.d-team:not(.d-strip),.info-grid,.stat-grid,.v2-kpis:not(.d-kpis),.weekly-report-kpis){gap:var(--da-space)}
+body.da1572 #workspaceContent :is(.ui15-badge-group,.pf-summary-meta,.ref-campaign-controls,.section-head,.v2-quick){gap:var(--da-action-gap)}
+body.da1572 #workspaceContent :is(.ui15-badge,.platform-status-chip,.d-chip,.pf-short-value,.d-value,.v2-value,.pf-identity-name,.pf-identity-copy,.pf-identity-detail,.d-copy,.nav-label){
+  min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal;word-break:normal;
+}
+body.da1572 #workspaceContent :is(.record,.core-section,.info,.d-panel,.d-card,.receipt)>:is(button,a):not(.d-open){max-width:100%;min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;vertical-align:middle}
+body.da1572 #workspaceContent :is(.record,.core-section,#coreBody,#dashboardBody)>button+button{margin-inline-start:var(--da-action-gap)}
+body.da1572 #workspaceContent :is(.record,.core-section,#coreBody,#dashboardBody)>button+:is(.record,.core-section,.info-grid,.v2-kpis,.d-card,.d-panel){margin-block-start:var(--da-space)}
+body.da1572 #workspaceContent .ui15-badge-group>.ui15-badge{margin:0}
+body.da1572 #workspaceContent .form-grid > button{min-height:44px;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+body.da1572 #workspaceContent .d-service-form > button{width:100%}
+body.da1572 #workspaceContent .d-form > label{overflow-wrap:anywhere}
+body.da1572 #workspaceContent :is(.pf-identity-icon,.d-icon,.ui15-status-icon){flex-shrink:0}
+body.da1572 header #globalSearch #globalResults{max-height:min(50dvh,360px);overflow:auto;overscroll-behavior:contain}
+@media(max-width:800px){
+  body.da1572.workspace-active[data-da-mobile-menu=open] #menu{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+  }
+}
+@media(max-height:450px){
+  body.da1572.workspace-active>main{padding-block:4px}
+  body.da1572.workspace-active>footer{padding-block:3px!important}
+  body.da1572.workspace-active>header .r-context{margin-top:2px;padding-top:2px}
+  body.da1572.workspace-active>header .r-menu{margin-top:4px;padding:2px}
+  body.da1572.workspace-active #message:not(:empty){max-height:20%;margin-block:4px;padding:4px}
+}
+
+/* Ledger totals, billing periods and receipt groups are independent surfaces. */
+body.da1572 #workspaceContent :not(.records,.d-records,.d-profile,.da1572-stack,.da1572-card-grid,.info-grid,.stat-grid,.v2-kpis,.d-strip,.d-ids,.d-team) >
+  :is(.info,.receipt,.record,.core-section,.d-card,.d-panel) + :is(.info,.receipt,.record,.core-section,.d-card,.d-panel){
+  margin-block-start:var(--da-space);
+}
+
+/* With a short visual viewport the contextual Back control shares the header
+   row where the existing brand and dock can still fit. */
+@media(max-height:450px) and (min-width:360px){
+  body.da1572.workspace-active > header.da1571-royal:has(.r-context:not([hidden])){
+    display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:4px;
+  }
+  body.da1572.workspace-active > header.da1571-royal .r-context:not([hidden]){
+    grid-column:2;grid-row:1;margin:0;padding:0;border:0;
+  }
+  body.da1572.workspace-active > header.da1571-royal .r-menu:not([hidden]){
+    grid-column:1/-1;
+  }
+}
+
+body.da1572 header #globalSearch #globalResults:not([hidden]){
+  display:grid;gap:var(--da-action-gap);
+}
+body.da1572 header #globalSearch .search-result{
+  margin:0;min-width:0;max-width:100%;min-height:44px;
+  white-space:normal;overflow-wrap:anywhere;text-align:left;
+}
+body.da1572 #accountViewBar .account-view-actions{
+  gap:var(--da-action-gap);min-width:0;flex-wrap:wrap;
+}
+body.da1572 #accountViewBar .account-view-actions > button{
+  min-width:0;max-width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;
+}
+
+@media(max-height:450px){
+  body.da1572 #accountViewBar{
+    gap:4px;padding:4px 6px;margin-bottom:4px;
+  }
+  body.da1572 #accountViewBar > div:first-child{
+    display:block;line-height:1.25;
+  }
+  body.da1572 #accountViewBar strong{margin-inline-end:6px}
+  body.da1572 #auditModeBar{
+    gap:3px 6px;padding:4px 6px;margin-bottom:4px;line-height:1.25;
+  }
+}
+@media(max-height:450px) and (max-width:800px){
+  body.da1572.workspace-active[data-da-mobile-menu=open] #workspace > .layout{
+    grid-template-rows:minmax(0,1fr) minmax(0,1fr)!important;
+  }
+}
