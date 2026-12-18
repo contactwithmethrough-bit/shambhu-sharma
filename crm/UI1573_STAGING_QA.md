@@ -1,0 +1,3 @@
+# UI.15.7.3 — integration candidate
+Baseline: supplied main ZIP, UI.15.7.2. Renderer integration for overview pair, principal KPIs, campaign summary/list and daily monitoring. Existing API, auth, permissions and migrations unchanged. Existing desktop campaign table retained. Semantic panel colors refined; full screen-by-screen palette parity not verified.
+Checks: Node syntax checks passed for all three changed/new JS files. No live browser, authenticated role, physical device, deployment or visual acceptance checks performed. Do not mark accepted until manual verification. Repository ZIP contains no MASTER_CHECKPOINT.md; this file records candidate status instead.

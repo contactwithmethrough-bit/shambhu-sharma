@@ -20,8 +20,8 @@ function team(members,unified=false){const a=members.map(m=>identity(m.label,m.v
 function disclosure(title,content,open=false){const n=node('details','d-details d-violet');n.open=open;n.append(node('summary','',title),node('div','d-detailbody',content));return n}
 function action(existing){if(!(existing instanceof HTMLElement))throw new TypeError('Pass existing authorized action node');existing.classList.add('d-open');return existing}
 function card(children,cls=''){return append(node('article','d-card '+cls),children)}
-function panel(title,t,children){const n=node('section','d-panel '+tone(t));n.append(node('h2','d-title',title));return append(n,children)}
-function group(title,t,children,open=true){const n=node('details','d-panel d-group '+tone(t));n.open=open;n.append(node('summary','',title),node('div','d-groupbody',children));return n}
+function panel(title,t,children){const n=node('section','d-panel '+tone(t)+' da1573-surface');n.append(node('h2','d-title',title));return append(n,children)}
+function group(title,t,children,open=true){const n=node('details','d-panel d-group '+tone(t)+' da1573-surface');n.open=open;n.append(node('summary','',title),node('div','d-groupbody',children));return n}
 // Move original DOM nodes (not clones): event listeners, forms, values and authorization remain intact.
 function fieldRow({label,current,timestamp,form,notice}){const n=node('div','d-row');const h=node('div');h.append(node('div','d-fieldname',label));if(timestamp!==undefined)h.append(node('div','d-time',timestamp));if(notice!==undefined)h.append(node('div','d-time',notice));n.append(h,node('div','d-current',current));if(form){form.classList.add('d-form');n.append(form)}return n}
 function platformMetric(name,status,mark){const n=metric(name,status);n.prepend(node('span','d-platformmark'+(mark==='G'?' d-google-mark':''),mark));return n}
