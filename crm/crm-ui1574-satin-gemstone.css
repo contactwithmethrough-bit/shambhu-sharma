@@ -1,0 +1,225 @@
+/* Digital AdBird UI.15.7.4 — Color Satin / Gemstone Night.
+   Add LAST, after actual approved UI.15.7.3. No DOM/data/permission changes.
+   Device appearance follows color-scheme, not time of day. */
+html:root {
+ color-scheme:light dark!important;
+ --da74-bg:light-dark(#fafafa,#0c0e12);
+ --da74-text:light-dark(#1a1b20,#f6f7fa);
+ --da74-muted:light-dark(#525660,#bdc3cd);
+ --da74-panel:light-dark(#ffffff,#1d212a);
+ --da74-soft:light-dark(#f0f2f6,#21252f);
+ --da74-edge:light-dark(#e3e6ed,#303541);
+ --da74-field:light-dark(#ffffff,#181c24);
+ --da74-primary:light-dark(#212a3c,#e3e9f6);
+ --da74-on-primary:light-dark(#ffffff,#20283b);
+ --da74-focus:light-dark(#245fca,#a4c4ff);
+ --da74-pay-a:light-dark(#168662,#158a61);--da74-pay-b:light-dark(#086044,#096344);
+ --da74-due-a:light-dark(#7659b9,#7858d1);--da74-due-b:light-dark(#4e358d,#5236a6);
+ --da74-gold-a:light-dark(#f8d59a,#b37b29);--da74-gold-b:light-dark(#efbd70,#88571b);
+ --da74-gold-ink:light-dark(#654112,#fff9e8);--da74-gold-value:light-dark(#422809,#ffffff);
+ --da74-sky-a:light-dark(#81b8f3,#376eb6);--da74-sky-b:light-dark(#a1cff9,#24528f);
+ --da74-sky-ink:light-dark(#133c67,#f3f8ff);--da74-sky-value:light-dark(#102f54,#ffffff);
+ --da74-mint-a:light-dark(#98ddcd,#24837f);--da74-mint-b:light-dark(#7fcabb,#16605f);
+ --da74-mint-ink:light-dark(#184f46,#effffd);--da74-mint-value:light-dark(#123c35,#ffffff);
+ --da74-rose-a:light-dark(#e9b6d4,#9b4d85);--da74-rose-b:light-dark(#d4a0c6,#78346a);
+ --da74-rose-ink:light-dark(#572d52,#fff1fb);--da74-rose-value:light-dark(#3f1f3b,#ffffff);
+ --da74-shadow:0 3px 10px light-dark(#17243b12,#0003);
+ --bg:var(--da74-bg)!important;--panel:var(--da74-panel)!important;--border:var(--da74-edge)!important;
+ --text:var(--da74-text)!important;--muted:var(--da74-muted)!important;
+ --gold:light-dark(#725014,#ffe1a8)!important;
+ --primary:var(--da74-primary)!important;
+ --optical-pill:var(--da74-primary)!important;--optical-pill-edge:var(--da74-edge)!important;--optical-pill-shadow:none!important;
+ --da74-safe-top:env(safe-area-inset-top,0px);--da74-safe-bottom:env(safe-area-inset-bottom,0px);
+ --da74-safe-left:env(safe-area-inset-left,0px);--da74-safe-right:env(safe-area-inset-right,0px);
+ background:var(--da74-bg)!important;
+}
+html body.da1573 {
+ --rg-bg:var(--da74-bg);--rg-text:var(--da74-text);--rg-muted:var(--da74-muted);--rg-line:var(--da74-edge);
+ --rg-blue-a:var(--da74-primary);--rg-blue-b:var(--da74-primary);
+ --rg-green-a:var(--da74-pay-a);--rg-green-b:var(--da74-pay-b);--rg-green-edge:light-dark(#0b7453,#1e996e);
+ --rg-violet-a:var(--da74-due-a);--rg-violet-b:var(--da74-due-b);--rg-violet-edge:light-dark(#62469f,#8365df);
+ --rg-gold-a:var(--da74-gold-a);--rg-gold-b:var(--da74-gold-b);--rg-gold-edge:light-dark(#d3aa64,#b37b29);--rg-gold-ink:var(--da74-gold-ink);
+ --rg-sky-a:var(--da74-sky-a);--rg-sky-b:var(--da74-sky-b);--rg-sky-edge:light-dark(#85b3e0,#376eb6);--rg-sky-ink:var(--da74-sky-ink);
+ --rg-teal-a:var(--da74-mint-a);--rg-teal-b:var(--da74-mint-b);--rg-teal-edge:light-dark(#69b9aa,#24837f);--rg-teal-ink:var(--da74-mint-ink);
+ --rg-rose-a:var(--da74-rose-a);--rg-rose-b:var(--da74-rose-b);--rg-rose-edge:light-dark(#c795b8,#9b4d85);--rg-rose-ink:var(--da74-rose-ink);
+ --rg-neutral-a:var(--da74-panel);--rg-neutral-b:var(--da74-soft);--rg-neutral-edge:var(--da74-edge);
+ background:var(--da74-bg)!important;color:var(--da74-text)!important;
+}
+html body {background:var(--da74-bg)!important;color:var(--da74-text)!important}
+/* Leave established workspace scroll ownership/keyboard handling intact. */
+html body > header,html body > footer {
+ background:var(--da74-bg)!important;color:var(--da74-text)!important;
+ border:0!important;box-shadow:none!important;border-radius:0!important;
+}
+html body > header.da1571-royal {
+ padding-top:calc(9px + var(--da74-safe-top))!important;
+ padding-left:calc(10px + var(--da74-safe-left))!important;
+ padding-right:calc(10px + var(--da74-safe-right))!important;
+ padding-bottom:9px!important;
+}
+html body > header:not(.da1571-royal) {padding-top:calc(10px + var(--da74-safe-top))!important}
+html body > footer,html body.da1572.workspace-active > footer {
+ background:var(--da74-bg)!important;color:var(--da74-muted)!important;
+ padding-bottom:calc(8px + var(--da74-safe-bottom))!important;
+ padding-left:calc(12px + var(--da74-safe-left))!important;padding-right:calc(12px + var(--da74-safe-right))!important;
+}
+html body > main {padding-left:calc(12px + var(--da74-safe-left))!important;padding-right:calc(12px + var(--da74-safe-right))!important}
+html body.da1573 #dashboard {background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+/* Same logo proportions (24 x 26 mobile), original wordmark; no bird. */
+html body > header :is(.r-brand,.compact-brand) {gap:6px!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
+html body > header :is(.r-brand,.compact-brand)::before {
+ content:"";display:block;flex:0 0 27px;width:27px;height:29px;
+ background:url("./da-ui1574-mark.webp") center/contain no-repeat;border-radius:4px;
+}
+html body > header :is(.r-brand,.compact-brand) :is(.da-vector-mark,.da-vector-bird) {display:none!important}
+html body > header :is(.r-brand,.compact-brand) .da-vector-wordmark {
+ color:var(--da74-text)!important;font-weight:900!important;line-height:1.03!important;
+}
+html body > header .da-vector-wordmark .da-vector-ad {color:#e900ac!important}
+@media(max-width:700px) {
+ html body > header :is(.r-brand,.compact-brand)::before{flex-basis:24px;width:24px;height:26px}
+ html body > header :is(.r-brand,.compact-brand) .da-vector-wordmark{font-size:12px!important}
+}
+/* Quiet neutral app chrome; retain original icon paths, commands and hit areas. */
+html body header.da1571-royal .r-dock {background:var(--da74-soft)!important;border:1px solid var(--da74-edge)!important;border-radius:15px!important;box-shadow:none!important}
+html body header.da1571-royal .r-control {color:var(--da74-text)!important}
+html body header.da1571-royal .r-dock>.r-control+.r-control {border-left:0!important;border-radius:10px!important}
+html body header.da1571-royal .r-control:is([aria-pressed=true],[aria-expanded=true]) {background:var(--da74-primary)!important;color:var(--da74-on-primary)!important}
+html body header.da1571-royal .r-menu {background:var(--da74-panel)!important;border-color:var(--da74-edge)!important;color:var(--da74-text)!important}
+html body header.da1571-royal .r-menu .r-danger {color:light-dark(#a82038,#ffb7c5)!important}
+html body header.da1571-royal .r-context {color:var(--da74-text)!important;border-top:0!important}
+html body header.da1571-royal .r-search .search-shell {background:var(--da74-field)!important;border-color:var(--da74-edge)!important;color:var(--da74-text)!important}
+html body header.da1571-royal .r-search input {background:transparent!important;color:var(--da74-text)!important;outline:none!important;box-shadow:none!important;border:0!important}
+html body header.da1571-royal .r-search .search-shell:focus-within{outline:2px solid var(--da74-focus)!important}
+html body header.da1571-royal .r-search input::placeholder{color:var(--da74-muted)!important}
+html body.da1573 :is(.panel:not(#dashboard),.record,.info,.receipt,.search-results,#message:not(:empty)) {
+ background:var(--da74-panel)!important;color:var(--da74-text)!important;
+ border-color:var(--da74-edge)!important;box-shadow:var(--da74-shadow);
+}
+html body.da1573 :is(#workspaceContent,main,#workspace,#dashboardBody) {color:var(--da74-text)}
+html body.da1573 :is(h1,h2,h3,.section-title,.v2-dashboard-heading) {color:inherit!important}
+html body.da1573 :is(.muted,footer,.eyebrow,.v2-sub) {color:var(--da74-muted)!important}
+html body.da1573 #dashboard :is(#welcome,#roleText,.eyebrow,.v2-dashboard-heading) {color:var(--da74-text)!important}
+html body.da1573 :is(input:not([type=checkbox]):not([type=radio]),select,textarea) {background-color:var(--da74-field)!important;color:var(--da74-text)!important;border-color:var(--da74-edge)!important}
+html body.da1573 :is(input,textarea)::placeholder{color:var(--da74-muted)!important}
+html body.da1573 :is(form label,.d-form>label){color:var(--da74-text)!important}
+html body.da1573 :is(button,input,select,textarea,summary):focus-visible{outline-color:var(--da74-focus)!important}
+html body.da1573 #workspaceContent :is(.primary:not(.da1573-status),.d-open,.da1573-open-sheet) {background:var(--da74-primary)!important;color:var(--da74-on-primary)!important;border-color:var(--da74-edge)!important}
+html body.da1573 :is(.table-scroll,.d-table) {border-color:var(--da74-edge)!important}
+html body.da1573 :is(.table-scroll,.d-table) :is(th,td) {border-color:var(--da74-edge)!important}
+html body.da1573 :is(.table-scroll,.d-table) th {background:var(--da74-soft)!important;color:var(--da74-text)!important}
+html body.da1573 :is(.table-scroll,.d-table) tbody tr:nth-child(odd) {background:var(--da74-panel)!important;color:var(--da74-text)}
+html body.da1573 :is(.table-scroll,.d-table) tbody tr:nth-child(even) {background:var(--da74-soft)!important;color:var(--da74-text)}
+html body.da1573 .lead-grid tbody td:first-child{background:var(--da74-panel)!important;color:var(--da74-text)!important}
+html body.da1573 #menu,html body.da1573 #dashboard .ref-tabs.mlg-tabs,html body.da1573 #dashboard .ref-tabs {
+ background:var(--da74-soft)!important;border:1px solid var(--da74-edge)!important;border-radius:20px!important;box-shadow:none!important;
+}
+html body.da1573 .mlg-tabs .mlg-pill {background:var(--da74-primary)!important;border-color:transparent!important;box-shadow:none!important}
+html body.da1573 #dashboard .ref-tabs button:not([aria-current=page]):not(.mlg-pill-target) {color:var(--da74-text)!important;background:transparent!important;border-color:transparent!important}
+html body.da1573 #dashboard .ref-tabs button[aria-current=page],
+html body.da1573 #dashboard .ref-tabs button.mlg-pill-target,
+html body.da1573 #menu button[aria-current=page] {color:var(--da74-on-primary)!important}
+html body.da1573 #dashboard .ref-tabs:not(:has(.mlg-pill-ready)) button[aria-current=page],
+html body.da1573 #menu button[aria-current=page] {background:var(--da74-primary)!important;border-color:transparent!important;box-shadow:none!important}
+html body.da1573 #dashboard .ref-tabs button :is(svg,.nav-icon) {color:inherit!important}
+html body.da1573 #dashboard .ref-tabs button {border-radius:15px!important}
+/* Approved overview. Use real renderer-assigned semantic classes.
+   Keep the two featured cards equal and the four KPIs independent. */
+html body.da1573 #workspaceContent .da1573-overview-pair {
+ gap:10px!important;align-items:stretch!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+}
+html body.da1573 #workspaceContent .da1573-overview-pair > :is(.da1573-verified,.da1573-deadline) {
+ border:0!important;border-radius:20px!important;min-height:183px!important;
+ box-shadow:var(--da74-shadow),inset 0 1px 0 #ffffff40!important;
+ padding:13px 8px!important;gap:8px!important;color:white!important;
+}
+html body.da1573 #workspaceContent .da1573-overview-pair > .da1573-verified {
+ background:linear-gradient(146deg,var(--da74-pay-a),var(--da74-pay-b))!important;
+}
+html body.da1573 #workspaceContent .da1573-overview-pair > .da1573-deadline {
+ background:linear-gradient(146deg,var(--da74-due-a),var(--da74-due-b))!important;
+}
+html body.da1573 #workspaceContent .da1573-overview-pair :is(.da1573-overview-label,.mlg-deadline-label,.da1573-overview-value,.v2-amount,.mlg-deadline-value,.da1573-overview-meta,.muted) {color:white!important}
+html body.da1573 #workspaceContent .da1573-verified :is(.primary,.d-open,.da1573-payment-action) {
+ background:#ffffff!important;color:#16563d!important;border:0!important;border-radius:11px!important;
+}
+html body.da1573 #workspaceContent .da1573-verified :is(.v2-progress,.d-progress,.da1573-progress),
+html body.da1573 #workspaceContent .da1573-verified progress::-webkit-progress-bar {background:#ffffff38!important}
+html body.da1573 #workspaceContent .da1573-verified progress::-webkit-progress-value,
+html body.da1573 #workspaceContent .da1573-verified .d-progress>span{background:light-dark(#b4f4d3,#d0fbe4)!important}
+html body.da1573 #workspaceContent .da1573-verified progress::-moz-progress-bar{background:light-dark(#b4f4d3,#d0fbe4)!important}
+html body.da1573 #workspaceContent .da1573-overview-kpis {
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;
+ border:0!important;background:none!important;box-shadow:none!important;border-radius:0!important;overflow:visible!important;padding:0!important;
+}
+html body.da1573 #workspaceContent .da1573-overview-kpis > .da1573-kpi {
+ min-height:98px!important;min-width:0!important;max-width:100%;margin:0!important;padding:12px 6px!important;
+ border:0!important;border-radius:19px!important;box-shadow:var(--da74-shadow),inset 0 1px 0 #ffffff30!important;
+ background:linear-gradient(145deg,var(--da74-ka,var(--da74-panel)),var(--da74-kb,var(--da74-soft)))!important;
+ color:var(--da74-ki,var(--da74-text))!important;
+}
+html body.da1573 #workspaceContent .da1573-overview-kpis > :is(.da1573-tone-gold,.d-gold){--da74-ka:var(--da74-gold-a);--da74-kb:var(--da74-gold-b);--da74-ki:var(--da74-gold-ink);--da74-kv:var(--da74-gold-value)}
+html body.da1573 #workspaceContent .da1573-overview-kpis > :is(.da1573-tone-sky,.d-sapphire){--da74-ka:var(--da74-sky-a);--da74-kb:var(--da74-sky-b);--da74-ki:var(--da74-sky-ink);--da74-kv:var(--da74-sky-value)}
+html body.da1573 #workspaceContent .da1573-overview-kpis > :is(.da1573-tone-mint,.d-mint){--da74-ka:var(--da74-mint-a);--da74-kb:var(--da74-mint-b);--da74-ki:var(--da74-mint-ink);--da74-kv:var(--da74-mint-value)}
+html body.da1573 #workspaceContent .da1573-overview-kpis > :is(.da1573-tone-rose,.d-rose){--da74-ka:var(--da74-rose-a);--da74-kb:var(--da74-rose-b);--da74-ki:var(--da74-rose-ink);--da74-kv:var(--da74-rose-value)}
+html body.da1573 #workspaceContent .da1573-overview-kpis .da1573-kpi :is(.da1573-label,.da1573-kpi-meta,.v2-label,.v2-sub,.d-label){color:var(--da74-ki,var(--da74-text))!important}
+html body.da1573 #workspaceContent .da1573-overview-kpis .da1573-kpi :is(.da1573-value,.v2-value,.d-value){color:var(--da74-kv,var(--da74-text))!important;font-weight:750!important}
+/* Other approved screens: preserve layouts, adapt only existing semantic surfaces.
+   Color-coded pills/statuses remain original; never recolor all buttons or LEDs. */
+html body.da1573 #workspaceContent .da1573-surface {color:var(--rg-ink,var(--da74-text))!important}
+html body.da1573 #workspaceContent .da1573-surface :is(.d-value,.v2-value,.da1573-value){color:var(--rg-ink,var(--da74-text))!important}
+html body.da1573 :is(.da1573-tone-silver,.d-silver,.d-neutral){--rg-ink:var(--da74-text)}
+html body.da1573 .da157 {--d-bg:var(--da74-panel);--d-text:var(--da74-text);--d-muted:var(--da74-muted);--d-edge:var(--da74-edge);color:var(--da74-text)}
+html body.da1573 .da157 :is(.d-gold,.d-sapphire,.d-mint,.d-rose,.d-violet,.d-silver,.d-neutral) {
+ --edge:var(--rg-edge,var(--da74-edge));--ink:var(--rg-ink,var(--da74-text));
+ --surface:var(--rg-a,var(--da74-panel));--base:var(--rg-b,var(--da74-soft));
+ --tint:var(--surface);
+}
+html body.da1573 .da157 :is(.d-card,.d-panel,.d-id,.d-strip,.d-teamcard,.d-details,.d-group) {
+ color:var(--ink,var(--da74-text));border-color:var(--edge,var(--da74-edge));
+}
+html body.da1573 .da157 :is(.d-title,.d-label,.d-icon,.d-value,.d-copy,.d-fieldname,.d-time,.d-sectionlabel) {color:var(--ink,var(--da74-text))!important}
+html body.da1573 .da157 :is(.d-mint-details,.d-fields,.d-report-platforms,.d-firstlive,.d-current,.d-directory .d-service) {
+ background:var(--da74-soft)!important;border-color:var(--da74-edge)!important;--ink:var(--da74-text);color:var(--da74-text)!important;
+}
+html body.da1573 .da157 :is(.d-details summary,.d-detailbody){color:var(--ink,var(--da74-text))!important}
+html body.da1573 #workspaceContent .da1573-monitor-card {background:var(--da74-panel)!important;color:var(--da74-text)!important;border-color:var(--da74-edge)!important}
+html body.da1573 #workspaceContent .da1573-monitor-identity :is(.da1573-campaign-name,.da1573-customer-name,.da1573-platform-developer) {color:var(--da74-text)!important}
+html body.da1573 #workspaceContent .da1573-monitor-counts {background:linear-gradient(145deg,var(--da74-mint-a),var(--da74-mint-b))!important;border-color:var(--da74-edge)!important}
+html body.da1573 #workspaceContent .da1573-monitor-counts :is(.da1573-metric-label,.da1573-metric-value) {color:var(--da74-mint-value)!important}
+html body.da1573 #workspaceContent .da1573-monitor-times :is(.da1573-metric-label,.da1573-metric-value) {color:var(--da74-text)!important}
+html body.da1573 #workspaceContent .da1573-monitor-times .da1573-delay-orange .da1573-metric-value {color:light-dark(#93460b,#ffd29a)!important}
+html body.da1573 #workspaceContent .da1573-monitor-times .da1573-delay-red .da1573-metric-value {color:light-dark(#a81d39,#ffb1b9)!important}
+@media(max-width:350px) {
+ html body.da1573 #workspaceContent .da1573-overview-pair > :is(.da1573-verified,.da1573-deadline){padding-inline:5px!important}
+ html body.da1573 #workspaceContent .da1573-overview-kpis>.da1573-kpi {padding-inline:5px!important}
+}
+
+/* UI1574 revision 2: the overview payment card itself is the existing action.
+   Preserve the real native button, its accessible name, disabled state and
+   original handler. No new click listeners, no permission or route changes. */
+html body.da1573 #workspaceContent .da1573-overview-pair > .da1573-verified {
+ position:relative!important;isolation:isolate;
+}
+html body.da1573 #workspaceContent .da1573-verified :is(.v2-hero-head,.da1573-overview-content) {
+ position:static!important;transform:none!important;filter:none!important;backdrop-filter:none!important;contain:none!important;
+}
+html body.da1573 #workspaceContent .da1573-verified :is(button.da1573-payment-action,a.da1573-payment-action),
+html body.da1573 #workspaceContent .da1573-verified:not(:has(.da1573-payment-action)) :is(.v2-hero-head > button.primary,.da1573-overview-content > button.primary),
+html body.da1573 #workspaceContent .da1573-verified:not(:has(.da1573-payment-action)) > button.primary {
+ position:absolute!important;inset:0!important;z-index:3!important;
+ box-sizing:border-box!important;width:100%!important;height:100%!important;
+ min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
+ margin:0!important;padding:0!important;transform:none!important;border:0!important;
+ border-radius:inherit!important;background:transparent!important;box-shadow:none!important;
+ opacity:0!important;color:transparent!important;font-size:0!important;overflow:hidden!important;
+}
+/* Focus remains visible around the card, although the real button is invisible. */
+html body.da1573 #workspaceContent .da1573-overview-pair > .da1573-verified:has(:is(button.da1573-payment-action,a.da1573-payment-action,button.primary):focus-visible) {
+ outline:3px solid var(--da74-focus)!important;outline-offset:3px!important;
+}
+html body.da1573 #workspaceContent .da1573-overview-pair > .da1573-verified:has(:is(button.da1573-payment-action,a.da1573-payment-action,button.primary):not(:disabled):not([aria-disabled=true])) {
+ cursor:pointer;
+}
+/* An authorised read-only hero without a payment action remains display-only.
+   Do not create any additional access or a fake payment navigation button. */
