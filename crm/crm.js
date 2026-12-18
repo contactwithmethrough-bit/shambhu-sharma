@@ -317,7 +317,7 @@ async function rawApi(action,body={},signal){
  const r=await fetch('/api/crm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...body}),credentials:'same-origin',cache:'no-store',...(signal?{signal}:{})});
  const data=await r.json();
  signal?.throwIfAborted();
- if(!r.ok){if(r.status===401&&action!=='login'&&action!=='changePassword')signedOut();throw Error(data.error||'Request failed');}
+ if(!r.ok){if(r.status===401&&action!=='login'&&action!=='changePassword')signedOut();throw Object.assign(Error(data.error||'Request failed'),{status:r.status});}
  return data;
 }
 // Account-view is a UI identity only. The real session remains the administrator's.
@@ -1457,7 +1457,28 @@ async function openWeeklyEditor(c,month,d,w){const key='weekly-editor:'+c.campai
  if(row){const hist=section(root,'Revision history');hist.append(button('Load previous revisions',async()=>{const history=await weeklyAPI('history',{campaign_id:c.campaign_id,week_start:w.week_start});if(navCurrent?.key!==key)return;replaceTableContent(hist,el('h2','Revision history (latest 20)'));if(!history.length)hist.append(el('p','No previous revisions.','muted'));for(const v of history){const item=el('details','');item.append(el('summary','Version '+v.version+' · '+stamp(v.archived_at)));table(item,['Metric','Value'],weeklyColumns.map(([k,label])=>[label,weeklyDisplay(v.snapshot.metrics,k)]));item.append(el('p',v.snapshot.notes||'No observations','report-text'),el('p','Source: '+v.snapshot.source.kind,'muted'));hist.append(item);}}));}
 }
 
-api('me').then(({user})=>run(()=>signedIn(user))).catch(()=>signedOut());
+// Android shell delegates Back to the existing CRM navigation stack.
+window.daAndroidBack=()=>{
+ if(pending)return true;
+ if(document.body.classList.contains('mobile-menu-open')){closeMobileMenu();return true;}
+ if(!dockPanel.hidden){dockMore(false);return true;}
+ if(!$('globalResults').hidden){clearGlobal();return true;}
+ if(dockSearchButton.getAttribute('aria-expanded')==='true'){dockSearch(false);return true;}
+ if(me&&(navStack.length||accountView)){ $('workspaceBack').click();return true; }
+ return false;
+};
+const startup=$('sessionStartup');
+async function restoreStartupSession(){
+ startup.hidden=false;$('login').hidden=true;
+ $('sessionRetry').hidden=true;$('sessionStatus').textContent='Checking your session…';
+ try{const {user}=await api('me');await run(()=>signedIn(user));startup.hidden=true;}
+ catch(e){
+  if(e.status===401){signedOut();startup.hidden=true;}
+  else{$('login').hidden=true;$('sessionStatus').textContent='Unable to connect. Check your internet and try again.';$('sessionRetry').hidden=false;}
+ }
+}
+$('sessionRetry').addEventListener('click',restoreStartupSession);
+restoreStartupSession();
 
 // Phase 1C.4.1: read-only response performance; no new calling events or score penalties.
 function canScoreboard(){return !!me?.roles.some(r=>['SUPER_ADMIN','ADMIN','PRIMARY_DEV','RM','CUSTOMER'].includes(r));}
