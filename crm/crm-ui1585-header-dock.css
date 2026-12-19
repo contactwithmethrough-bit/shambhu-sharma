@@ -1,0 +1,32 @@
+/* UI.15.8.5 — header controls only. Original buttons and listeners retained. */
+html body.da1572.da1573 header.da1571-royal #royalContext {
+  display:none!important;
+}
+/* Extend the existing theme-matched pill all the way through the More button. */
+html body:is(.da1573,#da1577-specificity) header.da1571-royal #royalDock::before {
+  inset:0!important;
+}
+/* Back is an icon inside the same dock. Its existing hidden/disabled state
+   remains authoritative, and the original accessible name remains on the button. */
+html body:is(.da1573,#da1577-specificity) header.da1571-royal #royalDock > #workspaceBack:not([hidden]) {
+  width:44px!important;min-width:44px!important;max-width:44px!important;
+  padding:8px!important;justify-content:center!important;
+  border:0!important;background:transparent!important;
+}
+html body.da1572.da1573 header.da1571-royal #royalDock > #workspaceBack .r-label {
+  display:none!important;
+}
+/* Keep the auditor's existing authorization/pressed state; simply display it
+   as a normal labelled item in More, with a visible selected state. */
+html body:is(.da1573,#da1577-specificity) header.da1571-royal #dockAccountActions > #auditModeToggle:not([hidden]) {
+  justify-content:flex-start!important;width:100%!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  color:var(--da77-ink)!important;
+}
+html body:is(.da1573,#da1577-specificity) header.da1571-royal #dockAccountActions > #auditModeToggle[aria-pressed="true"] {
+  background:var(--da77-menu-active)!important;
+  color:var(--da77-ink)!important;
+}
+html body.da1572.da1573 header.da1571-royal #dockAccountActions > #auditModeToggle .r-label {
+  display:inline!important;white-space:normal!important;
+}
