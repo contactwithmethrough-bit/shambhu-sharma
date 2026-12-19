@@ -13,16 +13,14 @@
  function current(){return valid(root.dataset.da77Theme)?root.dataset.da77Theme:system.matches?'dark':'light'}
  function dark(){return current()!=='light'}
  function set(theme){if(valid(theme)){root.dataset.da77Theme=theme;try{localStorage.setItem(key,theme)}catch{}}updateTheme();schedule()}
- let toggle,group,label;const buttons=[];
- function updateTheme(){if(!toggle)return;label.textContent=themes[current()];for(const [theme,b,check] of buttons){const active=current()===theme;b.setAttribute('aria-pressed',String(active));check.textContent=active?'✓':''}}
+ let toggle,group;const buttons=[];
+ function updateTheme(){if(!toggle)return;for(const [theme,b,check] of buttons){const active=current()===theme;b.setAttribute('aria-pressed',String(active));check.textContent=active?'✓':''}}
  function collapse(){if(!group)return;group.hidden=true;toggle.setAttribute('aria-expanded','false')}
  if(more){
    toggle=document.createElement('button');toggle.type='button';toggle.className='r-control da77-theme';toggle.setAttribute('aria-label','Choose theme');toggle.setAttribute('aria-controls','da1592-theme-options');toggle.setAttribute('aria-expanded','false');
-   const icon=document.createElement('span');icon.textContent='◐';icon.setAttribute('aria-hidden','true');
+   const icon=document.createElement('span');icon.className='da1593-theme-icon';icon.textContent='◐';icon.setAttribute('aria-hidden','true');
    const text=document.createElement('span');text.textContent='Theme';
-   label=document.createElement('span');label.className='da1592-theme-label';
-   const arrow=document.createElement('span');arrow.textContent='⌄';arrow.setAttribute('aria-hidden','true');
-   toggle.append(icon,text,label,arrow);
+   toggle.append(icon,text);
    group=document.createElement('div');group.id='da1592-theme-options';group.className='da1592-options';group.hidden=true;group.setAttribute('role','group');group.setAttribute('aria-label','Appearance');
    for(const [theme,name] of Object.entries(themes)){
      const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed','false');
@@ -33,7 +31,11 @@
    }
    toggle.addEventListener('click',()=>{group.hidden=!group.hidden;toggle.setAttribute('aria-expanded',String(!group.hidden))});
    const logout=more.querySelector('#logout');more.insertBefore(toggle,logout);more.insertBefore(group,logout);updateTheme();
-   new MutationObserver(()=>{if(more.hidden)collapse()}).observe(more,{attributes:true,attributeFilter:['hidden']});
+   // Keep existing Phase details and Sign out controls, including role/hidden
+   // state and listeners. Phase details may be inserted by its existing script.
+   function signOutLast(){if(logout&&logout.parentElement===more&&more.lastElementChild!==logout)more.append(logout)}
+   signOutLast();
+   new MutationObserver(()=>{if(more.hidden)collapse();signOutLast()}).observe(more,{attributes:true,attributeFilter:['hidden'],childList:true});
  }
  function place(){if(!header||!dock||dock.hidden)return;const r=dock.getBoundingClientRect(),h=header.getBoundingClientRect();if(r.height<1)return;
   body.style.setProperty('--da77-popup-top',Math.max(8,Math.ceil(r.bottom+10))+'px');

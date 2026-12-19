@@ -1,8 +1,8 @@
-/* UI.15.9.2 — Co Theme only: Vivid Glass. Existing dimensions/navigation retained. */
+/* UI.15.9.3 — Co Theme: Violet Bloom (option 3). Existing cards/navigation retained. */
 html:root[data-da77-theme="co"] {
  color-scheme:dark!important;
- --da74-bg:#10172e;--da74-text:#f7f8ff;--da74-muted:#c9cde0;
- --da74-panel:#191e34;--da74-soft:#232a40;--da74-field:#151b31;--da74-edge:#414b65;
+ --da74-bg:#3842a2;--da74-text:#f7f8ff;--da74-muted:#c9cde0;
+ --da74-panel:#191e34;--da74-soft:#3b3056;--da74-field:#151b31;--da74-edge:#414b65;
  --da74-primary:#fafbff;--da74-on-primary:#11172b;--da74-focus:#a8b9ff;
  --da74-pay-a:#106d4e;--da74-pay-b:#0c483b;--da74-due-a:#663ec0;--da74-due-b:#372173;
  --da74-gold-a:#8c5316;--da74-gold-b:#62401c;--da74-gold-ink:#fff;--da74-gold-value:#ffe16c;
@@ -10,11 +10,11 @@ html:root[data-da77-theme="co"] {
  --da74-mint-a:#146e73;--da74-mint-b:#125054;--da74-mint-ink:#fff;--da74-mint-value:#a4f9e9;
  --da74-rose-a:#85408c;--da74-rose-b:#57265f;--da74-rose-ink:#fff;--da74-rose-value:#f0c8ff;
  --da75-kpi-ink:#fff;--da75-carbon:#232a40;--da75-blue:#304fcb;--da75-glass:#191e34;--da75-outline:#414b65;
- --da75-dock:#151b31;--da75-dock-ink:#f7f8ff;--da75-dock-active:#303d66;
+ --da75-dock:#2c264b;--da75-dock-ink:#f7f8ff;--da75-dock-active:#303d66;
  --da75-mint:#197b5c;--da75-mint-ink:#f5fffb;
- --da76-ink:#f7f8ff;--da77-ink:#f7f8ff;--da77-menu-bg:#1c2037;--da77-menu-active:#353a57;
+ --da76-ink:#f7f8ff;--da77-ink:#f7f8ff;--da77-menu-bg:#2c264b;--da77-menu-active:#453467;
  --da77-green:linear-gradient(145deg,#197b5c,#114638);
- --da1592-canvas:radial-gradient(ellipse at 0% 25%,#12264a 0%,transparent 65%),linear-gradient(145deg,#0b1227,#111329 45%,#261032);
+ --da1592-canvas:linear-gradient(145deg,#3842a2,#57309a 42%,#a03b76);
  --da1592-cta:linear-gradient(100deg,#773ae9,#2c54db);
  background:var(--da1592-canvas) fixed!important;
 }
@@ -44,7 +44,7 @@ html:root[data-da77-theme="co"] body:is(.da1573,#da1592-specificity) #workspaceC
 html:root[data-da77-theme="co"] body:is(.da1573,#da1592-specificity) #workspaceContent #dashboard :is(.ref-tabs,.ref-segment) button:is([aria-current=page],[aria-pressed=true],[aria-selected=true]) {background:#fafbff!important;color:#11172b!important;-webkit-text-fill-color:currentColor!important}
 html:root[data-da77-theme="co"] body:is(.da1573,#da1592-specificity) header #dockAccountActions button.r-danger {color:#ff9cae!important}
 /* Only the account popup layout changes in Light/Dark; their palettes stay intact.
-   Preserve authorized buttons, hidden state, DOM order and existing listeners. */
+   Preserve authorized buttons, hidden state and existing listeners. */
 html body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) {
  width:min(260px,calc(100vw - 24px))!important;padding:5px 9px!important;border-radius:14px!important;
  max-height:calc(100dvh - var(--da77-popup-top,90px) - 12px)!important;overflow:auto!important;gap:0!important;
@@ -55,11 +55,12 @@ html body.da1573 header.da1571-royal #dockAccountActions > button:not([hidden]) 
  border-radius:0!important;border-bottom:1px solid var(--da74-edge)!important;box-shadow:none!important;font-weight:650!important;font-size:13px!important;
 }
 html body.da1573 header.da1571-royal #dockAccountActions > button:last-child {border-bottom:0!important}
-html body.da1573 #dockAccountActions .da1592-theme-label {margin-inline-start:auto;font-size:11px;font-weight:400;color:var(--da74-muted)!important}
+html body.da1573 header.da1571-royal #dockAccountActions .da77-theme {font-size:13px!important;font-weight:650!important}
+html body.da1573 header.da1571-royal #dockAccountActions .da77-theme .da1593-theme-icon {display:inline-grid!important;place-items:center;width:20px!important;flex:0 0 20px;font-size:20px!important;line-height:1!important}
 html body.da1573 #dockAccountActions .da1592-options[hidden] {display:none!important}
 html body.da1573 #dockAccountActions .da1592-options:not([hidden]) {display:grid!important;gap:3px;padding:4px;margin:2px 0 6px;background:var(--da74-soft);border-radius:9px}
 html body.da1573 #dockAccountActions .da1592-options button {display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px;min-height:36px!important;padding:6px 9px!important;width:100%;background:transparent!important;border:0!important;border-radius:7px!important;font-size:12px!important}
 html body.da1573 #dockAccountActions .da1592-options button[aria-pressed=true] {background:var(--da77-menu-active)!important;font-weight:700!important}
 .da1592-swatch {width:15px;height:15px;border-radius:50%;border:1px solid #8996b4;flex:none}
-.da1592-swatch[data-theme=light]{background:#fff}.da1592-swatch[data-theme=dark]{background:#10141d}.da1592-swatch[data-theme=co]{background:linear-gradient(135deg,#103264,#663ec0)}
+.da1592-swatch[data-theme=light]{background:#fff}.da1592-swatch[data-theme=dark]{background:#10141d}.da1592-swatch[data-theme=co]{background:linear-gradient(135deg,#3842a2,#57309a,#a03b76)}
 .da1592-check{margin-inline-start:auto}
