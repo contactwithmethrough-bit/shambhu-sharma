@@ -1,4 +1,4 @@
-/* UI.15.8.3: no frosted overlays. Native icon lanes are outside the scroll viewport.
+/* UI.15.8.4: no frosted overlays or scroll strip. Native icon lanes are outside the scroll viewport.
    All existing card styles, menu position and scroll ownership are retained. */
 #da79-status-protection,#da79-nav-protection {display:none!important}
 @media (max-width:800px), (pointer:coarse) and (max-height:500px) {
@@ -34,23 +34,27 @@
   html body:is(.da1573,#da1575-specificity).da1572.da1575-edge-ready.workspace-active > main:has(> :is(#auditModeBar,#accountViewBar):not([hidden])) #workspaceContent {
     padding-top:0!important;
   }
-  /* Only 1 CSS pixel, 8% opacity, during vertical scroll.
-     No mask, fill, filter, gradient, or blurred pixels on any card. */
-  html body.da1572.da1573.da1575-edge-ready.workspace-active > :is(#da79-status-protection,#da79-nav-protection) {
-    display:block!important;
-    position:fixed!important;
-    left:0!important;right:0!important;width:auto!important;height:1px!important;
-    min-height:0!important;margin:0!important;padding:0!important;border:0!important;
-    border-radius:0!important;box-shadow:none!important;
-    background:currentColor!important;color:var(--da74-text)!important;
-    opacity:0!important;pointer-events:none!important;
-    z-index:29!important;transition:opacity 140ms ease!important;
-  }
-  html body.da1572.da1573.da1575-edge-ready.workspace-active > #da79-status-protection {top:var(--da83-top)!important;bottom:auto!important}
-  html body.da1572.da1573.da1575-edge-ready.workspace-active > #da79-nav-protection {bottom:var(--da83-bottom)!important;top:auto!important}
-  html[data-da1582-scrolling="true"] body.da1572.da1573.da1575-edge-ready.workspace-active > :is(#da79-status-protection,#da79-nav-protection) {opacity:.08!important}
-  html body.da1572.da1573.workspace-active[style*="--da-keyboard-height"] > #da79-nav-protection {display:none!important}
-  @media (prefers-reduced-motion:reduce) {
-    html body.da1572.da1573.da1575-edge-ready.workspace-active > :is(#da79-status-protection,#da79-nav-protection) {transition:none!important}
-  }
+}
+
+/* Extra dashboard payment and lead cards: match their existing surface from first paint. */
+html body:is(.da1573,#da1584-specificity) #dashboard .ref-extra-kpis .v2-card.tone-pending[data-ui15-tone="blue"] :is(.v2-label,.v2-value,.v2-sub) {
+  color:#f0f6ff!important;-webkit-text-fill-color:currentColor!important;
+}
+html body:is(.da1573,#da1584-specificity) #dashboard .ref-extra-kpis .v2-card.tone-accent:not(.ui15-tone) :is(.v2-label,.v2-value,.v2-sub) {
+  color:light-dark(#000,#fff)!important;-webkit-text-fill-color:currentColor!important;
+}
+/* Foreground corrections are immediate. Keep the existing surface and motion effects. */
+html:root body:is(.da1573,#da77x) [data-da77-contrast] {
+  transition-property:background-color,border-color,opacity,transform,box-shadow!important;
+}
+@media (hover:none),(pointer:coarse),(prefers-reduced-motion:reduce) {
+  html:root body:is(.da1573,#da77x) [data-da77-contrast] {transition:none!important}
+}
+/* The original smooth-motion rule includes a foreground transition; remove
+   that property only, including when a temporary correction is removed. */
+html.mlg-enabled.hv-enabled :is(#workspaceContent,#menu) :is(button,.v2-card,.campaign-metric,.pf-identity,.pf-kpi) {
+  transition-property:background-color,border-color,opacity!important;
+}
+@media (hover:none),(pointer:coarse),(prefers-reduced-motion:reduce) {
+  html.mlg-enabled.hv-enabled :is(#workspaceContent,#menu) :is(button,.v2-card,.campaign-metric,.pf-identity,.pf-kpi) {transition:none!important}
 }

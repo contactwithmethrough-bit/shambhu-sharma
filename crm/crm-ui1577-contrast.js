@@ -23,48 +23,81 @@
  addEventListener('resize',place,{passive:true});window.visualViewport?.addEventListener('resize',place,{passive:true});
  new MutationObserver(place).observe(body,{attributes:true,attributeFilter:['class']});
  place();
- // Contrast fallback: resolve real CSS colors, gradients and transparent ancestral fills.
- // Preserve semantic colors wherever readable, skip images/unknown backgrounds rather than guessing.
- const rgb=/rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)(?:\s*[,/]\s*([\d.]+))?\s*\)/gi;
- function colors(s){return [...s.matchAll(rgb)].map(m=>[+m[1],+m[2],+m[3],m[4]===undefined?1:+m[4]])}
+ // Contrast fallback: synchronously check the rendered panel, including off-screen
+ // content, before the next paint. Never run a scan on scroll or focus.
+ const scopeSelector='#workspaceContent,#menu,#dockAccountActions,#login,#sessionStartup,#accountViewBar,#auditModeBar';
+ const candidateSelector='h1,h2,h3,h4,h5,p,span,strong,b,small,label,button,a,td,th,li,div,summary,input,select,textarea';
+ const skipped='[hidden],.pf-campaign-row,.d-mint-details,svg,[aria-hidden=true]';
+ const rgb=/rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)(?:\s*[,/]\s*([\d.]+))?\s*\)|color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\s*\)/gi;
+ const clamp=(x,max)=>Math.max(0,Math.min(max,x));
+ function colors(s){
+   return [...String(s||'').matchAll(rgb)].map(m=>m[1]!==undefined
+     ?[clamp(+m[1],255),clamp(+m[2],255),clamp(+m[3],255),clamp(m[4]===undefined?1:+m[4],1)]
+     :[clamp(+m[5],1)*255,clamp(+m[6],1)*255,clamp(+m[7],1)*255,clamp(m[8]===undefined?1:+m[8],1)]);
+ }
  function blend(a,b){return [0,1,2].map(i=>a[i]*a[3]+b[i]*(1-a[3])).concat(1)}
  function lum(c){return c.slice(0,3).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0)}
  function contrast(a,b){let x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
- let timer=0,marked=new Set();
- function schedule(){clearTimeout(timer);timer=setTimeout(scan,80)}
+ let queued=false,marked=new Set();
+ function schedule(){if(queued)return;queued=true;queueMicrotask(()=>{queued=false;scan()})}
  function scan(){
-   // Clear previous result before measuring current theme/source styles. Never overwrite inline source styles.
-   for(const n of marked)n.removeAttribute('data-da77-contrast');marked.clear();
-   const area=document.getElementById('workspaceContent');const cache=new WeakMap(),styles=new WeakMap();
+   // On a substantive render/theme change only. Measure all original styles
+   // in a single read phase, then apply in one write phase, with no timer.
+   // Corrections are not cleared while scrolling.
+   for(const n of marked)n.removeAttribute('data-da77-contrast');
+   marked.clear();
+   const cache=new WeakMap(),styles=new WeakMap(),fixes=[];
    const style=n=>{if(!styles.has(n))styles.set(n,getComputedStyle(n));return styles.get(n)};
    function bg(n){
-    if(!n||n===root)return [[...(dark()?[0,0,0]:[255,255,255]),1]];
-    if(cache.has(n))return cache.get(n);
-    const cs=style(n),parent=bg(n.parentElement),c=colors(cs.backgroundColor)[0]||[0,0,0,0];
-    let base=c[3]>=.999?[c]:parent?.map(p=>blend(c,p));
-    if(cs.backgroundImage!=='none'){
-      if(!/gradient\(/i.test(cs.backgroundImage)||/url\(|color\(|oklch\(/i.test(cs.backgroundImage))base=null;
-      else {const stops=colors(cs.backgroundImage);if(stops.length&&base)base=stops.flatMap(c=>base.map(p=>blend(c,p))).slice(0,48);else base=null;}
-    }
-    cache.set(n,base);return base;
+     if(!n||n===root)return [[...(dark()?[0,0,0]:[255,255,255]),1]];
+     if(cache.has(n))return cache.get(n);
+     const cs=style(n),c=colors(cs.backgroundColor)[0]||[0,0,0,0];
+     const parent=c[3]>=.999?null:bg(n.parentElement);
+     let base=c[3]>=.999?[c]:parent?.map(p=>blend(c,p));
+     if(cs.backgroundImage!=='none'){
+       if(!/gradient\(/i.test(cs.backgroundImage)||/url\(|color\((?!srgb\s)|oklch\(|oklab\(|lab\(|lch\(/i.test(cs.backgroundImage))base=null;
+       else {
+         const stops=colors(cs.backgroundImage);
+         if(stops.length&&stops.every(x=>x[3]>=.999))base=stops;
+         else if(stops.length&&base)base=stops.flatMap(c=>base.map(p=>blend(c,p))).slice(0,48);
+         else base=null;
+       }
+     }
+     cache.set(n,base);return base;
    }
-   for(const scope of [area,nav,more,document.getElementById('login'),document.getElementById('sessionStartup'),document.getElementById('accountViewBar'),document.getElementById('auditModeBar')]){
-    if(!scope||scope.closest('[hidden]')||!scope.getClientRects().length)continue;
-    for(const n of scope.querySelectorAll('h1,h2,h3,h4,h5,p,span,strong,b,small,label,button,a,td,th,li,div,summary,input,select,textarea')){
-      if(n.closest('[hidden],.pf-campaign-row,.d-mint-details,svg,[aria-hidden=true]')||!n.getClientRects().length)continue;
-      if(!n.matches('input,select,textarea')&&![...n.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim()))continue;
-      const cs=style(n);if(cs.visibility==='hidden'||Number(cs.opacity)<.8||n.matches(':disabled'))continue;
-      const rect=n.getBoundingClientRect();if(rect.bottom<0||rect.top>innerHeight||rect.right<0||rect.left>innerWidth)continue;
-      const back=bg(n),fg=colors(cs.color)[0];if(!back?.length||!fg)continue;
-      const min=c=>Math.min(...back.map(b=>contrast(c,b)));
-      if(min(fg)>=4.5)continue;
-      const black=min([0,0,0]),white=min([255,255,255]);if(Math.max(black,white)<4.5)continue;
-      n.dataset.da77Contrast=black>=white?'black':'white';marked.add(n);
-    }
+   for(const scope of document.querySelectorAll(scopeSelector)){
+     if(scope.closest('[hidden]')||style(scope).display==='none')continue;
+     for(const n of scope.querySelectorAll(candidateSelector)){
+       if(n.closest(skipped))continue;
+       if(!n.matches('input,select,textarea')&&![...n.childNodes].some(x=>x.nodeType===3&&x.nodeValue.trim()))continue;
+       const cs=style(n);
+       if(cs.display==='none'||cs.visibility==='hidden'||Number(cs.opacity)<.8||n.matches(':disabled'))continue;
+       const back=bg(n),fg=colors(cs.webkitTextFillColor||cs.color)[0];
+       if(!back?.length||!fg)continue;
+       const min=c=>Math.min(...back.map(b=>contrast(c,b)));
+       if(min(fg)>=4.5)continue;
+       const black=min([0,0,0]),white=min([255,255,255]);
+       if(Math.max(black,white)<4.5)continue;
+       fixes.push([n,black>=white?'black':'white']);
+     }
    }
+   for(const [n,ink] of fixes){n.dataset.da77Contrast=ink;marked.add(n)}
  }
  system.addEventListener('change',()=>{updateTheme();schedule()});
- document.addEventListener('scroll',schedule,{capture:true,passive:true});document.addEventListener('focusin',schedule);
- new MutationObserver(schedule).observe(body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','hidden','aria-current','aria-pressed','aria-expanded']});
+ // Ignore chrome motion and the magnetic pill's scrolling-only class.
+ // The mutation callback runs before paint and scans only actual content changes.
+ const keyClasses=s=>String(s||'').split(/\s+/).filter(x=>x&&!/^da1575-(scrolling|away-top)$|^mlg-pill-scroll-lock$/.test(x)).sort().join(' ');
+ new MutationObserver(records=>{
+   if(records.some(r=>{
+     const target=r.target.nodeType===1?r.target:r.target.parentElement;
+     if(!target)return false;
+     if(target===body)return r.type==='attributes'&&r.attributeName==='class'&&
+       /\bworkspace-active\b/.test(r.oldValue||'')!==body.classList.contains('workspace-active');
+     if(!target.closest(scopeSelector))return false;
+     if(r.type==='attributes'&&r.attributeName==='class'&&keyClasses(r.oldValue)===keyClasses(target.className))return false;
+     return true;
+   }))schedule();
+ }).observe(body,{subtree:true,childList:true,characterData:true,attributes:true,attributeOldValue:true,attributeFilter:['class','hidden','open','aria-current','aria-pressed','aria-expanded','data-ui15-tone','data-status']});
+ new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:['data-da77-theme']});
  schedule();
 })();
