@@ -1,8 +1,8 @@
-/* UI.15.9.3 — Co Theme: Violet Bloom (option 3). Existing cards/navigation retained. */
+/* UI.15.9.4 — Brighter Blue restored; existing card colors, fonts and layouts retained. */
 html:root[data-da77-theme="co"] {
  color-scheme:dark!important;
- --da74-bg:#3842a2;--da74-text:#f7f8ff;--da74-muted:#c9cde0;
- --da74-panel:#191e34;--da74-soft:#3b3056;--da74-field:#151b31;--da74-edge:#414b65;
+ --da74-bg:#1c467f;--da74-text:#f7f8ff;--da74-muted:#c9cde0;
+ --da74-panel:#191e34;--da74-soft:#232a40;--da74-field:#151b31;--da74-edge:#414b65;
  --da74-primary:#fafbff;--da74-on-primary:#11172b;--da74-focus:#a8b9ff;
  --da74-pay-a:#106d4e;--da74-pay-b:#0c483b;--da74-due-a:#663ec0;--da74-due-b:#372173;
  --da74-gold-a:#8c5316;--da74-gold-b:#62401c;--da74-gold-ink:#fff;--da74-gold-value:#ffe16c;
@@ -10,11 +10,11 @@ html:root[data-da77-theme="co"] {
  --da74-mint-a:#146e73;--da74-mint-b:#125054;--da74-mint-ink:#fff;--da74-mint-value:#a4f9e9;
  --da74-rose-a:#85408c;--da74-rose-b:#57265f;--da74-rose-ink:#fff;--da74-rose-value:#f0c8ff;
  --da75-kpi-ink:#fff;--da75-carbon:#232a40;--da75-blue:#304fcb;--da75-glass:#191e34;--da75-outline:#414b65;
- --da75-dock:#2c264b;--da75-dock-ink:#f7f8ff;--da75-dock-active:#303d66;
+ --da75-dock:#151b31;--da75-dock-ink:#f7f8ff;--da75-dock-active:#303d66;
  --da75-mint:#197b5c;--da75-mint-ink:#f5fffb;
- --da76-ink:#f7f8ff;--da77-ink:#f7f8ff;--da77-menu-bg:#2c264b;--da77-menu-active:#453467;
+ --da76-ink:#f7f8ff;--da77-ink:#f7f8ff;--da77-menu-bg:#1c2037;--da77-menu-active:#353a57;
  --da77-green:linear-gradient(145deg,#197b5c,#114638);
- --da1592-canvas:linear-gradient(145deg,#3842a2,#57309a 42%,#a03b76);
+ --da1592-canvas:linear-gradient(145deg,#1c467f,#29183f);
  --da1592-cta:linear-gradient(100deg,#773ae9,#2c54db);
  background:var(--da1592-canvas) fixed!important;
 }
@@ -62,5 +62,33 @@ html body.da1573 #dockAccountActions .da1592-options:not([hidden]) {display:grid
 html body.da1573 #dockAccountActions .da1592-options button {display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px;min-height:36px!important;padding:6px 9px!important;width:100%;background:transparent!important;border:0!important;border-radius:7px!important;font-size:12px!important}
 html body.da1573 #dockAccountActions .da1592-options button[aria-pressed=true] {background:var(--da77-menu-active)!important;font-weight:700!important}
 .da1592-swatch {width:15px;height:15px;border-radius:50%;border:1px solid #8996b4;flex:none}
-.da1592-swatch[data-theme=light]{background:#fff}.da1592-swatch[data-theme=dark]{background:#10141d}.da1592-swatch[data-theme=co]{background:linear-gradient(135deg,#3842a2,#57309a,#a03b76)}
+.da1592-swatch[data-theme=light]{background:#fff}.da1592-swatch[data-theme=dark]{background:#10141d}.da1592-swatch[data-theme=co]{background:linear-gradient(135deg,#1c467f,#29183f)}
 .da1592-check{margin-inline-start:auto}
+
+/* UI.15.9.4: four compact action cards; existing dashboard styles untouched. */
+html body.da1573 #workspaceContent #dashboard .da1594-monitor-grid{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ gap:10px!important;width:100%;min-width:0;margin:10px 0;padding:0;
+}
+html body.da1573 #workspaceContent #dashboard .da1594-monitor-grid>button.da1594-monitor-card{
+ display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:8px!important;
+ width:100%!important;max-width:none!important;min-width:0!important;min-height:84px!important;height:auto!important;
+ padding:10px 6px!important;margin:0!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere;
+ border:1px solid var(--da1594-edge)!important;border-radius:15px!important;
+ background:linear-gradient(145deg,var(--da1594-a),var(--da1594-b))!important;color:var(--da1594-ink)!important;
+ -webkit-text-fill-color:currentColor!important;box-shadow:inset 0 1px 0 #ffffff24!important;
+ font-size:clamp(11px,3.3vw,14px)!important;line-height:1.3!important;font-weight:650!important;
+}
+html body.da1573 #dashboard .da1594-monitor-card[data-da1594-tone=reports]{--da1594-a:light-dark(#9fc9f4,#265c9f);--da1594-b:light-dark(#76aee6,#1c3e78);--da1594-edge:light-dark(#96bde3,#628fc4);--da1594-ink:light-dark(#162d49,#fff)}
+html body.da1573 #dashboard .da1594-monitor-card[data-da1594-tone=daily]{--da1594-a:light-dark(#c7b5ee,#6647a4);--da1594-b:light-dark(#a892db,#39266c);--da1594-edge:light-dark(#bba6e3,#9277bf);--da1594-ink:light-dark(#2b194e,#fff)}
+html body.da1573 #dashboard .da1594-monitor-card[data-da1594-tone=score]{--da1594-a:light-dark(#a3dfd0,#1a756a);--da1594-b:light-dark(#71c9b7,#114c49);--da1594-edge:light-dark(#8bd3c3,#4aa69a);--da1594-ink:light-dark(#123f38,#fff)}
+html body.da1573 #dashboard .da1594-monitor-card[data-da1594-tone=follow]{--da1594-a:light-dark(#eac4dd,#883e87);--da1594-b:light-dark(#dc9dc8,#542c67);--da1594-edge:light-dark(#e3b6d2,#b66fae);--da1594-ink:light-dark(#4a2140,#fff)}
+/* Co Theme follows its already approved category palette, including the existing card ink/gradients. */
+html:root[data-da77-theme="co"] body.da1573 #dashboard .da1594-monitor-card[data-da1594-tone=reports]{--da1594-a:var(--da74-sky-a);--da1594-b:var(--da74-sky-b);--da1594-edge:#72a4e2;--da1594-ink:#fff}
+html:root[data-da77-theme="co"] body.da1573 #dashboard .da1594-monitor-card[data-da1594-tone=daily]{--da1594-a:var(--da74-due-a);--da1594-b:var(--da74-due-b);--da1594-edge:#9677e2;--da1594-ink:#fff}
+html:root[data-da77-theme="co"] body.da1573 #dashboard .da1594-monitor-card[data-da1594-tone=score]{--da1594-a:var(--da74-mint-a);--da1594-b:var(--da74-mint-b);--da1594-edge:#50b6b5;--da1594-ink:#fff}
+html:root[data-da77-theme="co"] body.da1573 #dashboard .da1594-monitor-card[data-da1594-tone=follow]{--da1594-a:var(--da74-rose-a);--da1594-b:var(--da74-rose-b);--da1594-edge:#c77bc9;--da1594-ink:#fff}
+html body.da1573 #dashboard .da1594-monitor-card :is(.da1594-monitor-label,.da1594-monitor-icon,svg){color:inherit!important;-webkit-text-fill-color:currentColor!important}
+.da1594-monitor-icon{display:grid;place-items:center;flex:none;width:24px;height:24px}
+.da1594-monitor-icon svg{width:22px;height:22px}
+.da1594-partial-notice{display:block;margin-top:8px}
