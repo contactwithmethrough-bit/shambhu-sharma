@@ -1,18 +1,39 @@
 (() => {
  'use strict';
- const root=document.documentElement, body=document.body, header=document.querySelector('header.da1571-royal');
- const dock=document.getElementById('dockAccount'), more=document.getElementById('dockAccountActions'), nav=document.getElementById('menu');
- const system=matchMedia('(prefers-color-scheme: dark)');
- const key='da-crm-appearance';
+ const root=document.documentElement,key='da-crm-appearance',themes={light:'Light',dark:'Dark',co:'Co Theme'};
  function read(){try{return localStorage.getItem(key)}catch{return null}}
- function set(theme){if(theme==='light'||theme==='dark'){root.dataset.da77Theme=theme;try{localStorage.setItem(key,theme)}catch{}}updateTheme();schedule();}
- const initial=read();if(['light','dark'].includes(initial))root.dataset.da77Theme=initial;
- function dark(){return root.dataset.da77Theme==='dark'||(!root.dataset.da77Theme&&system.matches)}
- let toggle;
- function updateTheme(){if(toggle){toggle.textContent=dark()?'Light mode':'Dark mode';toggle.setAttribute('aria-pressed',String(dark()));}}
+ const valid=theme=>Object.hasOwn(themes,theme);
+ const saved=read();if(valid(saved))root.dataset.da77Theme=saved;
+ // Set the saved appearance before body paint. Initialize existing contrast and
+ // menu handlers only when the document is available.
+ function init(){
+ const body=document.body,header=document.querySelector('header.da1571-royal');
+ const dock=document.getElementById('dockAccount'),more=document.getElementById('dockAccountActions'),nav=document.getElementById('menu');
+ const system=matchMedia('(prefers-color-scheme: dark)');
+ function current(){return valid(root.dataset.da77Theme)?root.dataset.da77Theme:system.matches?'dark':'light'}
+ function dark(){return current()!=='light'}
+ function set(theme){if(valid(theme)){root.dataset.da77Theme=theme;try{localStorage.setItem(key,theme)}catch{}}updateTheme();schedule()}
+ let toggle,group,label;const buttons=[];
+ function updateTheme(){if(!toggle)return;label.textContent=themes[current()];for(const [theme,b,check] of buttons){const active=current()===theme;b.setAttribute('aria-pressed',String(active));check.textContent=active?'✓':''}}
+ function collapse(){if(!group)return;group.hidden=true;toggle.setAttribute('aria-expanded','false')}
  if(more){
-   toggle=document.createElement('button');toggle.type='button';toggle.className='r-control da77-theme';toggle.setAttribute('aria-label','Switch light or dark mode');toggle.addEventListener('click',()=>{set(dark()?'light':'dark');if(!more.hidden)dock?.click();});
-   more.insertBefore(toggle,more.querySelector('#logout'));updateTheme();
+   toggle=document.createElement('button');toggle.type='button';toggle.className='r-control da77-theme';toggle.setAttribute('aria-label','Choose theme');toggle.setAttribute('aria-controls','da1592-theme-options');toggle.setAttribute('aria-expanded','false');
+   const icon=document.createElement('span');icon.textContent='◐';icon.setAttribute('aria-hidden','true');
+   const text=document.createElement('span');text.textContent='Theme';
+   label=document.createElement('span');label.className='da1592-theme-label';
+   const arrow=document.createElement('span');arrow.textContent='⌄';arrow.setAttribute('aria-hidden','true');
+   toggle.append(icon,text,label,arrow);
+   group=document.createElement('div');group.id='da1592-theme-options';group.className='da1592-options';group.hidden=true;group.setAttribute('role','group');group.setAttribute('aria-label','Appearance');
+   for(const [theme,name] of Object.entries(themes)){
+     const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed','false');
+     const swatch=document.createElement('span');swatch.className='da1592-swatch';swatch.dataset.theme=theme;swatch.setAttribute('aria-hidden','true');
+     const title=document.createElement('span');title.textContent=name;
+     const check=document.createElement('span');check.className='da1592-check';check.setAttribute('aria-hidden','true');
+     b.append(swatch,title,check);b.addEventListener('click',()=>{set(theme);collapse();toggle.focus({preventScroll:true})});group.append(b);buttons.push([theme,b,check]);
+   }
+   toggle.addEventListener('click',()=>{group.hidden=!group.hidden;toggle.setAttribute('aria-expanded',String(!group.hidden))});
+   const logout=more.querySelector('#logout');more.insertBefore(toggle,logout);more.insertBefore(group,logout);updateTheme();
+   new MutationObserver(()=>{if(more.hidden)collapse()}).observe(more,{attributes:true,attributeFilter:['hidden']});
  }
  function place(){if(!header||!dock||dock.hidden)return;const r=dock.getBoundingClientRect(),h=header.getBoundingClientRect();if(r.height<1)return;
   body.style.setProperty('--da77-popup-top',Math.max(8,Math.ceil(r.bottom+10))+'px');
@@ -100,4 +121,6 @@
  }).observe(body,{subtree:true,childList:true,characterData:true,attributes:true,attributeOldValue:true,attributeFilter:['class','hidden','open','aria-current','aria-pressed','aria-expanded','data-ui15-tone','data-status']});
  new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:['data-da77-theme']});
  schedule();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();

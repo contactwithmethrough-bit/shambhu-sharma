@@ -1,0 +1,65 @@
+/* UI.15.9.2 — Co Theme only: Vivid Glass. Existing dimensions/navigation retained. */
+html:root[data-da77-theme="co"] {
+ color-scheme:dark!important;
+ --da74-bg:#10172e;--da74-text:#f7f8ff;--da74-muted:#c9cde0;
+ --da74-panel:#191e34;--da74-soft:#232a40;--da74-field:#151b31;--da74-edge:#414b65;
+ --da74-primary:#fafbff;--da74-on-primary:#11172b;--da74-focus:#a8b9ff;
+ --da74-pay-a:#106d4e;--da74-pay-b:#0c483b;--da74-due-a:#663ec0;--da74-due-b:#372173;
+ --da74-gold-a:#8c5316;--da74-gold-b:#62401c;--da74-gold-ink:#fff;--da74-gold-value:#ffe16c;
+ --da74-sky-a:#1d60b0;--da74-sky-b:#183e83;--da74-sky-ink:#fff;--da74-sky-value:#c4e5ff;
+ --da74-mint-a:#146e73;--da74-mint-b:#125054;--da74-mint-ink:#fff;--da74-mint-value:#a4f9e9;
+ --da74-rose-a:#85408c;--da74-rose-b:#57265f;--da74-rose-ink:#fff;--da74-rose-value:#f0c8ff;
+ --da75-kpi-ink:#fff;--da75-carbon:#232a40;--da75-blue:#304fcb;--da75-glass:#191e34;--da75-outline:#414b65;
+ --da75-dock:#151b31;--da75-dock-ink:#f7f8ff;--da75-dock-active:#303d66;
+ --da75-mint:#197b5c;--da75-mint-ink:#f5fffb;
+ --da76-ink:#f7f8ff;--da77-ink:#f7f8ff;--da77-menu-bg:#1c2037;--da77-menu-active:#353a57;
+ --da77-green:linear-gradient(145deg,#197b5c,#114638);
+ --da1592-canvas:radial-gradient(ellipse at 0% 25%,#12264a 0%,transparent 65%),linear-gradient(145deg,#0b1227,#111329 45%,#261032);
+ --da1592-cta:linear-gradient(100deg,#773ae9,#2c54db);
+ background:var(--da1592-canvas) fixed!important;
+}
+html:root[data-da77-theme="co"] body.da1573 {background:transparent!important;color:var(--da74-text)!important;}
+html:root[data-da77-theme="co"] body.da1573 > footer {background:transparent!important}
+html:root[data-da77-theme="co"] body.da1573 > header .da-vector-wordmark .da-vector-ad {color:#a684ff!important}
+html:root[data-da77-theme="co"] body:is(.da1573,#da1592-specificity) #workspaceContent .da1573-overview-pair > .da1573-verified {border:1px solid #41a68b!important}
+html:root[data-da77-theme="co"] body:is(.da1573,#da1592-specificity) #workspaceContent .da1573-overview-pair > .da1573-deadline {border:1px solid #9677e2!important}
+html:root[data-da77-theme="co"] body:is(.da1573,#da1592-specificity) #workspaceContent .da1573-overview-pair :is(.da1573-overview-value,.v2-amount,.mlg-deadline-value) {color:#ffe16c!important;-webkit-text-fill-color:currentColor!important}
+html:root[data-da77-theme="co"] body:is(.da1573,#da1592-specificity) #dashboard :is(.da1573-overview-kpis,.d-kpis,.da1575-kpis)>:is(.d-gold,.da1573-tone-gold,[data-da1575-kpi=gold]) {border:1px solid #d9a55c!important;--da1592-value:#ffe16c}
+html:root[data-da77-theme="co"] body:is(.da1573,#da1592-specificity) #dashboard :is(.da1573-overview-kpis,.d-kpis,.da1575-kpis)>:is(.d-sapphire,.da1573-tone-sky,[data-da1575-kpi=sky]) {border:1px solid #72a4e2!important;--da1592-value:#c4e5ff}
+html:root[data-da77-theme="co"] body:is(.da1573,#da1592-specificity) #dashboard :is(.da1573-overview-kpis,.d-kpis,.da1575-kpis)>:is(.d-mint,.da1573-tone-mint,[data-da1575-kpi=mint]) {border:1px solid #50b6b5!important;--da1592-value:#a4f9e9}
+html:root[data-da77-theme="co"] body:is(.da1573,#da1592-specificity) #dashboard :is(.da1573-overview-kpis,.d-kpis,.da1575-kpis)>:is(.d-rose,.da1573-tone-rose,[data-da1575-kpi=rose]) {border:1px solid #c77bc9!important;--da1592-value:#f0c8ff}
+html:root[data-da77-theme="co"] body:is(.da1573,#da1592-specificity) #workspaceContent #dashboard :is(.da1573-overview-kpis,.d-kpis,.da1575-kpis) :is(.d-value,.v2-value,.da1573-value) {color:var(--da1592-value,#fff)!important;-webkit-text-fill-color:currentColor!important}
+html:root[data-da77-theme="co"] body:is(.da1573,#da1592-specificity) #workspaceContent #dashboard .d-campaign-preview .pf-campaign-row {background:#141b31!important;border-color:#39415b!important}
+html:root[data-da77-theme="co"] body:is(.da1573,#da1592-specificity) #workspaceContent :is(.d-mint-details) {background:var(--da77-green)!important;border-color:#45a785!important;color:#f5fffb!important;--ink:#f5fffb;--rg-ink:#f5fffb}
+html:root[data-da77-theme="co"] body:is(.da1573,#da1592-specificity) #workspaceContent #dashboard .d-campaign-preview .pf-campaign-row::before {background:var(--da77-green)!important;border-color:#45a785!important}
+html:root[data-da77-theme="co"] body:is(.da1573,#da1592-specificity) #workspaceContent #dashboard .d-campaign-preview .pf-campaign-row>td:nth-child(-n+2) .d-id,
+html:root[data-da77-theme="co"] body:is(.da1573,#da1592-specificity) #workspaceContent .d-ids:has(>.d-id.d-gold)>.d-id:is(.d-gold,.d-silver,.d-neutral) {background:linear-gradient(145deg,#805424,#5b381c)!important;border-color:#bd934f!important;--ink:#f7f8ff;--rg-ink:#f7f8ff;color:#fff!important}
+html:root[data-da77-theme="co"] body:is(.da1573,#da1592-specificity) #workspaceContent #dashboard .d-campaign-preview .pf-campaign-row>td:nth-child(-n+2) .d-id .d-label,
+html:root[data-da77-theme="co"] body:is(.da1573,#da1592-specificity) #workspaceContent .d-ids:has(>.d-id.d-gold)>.d-id:is(.d-gold,.d-silver,.d-neutral) .d-label {color:#ffe16c!important;-webkit-text-fill-color:currentColor!important}
+html:root[data-da77-theme="co"] body:is(.da1573,#da1592-specificity) #workspaceContent #dashboard .d-campaign-preview .pf-campaign-row>td:nth-child(3) .d-id {background:linear-gradient(145deg,#6143b1,#382970)!important;border-color:#9276d9!important}
+html:root[data-da77-theme="co"] body:is(.da1573,#da1592-specificity) #workspaceContent #dashboard .d-campaign-preview .pf-campaign-row>td:nth-child(6) :is(.campaign-budget-value,.d-value),
+html:root[data-da77-theme="co"] body:is(.da1573,#da1592-specificity) #workspaceContent #dashboard .d-campaign-preview .pf-campaign-row>td:nth-child(6) {color:#fff1b4!important;-webkit-text-fill-color:currentColor!important}
+html:root[data-da77-theme="co"] body:is(.da1573,#da1592-specificity) #workspaceContent #dashboard :is(.da1576-reveal,.d-campaign-preview .pf-campaign-row>td:last-child button),
+html:root[data-da77-theme="co"] body:is(.da1573,#da1592-specificity) #workspaceContent :is(.primary:not(.da1573-status),.d-open,.da1573-open-sheet) {background:var(--da1592-cta)!important;border-color:#786be7!important;color:#fff!important;-webkit-text-fill-color:currentColor!important}
+html:root[data-da77-theme="co"] body:is(.da1573,#da1592-specificity) #workspaceContent #dashboard :is(.ref-tabs,.ref-segment) button:is([aria-current=page],[aria-pressed=true],[aria-selected=true]) {background:#fafbff!important;color:#11172b!important;-webkit-text-fill-color:currentColor!important}
+html:root[data-da77-theme="co"] body:is(.da1573,#da1592-specificity) header #dockAccountActions button.r-danger {color:#ff9cae!important}
+/* Only the account popup layout changes in Light/Dark; their palettes stay intact.
+   Preserve authorized buttons, hidden state, DOM order and existing listeners. */
+html body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) {
+ width:min(260px,calc(100vw - 24px))!important;padding:5px 9px!important;border-radius:14px!important;
+ max-height:calc(100dvh - var(--da77-popup-top,90px) - 12px)!important;overflow:auto!important;gap:0!important;
+}
+html body.da1573 header.da1571-royal #dockAccountActions > button:not([hidden]) {
+ display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;width:100%!important;
+ min-height:42px!important;padding:8px 6px!important;text-align:left!important;background:transparent!important;border:0!important;
+ border-radius:0!important;border-bottom:1px solid var(--da74-edge)!important;box-shadow:none!important;font-weight:650!important;font-size:13px!important;
+}
+html body.da1573 header.da1571-royal #dockAccountActions > button:last-child {border-bottom:0!important}
+html body.da1573 #dockAccountActions .da1592-theme-label {margin-inline-start:auto;font-size:11px;font-weight:400;color:var(--da74-muted)!important}
+html body.da1573 #dockAccountActions .da1592-options[hidden] {display:none!important}
+html body.da1573 #dockAccountActions .da1592-options:not([hidden]) {display:grid!important;gap:3px;padding:4px;margin:2px 0 6px;background:var(--da74-soft);border-radius:9px}
+html body.da1573 #dockAccountActions .da1592-options button {display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px;min-height:36px!important;padding:6px 9px!important;width:100%;background:transparent!important;border:0!important;border-radius:7px!important;font-size:12px!important}
+html body.da1573 #dockAccountActions .da1592-options button[aria-pressed=true] {background:var(--da77-menu-active)!important;font-weight:700!important}
+.da1592-swatch {width:15px;height:15px;border-radius:50%;border:1px solid #8996b4;flex:none}
+.da1592-swatch[data-theme=light]{background:#fff}.da1592-swatch[data-theme=dark]{background:#10141d}.da1592-swatch[data-theme=co]{background:linear-gradient(135deg,#103264,#663ec0)}
+.da1592-check{margin-inline-start:auto}
