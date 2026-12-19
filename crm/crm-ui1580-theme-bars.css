@@ -1,0 +1,25 @@
+/* UI.15.8.0 — follow CRM-selected theme; native APK synchronizes icon appearance.
+   Preserve the existing fixed edge overlays and all previous UI. */
+@media (max-width:800px), (pointer:coarse) and (max-height:500px) {
+  html body.da1572.da1573.workspace-active {
+    --da79-bar-rgb:250,250,250;
+    --da79-status-core:max(24px,env(safe-area-inset-top,0px));
+    --da79-nav-core:max(25px,env(safe-area-inset-bottom,0px));
+    --da79-feather:15px;
+  }
+  @media(prefers-color-scheme:dark) {
+    html body.da1572.da1573.workspace-active {--da79-bar-rgb:0,0,0}
+  }
+  html:root[data-da77-theme="light"] body.da1572.da1573.workspace-active {--da79-bar-rgb:250,250,250}
+  html:root[data-da77-theme="dark"] body.da1572.da1573.workspace-active {--da79-bar-rgb:0,0,0}
+  #da79-status-protection::after,#da79-nav-protection::after {
+    background:linear-gradient(var(--da79-dir),
+      rgba(var(--da79-bar-rgb),.97) 0,
+      rgba(var(--da79-bar-rgb),.93) var(--da79-core),
+      rgba(var(--da79-bar-rgb),.38) calc(var(--da79-core) + 7px),
+      rgba(var(--da79-bar-rgb),0) 100%);
+  }
+  #da79-status-protection::before,#da79-nav-protection::before {
+    -webkit-backdrop-filter:blur(11px);backdrop-filter:blur(11px);opacity:.55;
+  }
+}
