@@ -132,21 +132,17 @@ function da88Put(ticket,data){
  }
  da88Ram.set(ticket.key,{json,bytes,expires:now+ticket.ttl});da88Bytes+=bytes;
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden){da88Clear();dashboardRevision++;}});
-window.addEventListener('pagehide',()=>{da88Clear();dashboardRevision++;});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){da89Clear();da88Clear();dashboardRevision++;}});
+window.addEventListener('pagehide',()=>{da89Clear();da88Clear();dashboardRevision++;});
 
-// UI.15.8.9 — retained authorized view trees; verify their exact read dependencies on return.
-const da89Views=new Map(),da89Menus=new Map(),da89Tracked=new Map();
+// UI.15.9.0 — retained authorized view trees; no navigation-time comparison requests.
+const da89Views=new Map(),da89Menus=new Map();
+let da90Generation=0;
 let da89Actions=new WeakMap();
-const da89MaxViews=12,da89MaxReads=120,da89MaxChars=2500000;
-function da89Clear(){for(const f of da89Tracked.keys()){f.da89Reads?.clear();f.da89Overflow=true;}da89Tracked.clear();da89Views.clear();da89Menus.clear();da89Actions=new WeakMap();}
+const da89MaxViews=12;
+function da89Clear(){da90Generation++;da89Views.clear();da89Menus.clear();da89Actions=new WeakMap();}
 function da89CoreKey(key){
- return /^(list:|project:|campaigns:|campaign:|reports$|report:|lead-list$|lead-sheet:|weekly-reports$|weekly-report:|directory$|customer-index$|customer-v2:|customer-leads-v2:|customer-reports-v2:|team-index:|team-v2:|customers-index$|customers-account:|continuity:|subset:|live-v2$|payment-overview$|pay:(?!record$)|scoreboard$|followup-monitor|followup-directory|daily-entry$)/.test(key||'');
-}
-function da89Signature(value){
- if(value===null||typeof value!=='object')return JSON.stringify(value);
- if(Array.isArray(value))return '['+value.map(da89Signature).join(',')+']';
- return '{'+Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+da89Signature(value[k])).join(',')+'}';
+ return /^(list:|project:|campaigns:|campaign:|reports$|report:|lead-list$|lead-sheet:|weekly-reports$|weekly-report:|directory$|customer-index$|customer-v2:|customer-leads-v2:|customer-reports-v2:|team-index:|team-v2:|customers-index$|customers-account:|continuity:|subset:|live-v2$|payment-overview$|pay:(?!record$)|scoreboard$|followup-monitor|followup-directory|followup-customers$|followup-campaigns:|daily-entry$)/.test(key||'');
 }
 function da89ReadTicket(action,body,signal){
  const frame=navCurrent;
@@ -154,32 +150,11 @@ function da89ReadTicket(action,body,signal){
  if(frame.key==='dashboard'&&signal!==dashboardPreview?.signal)return null;
  const module=action==='accountView'?body.module:action;
  const approved=action==='listUsers'||(Object.hasOwn(da88ReadOps,module)&&da88ReadOps[module].includes(body.op));
- if(!approved)return null;
- return {frame,actor:me,ctx:accountView,mode:auditMode,epoch:navEpoch,action,body:navCopy(body)};
+ return approved?{frame,actor:me,ctx:accountView,mode:auditMode,epoch:navEpoch,generation:da90Generation}:null;
 }
-function da89Observed(frame,action,body,data){
- // Deadline card only displays the effective deadline and IST date, not the monitoring response's moving counters.
- if(frame.key==='dashboard'&&action==='daily_entry'&&body.op==='read'){
-  const d=data?.result;
-  return {today:d?.today??null,due:d?.today_due_at||(d?.date===d?.today?d?.due_at:null)||null};
- }
- return data;
-}
-function da89Record(ticket,data){
- if(!ticket||ticket.actor!==me||ticket.ctx!==accountView||ticket.mode!==auditMode||ticket.epoch!==navEpoch)return;
- const f=ticket.frame;
- if(f.da89Overflow)return;
- const key=JSON.stringify([ticket.action,ticket.body]),value=da89Signature(da89Observed(f,ticket.action,ticket.body,data)),reads=f.da89Reads??=new Map();
- if(!reads.has(key)&&reads.size>=da89MaxReads){f.da89Overflow=true;reads.clear();da89Tracked.delete(f);return;}
- reads.set(key,{action:ticket.action,body:ticket.body,value});
- let chars=0;for(const r of reads.values())chars+=r.value.length;
- if(chars>da89MaxChars){f.da89Overflow=true;reads.clear();da89Tracked.delete(f);return;}
- da89Tracked.delete(f);da89Tracked.set(f,chars);
- let total=0;for(const size of da89Tracked.values())total+=size;
- while(da89Tracked.size>16||total>8000000){
-  const oldest=da89Tracked.keys().next().value;total-=da89Tracked.get(oldest);da89Tracked.delete(oldest);
-  oldest.da89Reads?.clear();oldest.da89Overflow=true;da89Views.delete(oldest);
- }
+function da89Record(ticket){
+ if(!ticket||ticket.actor!==me||ticket.ctx!==accountView||ticket.mode!==auditMode||ticket.epoch!==navEpoch||ticket.generation!==da90Generation)return;
+ ticket.frame.da90ReadGeneration=da90Generation;
 }
 function da89Scope(entry){return entry&&me&&entry.actor===me&&entry.ctx===accountView&&entry.mode===auditMode&&entry.epoch===navEpoch;}
 function da89States(){return {viewState,registry,reportState,campaignState,leadListState,leadState,portalState,weeklyListState};}
@@ -187,7 +162,7 @@ function da89RestoreStates(s){({viewState,registry,reportState,campaignState,lea
 function da89Save(){
  const f=navCurrent;
  if(f)da89Views.delete(f);
- if(!f||!me||!f.da89Ready||f.da89Overflow||f.da89Bad||!da89CoreKey(f.key)||$('core').hidden)return;
+ if(!f||!me||!f.da89Ready||f.da89Bad||!da89CoreKey(f.key)||$('core').hidden)return;
  const root=$('coreBody');
  // Never reuse unfinished screens, sensitive forms or unsubmitted edits.
  if(root.querySelector('.crm-placeholder,input[type=password],input[type=file]')||root.querySelectorAll('*').length>3500)return;
@@ -196,40 +171,14 @@ function da89Save(){
   const baseline=f.da89Controls?.get(control);
   if(control.form&&!/^(Search|Apply filters|Open month)$/i.test(control.form.querySelector('button[type=submit]')?.textContent||'')&&(baseline===undefined||value!==baseline))return;
  }
- if(!f.da89Reads?.size&&!/^(live-v2|continuity:choose)$/.test(f.key))return;
+ if(f.da90ReadGeneration!==da90Generation&&!/^(live-v2|continuity:choose)$/.test(f.key))return;
  da89Views.delete(f);
  da89Views.set(f,{frame:f,nodes:[...root.childNodes],states:da89States(),actor:me,ctx:accountView,mode:auditMode,epoch:navEpoch});
  while(da89Views.size>da89MaxViews)da89Views.delete(da89Views.keys().next().value);
 }
-async function da89Verify(frame){
- if(!frame||frame.da89Overflow||frame.da89Bad)return false;
- if(!frame.da89Reads?.size)return /^(live-v2|continuity:choose)$/.test(frame.key)||(frame.key==='dashboard'&&!canOverview());
- const actor=me,ctx=accountView,mode=auditMode,epoch=navEpoch,signal=readNavigation?.signal;
- const valid=()=>me===actor&&accountView===ctx&&auditMode===mode&&navEpoch===epoch&&!signal?.aborted;
- const reads=[...frame.da89Reads.values()];let next=0,changed=false;
- async function worker(){
-  while(valid()&&!changed&&next<reads.length){
-   const r=reads[next++];
-   try{
-    const response=await fetch('/api/crm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:r.action,...r.body}),credentials:'same-origin',cache:'no-store',...(signal?{signal}:{})});
-    if(!valid())return;
-    if(response.status===401){da89Clear();da88Clear();signedOut();return;}
-    if(!response.ok){changed=true;if(response.status===403){da89Clear();da88Clear();dashboardRevision++;}return;}
-    const data=await response.json();
-    if(!valid())return;
-    if(da89Signature(da89Observed(frame,r.action,r.body,data))!==r.value)changed=true;
-   }catch{changed=true;}
-  }
- }
- await Promise.all(Array.from({length:Math.min(3,reads.length)},worker));
- if(!valid())return false;
- if(changed)da88Clear();
- return !changed;
-}
-async function da89RestoreCore(frame,entry,enter=false){
- if(!da89Scope(entry)||frame.da89Overflow)return false;
- // Keep the current view until its authorized reads have been checked; no loading tree is built.
- if(!await da89Verify(entry.frame)||!da89Scope(entry)||readNavigation?.signal.aborted)return false;
+function da89RestoreCore(frame,entry,enter=false){
+ if(!da89Scope(entry)||readNavigation?.signal.aborted)return false;
+ // Restore the actual nodes immediately, without network requests.
  if(enter)navEnter(frame.key,frame.restore);
  da89RestoreStates(entry.states);
  const root=$('coreBody');
@@ -239,20 +188,12 @@ async function da89RestoreCore(frame,entry,enter=false){
  frame.da89Ready=true;
  return true;
 }
-async function da89CheckDashboard(frame){
- if(!frame?.dashboardSnapshot)return;
- if(await da89Verify(frame)){
-  frame.dashboardSnapshot.revision=dashboardRevision;
- }else if(me&&!readNavigation?.signal.aborted){
-  frame.dashboardSnapshot=null;frame.da89Reads=new Map();frame.da89Overflow=false;frame.da89Bad=false;
- }
-}
 function da89RememberControls(frame){
- if(!da89CoreKey(frame.key)||$('core').hidden)return;
+ const panel=da90VisiblePanel();if(!panel)return;
  frame.da89Controls=new WeakMap();
- for(const c of $('coreBody').querySelectorAll('input,select,textarea'))frame.da89Controls.set(c,c.matches('input[type=checkbox],input[type=radio]')?c.checked:c.value);
+ for(const c of panel.querySelectorAll('input,select,textarea'))frame.da89Controls.set(c,c.matches('input[type=checkbox],input[type=radio]')?c.checked:c.value);
 }
-function da89AliasSafe(key){return /^(list:|campaigns:|reports$|lead-list$|weekly-reports$|directory$|customer-index$|team-index:|customers-index$|continuity:|subset:|live-v2$|payment-overview$|pay:(?!record$)|scoreboard$|followup-monitor$|followup-directory$|daily-entry$)/.test(key);}
+function da89AliasSafe(key){return /^(list:|campaigns:|reports$|lead-list$|weekly-reports$|directory$|customer-index$|team-index:|customers-index$|continuity:|subset:|live-v2$|payment-overview$|pay:(?!record$)|scoreboard$|followup-monitor$|followup-directory$|followup-customers$|followup-campaigns:|daily-entry$)/.test(key);}
 async function da89MenuNavigation(source,fn){
  const label=source?.dataset.menu;
  if(!source||(!label&&!readNavigation))return false;
@@ -260,7 +201,7 @@ async function da89MenuNavigation(source,fn){
  if(!saved||!me)return false;
  if(saved.key==='dashboard'){
   if(!saved.dashboardSnapshot)return false;
-  if(saved===navCurrent){await da89CheckDashboard(saved);if(!me||readNavigation?.signal.aborted)return true;await fn();return true;}
+  if(saved===navCurrent){if(!me||readNavigation?.signal.aborted)return true;await fn();return true;}
   const index=navStack.indexOf(saved);
   if(index>=0){await restoreNavFrame(saved,navStack.slice(0,index));return true;}
   return false;
@@ -268,21 +209,21 @@ async function da89MenuNavigation(source,fn){
  const entry=da89Views.get(saved);
  if(!da89Scope(entry))return false;
  if(saved===navCurrent){
-  if(await da89RestoreCore(saved,entry))return true;
+  if(da89RestoreCore(saved,entry))return true;
   if(!me||readNavigation?.signal.aborted)return true;
   return false;
  }
  const index=navStack.indexOf(saved);
  if(index>=0){await restoreNavFrame(saved,navStack.slice(0,index));return true;}
- // Menu revisits create a normal history entry. Reuse the actual nodes after validation.
+ // Menu revisits create a normal history entry using the existing nodes.
  if(!da89AliasSafe(saved.key))return false;
- if(!await da89Verify(saved)||!da89Scope(entry)||readNavigation?.signal.aborted)return !me||!!readNavigation?.signal.aborted;
+ if(!da89Scope(entry)||readNavigation?.signal.aborted)return !me||!!readNavigation?.signal.aborted;
  navEnter(saved.key,saved.restore);
  const current=navCurrent;
  da89RestoreStates(entry.states);
  replaceTableContent($('coreBody'),...entry.nodes);
  show('core');queueTablesIn($('coreBody'));
- current.da89Reads=new Map(saved.da89Reads||[]);current.da89Ready=true;current.da89Controls=saved.da89Controls;da89Tracked.delete(saved);saved.da89Reads=new Map();saved.da89Overflow=true;da89Tracked.set(current,[...current.da89Reads.values()].reduce((sum,r)=>sum+r.value.length,0));
+ current.da90ReadGeneration=saved.da90ReadGeneration;current.da89Ready=true;current.da89Controls=saved.da89Controls;
  da89Views.delete(saved);
  $('workspaceContent').scrollTop=0;
  return true;
@@ -419,13 +360,12 @@ async function restoreNavFrame(prev,parents){
  navRestoring=true;navRestoreFrame=prev;navStack=[...parents];
  try{
   if(navCurrent?.key==='reset'){target=null;$('resetForm').reset();}
-  if(prev.key==='dashboard'&&prev.dashboardSnapshot)await da89CheckDashboard(prev);
   if(!me||readNavigation?.signal.aborted)return;
   navCurrent=null;
   const retained=da89Views.get(prev);
-  if(!await da89RestoreCore(prev,retained,true)){
+  if(!da89RestoreCore(prev,retained,true)){
    if(!me||readNavigation?.signal.aborted)return;
-   if(prev.key!=='dashboard'||!prev.dashboardSnapshot){prev.da89Reads=new Map();prev.da89Overflow=false;prev.da89Bad=false;}
+   if(prev.key!=='dashboard'||!prev.dashboardSnapshot){prev.da90ReadGeneration=-1;prev.da89Bad=false;}
    await prev.restore();
   }
   readNavigation?.signal.throwIfAborted();
@@ -521,7 +461,7 @@ async function rawApi(action,body={},signal){
  if(!read){
   da88Clear();
   if(readNavigation)throw Error('This action requires a separate edit.');
-  dashboardRevision++;
+  da89Clear();dashboardRevision++;
   stopDashboardPreview();
   leadSummaryRequest?.abort();
  }else if(!signal)signal=readNavigation?.signal;
@@ -612,7 +552,7 @@ async function run(fn,source,controller=null){
  if(pending)return;
  da89Save();
  const refresh=/\b(refresh|reload)\b/i.test(source?.textContent||'');
- if(refresh){da88Clear();dashboardRevision++;if(navCurrent){da89Views.delete(navCurrent);navCurrent.da89Reads=new Map();navCurrent.da89Overflow=false;navCurrent.da89Bad=false;}}
+ if(refresh){da88Clear();if(navCurrent?.key==='dashboard')dashboardRevision++;if(navCurrent){da89Views.delete(navCurrent);navCurrent.da90ReadGeneration=-1;navCurrent.da89Bad=false;}}
  const departure=navCurrent;let completed=false;
  pending=true;readNavigation=controller;
  navDeparture={frame:navCurrent,position:workspacePosition(source)};
@@ -667,6 +607,7 @@ function signedIn(u,{deferHome=false}={}){closeMobileMenu();if(!accountView)audi
    return;
   }
   const task=renderV2Dashboard();
+  frame.da90DashboardTask=task;
   const controller=dashboardPreview;
   void task.catch(error=>{
    if(me===actor&&accountView===ctx&&auditMode===mode&&navCurrent===frame&&dashboardPreview===controller&&!controller?.signal.aborted){
@@ -2042,3 +1983,117 @@ if(document.querySelector('link[href^="./crm-glass-theme.css"]')){
   },{passive:true});
  }
 }
+
+// UI.15.9.0 — explicit refresh of the current route, no navigation or writes.
+function da90VisiblePanel(){return $('workspaceContent').querySelector(':scope > .panel:not([hidden])');}
+function da90Value(control){return control.matches('input[type=checkbox],input[type=radio]')?control.checked:control.value;}
+function da90HasDraft(frame,panel){
+ for(const c of panel.querySelectorAll('form input,form select,form textarea')){
+  if(c.disabled||c.readOnly||c.type==='hidden')continue;
+  if(c.type==='file'){if(c.files?.length)return true;continue;}
+  if(c.type==='password'&&c.value)return true;
+  const before=frame.da89Controls?.get(c);
+  if(before!==undefined&&da90Value(c)!==before)return true;
+  if(before===undefined&&c.matches('input:not([type=checkbox]):not([type=radio]),textarea')&&c.value!==c.defaultValue)return true;
+ }
+ return false;
+}
+function da90CanRefresh(frame,panel,checkDraft=true){
+ return !!(me&&frame&&panel&&navCurrent===frame&&typeof frame.restore==='function'&&!pending&&!document.hidden
+  &&!$('workspace').hidden&&!document.body.classList.contains('mobile-menu-open')
+  &&$('dockAccountActions').hidden&&$('globalResults').hidden
+  &&!['reset','change','view-password'].includes(frame.key)&&(!checkDraft||!da90HasDraft(frame,panel)));
+}
+async function da90RefreshCurrent(frame){
+ if(!frame||navCurrent!==frame||!me)return;
+ // Refresh current view only; other retained screens stay in RAM.
+ da89Views.delete(frame);da88Clear();if(frame.key==='dashboard')dashboardRevision++;
+ frame.da90ReadGeneration=-1;frame.da89Bad=false;frame.da89Ready=false;
+ stopDashboardPreview();leadSummaryRequest?.abort();
+ const signal=readNavigation?.signal;
+ if(frame.key==='dashboard')frame.dashboardSnapshot=null;
+ await frame.restore();
+ if(frame.key==='dashboard'&&navCurrent===frame&&frame.da90DashboardTask){
+  const preview=dashboardPreview;
+  const abort=()=>{if(dashboardPreview===preview)stopDashboardPreview();};
+  signal?.addEventListener('abort',abort,{once:true});
+  try{await frame.da90DashboardTask;}
+  finally{signal?.removeEventListener('abort',abort);}
+ }
+ signal?.throwIfAborted();
+}
+function da90PullOffset(dx,dy){return dy>0&&dy>Math.abs(dx)*1.25?Math.min(76,dy*.52):0;}
+function da90InstallPull(){
+ const viewport=$('workspaceContent');
+ const ring=document.createElement('div');ring.id='da90-refresh-indicator';ring.hidden=true;
+ ring.setAttribute('role','status');ring.setAttribute('aria-label','Refreshing page');
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+ const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+ path.setAttribute('d','M20 11a8 8 0 1 0-2.2 6.2M20 4v7h-7');
+ path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','2.4');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');
+ svg.append(path);ring.append(svg);document.body.append(ring);
+ let gesture=null,refreshing=false,settle=0;
+ function resetVisual(panel,immediate=false){
+  clearTimeout(settle);
+  if(panel){delete panel.dataset.da90Dragging;panel.style.setProperty('--da90-offset','0px');}
+  ring.hidden=true;delete ring.dataset.armed;delete ring.dataset.refreshing;
+  const clean=()=>{panel?.classList.remove('da90-pulling');panel?.style.removeProperty('--da90-offset');};
+  if(immediate)clean();else settle=setTimeout(clean,180);
+ }
+ function cancel(immediate=false){
+  if(!gesture)return;const panel=gesture.panel;gesture=null;resetVisual(panel,immediate);
+ }
+ function show(g,offset){
+  g.panel.classList.add('da90-pulling');g.panel.dataset.da90Dragging='true';
+  g.panel.style.setProperty('--da90-offset',offset+'px');
+  ring.style.left=g.left+'px';ring.style.top=(g.top+Math.min(38,offset*.6))+'px';
+  ring.style.setProperty('--da90-opacity',String(Math.min(1,offset/40)));
+  ring.style.setProperty('--da90-angle',Math.round(offset*5)+'deg');
+  ring.dataset.armed=String(offset>=56);ring.hidden=false;
+ }
+ viewport.addEventListener('touchstart',e=>{
+  if(e.touches.length!==1){cancel(true);return;}
+  if(refreshing||viewport.scrollTop>1)return;
+  const panel=da90VisiblePanel(),frame=navCurrent;
+  if(!da90CanRefresh(frame,panel)||!panel.contains(e.target)||e.target.closest('input,textarea,select,[contenteditable=true]'))return;
+  for(let node=e.target;node&&node!==viewport;node=node.parentElement){
+   if(node.scrollTop>1&&node.scrollHeight>node.clientHeight+2)return;
+  }
+  clearTimeout(settle);
+  if(panel.classList.contains('da90-pulling'))resetVisual(panel,true);
+  const t=e.touches[0],rect=viewport.getBoundingClientRect(),pr=panel.getBoundingClientRect();
+  gesture={frame,panel,id:t.identifier,x:t.clientX,y:t.clientY,left:rect.left+rect.width/2,top:Math.max(rect.top,pr.top)+4,offset:0,locked:false};
+ },{passive:true});
+ viewport.addEventListener('touchmove',e=>{
+  const g=gesture;if(!g)return;
+  if(e.touches.length!==1||!da90CanRefresh(g.frame,g.panel,false)){cancel(true);return;}
+  const t=e.touches[0];if(t.identifier!==g.id){cancel(true);return;}
+  const dx=t.clientX-g.x,dy=t.clientY-g.y;
+  if(!g.locked){
+   if(Math.abs(dx)<9&&Math.abs(dy)<9)return;
+   if(viewport.scrollTop>1||dy<=0||dy<=Math.abs(dx)*1.25||!e.cancelable){cancel(true);return;}
+   g.locked=true;
+  }
+  if(!e.cancelable){cancel(true);return;}
+  e.preventDefault();
+  g.offset=da90PullOffset(dx,dy);
+  show(g,g.offset);
+ },{passive:false});
+ viewport.addEventListener('touchend',e=>{
+  const g=gesture;if(!g)return;gesture=null;
+  if(g.locked&&e.cancelable)e.preventDefault();
+  if(!g.locked||g.offset<56||!da90CanRefresh(g.frame,g.panel)){resetVisual(g.panel);return;}
+  refreshing=true;
+  delete g.panel.dataset.da90Dragging;g.panel.style.setProperty('--da90-offset','48px');
+  ring.dataset.refreshing='true';ring.dataset.armed='true';ring.style.top=(g.top+22)+'px';ring.style.setProperty('--da90-angle','0deg');
+  void (async()=>{
+   try{await runRead(()=>da90RefreshCurrent(g.frame));}
+   finally{refreshing=false;resetVisual(g.panel,navCurrent!==g.frame);}
+  })();
+ },{passive:false});
+ viewport.addEventListener('touchcancel',()=>cancel(true),{passive:true});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel(true);});
+ window.addEventListener('resize',()=>cancel(true),{passive:true});
+}
+da90InstallPull();

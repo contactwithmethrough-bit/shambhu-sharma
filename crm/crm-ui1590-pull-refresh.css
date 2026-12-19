@@ -1,0 +1,26 @@
+/* UI.15.9.0: touch pull-to-refresh; no layout change when idle. */
+#da90-refresh-indicator {
+ position:fixed; z-index:1000;width:38px;height:38px;border-radius:50%;
+ display:grid;place-items:center;pointer-events:none;
+ background:#fff;color:#31578d;border:1px solid #d9dfe7;
+ box-shadow:0 3px 12px #0002; transform:translate(-50%,-50%);
+ opacity:var(--da90-opacity,0);transition:opacity .14s ease;
+}
+html[data-da77-theme="dark"] #da90-refresh-indicator {
+ background:#272d37;color:#dce7ff;border-color:#4b5362;box-shadow:0 3px 12px #0005;
+}
+#da90-refresh-indicator[hidden]{display:none!important}
+#da90-refresh-indicator svg {width:22px;height:22px;display:block;transform:rotate(var(--da90-angle,0deg))}
+#da90-refresh-indicator[data-armed="true"] {opacity:1}
+#da90-refresh-indicator[data-refreshing="true"] svg {animation:da90-spin .75s linear infinite}
+@keyframes da90-spin {to{transform:rotate(360deg)}}
+#workspaceContent > .panel.da90-pulling {
+ translate:0 var(--da90-offset,0px)!important;
+ transition:translate .16s ease-out!important;
+}
+#workspaceContent > .panel.da90-pulling[data-da90-dragging="true"] {transition:none!important}
+@media(prefers-reduced-motion:reduce){
+ #workspaceContent > .panel.da90-pulling {transition:none!important}
+ #da90-refresh-indicator {transition:none}
+ #da90-refresh-indicator[data-refreshing="true"] svg {animation-duration:1.5s}
+}
