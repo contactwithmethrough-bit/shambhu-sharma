@@ -79,10 +79,10 @@ html body.da1573 #workspaceContent #dashboard .da1594-monitor-grid>button.da1594
  -webkit-text-fill-color:currentColor!important;box-shadow:inset 0 1px 0 #ffffff24!important;
  font-size:clamp(11px,3.3vw,14px)!important;line-height:1.3!important;font-weight:650!important;
 }
-html body.da1573 #dashboard .da1594-monitor-card[data-da1594-tone=reports]{--da1594-a:light-dark(#9fc9f4,#265c9f);--da1594-b:light-dark(#76aee6,#1c3e78);--da1594-edge:light-dark(#96bde3,#628fc4);--da1594-ink:light-dark(#162d49,#fff)}
-html body.da1573 #dashboard .da1594-monitor-card[data-da1594-tone=daily]{--da1594-a:light-dark(#c7b5ee,#6647a4);--da1594-b:light-dark(#a892db,#39266c);--da1594-edge:light-dark(#bba6e3,#9277bf);--da1594-ink:light-dark(#2b194e,#fff)}
-html body.da1573 #dashboard .da1594-monitor-card[data-da1594-tone=score]{--da1594-a:light-dark(#a3dfd0,#1a756a);--da1594-b:light-dark(#71c9b7,#114c49);--da1594-edge:light-dark(#8bd3c3,#4aa69a);--da1594-ink:light-dark(#123f38,#fff)}
-html body.da1573 #dashboard .da1594-monitor-card[data-da1594-tone=follow]{--da1594-a:light-dark(#eac4dd,#883e87);--da1594-b:light-dark(#dc9dc8,#542c67);--da1594-edge:light-dark(#e3b6d2,#b66fae);--da1594-ink:light-dark(#4a2140,#fff)}
+html body.da1573 #dashboard .da1594-monitor-card[data-da1594-tone=reports]{--da1594-a:var(--da74-sky-a);--da1594-b:var(--da74-sky-b);--da1594-edge:light-dark(#96bde3,#628fc4);--da1594-ink:var(--da74-sky-ink)}
+html body.da1573 #dashboard .da1594-monitor-card[data-da1594-tone=daily]{--da1594-a:var(--da74-due-a);--da1594-b:var(--da74-due-b);--da1594-edge:light-dark(#bba6e3,#9277bf);--da1594-ink:#fff}
+html body.da1573 #dashboard .da1594-monitor-card[data-da1594-tone=score]{--da1594-a:var(--da74-mint-a);--da1594-b:var(--da74-mint-b);--da1594-edge:light-dark(#8bd3c3,#4aa69a);--da1594-ink:var(--da74-mint-ink)}
+html body.da1573 #dashboard .da1594-monitor-card[data-da1594-tone=follow]{--da1594-a:var(--da74-rose-a);--da1594-b:var(--da74-rose-b);--da1594-edge:light-dark(#e3b6d2,#b66fae);--da1594-ink:var(--da74-rose-ink)}
 /* Co Theme follows its already approved category palette, including the existing card ink/gradients. */
 html:root[data-da77-theme="co"] body.da1573 #dashboard .da1594-monitor-card[data-da1594-tone=reports]{--da1594-a:var(--da74-sky-a);--da1594-b:var(--da74-sky-b);--da1594-edge:#72a4e2;--da1594-ink:#fff}
 html:root[data-da77-theme="co"] body.da1573 #dashboard .da1594-monitor-card[data-da1594-tone=daily]{--da1594-a:var(--da74-due-a);--da1594-b:var(--da74-due-b);--da1594-edge:#9677e2;--da1594-ink:#fff}
