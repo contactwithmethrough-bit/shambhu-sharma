@@ -132,8 +132,8 @@ function da88Put(ticket,data){
  }
  da88Ram.set(ticket.key,{json,bytes,expires:now+ticket.ttl});da88Bytes+=bytes;
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden){da89Clear();da88Clear();dashboardRevision++;}});
-window.addEventListener('pagehide',()=>{da89Clear();da88Clear();dashboardRevision++;});
+// UI.15.9.1: temporary visibility changes (Android Recents/app switching) do not invalidate same-document RAM views.
+window.addEventListener('pagehide',event=>{if(!event.persisted){da89Clear();da88Clear();dashboardRevision++;}});
 
 // UI.15.9.0 — retained authorized view trees; no navigation-time comparison requests.
 const da89Views=new Map(),da89Menus=new Map();
@@ -642,7 +642,7 @@ const dockSearchButton=$('dockSearch'),dockAccount=$('dockAccount'),dockPanel=$(
 const dockHeader=dockAccount.closest('header');
 for(const [id,icon,label] of [
  ['dockSearch','search','Open global search'],['auditModeToggle','audit','Audit Mode'],['dockAccount','more','More options'],
- ['menuToggle','menu','Workspace menu'],['logout','logout','Sign out'],['workspaceBack','back','Back']
+ ['menuToggle','menu','Workspace'],['logout','logout','Sign out'],['workspaceBack','back','Back']
 ])da1571Royal.decorate($(id),icon,label);
 dockSearchButton.querySelector('.r-label').hidden=true;
 dockAccount.querySelector('.r-label').hidden=true;
