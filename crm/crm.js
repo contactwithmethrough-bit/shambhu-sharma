@@ -135,6 +135,158 @@ function da88Put(ticket,data){
 document.addEventListener('visibilitychange',()=>{if(document.hidden){da88Clear();dashboardRevision++;}});
 window.addEventListener('pagehide',()=>{da88Clear();dashboardRevision++;});
 
+// UI.15.8.9 — retained authorized view trees; verify their exact read dependencies on return.
+const da89Views=new Map(),da89Menus=new Map(),da89Tracked=new Map();
+let da89Actions=new WeakMap();
+const da89MaxViews=12,da89MaxReads=120,da89MaxChars=2500000;
+function da89Clear(){for(const f of da89Tracked.keys()){f.da89Reads?.clear();f.da89Overflow=true;}da89Tracked.clear();da89Views.clear();da89Menus.clear();da89Actions=new WeakMap();}
+function da89CoreKey(key){
+ return /^(list:|project:|campaigns:|campaign:|reports$|report:|lead-list$|lead-sheet:|weekly-reports$|weekly-report:|directory$|customer-index$|customer-v2:|customer-leads-v2:|customer-reports-v2:|team-index:|team-v2:|customers-index$|customers-account:|continuity:|subset:|live-v2$|payment-overview$|pay:(?!record$)|scoreboard$|followup-monitor|followup-directory|daily-entry$)/.test(key||'');
+}
+function da89Signature(value){
+ if(value===null||typeof value!=='object')return JSON.stringify(value);
+ if(Array.isArray(value))return '['+value.map(da89Signature).join(',')+']';
+ return '{'+Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+da89Signature(value[k])).join(',')+'}';
+}
+function da89ReadTicket(action,body,signal){
+ const frame=navCurrent;
+ if(!me||!frame||(signal&&signal===searchRequest?.signal))return null;
+ if(frame.key==='dashboard'&&signal!==dashboardPreview?.signal)return null;
+ const module=action==='accountView'?body.module:action;
+ const approved=action==='listUsers'||(Object.hasOwn(da88ReadOps,module)&&da88ReadOps[module].includes(body.op));
+ if(!approved)return null;
+ return {frame,actor:me,ctx:accountView,mode:auditMode,epoch:navEpoch,action,body:navCopy(body)};
+}
+function da89Observed(frame,action,body,data){
+ // Deadline card only displays the effective deadline and IST date, not the monitoring response's moving counters.
+ if(frame.key==='dashboard'&&action==='daily_entry'&&body.op==='read'){
+  const d=data?.result;
+  return {today:d?.today??null,due:d?.today_due_at||(d?.date===d?.today?d?.due_at:null)||null};
+ }
+ return data;
+}
+function da89Record(ticket,data){
+ if(!ticket||ticket.actor!==me||ticket.ctx!==accountView||ticket.mode!==auditMode||ticket.epoch!==navEpoch)return;
+ const f=ticket.frame;
+ if(f.da89Overflow)return;
+ const key=JSON.stringify([ticket.action,ticket.body]),value=da89Signature(da89Observed(f,ticket.action,ticket.body,data)),reads=f.da89Reads??=new Map();
+ if(!reads.has(key)&&reads.size>=da89MaxReads){f.da89Overflow=true;reads.clear();da89Tracked.delete(f);return;}
+ reads.set(key,{action:ticket.action,body:ticket.body,value});
+ let chars=0;for(const r of reads.values())chars+=r.value.length;
+ if(chars>da89MaxChars){f.da89Overflow=true;reads.clear();da89Tracked.delete(f);return;}
+ da89Tracked.delete(f);da89Tracked.set(f,chars);
+ let total=0;for(const size of da89Tracked.values())total+=size;
+ while(da89Tracked.size>16||total>8000000){
+  const oldest=da89Tracked.keys().next().value;total-=da89Tracked.get(oldest);da89Tracked.delete(oldest);
+  oldest.da89Reads?.clear();oldest.da89Overflow=true;da89Views.delete(oldest);
+ }
+}
+function da89Scope(entry){return entry&&me&&entry.actor===me&&entry.ctx===accountView&&entry.mode===auditMode&&entry.epoch===navEpoch;}
+function da89States(){return {viewState,registry,reportState,campaignState,leadListState,leadState,portalState,weeklyListState};}
+function da89RestoreStates(s){({viewState,registry,reportState,campaignState,leadListState,leadState,portalState,weeklyListState}=s);}
+function da89Save(){
+ const f=navCurrent;
+ if(f)da89Views.delete(f);
+ if(!f||!me||!f.da89Ready||f.da89Overflow||f.da89Bad||!da89CoreKey(f.key)||$('core').hidden)return;
+ const root=$('coreBody');
+ // Never reuse unfinished screens, sensitive forms or unsubmitted edits.
+ if(root.querySelector('.crm-placeholder,input[type=password],input[type=file]')||root.querySelectorAll('*').length>3500)return;
+ for(const control of root.querySelectorAll('input,textarea,select')){
+  const value=control.matches('input[type=checkbox],input[type=radio]')?control.checked:control.value;
+  const baseline=f.da89Controls?.get(control);
+  if(control.form&&!/^(Search|Apply filters|Open month)$/i.test(control.form.querySelector('button[type=submit]')?.textContent||'')&&(baseline===undefined||value!==baseline))return;
+ }
+ if(!f.da89Reads?.size&&!/^(live-v2|continuity:choose)$/.test(f.key))return;
+ da89Views.delete(f);
+ da89Views.set(f,{frame:f,nodes:[...root.childNodes],states:da89States(),actor:me,ctx:accountView,mode:auditMode,epoch:navEpoch});
+ while(da89Views.size>da89MaxViews)da89Views.delete(da89Views.keys().next().value);
+}
+async function da89Verify(frame){
+ if(!frame||frame.da89Overflow||frame.da89Bad)return false;
+ if(!frame.da89Reads?.size)return /^(live-v2|continuity:choose)$/.test(frame.key)||(frame.key==='dashboard'&&!canOverview());
+ const actor=me,ctx=accountView,mode=auditMode,epoch=navEpoch,signal=readNavigation?.signal;
+ const valid=()=>me===actor&&accountView===ctx&&auditMode===mode&&navEpoch===epoch&&!signal?.aborted;
+ const reads=[...frame.da89Reads.values()];let next=0,changed=false;
+ async function worker(){
+  while(valid()&&!changed&&next<reads.length){
+   const r=reads[next++];
+   try{
+    const response=await fetch('/api/crm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:r.action,...r.body}),credentials:'same-origin',cache:'no-store',...(signal?{signal}:{})});
+    if(!valid())return;
+    if(response.status===401){da89Clear();da88Clear();signedOut();return;}
+    if(!response.ok){changed=true;if(response.status===403){da89Clear();da88Clear();dashboardRevision++;}return;}
+    const data=await response.json();
+    if(!valid())return;
+    if(da89Signature(da89Observed(frame,r.action,r.body,data))!==r.value)changed=true;
+   }catch{changed=true;}
+  }
+ }
+ await Promise.all(Array.from({length:Math.min(3,reads.length)},worker));
+ if(!valid())return false;
+ if(changed)da88Clear();
+ return !changed;
+}
+async function da89RestoreCore(frame,entry,enter=false){
+ if(!da89Scope(entry)||frame.da89Overflow)return false;
+ // Keep the current view until its authorized reads have been checked; no loading tree is built.
+ if(!await da89Verify(entry.frame)||!da89Scope(entry)||readNavigation?.signal.aborted)return false;
+ if(enter)navEnter(frame.key,frame.restore);
+ da89RestoreStates(entry.states);
+ const root=$('coreBody');
+ if(!entry.nodes.every((node,i)=>root.childNodes[i]===node)||root.childNodes.length!==entry.nodes.length)replaceTableContent(root,...entry.nodes);
+ show('core');queueTablesIn(root);
+
+ frame.da89Ready=true;
+ return true;
+}
+async function da89CheckDashboard(frame){
+ if(!frame?.dashboardSnapshot)return;
+ if(await da89Verify(frame)){
+  frame.dashboardSnapshot.revision=dashboardRevision;
+ }else if(me&&!readNavigation?.signal.aborted){
+  frame.dashboardSnapshot=null;frame.da89Reads=new Map();frame.da89Overflow=false;frame.da89Bad=false;
+ }
+}
+function da89RememberControls(frame){
+ if(!da89CoreKey(frame.key)||$('core').hidden)return;
+ frame.da89Controls=new WeakMap();
+ for(const c of $('coreBody').querySelectorAll('input,select,textarea'))frame.da89Controls.set(c,c.matches('input[type=checkbox],input[type=radio]')?c.checked:c.value);
+}
+function da89AliasSafe(key){return /^(list:|campaigns:|reports$|lead-list$|weekly-reports$|directory$|customer-index$|team-index:|customers-index$|continuity:|subset:|live-v2$|payment-overview$|pay:(?!record$)|scoreboard$|followup-monitor$|followup-directory$|daily-entry$)/.test(key);}
+async function da89MenuNavigation(source,fn){
+ const label=source?.dataset.menu;
+ if(!source||(!label&&!readNavigation))return false;
+ const saved=label==='Dashboard'?renderedDashboardFrame:label?da89Menus.get(label):da89Actions.get(source);
+ if(!saved||!me)return false;
+ if(saved.key==='dashboard'){
+  if(!saved.dashboardSnapshot)return false;
+  if(saved===navCurrent){await da89CheckDashboard(saved);if(!me||readNavigation?.signal.aborted)return true;await fn();return true;}
+  const index=navStack.indexOf(saved);
+  if(index>=0){await restoreNavFrame(saved,navStack.slice(0,index));return true;}
+  return false;
+ }
+ const entry=da89Views.get(saved);
+ if(!da89Scope(entry))return false;
+ if(saved===navCurrent){
+  if(await da89RestoreCore(saved,entry))return true;
+  if(!me||readNavigation?.signal.aborted)return true;
+  return false;
+ }
+ const index=navStack.indexOf(saved);
+ if(index>=0){await restoreNavFrame(saved,navStack.slice(0,index));return true;}
+ // Menu revisits create a normal history entry. Reuse the actual nodes after validation.
+ if(!da89AliasSafe(saved.key))return false;
+ if(!await da89Verify(saved)||!da89Scope(entry)||readNavigation?.signal.aborted)return !me||!!readNavigation?.signal.aborted;
+ navEnter(saved.key,saved.restore);
+ const current=navCurrent;
+ da89RestoreStates(entry.states);
+ replaceTableContent($('coreBody'),...entry.nodes);
+ show('core');queueTablesIn($('coreBody'));
+ current.da89Reads=new Map(saved.da89Reads||[]);current.da89Ready=true;current.da89Controls=saved.da89Controls;da89Tracked.delete(saved);saved.da89Reads=new Map();saved.da89Overflow=true;da89Tracked.set(current,[...current.da89Reads.values()].reduce((sum,r)=>sum+r.value.length,0));
+ da89Views.delete(saved);
+ $('workspaceContent').scrollTop=0;
+ return true;
+}
 let navDeparture=null, stopScrollRestore=null, leadSummaryRequest=null;
 let resetScrollFeedback=()=>{};
 function workspacePosition(source) {
@@ -204,6 +356,7 @@ function writeBrowserFrame(frame,position,push=false){
 function rememberFrame(frame,stack){navFrames.set(frame.id,{frame,stack:[...stack]});while(navFrames.size>120)navFrames.delete(navFrames.keys().next().value);}
 function syncNav(){syncMenu();syncAuditMode();const b=$('workspaceBack');b.hidden=!me||(!navStack.length&&!accountView);b.disabled=(pending&&!readNavigation)||b.hidden;$('royalContext').hidden=b.hidden;syncDock();}
 function resetNav(){
+ da89Clear();
  da88Clear();
  cancelRouteEntry();
  destroyTablePans();
@@ -255,7 +408,7 @@ function navEnter(key,restore){
   }catch(e){console.warn('CRM browser navigation unavailable',e?.message||'history error');}
  }
  syncNav();
- scheduleRouteEntry(navCurrent);
+ if(!navRestoring&&!da89Views.has(navCurrent))scheduleRouteEntry(navCurrent);
 }
 async function restoreNavFrame(prev,parents){
  if(!me||!prev)return;
@@ -266,7 +419,15 @@ async function restoreNavFrame(prev,parents){
  navRestoring=true;navRestoreFrame=prev;navStack=[...parents];
  try{
   if(navCurrent?.key==='reset'){target=null;$('resetForm').reset();}
-  navCurrent=null;await prev.restore();
+  if(prev.key==='dashboard'&&prev.dashboardSnapshot)await da89CheckDashboard(prev);
+  if(!me||readNavigation?.signal.aborted)return;
+  navCurrent=null;
+  const retained=da89Views.get(prev);
+  if(!await da89RestoreCore(prev,retained,true)){
+   if(!me||readNavigation?.signal.aborted)return;
+   if(prev.key!=='dashboard'||!prev.dashboardSnapshot){prev.da89Reads=new Map();prev.da89Overflow=false;prev.da89Bad=false;}
+   await prev.restore();
+  }
   readNavigation?.signal.throwIfAborted();
   if(me&&navCurrent===prev){
    restoreWorkspacePosition(prev);
@@ -365,14 +526,16 @@ async function rawApi(action,body={},signal){
   leadSummaryRequest?.abort();
  }else if(!signal)signal=readNavigation?.signal;
  signal?.throwIfAborted();
+ const da89Read=read?da89ReadTicket(action,body,signal):null;
  const da88Read=read?da88Ticket(action,body):null;
  const da88Cached=da88Get(da88Read);
- if(da88Cached!==null)return da88Cached;
+ if(da88Cached!==null){da89Record(da89Read,da88Cached);return da88Cached;}
  const r=await fetch('/api/crm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...body}),credentials:'same-origin',cache:'no-store',...(signal?{signal}:{})});
  const data=await r.json();
  signal?.throwIfAborted();
- if(!r.ok){if(r.status===401||r.status===403){da88Clear();dashboardRevision++;}if(r.status===401&&action!=='login'&&action!=='changePassword')signedOut();throw Object.assign(Error(data.error||'Request failed'),{status:r.status});}
+ if(!r.ok){if(da89Read)da89Read.frame.da89Bad=true;if(r.status===401||r.status===403){da89Clear();da88Clear();dashboardRevision++;}if(r.status===401&&action!=='login'&&action!=='changePassword')signedOut();throw Object.assign(Error(data.error||'Request failed'),{status:r.status});}
  da88Put(da88Read,data);
+ da89Record(da89Read,data);
  return data;
 }
 // Account-view is a UI identity only. The real session remains the administrator's.
@@ -447,15 +610,29 @@ function runRead(fn,source){
 }
 async function run(fn,source,controller=null){
  if(pending)return;
- if(/\b(refresh|reload)\b/i.test(source?.textContent||'')){da88Clear();dashboardRevision++;}
+ da89Save();
+ const refresh=/\b(refresh|reload)\b/i.test(source?.textContent||'');
+ if(refresh){da88Clear();dashboardRevision++;if(navCurrent){da89Views.delete(navCurrent);navCurrent.da89Reads=new Map();navCurrent.da89Overflow=false;navCurrent.da89Bad=false;}}
+ const departure=navCurrent;let completed=false;
  pending=true;readNavigation=controller;
  navDeparture={frame:navCurrent,position:workspacePosition(source)};
  msg('');syncNav();
  const indicator=$('crmLoading');
  indicator.hidden=false;
- try{await fn();}
+ try{
+  if(!await da89MenuNavigation(source,fn))await fn();
+  completed=true;
+ }
  catch(e){if(!controller?.signal.aborted)msg(e.message||'Request failed');}
  finally{
+  if(me&&navCurrent){
+   navCurrent.da89Ready=completed&&!controller?.signal.aborted;
+   if(completed&&!controller?.signal.aborted){
+    da89RememberControls(navCurrent);
+    if(source?.dataset.menu&&da89CoreKey(navCurrent.key))da89Menus.set(source.dataset.menu,navCurrent);
+    if(source&&controller&&departure!==navCurrent&&da89CoreKey(navCurrent.key))da89Actions.set(source,navCurrent);
+   }
+  }
   if(controller?.signal.aborted)interruptedFrame=navCurrent;
   else interruptedFrame=null;
   readNavigation=null;
@@ -479,10 +656,11 @@ function signedIn(u,{deferHome=false}={}){closeMobileMenu();if(!accountView)audi
   const frame=navCurrent,actor=me,ctx=accountView,mode=auditMode;
   const snapshot=frame.dashboardSnapshot;
   const reusable=snapshot?.content.isConnected&&snapshot.summaryReady&&snapshot.resume&&snapshot.revision===dashboardRevision
-   &&snapshot.actor===actor&&snapshot.ctx===ctx&&snapshot.mode===mode&&Date.now()-snapshot.createdAt<45000
+   &&snapshot.actor===actor&&snapshot.ctx===ctx&&snapshot.mode===mode
    &&(!canDailyEntry()||snapshot.deadlineReady);
   show('dashboard');
   if(reusable){
+   stopDashboardPreview();
    dashboardPreview=new AbortController();
    snapshot.resume(dashboardPreview.signal);
    queueTablesIn(snapshot.content.closest('#dashboard'));
@@ -1366,7 +1544,7 @@ renderedPage=pageKey;visibleRows=nextRows;countNodes.clear();replaceTableContent
  if(loaded&&list.length){const size=button(perPage!==10?'Show 10 Cards':(da77Default()===2?'Show 2 Cards':'Show 1 Card'),()=>{perPage=perPage===10?da77Default():10;page=0;draw();goPageTop();});size.classList.add('da1576-page-size');size.setAttribute('aria-pressed',String(perPage===10));foot.append(size);}
  content.append(foot);loadCounts();
  }
-for(const [v,label] of [['','All'],['META','Meta Ads'],['GOOGLE','Google Ads']]){const b=button(label,()=>{selected=v;page=0;for(const x of platform.children)x.setAttribute('aria-pressed',String(x===b));draw();});b.setAttribute('aria-pressed',String(v===selected));platform.append(b);}function bindPreviewSignal(){const resize=()=>draw();da77Wide.addEventListener('change',resize,{signal});signal.addEventListener('abort',()=>{clearTimeout(searchDelay);if(search.value!==frame.campaignPreview?.search)frame.campaignPreview={platform:selected,status:status.value,search:search.value,page:0,expanded,perPage};},{once:true});}bindPreviewSignal();search.addEventListener('input',()=>{clearTimeout(searchDelay);searchDelay=setTimeout(()=>{page=0;draw();},120);});status.addEventListener('change',()=>{clearTimeout(searchDelay);page=0;if(status.value)expanded=true;draw();});try{draw();const projects=[],seen=new Set();let listComplete=false;for(let offset=0;offset<500;offset+=50){const batch=await previewRead('campaigns','list',{view:'all',offset,search:''});if(!current()||navCurrent?.key!=='dashboard')return;if(!Array.isArray(batch)||batch.length>50)throw Error('Invalid campaign list');for(const p of batch){if(p.id==null||seen.has(p.id))throw Error('Campaign list changed; refresh');seen.add(p.id);projects.push(p);}if(batch.length<50){listComplete=true;break;}}const allConfigured=projects.filter(p=>Number(p.campaign_count)>0);const configured=allConfigured.slice(0,50);const results=await continuityMap(configured,async p=>{if(!current()||navCurrent?.key!=='dashboard')return {status:'rejected'};try{return {status:'fulfilled',value:await previewRead('campaigns','detail',{id:p.id})};}catch(e){return {status:'rejected'};}});if(!current()||navCurrent?.key!=='dashboard')return;let detailsComplete=true;const campaignIds=new Set();results.forEach((result,i)=>{if(result.status!=='fulfilled'||!Array.isArray(result.value?.businesses)){detailsComplete=false;return;}let count=0;for(const b of result.value.businesses){if(!Array.isArray(b.campaigns)){detailsComplete=false;continue;}for(const c of b.campaigns){if(c.id==null||campaignIds.has(c.id)){detailsComplete=false;continue;}campaignIds.add(c.id);count++;rows.push({p:configured[i],b,c,stats:{state:'loading'}});}}if(count!==Number(configured[i].campaign_count))detailsComplete=false;});complete=listComplete&&allConfigured.length<=50&&detailsComplete;loaded=true;draw();snapshot.resume=nextSignal=>{signal=nextSignal;bindPreviewSignal();if(search.value!==renderedSearch){page=0;draw();}else {draw();loadCounts();}};box.append(el('small','Status cards count campaigns matching platform and search, across all loaded pages. Select All statuses to reset the status filter. Show or hide performance cards at any time. '+(complete?'All accessible campaign projects scanned.':'Partial results: ≥ indicates loaded counts only (up to 500 project records / 50 configured projects; some records may be unavailable). ')+ 'Days = active days; weeks and months use existing campaign duration (30-day months). Lead counts are CRM records; conversion = unique lead with CONVERTED in any current calling stage. — = unavailable. Lead totals load for the visible page only; select another page to load its totals. Open campaigns for full records.','muted'));}catch(e){if(current()){loadingFailed=true;draw();replaceTableContent(content,el('p','Campaign preview unavailable. Use Open campaigns.','muted'));}}}
+for(const [v,label] of [['','All'],['META','Meta Ads'],['GOOGLE','Google Ads']]){const b=button(label,()=>{selected=v;page=0;for(const x of platform.children)x.setAttribute('aria-pressed',String(x===b));draw();});b.setAttribute('aria-pressed',String(v===selected));platform.append(b);}function bindPreviewSignal(){const resize=()=>draw();da77Wide.addEventListener('change',resize,{signal});signal.addEventListener('abort',()=>{clearTimeout(searchDelay);if(search.value!==frame.campaignPreview?.search)frame.campaignPreview={platform:selected,status:status.value,search:search.value,page:0,expanded,perPage};},{once:true});}bindPreviewSignal();search.addEventListener('input',()=>{clearTimeout(searchDelay);searchDelay=setTimeout(()=>{page=0;draw();},120);});status.addEventListener('change',()=>{clearTimeout(searchDelay);page=0;if(status.value)expanded=true;draw();});try{draw();const projects=[],seen=new Set();let listComplete=false;for(let offset=0;offset<500;offset+=50){const batch=await previewRead('campaigns','list',{view:'all',offset,search:''});if(!current()||navCurrent?.key!=='dashboard')return;if(!Array.isArray(batch)||batch.length>50)throw Error('Invalid campaign list');for(const p of batch){if(p.id==null||seen.has(p.id))throw Error('Campaign list changed; refresh');seen.add(p.id);projects.push(p);}if(batch.length<50){listComplete=true;break;}}const allConfigured=projects.filter(p=>Number(p.campaign_count)>0);const configured=allConfigured.slice(0,50);const results=await continuityMap(configured,async p=>{if(!current()||navCurrent?.key!=='dashboard')return {status:'rejected'};try{return {status:'fulfilled',value:await previewRead('campaigns','detail',{id:p.id})};}catch(e){return {status:'rejected'};}});if(!current()||navCurrent?.key!=='dashboard')return;let detailsComplete=true;const campaignIds=new Set();results.forEach((result,i)=>{if(result.status!=='fulfilled'||!Array.isArray(result.value?.businesses)){detailsComplete=false;return;}let count=0;for(const b of result.value.businesses){if(!Array.isArray(b.campaigns)){detailsComplete=false;continue;}for(const c of b.campaigns){if(c.id==null||campaignIds.has(c.id)){detailsComplete=false;continue;}campaignIds.add(c.id);count++;rows.push({p:configured[i],b,c,stats:{state:'loading'}});}}if(count!==Number(configured[i].campaign_count))detailsComplete=false;});complete=listComplete&&allConfigured.length<=50&&detailsComplete;loaded=true;draw();snapshot.resume=nextSignal=>{signal=nextSignal;bindPreviewSignal();if(search.value!==renderedSearch){page=0;draw();}else loadCounts();};box.append(el('small','Status cards count campaigns matching platform and search, across all loaded pages. Select All statuses to reset the status filter. Show or hide performance cards at any time. '+(complete?'All accessible campaign projects scanned.':'Partial results: ≥ indicates loaded counts only (up to 500 project records / 50 configured projects; some records may be unavailable). ')+ 'Days = active days; weeks and months use existing campaign duration (30-day months). Lead counts are CRM records; conversion = unique lead with CONVERTED in any current calling stage. — = unavailable. Lead totals load for the visible page only; select another page to load its totals. Open campaigns for full records.','muted'));}catch(e){if(current()){loadingFailed=true;draw();replaceTableContent(content,el('p','Campaign preview unavailable. Use Open campaigns.','muted'));}}}
 
 async function renderV2Dashboard(){
  stopDashboardPreview();
@@ -1375,7 +1553,7 @@ async function renderV2Dashboard(){
  dashboardPreview=preview;
  if(renderedDashboardFrame)renderedDashboardFrame.dashboardSnapshot=null;
  renderedDashboardFrame=navCurrent;
- const root=$('dashboardBody');replaceTableContent(root);if(canOverview())root.append(el('h2',rmOverview()?'Assigned projects overview':'Business overview','v2-dashboard-heading'));if(!canOverview()){v2Quick(root);root.append(el('p','Your assigned work and permitted modules are available above.','muted'));return;}dashboardTabs(root);const top=el('div','','v2-top ref-top da157 da1571-exact d-dashboard-top d-paypair da1573-overview-pair');const grid=el('div','','v2-kpis ref-kpis da157 da1571-exact d-kpis da1573-overview-kpis');const overview=el('div','','ref-overview');const extraGrid=el('div','','v2-kpis ref-extra-kpis');root.append(top,grid,overview,extraGrid);const frame=navCurrent,snapshot={content:top,revision:dashboardRevision,createdAt:Date.now(),actor:me,ctx:accountView,mode:auditMode,summaryReady:false,deadlineReady:false,resume:null};frame.dashboardSnapshot=snapshot;const quick=el('details','','record ref-quick');quick.append(el('summary','Quick actions'));v2Quick(quick);root.append(quick);const attention=el('div','','v2-section');attention.append(el('h2','Needs your attention'),el('p','Customer response and follow-up monitoring are available. Daily developer lead-entry monitoring is available from the workspace menu. No notifications are sent in this phase.','muted'));const b=readButton('Open reports workspace →',openReports);attention.append(b);if(canDailyEntry())attention.append(readButton('Developer Lead Entry Monitoring →',()=>openDailyEntry()));if(canScoreboard())attention.append(readButton('Customer Scoreboard →',()=>openScoreboard()),readButton('Follow-up Monitoring →',()=>openFollowupMonitor()));root.append(attention);const actor=me,ctx=accountView,mode=auditMode;const inScope=()=>me===actor&&accountView===ctx&&auditMode===mode&&top.isConnected&&navCurrent===frame;
+ const root=$('dashboardBody');replaceTableContent(root);if(canOverview())root.append(el('h2',rmOverview()?'Assigned projects overview':'Business overview','v2-dashboard-heading'));if(!canOverview()){v2Quick(root);root.append(el('p','Your assigned work and permitted modules are available above.','muted'));navCurrent.dashboardSnapshot={content:root,revision:dashboardRevision,actor:me,ctx:accountView,mode:auditMode,summaryReady:true,deadlineReady:true,resume:()=>{}};return;}dashboardTabs(root);const top=el('div','','v2-top ref-top da157 da1571-exact d-dashboard-top d-paypair da1573-overview-pair');const grid=el('div','','v2-kpis ref-kpis da157 da1571-exact d-kpis da1573-overview-kpis');const overview=el('div','','ref-overview');const extraGrid=el('div','','v2-kpis ref-extra-kpis');root.append(top,grid,overview,extraGrid);const frame=navCurrent,snapshot={content:top,revision:dashboardRevision,createdAt:Date.now(),actor:me,ctx:accountView,mode:auditMode,summaryReady:false,deadlineReady:false,resume:null};frame.dashboardSnapshot=snapshot;const quick=el('details','','record ref-quick');quick.append(el('summary','Quick actions'));v2Quick(quick);root.append(quick);const attention=el('div','','v2-section');attention.append(el('h2','Needs your attention'),el('p','Customer response and follow-up monitoring are available. Daily developer lead-entry monitoring is available from the workspace menu. No notifications are sent in this phase.','muted'));const b=readButton('Open reports workspace →',openReports);attention.append(b);if(canDailyEntry())attention.append(readButton('Developer Lead Entry Monitoring →',()=>openDailyEntry()));if(canScoreboard())attention.append(readButton('Customer Scoreboard →',()=>openScoreboard()),readButton('Follow-up Monitoring →',()=>openFollowupMonitor()));root.append(attention);const actor=me,ctx=accountView,mode=auditMode;const inScope=()=>me===actor&&accountView===ctx&&auditMode===mode&&top.isConnected&&navCurrent===frame;
  const current=()=>!preview.signal.aborted&&inScope()&&dashboardPreview===preview;const loading=el('div','Loading payment and project totals…','crm-placeholder');top.append(loading);overview.append(el('p','Loading campaigns…','crm-placeholder'));const slots=Array.from({length:6},()=>el('div','Loading…','crm-placeholder crm-kpi-placeholder'));grid.append(...slots.slice(0,4));extraGrid.append(...slots.slice(4));const put=(i,node)=>{
   if(i<4){
    node.classList.add('d-'+['gold','sapphire','mint','rose'][i],'da1573-kpi','da1573-tone-'+['gold','sky','mint','rose'][i]);
