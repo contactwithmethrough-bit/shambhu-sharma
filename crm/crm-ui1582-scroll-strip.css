@@ -1,0 +1,36 @@
+/* UI.15.8.2 — transient 3px scroll edge, no permanent haze.
+   Existing theme-synced icon envelope remains solid for native icon legibility. */
+@media (max-width:800px), (pointer:coarse) and (max-height:500px) {
+  html body.da1572.da1573.workspace-active {
+    --da79-feather:3px;
+    --da82-strip-color:rgba(28,39,53,.22);
+  }
+  @media (prefers-color-scheme:dark) {
+    html body.da1572.da1573.workspace-active {--da82-strip-color:rgba(220,230,246,.20)}
+  }
+  html:root[data-da77-theme="light"] body.da1572.da1573.workspace-active {--da82-strip-color:rgba(28,39,53,.22)}
+  html:root[data-da77-theme="dark"] body.da1572.da1573.workspace-active {--da82-strip-color:rgba(220,230,246,.20)}
+  #da79-status-protection::after,#da79-nav-protection::after {
+    height:var(--da79-core);
+    background:rgb(var(--da79-bar-rgb));
+    opacity:1;
+  }
+  #da79-status-protection::after {inset:0 0 auto}
+  #da79-nav-protection::after {inset:auto 0 0}
+  #da79-status-protection::before,#da79-nav-protection::before {
+    height:var(--da79-feather);
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+    -webkit-mask-image:none;mask-image:none;
+    background:linear-gradient(var(--da79-dir),var(--da82-strip-color),transparent);
+    opacity:0;
+    transition:opacity 160ms ease,transform 160ms ease;
+  }
+  #da79-status-protection::before {top:auto;bottom:0;transform:translateY(-2px)}
+  #da79-nav-protection::before {top:0;bottom:auto;transform:translateY(2px)}
+  html[data-da1582-scrolling="true"] :is(#da79-status-protection,#da79-nav-protection)::before {
+    opacity:1;transform:none;
+  }
+  @media (prefers-reduced-motion:reduce) {
+    #da79-status-protection::before,#da79-nav-protection::before {transition:none;transform:none}
+  }
+}
