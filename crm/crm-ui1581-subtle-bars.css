@@ -1,0 +1,24 @@
+/* UI.15.8.1 — confine the existing theme-synced glass effect to the system icon
+   envelope. No changes to theme sync, native source, dashboard or other panels. */
+@media (max-width:800px), (pointer:coarse) and (max-height:500px) {
+  html body.da1572.da1573.workspace-active {
+    --da79-status-core:max(22px,env(safe-area-inset-top,0px));
+    --da79-nav-core:max(27px,env(safe-area-inset-bottom,0px));
+    --da79-feather:5px;
+  }
+  #da79-status-protection::after,#da79-nav-protection::after {
+    background:linear-gradient(var(--da79-dir),
+      rgba(var(--da79-bar-rgb),.97) 0,
+      rgba(var(--da79-bar-rgb),.88) calc(var(--da79-core) - 2px),
+      rgba(var(--da79-bar-rgb),.64) var(--da79-core),
+      rgba(var(--da79-bar-rgb),0) 100%);
+  }
+  /* Soft blur only within the system-bar core; feather its own edge separately.
+     The contrast tint above is independent and has no filter or mask. */
+  #da79-status-protection::before,#da79-nav-protection::before {
+    height:var(--da79-core);
+    -webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);opacity:.30;
+    -webkit-mask-image:linear-gradient(var(--da79-dir),#000 0%,#000 50%,transparent 100%);
+    mask-image:linear-gradient(var(--da79-dir),#000 0%,#000 50%,transparent 100%);
+  }
+}
