@@ -1,0 +1,9 @@
+/* UI.15.8.7 — remove only the browser/WebView's transient tap tint.
+   Both themes, all panels, including login. No hover/active state or card
+   colors are changed. Keyboard focus-visible and input focus stay intact. */
+html,html * {-webkit-tap-highlight-color:transparent!important}
+@media (hover:none),(pointer:coarse) {
+  html body :is(button,a,summary,[role="button"],[role="tab"]):focus:not(:focus-visible) {
+    outline:none!important;
+  }
+}

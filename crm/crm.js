@@ -86,6 +86,55 @@ function keepDashboardSnapshot(action,body) {
  if(action==='accountView')action=body.module;
  return Object.hasOwn(dashboardReads,action)&&dashboardReads[action].includes(body.op);
 }
+// UI.15.8.8 — bounded in-memory read response cache, never persistent storage.
+const da88Ram=new Map();
+let da88Bytes=0,da88Generation=0;
+const da88MaxEntries=100,da88MaxBytes=5*1024*1024;
+const da88ReadOps={
+ core:['options','list','detail','summary','directory'],
+ campaigns:['list','summary','detail','history'],
+ reports:['list','detail'],
+ leads:['list','detail','history'],
+ weekly_reports:['list','detail','history'],
+ scoreboard:['read'],followup_monitor:['read'],daily_entry:['read']
+};
+function da88Delete(key){const old=da88Ram.get(key);if(old){da88Bytes-=old.bytes;da88Ram.delete(key)}}
+function da88Clear(){da88Generation++;da88Ram.clear();da88Bytes=0}
+function da88Prune(now){for(const [key,entry] of da88Ram)if(entry.expires<=now)da88Delete(key)}
+function da88Ticket(action,body){
+ if(!me||document.hidden)return null;
+ const module=action==='accountView'?body.module:action;
+ if(!Object.hasOwn(da88ReadOps,module)||!da88ReadOps[module].includes(body.op))return null;
+ // The server still authorizes each fresh read; scoped results cannot cross a role/session/account boundary.
+ const ttl=['daily_entry','scoreboard','followup_monitor','leads'].includes(module)?10000:45000;
+ const key=JSON.stringify([navEpoch,me.id,accountView?.user?.id??null,auditMode,action,body]);
+ return {key,ttl,generation:da88Generation,actor:me,ctx:accountView,mode:auditMode};
+}
+function da88Valid(ticket){return ticket&&ticket.generation===da88Generation&&ticket.actor===me&&ticket.ctx===accountView&&ticket.mode===auditMode&&!document.hidden}
+function da88Get(ticket){
+ if(!da88Valid(ticket))return null;
+ da88Prune(Date.now());
+ const entry=da88Ram.get(ticket.key);
+ if(!entry)return null;
+ da88Ram.delete(ticket.key);da88Ram.set(ticket.key,entry);
+ return JSON.parse(entry.json);
+}
+function da88Put(ticket,data){
+ if(!da88Valid(ticket))return;
+ const json=JSON.stringify(data);
+ if(!json)return;
+ const bytes=(json.length+ticket.key.length)*2;
+ if(bytes>da88MaxBytes)return;
+ const now=Date.now();
+ da88Prune(now);da88Delete(ticket.key);
+ while(da88Ram.size>=da88MaxEntries||da88Bytes+bytes>da88MaxBytes){
+   const oldest=da88Ram.keys().next();if(oldest.done)break;da88Delete(oldest.value);
+ }
+ da88Ram.set(ticket.key,{json,bytes,expires:now+ticket.ttl});da88Bytes+=bytes;
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){da88Clear();dashboardRevision++;}});
+window.addEventListener('pagehide',()=>{da88Clear();dashboardRevision++;});
+
 let navDeparture=null, stopScrollRestore=null, leadSummaryRequest=null;
 let resetScrollFeedback=()=>{};
 function workspacePosition(source) {
@@ -155,6 +204,7 @@ function writeBrowserFrame(frame,position,push=false){
 function rememberFrame(frame,stack){navFrames.set(frame.id,{frame,stack:[...stack]});while(navFrames.size>120)navFrames.delete(navFrames.keys().next().value);}
 function syncNav(){syncMenu();syncAuditMode();const b=$('workspaceBack');b.hidden=!me||(!navStack.length&&!accountView);b.disabled=(pending&&!readNavigation)||b.hidden;$('royalContext').hidden=b.hidden;syncDock();}
 function resetNav(){
+ da88Clear();
  cancelRouteEntry();
  destroyTablePans();
  resetScrollFeedback();
@@ -308,16 +358,21 @@ const readButton=(text,fn)=>button(text,fn,true);
 async function rawApi(action,body={},signal){
  const read=keepDashboardSnapshot(action,body);
  if(!read){
+  da88Clear();
   if(readNavigation)throw Error('This action requires a separate edit.');
   dashboardRevision++;
   stopDashboardPreview();
   leadSummaryRequest?.abort();
  }else if(!signal)signal=readNavigation?.signal;
  signal?.throwIfAborted();
+ const da88Read=read?da88Ticket(action,body):null;
+ const da88Cached=da88Get(da88Read);
+ if(da88Cached!==null)return da88Cached;
  const r=await fetch('/api/crm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...body}),credentials:'same-origin',cache:'no-store',...(signal?{signal}:{})});
  const data=await r.json();
  signal?.throwIfAborted();
- if(!r.ok){if(r.status===401&&action!=='login'&&action!=='changePassword')signedOut();throw Object.assign(Error(data.error||'Request failed'),{status:r.status});}
+ if(!r.ok){if(r.status===401||r.status===403){da88Clear();dashboardRevision++;}if(r.status===401&&action!=='login'&&action!=='changePassword')signedOut();throw Object.assign(Error(data.error||'Request failed'),{status:r.status});}
+ da88Put(da88Read,data);
  return data;
 }
 // Account-view is a UI identity only. The real session remains the administrator's.
@@ -392,6 +447,7 @@ function runRead(fn,source){
 }
 async function run(fn,source,controller=null){
  if(pending)return;
+ if(/\b(refresh|reload)\b/i.test(source?.textContent||'')){da88Clear();dashboardRevision++;}
  pending=true;readNavigation=controller;
  navDeparture={frame:navCurrent,position:workspacePosition(source)};
  msg('');syncNav();
@@ -421,9 +477,9 @@ function signedIn(u,{deferHome=false}={}){closeMobileMenu();if(!accountView)audi
  const home=()=>{
   navEnter('dashboard',home);
   const frame=navCurrent,actor=me,ctx=accountView,mode=auditMode;
-  const snapshot=navRestoring?frame.dashboardSnapshot:null;
+  const snapshot=frame.dashboardSnapshot;
   const reusable=snapshot?.content.isConnected&&snapshot.summaryReady&&snapshot.resume&&snapshot.revision===dashboardRevision
-   &&snapshot.actor===actor&&snapshot.ctx===ctx&&snapshot.mode===mode&&Date.now()-snapshot.createdAt<120000
+   &&snapshot.actor===actor&&snapshot.ctx===ctx&&snapshot.mode===mode&&Date.now()-snapshot.createdAt<45000
    &&(!canDailyEntry()||snapshot.deadlineReady);
   show('dashboard');
   if(reusable){
@@ -1293,8 +1349,17 @@ renderedPage=pageKey;visibleRows=nextRows;countNodes.clear();replaceTableContent
  const foot=el('div','','ref-preview-footer da1576-footer');
  const goPageTop=()=>{requestAnimationFrame(()=>{if(current()&&expanded&&da76Toggle.isConnected)da76Toggle.scrollIntoView({block:'start',behavior:'instant'});});};
  const pager=el('div','','da1576-pager');
- const prev=button('← Previous',()=>{if(page>0){page--;draw();goPageTop();}});
- const next=button(perPage===10?'Next 10 Cards →':perPage===2?'Next 2 Cards →':'Next Card →',()=>{if((page+1)*perPage<list.length){page++;draw();goPageTop();}});
+ const changePreviewPage=direction=>{
+  if(!current()||!expanded)return;
+  const viewport=$('workspaceContent'),before=viewport.scrollTop;
+  const keepFocus=content.contains(document.activeElement)&&document.activeElement.matches(':focus-visible');
+  page+=direction;draw();
+  if(!current()||!viewport.isConnected)return;
+  if(keepFocus){const buttons=content.querySelectorAll('.da1576-pager button');const wanted=buttons[direction>0?1:0];const fallback=buttons[direction>0?0:1];const target=wanted&&!wanted.disabled?wanted:fallback;if(target&&!target.disabled)target.focus({preventScroll:true});}
+  viewport.scrollTop=before;
+ };
+ const prev=button('← Previous',()=>{if(page>0)changePreviewPage(-1);});
+ const next=button(perPage===10?'Next 10 Cards →':perPage===2?'Next 2 Cards →':'Next Card →',()=>{if((page+1)*perPage<list.length)changePreviewPage(1);});
  prev.disabled=page===0||!loaded;next.disabled=!loaded||(page+1)*perPage>=list.length;
  const indicator=el('small',!loaded?'Loading…':list.length?(perPage===1?String(page+1):String(page*perPage+1)+'–'+String(Math.min((page+1)*perPage,list.length)))+' of '+list.length:'0 campaigns','da1576-page-label');
  indicator.setAttribute('aria-live','polite');pager.append(prev,indicator,next);foot.append(pager);
