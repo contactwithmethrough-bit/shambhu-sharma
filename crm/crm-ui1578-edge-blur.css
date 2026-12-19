@@ -1,0 +1,62 @@
+/* UI.15.7.8 — Mobile system-edge frosting only.
+   No changes to roles, card colors, menu, scroll ownership, or JavaScript.
+   Use OS appearance for system icon contrast even when CRM's manual theme differs.
+   CSS never draws or intercepts the actual Android status/navigation controls. */
+@media (max-width:800px), (pointer:coarse) and (max-height:500px) {
+  html body.da1572.da1573.workspace-active {
+    --da78-bar-rgb:250,250,250;
+    --da78-top-zone:max(24px,env(safe-area-inset-top,0px));
+    --da78-bottom-zone:max(20px,env(safe-area-inset-bottom,0px));
+    --da78-fade:14px;
+    --da78-top-height:calc(var(--da78-top-zone) + var(--da78-fade));
+    --da78-bottom-height:calc(var(--da78-bottom-zone) + var(--da78-fade));
+  }
+  /* Two bounded fixed compositor layers, not a full-page filter. */
+  html body.da1572.da1573.workspace-active::before,
+  html body.da1572.da1573.workspace-active::after {
+    content:"";
+    position:fixed;
+    left:0;
+    right:0;
+    width:auto;
+    border:0;
+    border-radius:0;
+    margin:0;
+    padding:0;
+    box-shadow:none;
+    pointer-events:none;
+    z-index:19;
+    -webkit-backdrop-filter:blur(12px) saturate(.92);
+    backdrop-filter:blur(12px) saturate(.92);
+  }
+  html body.da1572.da1573.workspace-active::before {
+    top:0;
+    height:var(--da78-top-height);
+    background:linear-gradient(to bottom,
+      rgba(var(--da78-bar-rgb),.88) 0,
+      rgba(var(--da78-bar-rgb),.76) var(--da78-top-zone),
+      rgba(var(--da78-bar-rgb),0) 100%);
+    -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 var(--da78-top-zone),transparent 100%);
+    mask-image:linear-gradient(to bottom,#000 0,#000 var(--da78-top-zone),transparent 100%);
+  }
+  html body.da1572.da1573.workspace-active::after {
+    bottom:0;
+    height:var(--da78-bottom-height);
+    background:linear-gradient(to top,
+      rgba(var(--da78-bar-rgb),.90) 0,
+      rgba(var(--da78-bar-rgb),.78) var(--da78-bottom-zone),
+      rgba(var(--da78-bar-rgb),0) 100%);
+    -webkit-mask-image:linear-gradient(to top,#000 0,#000 var(--da78-bottom-zone),transparent 100%);
+    mask-image:linear-gradient(to top,#000 0,#000 var(--da78-bottom-zone),transparent 100%);
+  }
+  /* Only add end-of-scroll clearance: the final row can fully clear the hazy strip. */
+  html body:is(.da1573,#da1575-specificity).da1572.workspace-active:not([style*="--da-keyboard-height"]) #workspaceContent {
+    padding-bottom:max(12px,calc(var(--da78-bottom-height) + 6px))!important;
+    scroll-padding-bottom:max(12px,calc(var(--da78-bottom-height) + 6px))!important;
+  }
+  /* Existing keyboard fallback stays authoritative; no frost over the IME edge. */
+  html body.da1572.da1573.workspace-active[style*="--da-keyboard-height"]::after {display:none;}
+}
+@media (prefers-color-scheme:dark) {
+  html body.da1572.da1573.workspace-active {--da78-bar-rgb:0,0,0;}
+}
