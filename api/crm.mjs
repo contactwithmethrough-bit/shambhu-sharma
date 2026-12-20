@@ -97,6 +97,19 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     if(typeof result?.messageId!=='string'||!result.messageId.trim())return reply(503,{error:'Unexpected sandbox response'});
     return reply(200,{ok:true,mode:'SANDBOX',accepted:true,mailSent:false});
    }
+   // Phase 1C.6.1E1: one explicit manual assignment; record intent only.
+   // The existing core RPC independently enforces actor, project, version and assignment rules.
+   if(b.action==='assignWithEmailIntent'){
+    if(!Array.isArray(me.roles)||!me.roles.some(r=>r==='ADMIN'||r==='SUPER_ADMIN')||me.auditMode===true)return reply(403,{error:'Admin Mode required'});
+    if(c.base!=='https://kudegfuoyuvneflouozl.supabase.co'||!['https://app.digitaladbird.com','https://shambhu-sharma-ecru.vercel.app'].includes(requestOrigin))return reply(403,{error:'Staging assignment intent only'});
+    if(Object.keys(b).length!==3||b.confirmation!=='RECORD_ASSIGNMENT_NOTIFICATION_INTENT'||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Confirm a single assignment notification intent'});
+    const d=b.data;
+    if(Object.keys(d).length!==5||!['id','version','view','role','assignee'].every(k=>Object.hasOwn(d,k))||!uuid(d.id)||!validVersion(d.version)||typeof d.view!=='string'||!/^[a-z_]{1,32}$/.test(d.view)||!['PRIMARY_DEV','MAJOR_DEV'].includes(d.role)||!uuid(d.assignee))return reply(400,{error:'Invalid notification assignment'});
+    const result=await db.rpc('core',{p_hash,p_action:'assign',p_data:{id:d.id,version:d.version,view:d.view,role:d.role,assignee:d.assignee,mail_intent:'ASSIGNMENT_NOTIFICATION_V1'}});
+    return reply(200,{result});
+   }
+   // A caller cannot stamp the internal marker on a routine assignment or account-view request.
+   if((b.action==='core'||(b.action==='accountView'&&b.module==='core'))&&b.data&&typeof b.data==='object'&&!Array.isArray(b.data))delete b.data.mail_intent;
    // Session-level mode is authoritative; never trust a browser-supplied mode flag.
    if(b.action==='setAuditMode'){
     if(!me.roles?.includes('SUPER_ADMIN'))return reply(403,{error:'Audit Mode is restricted to Super Admin'});
