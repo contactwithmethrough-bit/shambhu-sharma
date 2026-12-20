@@ -78,6 +78,25 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
    const me=await db.rpc('me',{p_hash});
    if(b.action==='me')return reply(200,{user:me});
    if(me.mustChangePassword&&b.action!=='changePassword')return reply(403,{error:'Change your temporary password first'});
+   // Phase 1C.6.1D: fixed synthetic provider smoke test; never dispatch outbox events.
+   if(b.action==='emailProviderSandboxCheck'){
+    if(!Array.isArray(me.roles)||!me.roles.includes('SUPER_ADMIN')||me.auditMode===true)return reply(403,{error:'Super Admin Mode required'});
+    if(requestOrigin!=='https://app.digitaladbird.com'||c.base!=='https://kudegfuoyuvneflouozl.supabase.co')return reply(403,{error:'Staging sandbox check only'});
+    if(Object.keys(b).length!==1)return reply(400,{error:'Sandbox check accepts no parameters'});
+    const key=env.BREVO_API_KEY;
+    if(typeof key!=='string'||!/^xkeysib-[A-Za-z0-9_-]+$/.test(key))return reply(503,{error:'Brevo API key missing or invalid'});
+    const mailbox='notifications@digitaladbird.com';
+    const payload={sender:{name:'Digital AdBird',email:mailbox},to:[{email:mailbox}],subject:'Digital AdBird CRM - server sandbox check - no mail',htmlContent:'<p>Synthetic staging sandbox check. No customer data.</p>',headers:{'X-Sib-Sandbox':'drop'}};
+    let res;
+    try{
+     res=await fetcher('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':key,accept:'application/json','content-type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(10000),redirect:'error'});
+    }catch{return reply(503,{error:'Brevo sandbox unavailable'});}
+    if(res.status!==201)return reply(503,{error:'Brevo sandbox rejected',providerStatus:res.status});
+    let result;
+    try{result=await res.json();}catch{return reply(503,{error:'Unexpected sandbox response'});}
+    if(typeof result?.messageId!=='string'||!result.messageId.trim())return reply(503,{error:'Unexpected sandbox response'});
+    return reply(200,{ok:true,mode:'SANDBOX',accepted:true,mailSent:false});
+   }
    // Session-level mode is authoritative; never trust a browser-supplied mode flag.
    if(b.action==='setAuditMode'){
     if(!me.roles?.includes('SUPER_ADMIN'))return reply(403,{error:'Audit Mode is restricted to Super Admin'});

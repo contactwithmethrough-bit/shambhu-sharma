@@ -1,0 +1,9 @@
+# Phase 1C.6.1D — authenticated backend sandbox check
+
+Baseline: 682427e (Phase 1C.6.1C). User confirmed disabled dispatch foundation and test fixture rollback, local Brevo sandbox plus one internal synthetic delivered test; domain/sender authenticated. No customer mail sent. Temporary local test key deleted.
+
+This patch adds only the `emailProviderSandboxCheck` action to api/crm.mjs. It requires a valid CRM SUPER_ADMIN session in normal mode and exact company app origin, bound to the staging Supabase project. It reads the server-only BREVO_API_KEY, sends a fixed synthetic payload to the Brevo sandbox using X-Sib-Sandbox: drop, and requires a 201 response with a message ID. Sender and recipient are notifications@digitaladbird.com. No user-specified payload, no key or provider message echoed, no retry. All other CRM API routes, origins, DB migrations, UI, DNS and existing mailbox settings are unchanged. Mock tests must pass before staging the patch.
+
+Current status: backend sandbox live validation pending; no automated delivery enabled. The disabled database dispatcher must remain disabled. This patch does not grant claim rights, stamp assignment intent, process any event, or schedule any jobs. Before implementing live delivery: trusted intent/import guards, exact current assignment validation, restricted dispatcher privileges, delivery reconciliation and controlled internal tests. Require separate explicit approval before enabling live customer sends.
+
+After staging: review diff, commit/push manually, wait for Vercel Ready and run test-deployed-sandbox.ps1 once. The test signs in as the existing staging Super Admin, calls the fixed sandbox action, and logs out. No customer data or live delivery. Revoke/replace any exposed key; ensure permanent key is server-only and not the deleted temporary test key.
