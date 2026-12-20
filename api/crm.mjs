@@ -30,6 +30,7 @@ function client(c,fetcher) {
    if(data.message==='INVALID_START_DATE')throw fail(400,'First LIVE date cannot be in the future or before 2000');
    if(data.message==='HISTORICAL_START_REQUIRES_CONFIRMATION')throw fail(400,'Confirm verified uninterrupted past LIVE history');
    if((path.endsWith('/da_crm_leads')||path.endsWith('/da_crm_smart_import')||path.endsWith('/da_crm_account_view'))&&['22023','22P02','22003','22007','22008','23502','23514'].includes(data.code))throw fail(400,({INVALID_PORTAL_LOGIN:'Choose an existing active Customer login; no staff accounts allowed',UNLINK_FIRST:'Unlink the existing customer login first',INVALID_FIELD_LABEL:'Enter a unique custom heading; standard headings are reserved',INVALID_CUSTOM_VALUES:'Custom fields changed; refresh the campaign and check the values',INVALID_LEAD_DETAILS:'Enter a phone or email and valid lead date/details',INVALID_GENERATED_TIME:'Source generation time cannot be after CRM entry',FIELD_LIMIT:'Maximum 40 custom columns per campaign',INVALID_ROWS:'Import 1–200 valid rows per batch',INVALID_MAPPING:'Check mapped columns and refresh if a custom column changed',INVALID_SOURCE_ID:'Invalid external lead ID or conflicting request; preview again',BACKFILL_REQUIRES_FIELDS:'Map an external lead ID and at least one visible custom column',BACKFILL_REQUIRES_UNIQUE_IDS:'Each row must have a unique external lead ID to update missing fields',INVALID_FOLLOWUP:'Select a valid calling status'})[data.message]||'Invalid lead details or option; check values');
+   if(path.endsWith('/da_crm_monthly_reports')&&['22023','22P02','22003','22007','22008','23502','23514'].includes(data.code))throw fail(400,({CAMPAIGN_ID_MISMATCH:'CSV campaign ID does not match the bound campaign',INVALID_SOURCE:'Check CSV date range, mapping and INR confirmation',REQUIRED_MANUAL_TOTALS:'Enter Total Budget and Total Leads',INVALID_CONVERSIONS:'Enter whole-number Total Conversions',REPORT_DATE_MISMATCH:'Reporting dates changed; reopen the report',NOT_ELIGIBLE:'Campaign is not eligible in this month'})[data.message]||'Check required monthly report fields and dates');
    if(['22023','22P02','22003','22007','22008','23502','23514'].includes(data.code))throw fail(400,'Invalid project or payment details; check required fields and options');
    if(data.code==='40001'||data.code==='23505')throw fail(409,'Record changed or already exists');
    if(path.includes('/token?')&&[400,401,422].includes(res.status))throw fail(401,'Incorrect User ID or password');
@@ -99,6 +100,21 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     if(['save','mapping'].includes(b.op)&&me.auditMode===true)return reply(403,{error:'Audit Mode is read-only'});
     if(['save','mapping'].includes(b.op)&&!me.roles.some(r=>['SUPER_ADMIN','ADMIN','PRIMARY_DEV'].includes(r)))return reply(403,{error:'Only assigned Primary Developer or Admin may edit reports'});
     return reply(200,{result:await db.rpc('weekly_reports',{p_hash,p_target:b.targetId??null,p_action:b.op,p_data:b.data})});
+   }
+   // Phase 1C.5.2: independent monthly reports with the same session and account-view checks.
+   if(b.action==='monthly_reports'){
+    if(!['list','detail','history','mapping','save'].includes(b.op)||!b.data||typeof b.data!=='object'||Array.isArray(b.data)||(b.targetId!==undefined&&!uuid(b.targetId)))return reply(400,{error:'Invalid monthly report request'});
+    if(!me.roles?.some(r=>['SUPER_ADMIN','ADMIN','PRIMARY_DEV','RM'].includes(r)))return reply(403,{error:'Access denied'});
+    if(b.targetId!==undefined&&(!me.roles.some(r=>r==='SUPER_ADMIN'||r==='ADMIN')||['save','mapping'].includes(b.op)))return reply(403,{error:'Account view is read-only for monthly reports'});
+    if(['save','mapping'].includes(b.op)&&(me.auditMode===true||!me.roles.some(r=>['SUPER_ADMIN','ADMIN','PRIMARY_DEV'].includes(r))))return reply(403,{error:'Monthly reports are read-only for this account'});
+    const d=b.data;
+    if(typeof d.month!=='string'||!/^\d{4}-(0[1-9]|1[0-2])$/.test(d.month)||(b.op!=='list'&&!uuid(d.campaign_id)))return reply(400,{error:'Invalid reporting month or campaign'});
+    if(b.op==='save'){
+     const m=d.metrics;
+     if(!m||typeof m!=='object'||Array.isArray(m)||!Number.isSafeInteger(m.leads)||m.leads<0||m.leads>1e12||!Number.isFinite(m.budget)||m.budget<0||m.budget>1e12||Math.round(m.budget*100)/100!==m.budget||!Number.isSafeInteger(d.confirmed_conversions)||d.confirmed_conversions<0||d.confirmed_conversions>1e12)return reply(400,{error:'Enter valid Total Budget, Total Leads and Total Conversions.'});
+     if(d.customer_update_source!==undefined&&!['','ADBRID_CRM','CUSTOMER_PERSONAL_CRM','GOOGLE_SHEET'].includes(d.customer_update_source))return reply(400,{error:'Choose a valid customer lead update source.'});
+    }
+    return reply(200,{result:await db.rpc('monthly_reports',{p_hash,p_target:b.targetId??null,p_action:b.op,p_data:d})});
    }
    if(b.action==='daily_entry'){
     if(!['read','declare','deadline'].includes(b.op)||!b.data||typeof b.data!=='object'||Array.isArray(b.data)||(b.targetId!==undefined&&!uuid(b.targetId)))return reply(400,{error:'Invalid daily entry request'});
