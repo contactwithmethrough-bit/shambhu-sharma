@@ -49,7 +49,10 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
   try{
    if(req.method!=='POST')return reply(405,{error:'Method not allowed'},{Allow:'POST'});
    const c=config(env);
-   if(req.headers.get('origin')!==c.origin||new URL(req.url).origin!==c.origin)return reply(403,{error:'Origin denied'});
+   // Keep same-origin enforcement; allow only the explicit company alias on the existing CRM deployment.
+   const requestOrigin=new URL(req.url).origin;
+   const companyAlias=c.origin==='https://shambhu-sharma-ecru.vercel.app'&&requestOrigin==='https://app.digitaladbird.com';
+   if(req.headers.get('origin')!==requestOrigin||(requestOrigin!==c.origin&&!companyAlias))return reply(403,{error:'Origin denied'});
    if(!req.headers.get('content-type')?.startsWith('application/json'))return reply(415,{error:'JSON required'});
    if(Number(req.headers.get('content-length')||0)>131072)return reply(413,{error:'Request too large'});
    const raw=await req.text();if(Buffer.byteLength(raw)>131072)return reply(413,{error:'Request too large'});
