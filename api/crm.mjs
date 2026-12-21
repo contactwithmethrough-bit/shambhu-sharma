@@ -27,6 +27,10 @@ function client(c,fetcher) {
   if(!res.ok){
    if(data.message==='SESSION_REQUIRED')throw fail(401,'Login required');
    if(data.message==='DAILY_ENTRY_COUNT_MISMATCH')throw fail(400,'Check entered leads: zero requires no known leads for that date; completion requires lead records.');
+   if(path.endsWith('/da_crm_lifecycle_v2')){
+    const errors={VERIFY_ADVANCE_FIRST:'Verify a positive advance payment before assigning the team or marking Live.',VERIFY_RENEWAL_FIRST:'Verify a payment for the next month before restarting.',ASSIGN_TEAM_FIRST:'Assign a Primary Developer first.',LIFECYCLE_DATE_MANAGED:'Campaign start is recorded when the developer marks Live.',AGREED_AMOUNT_REQUIRED:'Enter positive service fees before activation.',INVALID_MONTH_OR_SCOPE:'Choose a valid payment month or service.',INVALID_PAYMENT:'Check amount and received date.',PAYMENT_EXCEEDS_BALANCE:'Payment exceeds the remaining balance, including pending receipts.',INVALID_PROMISE_DATE:'Choose a promise date on or after the next payment date and today.',INVALID_EXTENSION:'Enter 1–180 additional days.',REASON_REQUIRED:'Enter a reason.',RESUME_AUTHORIZATION_REQUIRED:'Admin must authorize restart after verifying next month advance.',RESUME_NOT_AVAILABLE:'Restart is not available.',CAMPAIGN_NOT_LIVE:'Campaign must have been Live first.',USE_PAYMENT_V2_ACTION:'Use Add Payment in the V2 payment panel.'};
+    if(Object.hasOwn(errors,data.message))throw fail(data.code==='42501'?403:400,errors[data.message]);
+   }
    if(data.code==='42501')throw fail(403,'Access denied');
    if(data.message==='INVALID_START_DATE')throw fail(400,'First LIVE date cannot be in the future or before 2000');
    if(data.message==='HISTORICAL_START_REQUIRES_CONFIRMATION')throw fail(400,'Confirm verified uninterrupted past LIVE history');
@@ -61,6 +65,7 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
    if(!b||typeof b!=='object'||Array.isArray(b))return reply(400,{error:'Invalid request'});
    if(Buffer.byteLength(raw)>8192 && !((b.action==='leads'&&b.op==='bulk_add')||(b.action==='smart_import'&&['mapping','import','backfill'].includes(b.op))||(b.action==='accountView'&&((b.module==='smart_import'&&['mapping','import','backfill'].includes(b.op))||(b.module==='leads'&&b.op==='bulk_add')))))return reply(413,{error:'Request too large'});
    const db=client(c,fetcher);
+   const v2Available=c.base==='https://kudegfuoyuvneflouozl.supabase.co';
    // UI configuration hint only. Database gates remain authoritative.
    const withAssignmentEmailFlag=user=>({...user,assignmentEmailConfigured:!!(Array.isArray(user?.roles)&&user.roles.some(r=>r==='ADMIN'||r==='SUPER_ADMIN')&&user.auditMode!==true&&!user.mustChangePassword&&c.base==='https://kudegfuoyuvneflouozl.supabase.co'&&['https://app.digitaladbird.com','https://shambhu-sharma-ecru.vercel.app'].includes(requestOrigin)&&dispatchConfigured(env))});
    if(b.action==='login'){
@@ -110,6 +115,9 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     const d=b.data;
     if(Object.keys(d).length!==5||!['id','version','view','role','assignee'].every(k=>Object.hasOwn(d,k))||!uuid(d.id)||!validVersion(d.version)||typeof d.view!=='string'||!/^[a-z_]{1,32}$/.test(d.view)||!['PRIMARY_DEV','MAJOR_DEV'].includes(d.role)||!uuid(d.assignee))return reply(400,{error:'Invalid notification assignment'});
     if(sending&&!dispatchConfigured(env))return reply(503,{error:'Assignment email sending is disabled'});
+    // V2 assignments use Save Only until notification integration is reviewed.
+    const project=await db.rpc('lifecycle_v2',{p_hash,p_action:'detail',p_data:{id:d.id,view:d.view}});
+    if(project?.payment_v2?.enabled===true)return reply(403,{error:'Use Save only for Payment V2 assignments.'});
     const saved=await db.rpc('c61_assign',{p_hash,p_data:{id:d.id,version:d.version,view:d.view,role:d.role,assignee:d.assignee}});
     if(!saved||!Object.hasOwn(saved,'result'))return reply(503,{error:'Assignment outcome needs review; refresh before retrying'});
     if(!sending)return reply(200,{result:saved.result});
@@ -171,7 +179,7 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     return reply(200,{result:await db.rpc('daily_entry',{p_hash,p_target:b.targetId??null,p_action:b.op,p_data:b.data})});
    }
    if(me.auditMode===true){
-    const reads={core:['options','list','detail','summary','directory'],campaigns:['list','summary','detail','history'],reports:['list','detail'],leads:['list','detail','history','portal_links']};
+    const reads={core:['options','list','detail','summary','directory','payment_log'],campaigns:['list','summary','detail','history'],reports:['list','detail'],leads:['list','detail','history','portal_links'],payment_planner:['read']};
     const viewReads={profile:['open'],core:['options','list','detail','summary'],campaigns:['list','summary','detail','history'],reports:['list','detail'],leads:['list','detail','history']};
     const read=b.action==='listUsers'||(Object.hasOwn(reads,b.action)&&reads[b.action].includes(b.op))||(b.action==='accountView'&&Object.hasOwn(viewReads,b.module)&&viewReads[b.module].includes(b.op));
     if(!read)return reply(403,{error:'Audit Mode is read-only. Switch to Super Admin Mode to make changes.'});
@@ -181,7 +189,17 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     if(!staff)return reply(403,{error:'Account view is restricted'});
     const allowed={profile:['open'],core:['options','list','detail','summary','progress'],campaigns:['list','summary','detail','history','business_add','campaign_add','campaign_edit','status','improvement'],reports:['list','detail','save'],leads:['list','detail','history','field_add','field_edit','bulk_add','lead_edit','followup'],smart_import:['mapping','import','backfill']};
     if(!uuid(b.targetId)||!Object.hasOwn(allowed,b.module)||!allowed[b.module].includes(b.op)||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Invalid account view request'});
-    return reply(200,{result:await db.rpc('account_view',{p_hash,p_target:b.targetId,p_module:b.module,p_action:b.op,p_data:b.data})});
+    if(v2Available&&b.module==='core'&&b.op==='progress'){
+     if(!uuid(b.data.id))return reply(400,{error:'Invalid project'});
+     const project=await db.rpc('lifecycle_v2',{p_hash,p_action:'detail',p_data:{id:b.data.id,view:'payment'}});
+     if(project?.payment_v2?.enabled===true)return reply(403,{error:'Use the actual assigned developer login or owner project for V2 updates.'});
+    }
+    const result=await db.rpc('account_view',{p_hash,p_target:b.targetId,p_module:b.module,p_action:b.op,p_data:b.data});
+    if(v2Available&&b.module==='core'&&b.op==='detail'&&result?.id===b.data.id){
+     const project=await db.rpc('lifecycle_v2',{p_hash,p_action:'detail',p_data:{id:b.data.id,view:'payment'}});
+     if(project?.payment_v2?.enabled===true)return reply(200,{result:{...result,payment_v2:project.payment_v2}});
+    }
+    return reply(200,{result});
    }
    if(b.action==='smart_import'){
     if(!['mapping','import','backfill'].includes(b.op)||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Invalid smart import request'});
@@ -213,9 +231,42 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     return reply(200,{result:await db.rpc('payment_planner',{p_hash,p_action:b.op,p_data:d})});
    }
    if(b.action==='core'){
-    const actions=['options','list','detail','summary','create','edit','sync','service','assign','progress','period','correct_scope','receipt','verify','void','directory','suspension','manager_save'];
+    const v2Ops=['payment_add','promise','extend','hold','resume','payment_log'];
+    const actions=['options','list','detail','summary','create','edit','sync','service','assign','progress','period','correct_scope','receipt','verify','void','directory','suspension','manager_save',...(v2Available?v2Ops:[])];
     if(!actions.includes(b.op)||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Invalid core request'});
-    return reply(200,{result:await db.rpc('core',{p_hash,p_action:b.op,p_data:b.data})});
+    const d=b.data,admin=me.roles?.some(r=>r==='ADMIN'||r==='SUPER_ADMIN');
+    if(b.op==='create'){
+     if(d.lifecycle===true&&!v2Available)return reply(400,{error:'Payment V2 is unavailable in this environment.'});
+     if(d.lifecycle!==true)delete d.lifecycle;
+    }
+    if(v2Ops.includes(b.op)&&(!uuid(d.id)||typeof d.view!=='string'||(b.op!=='payment_log'&&!validVersion(d.version))))return reply(400,{error:'Invalid Payment V2 request'});
+    if(v2Ops.includes(b.op)&&!admin&&!(me.roles?.includes('RM')&&['promise','payment_log'].includes(b.op)))return reply(403,{error:'Access denied'});
+    if(b.op==='payment_add'){
+     const amount=Number(d.amount),month=Number(d.month);
+     if(!['PRIMARY','MAJOR'].includes(d.scope)||!Number.isFinite(amount)||amount<=0||amount>1e12||Math.round(amount*100)/100!==amount||!Number.isSafeInteger(month)||month<0||!/^\d{4}-\d{2}-\d{2}$/.test(d.date||'')||typeof d.reference!=='string'||d.reference.length>200||!['UPI','BANK','CASH','OTHER'].includes(d.mode))return reply(400,{error:'Invalid payment details'});
+    }
+    if(['promise','extend','hold','resume'].includes(b.op)&& (typeof d.reason!=='string'||!d.reason.trim()||d.reason.length>1000))return reply(400,{error:'Enter a reason'});
+    // Prevent changes that the installed V2 foundation does not yet reconcile.
+    if(v2Available&&['service','sync','void','progress'].includes(b.op)&&uuid(d.id)){
+     const project=await db.rpc('lifecycle_v2',{p_hash,p_action:'detail',p_data:{id:d.id,view:d.view}});
+     if(project?.payment_v2?.enabled===true){
+      if(b.op==='service'&&project.state!=='DRAFT')return reply(409,{error:'V2 service fees are locked after activation; fee-change workflow is pending.'});
+      if(b.op==='sync'&&project.state==='DRAFT'){
+       const active=project.services?.filter(s=>s.state==='ACTIVE')||[];
+       if(!active.length||active.some(s=>!(s.category==='PRIMARY'&&s.billing_type==='MONTHLY'||s.category==='MAJOR'&&s.billing_type==='ONE_TIME')||!(Number(s.agreed_amount)>0)))return reply(400,{error:'V2 supports positive-fee Primary Monthly and Major One-time services only.'});
+      }
+      if(b.op==='void'&&!project.periods?.some(p=>p.receipts?.some(t=>t.id===d.receipt_id&&t.verification_state==='PENDING')))return reply(409,{error:'Verified receipts cannot be voided in V2 until the correction workflow is available.'});
+      if(b.op==='progress'&&['meta_status','google_status'].includes(d.field)){
+       const label=d.field==='meta_status'?'META ADS IS LIVE':'GOOGLE ADS IS LIVE';
+       if(project.primary?.[d.field]===label&&d.value!==label)return reply(409,{error:'Use Temporary hold in Payments after pausing the actual ads. Direct Live closure is disabled for V2 pilot.'});
+       if(project.payment_v2.held&&d.value!==label)return reply(409,{error:'Campaign is on hold. Use the payment restart workflow.'});
+      }
+      if(b.op==='progress'&&['META ADS IS LIVE','GOOGLE ADS IS LIVE'].includes(d.value)&&(!project.payment_v2.original_live||project.payment_v2.held)&&!(d.view==='primary'&&me.roles?.includes('PRIMARY_DEV')&&project.assignments?.some(a=>a.role==='PRIMARY_DEV'&&a.id===me.id)))return reply(403,{error:'Assigned Primary Developer must record actual Live.'});
+     }
+    }
+    const routed=v2Available&&['create','detail','sync','service','assign','progress','receipt','verify','void','period','correct_scope','edit',...v2Ops].includes(b.op);
+    const result=await db.rpc(routed?'lifecycle_v2':'core',{p_hash,p_action:b.op,p_data:d});
+    return reply(200,{result:b.op==='options'?{...result,paymentV2Available:v2Available}:result});
    }
    if(b.action==='listUsers')return reply(200,{users:await db.rpc('list_users',{p_hash})});
    if(b.action==='createUser'){
