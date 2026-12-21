@@ -490,7 +490,7 @@ const accountReads={core:['options','list','detail','summary'],campaigns:['list'
 async function api(action,body={},signal){
  const ctx=accountView;
  if(auditMode&&action!=='logout'&&action!=='me'&&action!=='listUsers'){
-  const permitted={...accountReads,core:[...accountReads.core,'directory'],leads:[...accountReads.leads,'portal_links'],smart_import:[]};
+  const permitted={...accountReads,payment_planner:['read'],core:[...accountReads.core,'directory'],leads:[...accountReads.leads,'portal_links'],smart_import:[]};
   if(!Object.hasOwn(permitted,action)||!permitted[action].includes(body.op))throw Error('Audit Mode is read-only.');
  }
  if(!ctx||action==='logout')return rawApi(action,body,signal);
@@ -882,6 +882,79 @@ async function saveAssignmentIntent(p,role,current,d){
  const review=n.status!=='PROCESSED'||n.rejected||n.unknown||n.held||n.unprocessed;
  msg('Assignment saved. '+counts+' '+(review?'Review email status; do not repeat the assignment to resend.':'Accepted is not delivery confirmation.'));
 }
+// Compact project menu and native section dialogs. Existing forms and listeners are moved, not recreated.
+let cpRemember={key:'',tab:'overview'};
+function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p){
+ const key=[me?.id||'',accountView?.user?.id||'',auditMode?'audit':'normal',viewState.view,viewState.kind||'',p.id].join('|');
+ const all=[...studio.children],serviceNodes=[...profileWorkspace.children].filter(n=>n!==profile),workNodes=all.filter(n=>n!==profileWorkspace&&n!==team),payment=root.querySelector('#paymentLedger');
+ // Capture existing DOM before any move; all auth conditions remain in drawDetail.
+ const bar=el('div','','cp-menu-bar'),trigger=el('button','⋮  Project menu','cp-menu-trigger');trigger.type='button';trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-controls','cp-project-menu');bar.append(el('h2','Project overview'),trigger);
+ const menu=el('dialog','','cp-dialog cp-menu-dialog'),modal=el('dialog','','cp-dialog cp-section-dialog');
+ menu.id='cp-project-menu';modal.id='cp-project-section';menu.setAttribute('aria-labelledby','cp-menu-title');modal.setAttribute('aria-labelledby','cp-section-title');
+ const menuTitle=el('h2','Project menu'),sectionTitle=el('h2','Project details'),options=el('div','','cp-menu-options'),body=el('div','','cp-modal-body');
+ menuTitle.id='cp-menu-title';sectionTitle.id='cp-section-title';
+ const head=(title,dlg)=>{const h=el('div','','cp-dialog-head'),close=el('button','×','cp-close');close.type='button';close.setAttribute('aria-label','Close '+(dlg===menu?'menu':'section'));close.onclick=()=>dlg.close();h.append(title,close);return h;};
+ menu.append(head(menuTitle,menu),options);modal.append(head(sectionTitle,modal),body);
+ const overview=el('section','','cp-overview'),panels=new Map(),titles=new Map();
+ function add(name,title,nodes){
+  if(!nodes.length)return;
+  const pane=el('section','','cp-pane');pane.dataset.cpPane=name;pane.id='cp-pane-'+name;pane.append(...nodes);panels.set(name,pane);titles.set(name,title);
+  if(name==='overview')return;
+  const b=el('button',title,'cp-menu-option');b.type='button';b.dataset.cpTab=name;b.setAttribute('aria-haspopup','dialog');b.addEventListener('click',()=>select(name,true));options.append(b);body.append(pane);
+ }
+ function select(name,user=false){
+  if(!panels.has(name))name='overview';cpRemember={key,tab:name};
+  for(const [k,pane] of panels)pane.hidden=k!=='overview'&&k!==name;
+  if(menu.open)menu.close();
+  if(name==='overview'){if(modal.open)modal.close();return;}
+  sectionTitle.textContent=titles.get(name);if(!modal.open)modal.showModal();if(user)modal.scrollTop=0;
+ }
+ trigger.addEventListener('click',()=>{if(!menu.open)menu.showModal();});
+ modal.addEventListener('close',()=>{if(root.cpSelectTab===select&&!modal.open){cpRemember={key,tab:'overview'};for(const [k,pane] of panels)pane.hidden=k!=='overview';}});
+ // Original roles, assignment timestamps, billing edits and progress Save actions remain in their original nodes.
+ add('overview','Overview',[overview]);
+ const contact=el('div','','d-profile');contact.append(profile);add('customer','Customer',[contact]);
+ if(serviceNodes.length){
+  const svc=el('div','','d-profile cp-services');
+  // The service editor remains directly reachable, but is folded for operational records.
+  for(const node of serviceNodes){if(p.state==='OPERATIONAL'&&node.querySelector('form')){const fold=el('details','','cp-edit-service');fold.append(el('summary','Add or update service'),node);svc.append(fold);}else svc.append(node);}
+  add('services','Services',[svc]);
+ }
+ add('team','Assignments',[team]);
+ const tracking=[];
+ for(const node of workNodes){
+  for(const group of [...node.children])if(group.dataset?.cpGroup==='tracking'||group.dataset?.cpGroup==='notes')tracking.push(group);
+ }
+ add('work','Work progress',workNodes);add('tracking','Tracking & notes',tracking);if(payment)add('payments','Payments',[payment]);
+ // All overview values are drawn from fields already shown in the authorized detail renderer.
+ const metrics=el('div','','cp-kpis');
+ const metric=(label,val,sub,tone='')=>{const c=el('div','','cp-kpi '+tone);c.append(el('span',label),el('strong',textOrDash(val)),el('small',sub||''));metrics.append(c);};
+ if(Array.isArray(p.periods)&&p.periods.every(x=>Number.isFinite(Number(x.expected))&&Number.isFinite(Number(x.verified_total)))){
+  const m=dpModel(p.periods);
+  metric('Verified receipts',money(m.total/100),'Across recorded billing periods','cp-green');
+  metric('Next unpaid due',m.due?money(dpBalance(m.due)/100):'—',m.due?dpLabel(m.due.due):m.undated?'Missing due date':'No dated unpaid period','cp-amber');
+ }
+ if(p.state==='OPERATIONAL')metric('Campaign start',dpLabel(p.primary?.campaign_start_date),'Recorded start date','cp-blue');
+ metric('Active services',p.services.filter(x=>x.state==='ACTIVE').length,p.billing_type_display||'Billing','cp-rose');
+ overview.append(metrics);
+ const grid=el('div','','cp-cards');
+ const quick=(title,tab,rows,action)=>{
+  if(!panels.has(tab))return;
+  const c=el('article','','cp-card'),h=el('div','','cp-card-head'),b=el('button',action||'Open');c.dataset.cpTone=({customer:'gold',team:'rose',services:'mint',work:'blue'})[tab]||'blue';b.type='button';b.setAttribute('aria-haspopup','dialog');b.onclick=()=>select(tab,true);h.append(el('h3',title),b);c.append(h);
+  for(const [label,value,sub] of rows){const row=el('div','','cp-row'),v=el('div','','cp-row-value');v.append(el('strong',textOrDash(value)));if(sub)v.append(el('small',sub));row.append(el('span',label),v);c.append(row);}grid.append(c);
+ };
+ quick('Customer details','customer',[['Customer',p.customer.display_name],['Business',p.customer.business_name],['Partner',p.legacy_partner_label],['Mobile',p.customer.mobile],['Email',p.customer.email],['Address',p.customer.address]],editable()&&privileged()?'Edit details':'View details');
+ quick('Project assignments','team',prismTeam(p).map(m=>[m.label,m.value,m.assignment?.assigned_at?stamp(m.assignment.assigned_at)+' · '+textOrDash(m.assignment.days)+' days':'']),editable()&&privileged()?'Manage':'View team');
+ quick('Assigned services','services',p.services.map(s=>[s.label,money(s.agreed_amount),s.category+' · '+s.billing_type+' · '+s.state]),editable()&&privileged()?'Manage':'View');
+ if(p.state==='OPERATIONAL')quick('Work progress','work',[['Meta Ads',p.primary?.meta_status],['Google Ads',p.primary?.google_status],...(workNodes.length>1?[['Website',p.major?.website_status]]:[])],'Open work');
+ overview.append(grid);
+ if(p.state==='DRAFT')overview.append(el('p','Draft project: open Services to complete the existing Sync action.','muted'));
+ profileWorkspace.remove();studio.replaceChildren(bar,panels.get('overview'),menu,modal);studio.classList.add('cp-workspace');
+ // Compact original header, preserving its buttons and status.
+ const header=el('div','','cp-project-header');for(const node of [...root.children]){if(node===studio)break;header.append(node);}root.insertBefore(header,studio);
+ root.cpSelectTab=select;
+ const initial=cpRemember.key===key?cpRemember.tab:'overview';select(initial);
+}
 function drawDetail(p){const state=navCopy(viewState);navEnter('project:'+state.view+':'+(state.kind||'')+':'+p.id,()=>{viewState=navCopy(state);return openDetail(p.id,true);});const root=$('coreBody');replaceTableContent(root,el('p',p.project_code,'eyebrow'),daPearlFrost.heading('customer',p.customer.display_name,p.customer.business_name),el('p',p.state+(p.live?' · META ADS LIVE':'')+(p.primary?.google_status==='GOOGLE ADS IS LIVE'?' · GOOGLE ADS LIVE':''),'muted'));const actions=el('div','','actions');actions.append(button('Back to list',drawList),readButton('Refresh project',()=>openDetail(p.id)));if(accountView)actions.append(button(auditMode?'Open full project':'Edit full project as owner',()=>exitAccountView(()=>openProjectFrom('payment','Payment History',p.id))));root.append(actions);const studio=el('div','','da157 da1571-exact d-studio da1572-stack');root.append(studio);
  const profileWorkspace=el('div','','d-profile');
  studio.append(profileWorkspace);
@@ -938,7 +1011,8 @@ function drawDetail(p){const state=navCopy(viewState);navEnter('project:'+state.
    renderFields(major,p,p.major||{},majorFields,'major');
   }
  }
- if(Array.isArray(p.periods))renderPayments(root,p);}
+ if(Array.isArray(p.periods))renderPayments(root,p);
+ compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p);}
 const primaryFields=[['google_status','Google Ads Work Progress','google_status_at'],['google_video_url','Google Ads Video Drive Link'],['google_approval','Google Creative Approval','google_approval_at'],['meta_status','Meta Ads Work Progress','meta_status_at'],['meta_video_url','Meta Ads Video Drive Link'],['meta_approval','Meta Creative Approval','meta_approval_at'],['developer_note','Extra Notes — Developer Section','developer_note_at'],['rm_note','Extra Notes — RM Section','rm_note_at'],['campaign_start_date','Campaign Starting Date'],['leads_sheet_url','Customer Leads Sheet'],['report_sheet_url','Customer Report Sheet'],['weeks_completed','Weeks Completed','weeks_updated_at'],['months_completed','Months Completed','months_updated_at']];
 const majorFields=[['website_status','Website Progress','website_status_at'],['whatsapp_status','WhatsApp API Progress','whatsapp_status_at'],['crm_status','CRM Progress','crm_status_at'],['app_status','App Development Progress','app_status_at'],['seo_status','SEO Progress','seo_status_at'],['website_url','Website URL']];
 function renderFields(parent,p,values,defs,type){
@@ -955,9 +1029,71 @@ function renderFields(parent,p,values,defs,type){
   if(!groups.has(workspace[0]))groups.set(workspace[0],{tone:workspace[1],rows:[]});
   groups.get(workspace[0]).rows.push(da157.fieldRow({label,current:da157.metric('Current value',current),timestamp:time?'Timestamp: '+stamp(values[time]):undefined,form:update,notice}));
  }
- for(const [title,{tone,rows}] of groups)parent.append(da157.group(title,tone,rows));
+ for(const [title,{tone,rows}] of groups){const g=da157.group(title,tone,rows);if(title==='Project Tracking')g.dataset.cpGroup='tracking';if(title==='Project Notes & Coordination')g.dataset.cpGroup='notes';parent.append(g);}
 }
-function renderPayments(root,p){const sec=section(root,'Payment History — Manual ledger');sec.id='paymentLedger';sec.append(el('p','YES / NO is a manual indicator, independent of verified receipts. No automatic billing or emails in this build.','muted'));const total=p.periods.reduce((s,x)=>s+Math.round(Number(x.verified_total)*100),0);info(sec,'Verified total',money(total/100));for(const period of p.periods){const card=el('article','','record pf-payment-record');card.append(el('h2',period.scope+' · '+(period.kind==='ONE_TIME'?'One-time payment':'Month '+period.month)));const grid=el('div','','info-grid pf-display-grid');info(grid,'Expected',money(period.expected));info(grid,'Verified',money(period.verified_total));info(grid,'Balance',money((Math.round(Number(period.expected)*100)-Math.round(Number(period.verified_total)*100))/100));info(grid,'Due date',period.due||'—');info(grid,'Manual payment status',period.status||'—');const badges=ui15LedgerBadges(period);card.append(grid,...badges);if(badges[0]?.dataset.ui15Tone)card.dataset.ui15Tone=badges[0].dataset.ui15Tone;if(editable()&&privileged()&&period.receipts.length===0&&p.periods.filter(x=>x.scope===period.scope&&x.kind===period.kind).length===1){const fix=el('details','');fix.append(el('summary','Correct billing scope (unused period only)'));form(fix,[['scope','New billing scope',period.scope,{options:['SHARED','PRIMARY','MAJOR'].filter(x=>x===period.scope||!p.periods.some(y=>y.scope===x&&y.kind===period.kind)).map(x=>[x,x])}]],'Correct scope',d=>{if(d.scope===period.scope)return;if(confirm('Move this unused payment period to '+d.scope+'? No receipts or other periods can be moved.'))return change(p,'correct_scope',{period_id:period.id,scope:d.scope});});card.append(fix);}if(editable()&&privileged())form(card,[['expected','Expected amount',period.expected,{type:'number',step:'0.01',required:true}],['due','Due date',period.due,{type:'date'}],['status','Payment status',period.status||'',{options:[['','Not marked'],['YES','YES'],['NO','NO']]}]],'Save period',d=>change(p,'period',{...d,scope:period.scope,kind:period.kind,month:period.month}));for(const t of period.receipts){const x=el('div','','receipt');x.append(el('p',money(t.amount)+' · '+t.received_date),ui15Badge(t.verification_state,({VERIFIED:'green',PENDING:'blue',VOID:'grey'})[t.verification_state]),el('small',t.reference||'No reference','muted'));if(editable()&&privileged()&&t.verification_state==='PENDING'){x.append(button('Verify bank receipt',()=>{if(confirm('Confirm only after checking the bank. No email will be sent.'))return change(p,'verify',{receipt_id:t.id});}));const ed=el('details','');ed.append(el('summary','Edit pending receipt'));receiptForm(ed,p,period,t);x.append(ed);}if(editable()&&privileged()&&t.verification_state!=='VOID')x.append(button('Void receipt',()=>{if(confirm('Void this receipt? History retained.'))return change(p,'void',{receipt_id:t.id});}));card.append(x);}if(editable()&&privileged())receiptForm(card,p,period);sec.append(card);}if(editable()&&privileged()){const add=section(sec,'Add payment period');form(add,[['scope','Billing scope','SHARED',{options:['SHARED','PRIMARY','MAJOR'].map(x=>[x,x])}],['kind','Payment type','RECURRING',{options:[['RECURRING','Recurring'],['ONE_TIME','One-time']]}],['month','Month number (0 for one-time)',1,{type:'number',required:true}],['expected','Expected amount (₹)','',{type:'number',step:'0.01',required:true}],['due','Due date','',{type:'date'}],['status','Payment status','',{options:[['','Not marked'],['YES','YES'],['NO','NO']]}]],'Add / update period',d=>change(p,'period',d));}}
+// Compact payment view; legacy ledger below retains existing audited mutations.
+const dpDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v:'';
+const dpShift=(d,n)=>{if(!dpDate(d))return '';const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10);};
+const dpLabel=d=>dpDate(d)?d.slice(8)+'-'+d.slice(5,7)+'-'+d.slice(0,4):'—';
+const dpCents=v=>Math.round(Number(v)*100);
+const dpBalance=p=>Math.max(0,dpCents(p.expected)-dpCents(p.verified_total));
+function dpModel(periods){
+ const sorted=periods.slice().sort((a,b)=>(dpDate(a.due)||'9999').localeCompare(dpDate(b.due)||'9999')||Number(a.month)-Number(b.month));
+ const receipts=sorted.flatMap(x=>(x.receipts||[]).filter(t=>t.verification_state==='VERIFIED'&&dpDate(t.received_date)).map(t=>({...t,period:x}))).sort((a,b)=>a.received_date.localeCompare(b.received_date));
+ const paid=sorted.filter(x=>dpCents(x.expected)>0&&dpBalance(x)===0);
+ return {sorted,first:receipts[0],total:sorted.reduce((s,p)=>s+dpCents(p.verified_total),0),paid:paid.length,due:sorted.find(x=>dpBalance(x)>0&&dpDate(x.due)),undated:sorted.filter(x=>dpBalance(x)>0&&!dpDate(x.due)).length};
+}
+function dpSchedule(d,c){if(!dpDate(d)||c.paused)return [];return [[c.before_days===null?'':dpShift(d,-c.before_days),'Before due date'],[c.on_due?d:'','Due date'],[c.after_days===null?'':dpShift(d,c.after_days),'Overdue follow-up']].filter(x=>x[0]);}
+function renderPayments(root,p){
+ if(!Array.isArray(p.periods)||!p.periods.every(x=>Number.isFinite(dpCents(x.expected))&&Number.isFinite(dpCents(x.verified_total))))return renderLegacyPayments(root,p);
+ const sec=section(root,'Payment History & Renewals');sec.id='paymentLedger';sec.classList.add('dp-planner');
+ const groups=new Map();for(const x of p.periods){const k=x.scope+'|'+x.kind;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x);}
+ if(!groups.size)sec.append(el('p','No payment periods recorded. Add the first payment below.','muted'));
+ for(const [key,periods] of groups){
+  const [scope,kind]=key.split('|'),m=dpModel(periods),g=el('section','','dp-group');
+  g.append(el('h3',scope+' · '+(kind==='RECURRING'?'Monthly payments':'One-time payments')));
+  const grid=el('div','','dp-grid');
+  const kpi=(name,value,sub,tone)=>{const c=el('div','','dp-kpi '+tone);c.append(el('span',name,'dp-label'),el('strong',value),el('small',sub,'dp-label'));grid.append(c);};
+  kpi('First verified receipt',m.first?money(m.first.amount):'—',m.first?dpLabel(m.first.received_date):'No verified receipt','dp-paid');
+  kpi('Total verified received',money(m.total/100),kind==='RECURRING'?m.paid+' fully paid months':m.paid+' fully paid periods','');
+  const start=p.primary?.campaign_start_date;
+  kpi('Campaign start',dpLabel(start),'Recorded campaign start; not billing due date','');
+  kpi('Next unpaid due',m.due?money(dpBalance(m.due)/100):'—',m.due?dpLabel(m.due.due):m.undated?'Missing due date':'No open dated payment','dp-due');
+  g.append(grid);
+  if(kind==='RECURRING'&&m.sorted.length){const last=m.sorted.slice().sort((a,b)=>Number(a.month)-Number(b.month)).at(-1);g.append(el('p','Latest recorded monthly fee: '+money(last.expected)+' · Month '+last.month,'muted'));}
+  const hist=el('div','','dp-table-wrap'),t=el('table','','dp-table'),head=el('thead'),hr=el('tr');
+  for(const label of ['Period','Due date','Received date','Expected','Verified','Balance','Status'])hr.append(el('th',label));head.append(hr);t.append(head);
+  const tbody=el('tbody');for(const x of m.sorted){
+   const r=el('tr'),verified=(x.receipts||[]).filter(a=>a.verification_state==='VERIFIED').map(a=>a.received_date).filter(dpDate).sort(),pending=(x.receipts||[]).some(a=>a.verification_state==='PENDING'),bal=dpBalance(x),paid=dpCents(x.expected)>0&&bal===0;
+   const label=x.kind==='ONE_TIME'?'One-time':('Month '+x.month+(Number(x.month)===1?' · First month':''));
+   for(const [i,v] of [label,dpLabel(x.due),verified.length?dpLabel(verified.at(-1)):'—',money(x.expected),money(x.verified_total),money(bal/100)].entries()){const td=el('td',v);td.dataset.label=['Period','Due date','Received date','Expected','Verified','Balance'][i];r.append(td);}
+   const cell=el('td'),status=paid?'Paid':pending?'Verification pending':bal&&x.due&&x.due<istDate()?'Overdue':dpCents(x.verified_total)>0?'Part paid':bal?'Pending':'No charge';cell.dataset.label='Status';cell.append(el('span',status,'dp-status '+(paid?'dp-paid':status==='Overdue'?'dp-overdue':'dp-due')));if(x.status)cell.append(el('small','Sheet marker: '+x.status,'dp-label'));r.append(cell);tbody.append(r);
+  }t.append(tbody);hist.append(t);g.append(hist);
+  if(m.undated)g.append(el('p',m.undated+' unpaid period(s) need a due date before reminders can be planned.','muted'));
+  if(privileged()&&!accountView){
+   const rem=el('div','','dp-reminder');rem.append(el('h3','Payment reminders'),el('p','Sending OFF — schedule preferences only.','muted'));
+   const area=el('div');rem.append(area);g.append(rem);
+   const req={id:p.id,scope,kind};
+   function showConfig(c){
+    area.replaceChildren();
+    const preview=dpSchedule(m.due?.due,c);if(c.paused)area.append(el('p','Paused for this customer and billing group.'));else if(!preview.length)area.append(el('p','No dated unpaid reminder events.'));else for(const [d,why] of preview){const line=el('div','','dp-reminder-line');line.append(el('strong',dpLabel(d)),el('span',why+' · '+c.channel+' · '+(d<istDate()?'past date':'planned')));area.append(line);}
+    if(editable()&&p.state==='OPERATIONAL'){
+     const detail=el('details');detail.append(el('summary','Edit reminders for this customer'));
+     const onOff=[['yes','Yes'],['no','No']];
+     form(detail,[['paused','Pause reminders',c.paused?'yes':'no',{options:onOff}],['before_days','Days before due (0 = off)',c.before_days??0,{type:'number',min:'0',max:'30',required:true}],['on_due','On due date',c.on_due?'yes':'no',{options:onOff}],['after_days','Days overdue (0 = off)',c.after_days??0,{type:'number',min:'0',max:'30',required:true}],['channel','Preferred channel',[ 'EMAIL','WHATSAPP','BOTH'].includes(c.channel)?c.channel:'EMAIL',{options:[['EMAIL','Email'],['WHATSAPP','WhatsApp'],['BOTH','Email + WhatsApp']]}]],'Save reminder settings',async d=>{
+      const n=v=>{const a=Number(v);if(!Number.isInteger(a)||a<0||a>30)throw Error('Enter days from 0 to 30.');return a||null;};
+      const {result}=await api('payment_planner',{op:'save',data:{...req,revision:c.revision,paused:d.paused==='yes',before_days:n(d.before_days),on_due:d.on_due==='yes',after_days:n(d.after_days),channel:d.channel}});
+      if(area.isConnected)showConfig(result);msg('Reminder preferences saved. No email or WhatsApp message sent.');
+     });area.append(detail);
+    }
+   }
+   const load=readButton('Load reminder schedule',async()=>{const {result}=await api('payment_planner',{op:'read',data:req});if(area.isConnected)showConfig(result);});area.append(load);
+  }
+  sec.append(g);
+ }
+ const legacy=el('details','','dp-legacy');legacy.append(el('summary','Manage payments, receipts & billing periods'));sec.append(legacy);renderLegacyPayments(legacy,p);const nested=legacy.querySelector('#paymentLedger');if(nested)nested.removeAttribute('id');
+}
+function renderLegacyPayments(root,p){const sec=section(root,'Payment History — Manual ledger');sec.id='paymentLedger';sec.append(el('p','YES / NO is a manual indicator, independent of verified receipts. No automatic billing or emails in this build.','muted'));const total=p.periods.reduce((s,x)=>s+Math.round(Number(x.verified_total)*100),0);info(sec,'Verified total',money(total/100));for(const period of p.periods){const card=el('article','','record pf-payment-record');card.append(el('h2',period.scope+' · '+(period.kind==='ONE_TIME'?'One-time payment':'Month '+period.month)));const grid=el('div','','info-grid pf-display-grid');info(grid,'Expected',money(period.expected));info(grid,'Verified',money(period.verified_total));info(grid,'Balance',money((Math.round(Number(period.expected)*100)-Math.round(Number(period.verified_total)*100))/100));info(grid,'Due date',period.due||'—');info(grid,'Manual payment status',period.status||'—');const badges=ui15LedgerBadges(period);card.append(grid,...badges);if(badges[0]?.dataset.ui15Tone)card.dataset.ui15Tone=badges[0].dataset.ui15Tone;if(editable()&&privileged()&&period.receipts.length===0&&p.periods.filter(x=>x.scope===period.scope&&x.kind===period.kind).length===1){const fix=el('details','');fix.append(el('summary','Correct billing scope (unused period only)'));form(fix,[['scope','New billing scope',period.scope,{options:['SHARED','PRIMARY','MAJOR'].filter(x=>x===period.scope||!p.periods.some(y=>y.scope===x&&y.kind===period.kind)).map(x=>[x,x])}]],'Correct scope',d=>{if(d.scope===period.scope)return;if(confirm('Move this unused payment period to '+d.scope+'? No receipts or other periods can be moved.'))return change(p,'correct_scope',{period_id:period.id,scope:d.scope});});card.append(fix);}if(editable()&&privileged())form(card,[['expected','Expected amount',period.expected,{type:'number',step:'0.01',required:true}],['due','Due date',period.due,{type:'date'}],['status','Payment status',period.status||'',{options:[['','Not marked'],['YES','YES'],['NO','NO']]}]],'Save period',d=>change(p,'period',{...d,scope:period.scope,kind:period.kind,month:period.month}));for(const t of period.receipts){const x=el('div','','receipt');x.append(el('p',money(t.amount)+' · '+t.received_date),ui15Badge(t.verification_state,({VERIFIED:'green',PENDING:'blue',VOID:'grey'})[t.verification_state]),el('small',t.reference||'No reference','muted'));if(editable()&&privileged()&&t.verification_state==='PENDING'){x.append(button('Verify bank receipt',()=>{if(confirm('Confirm only after checking the bank. No email will be sent.'))return change(p,'verify',{receipt_id:t.id});}));const ed=el('details','');ed.append(el('summary','Edit pending receipt'));receiptForm(ed,p,period,t);x.append(ed);}if(editable()&&privileged()&&t.verification_state!=='VOID')x.append(button('Void receipt',()=>{if(confirm('Void this receipt? History retained.'))return change(p,'void',{receipt_id:t.id});}));card.append(x);}if(editable()&&privileged())receiptForm(card,p,period);sec.append(card);}if(editable()&&privileged()){const add=section(sec,'Add payment period');form(add,[['scope','Billing scope','SHARED',{options:['SHARED','PRIMARY','MAJOR'].map(x=>[x,x])}],['kind','Payment type','RECURRING',{options:[['RECURRING','Recurring'],['ONE_TIME','One-time']]}],['month','Month number (0 for one-time)',1,{type:'number',required:true}],['expected','Expected amount (₹)','',{type:'number',step:'0.01',required:true}],['due','Due date','',{type:'date'}],['status','Payment status','',{options:[['','Not marked'],['YES','YES'],['NO','NO']]}]],'Add / update period',d=>change(p,'period',d));}}
 function receiptForm(parent,p,period,t=null){form(parent,[['amount','Received amount (₹)',t?.amount,{type:'number',step:'0.01',min:'0.01',required:true}],['date','Received date',t?.received_date,{type:'date',required:true}],['reference','Reference (optional)',t?.reference,{max:240}]],t?'Save pending receipt':'Add pending receipt',d=>change(p,'receipt',{...d,period_id:period.id,receipt_id:t?.id??''}));}
 async function drawDirectory(){navEnter('directory',drawDirectory);show('core');const root=$('coreBody');replaceTableContent(root,el('h1','Developer & RM Directories'),button('Refresh',drawDirectory));const d=await core('directory');for(const [r,title] of [['PRIMARY_DEV','DMT Partners List — Primary'],['MAJOR_DEV','DMT Partners List — Major'],['RM','RMS List']]){const sec=section(root,title);table(sec,['Name','Email','Mobile','Assigned projects','Account','Assignment availability','Performance rating','RM rating','Action'],d.people.filter(x=>x.role===r).map(x=>[button(x.name,()=>openTeamWorkspace(x.id,r,x)),x.email,x.mobile,x.role_projects,ui15AccountBadge(x.state),r==='RM'?'—':x.suspended?'Suspended':'Available',x.performance_rating||'Under development',x.rm_rating||'Under development',r==='RM'||auditMode?'—':button(x.suspended?'Allow assignments':'Suspend new assignments',async()=>{const reason=prompt('Reason (optional):','');if(reason===null)return;await core('suspension',{id:x.id,role:r,version:x.version,suspended:!x.suspended,reason});await drawDirectory();})]));}const m=section(root,'Managers — Email recipients only');m.append(el('p','No login accounts. Email delivery will be added in a later phase.','muted'));for(const x of auditMode?d.managers:[...d.managers,null]){const card=el('details','');card.append(el('summary',x?x.name:'Add manager recipient'));if(auditMode){for(const [k,v] of [['Email',x.email],['Mobile',x.mobile],['Active',x.active?'Yes':'No']])info(card,k,textOrDash(v));}else form(card,[['name','Name',x?.name,{required:true,max:120}],['email','Email',x?.email,{required:true,type:'email',max:254}],['mobile','Mobile',x?.mobile,{max:40}],['active','Active',x&&!x.active?'false':'true',{options:[['true','Yes'],['false','No']]}]],'Save recipient',async v=>{await core('manager_save',{...v,id:x?.id??'',version:x?.version??0,active:v.active==='true'});await drawDirectory();});m.append(card);}}
 // Phase 1C.1 — manual reporting, separate from financial ledger.
@@ -1387,6 +1523,7 @@ async function openProjectFrom(view,label,id,ledger=false,kind=null){
  if(!ledger||restoring||!rendered)return;
  const isCurrent=()=>navCurrent===frame&&routeVisit===visit&&!signal?.aborted&&!navQueued;
  if(!isCurrent())return;
+ if(typeof $('coreBody').cpSelectTab==='function')$('coreBody').cpSelectTab('payments');
  const target=$('paymentLedger');
  if(target)da1572Layout.reveal(target,{isCurrent,focus:true});
  else msg('Payment ledger is unavailable for this project.');

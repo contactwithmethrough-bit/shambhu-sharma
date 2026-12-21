@@ -199,6 +199,19 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     if(!['list','detail','save'].includes(b.op)||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Invalid reports request'});
     return reply(200,{result:await db.rpc('reports',{p_hash,p_action:b.op,p_data:b.data})});
    }
+   // Payment reminders are preferences only; no outbound provider or scheduling.
+   if(b.action==='payment_planner'){
+    if(!me.roles?.some(r=>r==='ADMIN'||r==='SUPER_ADMIN')||b.targetId!==undefined||b.module!==undefined)return reply(403,{error:'Payment settings are restricted to the owner workspace'});
+    if(!['read','save'].includes(b.op)||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Invalid payment preference'});
+    if(b.op==='save'&&me.auditMode===true)return reply(403,{error:'Audit Mode is read-only'});
+    const d=b.data;
+    if(!uuid(d.id)||!['SHARED','PRIMARY','MAJOR'].includes(d.scope)||!['RECURRING','ONE_TIME'].includes(d.kind))return reply(400,{error:'Invalid payment group'});
+    if(b.op==='save'){
+     const days=n=>n===null||(Number.isInteger(n)&&n>=1&&n<=30);
+     if(!Number.isSafeInteger(d.revision)||d.revision<0||typeof d.paused!=='boolean'||typeof d.on_due!=='boolean'||!days(d.before_days)||!days(d.after_days)||!['EMAIL','WHATSAPP','BOTH'].includes(d.channel))return reply(400,{error:'Invalid reminder settings'});
+    }
+    return reply(200,{result:await db.rpc('payment_planner',{p_hash,p_action:b.op,p_data:d})});
+   }
    if(b.action==='core'){
     const actions=['options','list','detail','summary','create','edit','sync','service','assign','progress','period','correct_scope','receipt','verify','void','directory','suspension','manager_save'];
     if(!actions.includes(b.op)||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Invalid core request'});

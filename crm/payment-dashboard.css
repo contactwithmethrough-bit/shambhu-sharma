@@ -1,0 +1,34 @@
+/* Scoped to payment area; existing Light, Dark, CO preferences remain untouched. */
+#paymentLedger.dp-planner{--dp-panel:var(--da74-panel,#fff);--dp-soft:var(--da74-soft,#f0f4fb);--dp-ink:var(--da74-text,#15233c);--dp-muted:var(--da74-muted,#53647f);--dp-border:var(--da74-edge,#cdd6e4);--dp-green:#e0f7eb;--dp-green-ink:#07583a;--dp-amber:#fff0d5;--dp-amber-ink:#7c4600;--dp-red:#ffe1e6;--dp-red-ink:#9b1635;color:var(--dp-ink)}
+html[data-da77-theme="dark"] #paymentLedger.dp-planner,html[data-da77-theme="co"] #paymentLedger.dp-planner{--dp-green:#145440;--dp-green-ink:#ccfbe4;--dp-amber:#634219;--dp-amber-ink:#ffe6a0;--dp-red:#74293d;--dp-red-ink:#ffd5df}
+#paymentLedger .dp-group{border:1px solid var(--dp-border);border-radius:16px;background:var(--dp-panel);padding:16px;margin:12px 0;min-width:0}
+#paymentLedger .dp-group h3{margin:0 0 12px;text-align:left;font-size:18px}
+#paymentLedger .dp-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+#paymentLedger .dp-kpi{border:1px solid var(--dp-border);background:var(--dp-soft);border-radius:12px;display:grid;gap:6px;text-align:center;padding:14px 8px;min-width:0;color:var(--dp-ink)}
+#paymentLedger .dp-kpi strong{font-size:clamp(19px,2.1vw,28px);overflow-wrap:anywhere;line-height:1.2}
+#paymentLedger .dp-label{color:var(--dp-muted);font-size:13px;display:block}
+#paymentLedger .dp-paid{background:var(--dp-green);color:var(--dp-green-ink)}
+#paymentLedger .dp-due{background:var(--dp-amber);color:var(--dp-amber-ink)}
+#paymentLedger .dp-overdue{background:var(--dp-red);color:var(--dp-red-ink)}
+#paymentLedger .dp-paid .dp-label,#paymentLedger .dp-due .dp-label{color:inherit}
+#paymentLedger .dp-table-wrap{overflow-x:auto;max-width:100%;border-radius:10px;touch-action:pan-x pan-y}
+#paymentLedger .dp-table{width:100%;border-collapse:collapse;white-space:nowrap;min-width:680px}
+#paymentLedger .dp-table th,#paymentLedger .dp-table td{padding:10px 8px;text-align:center;border-bottom:1px solid var(--dp-border);font-size:14px;color:var(--dp-ink)}
+#paymentLedger .dp-table th{background:var(--dp-soft)}
+#paymentLedger .dp-status{display:inline-block;padding:5px 9px;border-radius:20px;font-size:13px;font-weight:700}
+#paymentLedger .dp-reminder{margin-top:14px;padding:13px;border:1px solid var(--dp-border);background:var(--dp-soft);border-radius:12px}
+#paymentLedger .dp-reminder-line{padding:10px 2px;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;border-bottom:1px solid var(--dp-border)}
+#paymentLedger .dp-reminder details,#paymentLedger .dp-legacy{padding:10px 0}
+#paymentLedger summary{cursor:pointer;font-weight:700}
+@media(max-width:800px){#paymentLedger .dp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){#paymentLedger .dp-group{padding:10px}#paymentLedger .dp-kpi{padding:12px 5px}#paymentLedger .dp-label{font-size:12px}#paymentLedger .dp-table{min-width:620px}#paymentLedger .dp-reminder-line{font-size:14px}}
+/* On phones the new payment history is a vertical card list, not a sliding table. */
+@media(max-width:650px){
+#paymentLedger .dp-table-wrap{overflow:visible;touch-action:pan-y}
+#paymentLedger .dp-table,#paymentLedger .dp-table tbody{display:block!important;min-width:0!important;width:100%;white-space:normal}
+#paymentLedger .dp-table thead{position:absolute!important;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#paymentLedger .dp-table tbody tr{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;border:1px solid var(--dp-border);border-radius:12px;padding:10px;margin:8px 0}
+#paymentLedger .dp-table td{display:block!important;text-align:left!important;border:0!important;padding:5px 0!important;min-width:0;overflow-wrap:anywhere}
+#paymentLedger .dp-table td:first-child,#paymentLedger .dp-table td:last-child{grid-column:1/-1}
+#paymentLedger .dp-table td:nth-child(n+2)::before{content:attr(data-label);display:block;color:var(--dp-muted);font-size:12px;margin-bottom:3px}
+}
