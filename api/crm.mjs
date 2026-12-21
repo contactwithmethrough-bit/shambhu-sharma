@@ -31,6 +31,10 @@ function client(c,fetcher) {
     const errors={VERIFY_ADVANCE_FIRST:'Verify a positive advance payment before assigning the team or marking Live.',VERIFY_RENEWAL_FIRST:'Verify a payment for the next month before restarting.',ASSIGN_TEAM_FIRST:'Assign a Primary Developer first.',LIFECYCLE_DATE_MANAGED:'Campaign start is recorded when the developer marks Live.',AGREED_AMOUNT_REQUIRED:'Enter positive service fees before activation.',INVALID_MONTH_OR_SCOPE:'Choose a valid payment month or service.',INVALID_PAYMENT:'Check amount and received date.',PAYMENT_EXCEEDS_BALANCE:'Payment exceeds the remaining balance, including pending receipts.',INVALID_PROMISE_DATE:'Choose a promise date on or after the next payment date and today.',INVALID_EXTENSION:'Enter 1–180 additional days.',REASON_REQUIRED:'Enter a reason.',RESUME_AUTHORIZATION_REQUIRED:'Admin must authorize restart after verifying next month advance.',RESUME_NOT_AVAILABLE:'Restart is not available.',CAMPAIGN_NOT_LIVE:'Campaign must have been Live first.',USE_PAYMENT_V2_ACTION:'Use Add Payment in the V2 payment panel.'};
     if(Object.hasOwn(errors,data.message))throw fail(data.code==='42501'?403:400,errors[data.message]);
    }
+   if(path.endsWith('/da_crm_payment_correction')){
+    const messages={REASON_REQUIRED:'Enter a reason.',TARGET_MONTH_NOT_FOUND:'Choose an existing payment month.',PAYMENT_EXCEEDS_BALANCE:'Payment would exceed the remaining amount.',CORRECTION_WOULD_INVALIDATE_ACTIVE_PAYMENT:'Cannot remove the only verified advance for an assigned or active project.',CANNOT_CHANGE_FUTURE_CYCLE:'Cannot move a payment into a future billing cycle.',CORRECTION_ALREADY_PENDING:'Review the existing correction first.',RECEIPT_CHANGED_REJECT_CORRECTION:'Payment changed. Reject this request and refresh.',CORRECTION_NOT_PENDING:'Correction already reviewed.',RECEIPT_NOT_EDITABLE:'Payment is not editable.'};
+    if(Object.hasOwn(messages,data.message))throw fail(data.code==='40001'?409:400,messages[data.message]);
+   }
    if(data.code==='42501')throw fail(403,'Access denied');
    if(data.message==='INVALID_START_DATE')throw fail(400,'First LIVE date cannot be in the future or before 2000');
    if(data.message==='HISTORICAL_START_REQUIRES_CONFIRMATION')throw fail(400,'Confirm verified uninterrupted past LIVE history');
@@ -179,7 +183,7 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     return reply(200,{result:await db.rpc('daily_entry',{p_hash,p_target:b.targetId??null,p_action:b.op,p_data:b.data})});
    }
    if(me.auditMode===true){
-    const reads={core:['options','list','detail','summary','directory','payment_log'],campaigns:['list','summary','detail','history'],reports:['list','detail'],leads:['list','detail','history','portal_links'],payment_planner:['read']};
+    const reads={core:['options','list','detail','summary','directory','payment_log'],campaigns:['list','summary','detail','history'],reports:['list','detail'],leads:['list','detail','history','portal_links'],payment_planner:['read'],payment_correction:['history']};
     const viewReads={profile:['open'],core:['options','list','detail','summary'],campaigns:['list','summary','detail','history'],reports:['list','detail'],leads:['list','detail','history']};
     const read=b.action==='listUsers'||(Object.hasOwn(reads,b.action)&&reads[b.action].includes(b.op))||(b.action==='accountView'&&Object.hasOwn(viewReads,b.module)&&viewReads[b.module].includes(b.op));
     if(!read)return reply(403,{error:'Audit Mode is read-only. Switch to Super Admin Mode to make changes.'});
@@ -230,6 +234,19 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     }
     return reply(200,{result:await db.rpc('payment_planner',{p_hash,p_action:b.op,p_data:d})});
    }
+   if(b.action==='payment_correction'){
+    if(!v2Available||!me.roles?.some(r=>r==='ADMIN'||r==='SUPER_ADMIN')||b.targetId!==undefined||b.module!==undefined)return reply(403,{error:'Payment correction requires the owner workspace.'});
+    if(!['history','request','confirm','reject'].includes(b.op)||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Invalid correction request'});
+    const d=b.data;
+    if(!uuid(d.id)||typeof d.view!=='string'||!/^[a-z_]{1,32}$/.test(d.view)||(b.op!=='history'&&!validVersion(d.version)))return reply(400,{error:'Invalid payment or project version'});
+    const reason=typeof d.reason==='string'&&d.reason.trim().length>0&&d.reason.length<=1000;
+    if(b.op==='request'){
+     if(!uuid(d.receipt_id)||!['EDIT','CANCEL'].includes(d.operation)||!reason)return reply(400,{error:'Choose a payment and enter a reason'});
+     if(d.operation==='EDIT'&&(!Number.isSafeInteger(d.month)||d.month<0||typeof d.amount!=='number'||!Number.isFinite(d.amount)||d.amount<=0||d.amount>999999999999.99||Math.round(d.amount*100)/100!==d.amount||!/^\d{4}-\d{2}-\d{2}$/.test(d.date||'')||!['UPI','BANK','CASH','OTHER'].includes(d.mode)||typeof d.reference!=='string'||d.reference.length>200))return reply(400,{error:'Check payment details'});
+    }
+    if(['confirm','reject'].includes(b.op)&&(!uuid(d.correction_id)||(b.op==='confirm'&&d.confirmed!==true)||(b.op==='reject'&&!reason)))return reply(400,{error:'Explicit review is required'});
+    return reply(200,{result:await db.rpc('payment_correction',{p_hash,p_action:b.op,p_data:d})});
+   }
    if(b.action==='core'){
     const v2Ops=['payment_add','promise','extend','hold','resume','payment_log'];
     const actions=['options','list','detail','summary','create','edit','sync','service','assign','progress','period','correct_scope','receipt','verify','void','directory','suspension','manager_save',...(v2Available?v2Ops:[])];
@@ -237,7 +254,7 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     const d=b.data,admin=me.roles?.some(r=>r==='ADMIN'||r==='SUPER_ADMIN');
     if(b.op==='create'){
      if(d.lifecycle===true&&!v2Available)return reply(400,{error:'Payment V2 is unavailable in this environment.'});
-     if(d.lifecycle!==true)delete d.lifecycle;
+     if(v2Available)d.lifecycle=true;else delete d.lifecycle;
     }
     if(v2Ops.includes(b.op)&&(!uuid(d.id)||typeof d.view!=='string'||(b.op!=='payment_log'&&!validVersion(d.version))))return reply(400,{error:'Invalid Payment V2 request'});
     if(v2Ops.includes(b.op)&&!admin&&!(me.roles?.includes('RM')&&['promise','payment_log'].includes(b.op)))return reply(403,{error:'Access denied'});
@@ -246,6 +263,7 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
      if(!['PRIMARY','MAJOR'].includes(d.scope)||!Number.isFinite(amount)||amount<=0||amount>1e12||Math.round(amount*100)/100!==amount||!Number.isSafeInteger(month)||month<0||!/^\d{4}-\d{2}-\d{2}$/.test(d.date||'')||typeof d.reference!=='string'||d.reference.length>200||!['UPI','BANK','CASH','OTHER'].includes(d.mode))return reply(400,{error:'Invalid payment details'});
     }
     if(['promise','extend','hold','resume'].includes(b.op)&& (typeof d.reason!=='string'||!d.reason.trim()||d.reason.length>1000))return reply(400,{error:'Enter a reason'});
+    if(v2Available&&(b.op==='void'||(b.op==='receipt'&&d.receipt_id)))return reply(409,{error:'Use Edit or Cancel Payment for audited corrections.'});
     // Prevent changes that the installed V2 foundation does not yet reconcile.
     if(v2Available&&['service','sync','void','progress'].includes(b.op)&&uuid(d.id)){
      const project=await db.rpc('lifecycle_v2',{p_hash,p_action:'detail',p_data:{id:d.id,view:d.view}});
@@ -266,7 +284,7 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     }
     const routed=v2Available&&['create','detail','sync','service','assign','progress','receipt','verify','void','period','correct_scope','edit',...v2Ops].includes(b.op);
     const result=await db.rpc(routed?'lifecycle_v2':'core',{p_hash,p_action:b.op,p_data:d});
-    return reply(200,{result:b.op==='options'?{...result,paymentV2Available:v2Available}:result});
+    return reply(200,{result:b.op==='options'?{...result,paymentV2Available:v2Available,paymentCorrectionAvailable:v2Available}:result});
    }
    if(b.action==='listUsers')return reply(200,{users:await db.rpc('list_users',{p_hash})});
    if(b.action==='createUser'){

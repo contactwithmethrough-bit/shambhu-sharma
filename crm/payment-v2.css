@@ -24,3 +24,28 @@
  #coreBody .cp-workspace .pv2 .pv2-head h3{flex-basis:100%}
  #coreBody .cp-workspace .pv2 .pv2-menu{grid-template-columns:minmax(0,1fr)}
 }
+/* The payment section lives in the existing project dialog, never another overlay. */
+html body #workspaceContent #coreBody .cp-workspace #paymentLedger.pv2{
+ --dp-panel:var(--cp-panel);--dp-soft:var(--cp-field);--dp-ink:var(--cp-ink);--dp-muted:var(--cp-muted);--dp-border:var(--cp-edge);
+ --dp-green:light-dark(#ddf5e8,#164b3b);--dp-green-ink:light-dark(#07583a,#d3fbe8);
+ --dp-amber:light-dark(#fff0d5,#60451e);--dp-amber-ink:light-dark(#724400,#fff0c2);
+ background:transparent!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important;
+}
+#paymentLedger.pv2>h2{display:none}
+html body #workspaceContent #coreBody .cp-workspace #paymentLedger.pv2 .dp-group{background:var(--cp-panel)!important;color:var(--cp-ink)!important;border:1px solid var(--cp-edge)!important;border-radius:12px;padding:10px!important;margin:0 0 10px!important}
+html body #workspaceContent #coreBody .cp-workspace #paymentLedger.pv2 .dp-kpi{min-height:0!important;padding:8px 6px!important;background:var(--cp-field)!important;color:var(--cp-ink)!important;border:1px solid var(--cp-edge)!important;box-shadow:none!important;border-radius:9px}
+html body #workspaceContent #coreBody .cp-workspace #paymentLedger.pv2 .dp-kpi.dp-paid{background:var(--dp-green)!important;color:var(--dp-green-ink)!important}
+html body #workspaceContent #coreBody .cp-workspace #paymentLedger.pv2 .dp-kpi.dp-due{background:var(--dp-amber)!important;color:var(--dp-amber-ink)!important}
+html body #workspaceContent #coreBody .cp-workspace #paymentLedger.pv2 .dp-kpi :is(strong,span){color:inherit!important;-webkit-text-fill-color:currentColor!important}
+html body #workspaceContent #coreBody .cp-workspace #paymentLedger.pv2 :is(h3,p,label,.dp-label,.pv2-sub){color:var(--cp-ink);overflow-wrap:anywhere}
+html body #workspaceContent #coreBody .cp-workspace #paymentLedger.pv2 :is(input,select,textarea){background:var(--cp-field)!important;color:var(--cp-ink)!important;-webkit-text-fill-color:currentColor!important;border:1px solid var(--cp-edge)!important;width:100%;box-sizing:border-box}
+#coreBody .cp-workspace #paymentLedger.pv2 .pv2-head{gap:8px}
+#coreBody .cp-workspace #paymentLedger.pv2 .pv2-grid{margin:8px 0;gap:6px}
+#coreBody .cp-workspace #paymentLedger.pv2 .pv2-controls{gap:6px}
+#coreBody .cp-workspace #paymentLedger.pv2 .pv2-receipt{align-items:flex-start;padding:8px 0}
+#coreBody .cp-workspace #paymentLedger.pv2 .pv2-menu .pv2-action{min-height:44px!important}
+@media(max-width:600px){
+ #coreBody .cp-workspace #paymentLedger.pv2 .pv2-controls{width:100%}
+ #coreBody .cp-workspace #paymentLedger.pv2 .pv2-controls .pv2-action{flex:1 1 auto}
+ #coreBody .cp-workspace #paymentLedger.pv2 .pv2-controls .pv2-action[aria-label^="Payment menu"]{flex:0 0 44px}
+}
