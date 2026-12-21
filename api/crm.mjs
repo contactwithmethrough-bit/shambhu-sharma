@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { dispatchAssignment, dispatchConfigured } from '../server/assignment-email-worker.mjs';
 const COOKIE = '__Host-da-crm';
 const TTL = 8 * 3600;
 const hash = s => createHash('sha256').update(s).digest('hex');
@@ -99,14 +100,21 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
    }
    // Phase 1C.6.1E1: one explicit manual assignment; record intent only.
    // The existing core RPC independently enforces actor, project, version and assignment rules.
-   if(b.action==='assignWithEmailIntent'){
+   if(b.action==='assignWithEmailIntent'||b.action==='assignAndSendEmail'){
+    const sending=b.action==='assignAndSendEmail';
     if(!Array.isArray(me.roles)||!me.roles.some(r=>r==='ADMIN'||r==='SUPER_ADMIN')||me.auditMode===true)return reply(403,{error:'Admin Mode required'});
     if(c.base!=='https://kudegfuoyuvneflouozl.supabase.co'||!['https://app.digitaladbird.com','https://shambhu-sharma-ecru.vercel.app'].includes(requestOrigin))return reply(403,{error:'Staging assignment intent only'});
-    if(Object.keys(b).length!==3||b.confirmation!=='RECORD_ASSIGNMENT_NOTIFICATION_INTENT'||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Confirm a single assignment notification intent'});
+    if(Object.keys(b).length!==3||b.confirmation!==(sending?'SEND_ASSIGNMENT_EMAIL':'RECORD_ASSIGNMENT_NOTIFICATION_INTENT')||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Confirm a single assignment notification intent'});
     const d=b.data;
     if(Object.keys(d).length!==5||!['id','version','view','role','assignee'].every(k=>Object.hasOwn(d,k))||!uuid(d.id)||!validVersion(d.version)||typeof d.view!=='string'||!/^[a-z_]{1,32}$/.test(d.view)||!['PRIMARY_DEV','MAJOR_DEV'].includes(d.role)||!uuid(d.assignee))return reply(400,{error:'Invalid notification assignment'});
-    const result=await db.rpc('core',{p_hash,p_action:'assign',p_data:{id:d.id,version:d.version,view:d.view,role:d.role,assignee:d.assignee,mail_intent:'ASSIGNMENT_NOTIFICATION_V1'}});
-    return reply(200,{result});
+    if(sending&&!dispatchConfigured(env))return reply(503,{error:'Assignment email sending is disabled'});
+    const saved=await db.rpc('c61_assign',{p_hash,p_data:{id:d.id,version:d.version,view:d.view,role:d.role,assignee:d.assignee}});
+    if(!saved||!Object.hasOwn(saved,'result'))return reply(503,{error:'Assignment outcome needs review; refresh before retrying'});
+    if(!sending)return reply(200,{result:saved.result});
+    let notification;
+    try{notification=await dispatchAssignment({rpc:db.rpc,p_hash,auditId:saved.audit_id,env,fetcher});}
+    catch{notification={status:'REVIEW_REQUIRED'};}
+    return reply(200,{result:saved.result,notification});
    }
    // A caller cannot stamp the internal marker on a routine assignment or account-view request.
    if((b.action==='core'||(b.action==='accountView'&&b.module==='core'))&&b.data&&typeof b.data==='object'&&!Array.isArray(b.data))delete b.data.mail_intent;
