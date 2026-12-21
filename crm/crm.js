@@ -882,35 +882,44 @@ async function saveAssignmentIntent(p,role,current,d){
  const review=n.status!=='PROCESSED'||n.rejected||n.unknown||n.held||n.unprocessed;
  msg('Assignment saved. '+counts+' '+(review?'Review email status; do not repeat the assignment to resend.':'Accepted is not delivery confirmation.'));
 }
-// Compact project menu and native section dialogs. Existing forms and listeners are moved, not recreated.
+// Compact project menu and one reusable section dialog. Existing forms and listeners are moved, not recreated.
 let cpRemember={key:'',tab:'overview'};
 function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p){
  const key=[me?.id||'',accountView?.user?.id||'',auditMode?'audit':'normal',viewState.view,viewState.kind||'',p.id].join('|');
  const all=[...studio.children],serviceNodes=[...profileWorkspace.children].filter(n=>n!==profile),workNodes=all.filter(n=>n!==profileWorkspace&&n!==team),payment=root.querySelector('#paymentLedger');
  // Capture existing DOM before any move; all auth conditions remain in drawDetail.
- const bar=el('div','','cp-menu-bar'),trigger=el('button','⋮  Project menu','cp-menu-trigger');trigger.type='button';trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-controls','cp-project-menu');bar.append(el('h2','Project overview'),trigger);
- const menu=el('dialog','','cp-dialog cp-menu-dialog'),modal=el('dialog','','cp-dialog cp-section-dialog');
- menu.id='cp-project-menu';modal.id='cp-project-section';menu.setAttribute('aria-labelledby','cp-menu-title');modal.setAttribute('aria-labelledby','cp-section-title');
- const menuTitle=el('h2','Project menu'),sectionTitle=el('h2','Project details'),options=el('div','','cp-menu-options'),body=el('div','','cp-modal-body');
- menuTitle.id='cp-menu-title';sectionTitle.id='cp-section-title';
- const head=(title,dlg)=>{const h=el('div','','cp-dialog-head'),close=el('button','×','cp-close');close.type='button';close.setAttribute('aria-label','Close '+(dlg===menu?'menu':'section'));close.onclick=()=>dlg.close();h.append(title,close);return h;};
- menu.append(head(menuTitle,menu),options);modal.append(head(sectionTitle,modal),body);
+ const bar=el('div','','cp-menu-bar'),trigger=el('button','⋮  Project menu','cp-menu-trigger');trigger.type='button';trigger.setAttribute('aria-haspopup','dialog');bar.append(el('h2','Project overview'),trigger);
+ const modal=el('dialog','','cp-dialog cp-section-dialog');
+ modal.id='cp-project-section';modal.setAttribute('aria-labelledby','cp-section-title');trigger.setAttribute('aria-controls',modal.id);
+ const sectionTitle=el('h2','Project menu'),options=el('div','','cp-menu-options'),body=el('div','','cp-modal-body'),head=el('div','','cp-dialog-head'),actions=el('div','','cp-dialog-actions');
+ sectionTitle.id='cp-section-title';options.id='cp-project-options';options.setAttribute('role','group');options.setAttribute('aria-label','Project sections');
+ const more=el('button','⋮','cp-more'),close=el('button','×','cp-close');
+ more.type=close.type='button';more.setAttribute('aria-label','Project menu');more.setAttribute('aria-controls',options.id);more.setAttribute('aria-expanded','false');close.setAttribute('aria-label','Close project window');close.onclick=()=>modal.close();
+ actions.append(more,close);head.append(sectionTitle,actions);modal.append(head,options,body);
+ let active='overview';const menuButtons=new Map();
+ function showMenu(open){options.hidden=!open;more.setAttribute('aria-expanded',String(open));if(open) (menuButtons.get(active)||menuButtons.values().next().value)?.focus({preventScroll:true});}
+ more.onclick=()=>{if(active==='overview'){modal.close();return;}showMenu(options.hidden);};
  const overview=el('section','','cp-overview'),panels=new Map(),titles=new Map();
  function add(name,title,nodes){
   if(!nodes.length)return;
   const pane=el('section','','cp-pane');pane.dataset.cpPane=name;pane.id='cp-pane-'+name;pane.append(...nodes);panels.set(name,pane);titles.set(name,title);
   if(name==='overview')return;
-  const b=el('button',title,'cp-menu-option');b.type='button';b.dataset.cpTab=name;b.setAttribute('aria-haspopup','dialog');b.addEventListener('click',()=>select(name,true));options.append(b);body.append(pane);
+  const b=el('button',title,'cp-menu-option');if(typeof uiIcon==='function'){b.replaceChildren(uiIcon(({customer:'♙',services:'▤',team:'♙',work:'▣',tracking:'◷',payments:'₹'})[name]||'•','cp-option-icon'),el('span',title));}b.type='button';b.dataset.cpTab=name;b.addEventListener('click',()=>select(name,true));menuButtons.set(name,b);options.append(b);body.append(pane);
  }
  function select(name,user=false){
-  if(!panels.has(name))name='overview';cpRemember={key,tab:name};
+  if(!panels.has(name))name='overview';active=name;cpRemember={key,tab:name};
   for(const [k,pane] of panels)pane.hidden=k!=='overview'&&k!==name;
-  if(menu.open)menu.close();
+  for(const [k,b] of menuButtons)b.setAttribute('aria-current',k===name?'page':'false');
   if(name==='overview'){if(modal.open)modal.close();return;}
-  sectionTitle.textContent=titles.get(name);if(!modal.open)modal.showModal();if(user)modal.scrollTop=0;
+  delete modal.dataset.cpMenuOnly;body.hidden=false;more.hidden=false;sectionTitle.textContent=titles.get(name);showMenu(false);
+  if(!modal.open)modal.showModal();body.scrollTop=0;if(user)more.focus({preventScroll:true});
  }
- trigger.addEventListener('click',()=>{if(!menu.open)menu.showModal();});
- modal.addEventListener('close',()=>{if(root.cpSelectTab===select&&!modal.open){cpRemember={key,tab:'overview'};for(const [k,pane] of panels)pane.hidden=k!=='overview';}});
+ trigger.addEventListener('click',()=>{
+  active='overview';modal.dataset.cpMenuOnly='true';sectionTitle.textContent='Project menu';body.hidden=true;more.hidden=true;
+  if(!modal.open)modal.showModal();showMenu(true);
+ });
+ modal.addEventListener('cancel',e=>{if(active!=='overview'&&!options.hidden){e.preventDefault();showMenu(false);more.focus({preventScroll:true});}});
+ modal.addEventListener('close',()=>{if(root.cpSelectTab===select&&!modal.open){active='overview';cpRemember={key,tab:'overview'};for(const [k,pane] of panels)pane.hidden=k!=='overview';showMenu(false);trigger.focus({preventScroll:true});}});
  // Original roles, assignment timestamps, billing edits and progress Save actions remain in their original nodes.
  add('overview','Overview',[overview]);
  const contact=el('div','','d-profile');contact.append(profile);add('customer','Customer',[contact]);
@@ -949,7 +958,7 @@ function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p){
  if(p.state==='OPERATIONAL')quick('Work progress','work',[['Meta Ads',p.primary?.meta_status],['Google Ads',p.primary?.google_status],...(workNodes.length>1?[['Website',p.major?.website_status]]:[])],'Open work');
  overview.append(grid);
  if(p.state==='DRAFT')overview.append(el('p','Draft project: open Services to complete the existing Sync action.','muted'));
- profileWorkspace.remove();studio.replaceChildren(bar,panels.get('overview'),menu,modal);studio.classList.add('cp-workspace');
+ profileWorkspace.remove();studio.replaceChildren(bar,panels.get('overview'),modal);studio.classList.add('cp-workspace');
  // Compact original header, preserving its buttons and status.
  const header=el('div','','cp-project-header');for(const node of [...root.children]){if(node===studio)break;header.append(node);}root.insertBefore(header,studio);
  root.cpSelectTab=select;

@@ -32,3 +32,21 @@ html[data-da77-theme="dark"] #paymentLedger.dp-planner,html[data-da77-theme="co"
 #paymentLedger .dp-table td:first-child,#paymentLedger .dp-table td:last-child{grid-column:1/-1}
 #paymentLedger .dp-table td:nth-child(n+2)::before{content:attr(data-label);display:block;color:var(--dp-muted);font-size:12px;margin-bottom:3px}
 }
+
+/* Use the actual project theme, including device-default dark, rather than
+   inheriting possibly light legacy surface variables inside the moved ledger. */
+html body #workspaceContent #coreBody .cp-workspace #paymentLedger.dp-planner{
+ --dp-panel:var(--cp-panel);--dp-soft:var(--cp-field);--dp-ink:var(--cp-ink);--dp-muted:var(--cp-muted);--dp-border:var(--cp-edge);
+ --dp-green:light-dark(#e0f7eb,#145440);--dp-green-ink:light-dark(#07583a,#ccfbe4);
+ --dp-amber:light-dark(#fff0d5,#634219);--dp-amber-ink:light-dark(#7c4600,#ffe6a0);
+ --dp-red:light-dark(#ffe1e6,#74293d);--dp-red-ink:light-dark(#9b1635,#ffd5df);
+ color:var(--dp-ink)!important
+}
+html body #workspaceContent #coreBody .cp-workspace #paymentLedger :is(.dp-group,.dp-reminder,.dp-kpi,.dp-table tbody tr){color:var(--dp-ink)!important}
+html body #workspaceContent #coreBody .cp-workspace #paymentLedger .dp-group{background:var(--dp-panel)!important}
+html body #workspaceContent #coreBody .cp-workspace #paymentLedger .dp-reminder{background:var(--dp-soft)!important}
+html body #workspaceContent #coreBody .cp-workspace #paymentLedger .dp-kpi{background:var(--dp-soft)!important}
+html body #workspaceContent #coreBody .cp-workspace #paymentLedger .dp-paid{background:var(--dp-green)!important;color:var(--dp-green-ink)!important}
+html body #workspaceContent #coreBody .cp-workspace #paymentLedger .dp-due{background:var(--dp-amber)!important;color:var(--dp-amber-ink)!important}
+html body #workspaceContent #coreBody .cp-workspace #paymentLedger .dp-overdue{background:var(--dp-red)!important;color:var(--dp-red-ink)!important}
+html body #workspaceContent #coreBody .cp-workspace #paymentLedger .dp-kpi :is(strong,.dp-label){color:inherit!important;-webkit-text-fill-color:currentColor!important}
