@@ -61,6 +61,8 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
    if(!b||typeof b!=='object'||Array.isArray(b))return reply(400,{error:'Invalid request'});
    if(Buffer.byteLength(raw)>8192 && !((b.action==='leads'&&b.op==='bulk_add')||(b.action==='smart_import'&&['mapping','import','backfill'].includes(b.op))||(b.action==='accountView'&&((b.module==='smart_import'&&['mapping','import','backfill'].includes(b.op))||(b.module==='leads'&&b.op==='bulk_add')))))return reply(413,{error:'Request too large'});
    const db=client(c,fetcher);
+   // UI configuration hint only. Database gates remain authoritative.
+   const withAssignmentEmailFlag=user=>({...user,assignmentEmailConfigured:!!(Array.isArray(user?.roles)&&user.roles.some(r=>r==='ADMIN'||r==='SUPER_ADMIN')&&user.auditMode!==true&&!user.mustChangePassword&&c.base==='https://kudegfuoyuvneflouozl.supabase.co'&&['https://app.digitaladbird.com','https://shambhu-sharma-ecru.vercel.app'].includes(requestOrigin)&&dispatchConfigured(env))});
    if(b.action==='login'){
     const uid=loginId(b.loginId);if(!uid||typeof b.password!=='string'||b.password.length>256)return reply(401,{error:'Incorrect User ID or password'});
     const found=await db.rpc('login_lookup',{p_login:uid,p_key:hash('login:'+uid)});
@@ -70,14 +72,14 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     if(auth.user?.id!==found.id)return reply(401,{error:'Incorrect User ID or password'});
     const token=randomBytes(32).toString('base64url');
     const user=await db.rpc('session_create',{p_id:found.id,p_version:found.version,p_hash:hash(token)});
-    return reply(200,{user},{'Set-Cookie':cookie(token,TTL)});
+    return reply(200,{user:withAssignmentEmailFlag(user)},{'Set-Cookie':cookie(token,TTL)});
    }
    const token=tokenOf(req);
    if(!/^[A-Za-z0-9_-]{43}$/.test(token))return reply(401,{error:'Login required'});
    const p_hash=hash(token);
    if(b.action==='logout'){await db.rpc('logout',{p_hash});return reply(200,{ok:true},{'Set-Cookie':cookie('',0)});}
    const me=await db.rpc('me',{p_hash});
-   if(b.action==='me')return reply(200,{user:me});
+   if(b.action==='me')return reply(200,{user:withAssignmentEmailFlag(me)});
    if(me.mustChangePassword&&b.action!=='changePassword')return reply(403,{error:'Change your temporary password first'});
    // Phase 1C.6.1D: fixed synthetic provider smoke test; never dispatch outbox events.
    if(b.action==='emailProviderSandboxCheck'){
@@ -122,7 +124,7 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
    if(b.action==='setAuditMode'){
     if(!me.roles?.includes('SUPER_ADMIN'))return reply(403,{error:'Audit Mode is restricted to Super Admin'});
     if(typeof b.enabled!=='boolean')return reply(400,{error:'Invalid mode'});
-    return reply(200,{user:await db.rpc('set_audit_mode',{p_hash,p_enabled:b.enabled})});
+    return reply(200,{user:withAssignmentEmailFlag(await db.rpc('set_audit_mode',{p_hash,p_enabled:b.enabled}))});
    }
    // Additive read-only scoreboard. The database independently authorizes the actual session and optional view target.
    if(b.action==='scoreboard'||b.action==='followup_monitor'){

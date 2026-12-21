@@ -863,14 +863,24 @@ async function openDetail(id,loadOptions=false){
  }
 }
 async function change(p,op,d={}){const result=await core(op,{...d,id:p.id,version:p.version,view:viewState.view});drawDetail(result);msg('Saved.');}
-// Explicit single-assignment opt-in. During this phase the dispatcher stays disabled.
+// Explicit single-assignment opt-in. Save Only is always the default.
 async function saveAssignmentIntent(p,role,current,d){
  const assignee=d.assignee;
- if(d.notification_intent!=='yes')return change(p,'assign',{role,assignee});
- if(accountView||!editable()||!privileged()||p.state!=='OPERATIONAL'||!['PRIMARY_DEV','MAJOR_DEV'].includes(role)||!assignee||assignee===current)throw Error('Choose a different developer in your Admin workspace to record notification intent.');
- const {result}=await api('assignWithEmailIntent',{confirmation:'RECORD_ASSIGNMENT_NOTIFICATION_INTENT',data:{id:p.id,version:p.version,view:viewState.view,role,assignee}});
+ if(d.notification_intent===undefined||d.notification_intent==='no')return change(p,'assign',{role,assignee});
+ if(d.notification_intent!=='send')throw Error('Invalid assignment notification option. Refresh the project.');
+ if(accountView||!editable()||!privileged()||p.state!=='OPERATIONAL'||!['PRIMARY_DEV','MAJOR_DEV'].includes(role)||!assignee||assignee===current)throw Error('Choose a different developer in your Admin workspace.');
+ if(me?.assignmentEmailConfigured!==true)throw Error('Email sending is disabled. Choose Save only.');
+ if(!window.confirm('Save this assignment and request emails to the eligible customer, assigned developers, RM and registered managers?'))return;
+ const {result,notification}=await api('assignAndSendEmail',{confirmation:'SEND_ASSIGNMENT_EMAIL',data:{id:p.id,version:p.version,view:viewState.view,role,assignee}});
  drawDetail(result);
- msg('Assignment saved. Notification intent requested; email sending is disabled.');
+ if(notification?.status==='DISABLED')return msg('Assignment saved. Email sending is disabled; no email was sent.');
+ if(notification?.status==='NO_CHANGE')return msg('Assignment saved. No new assignment email requested.');
+ const n=notification;
+ if(!n||!['PROCESSED','PARTIAL','REVIEW_REQUIRED'].includes(n.status)||!['accepted','rejected','unknown','held','unprocessed'].every(k=>Number.isSafeInteger(n[k])&&n[k]>=0))return msg('Assignment saved. Email status needs review; do not repeat the assignment to resend.');
+ if(n.status==='PROCESSED'&&!n.accepted&&!n.rejected&&!n.unknown&&!n.held&&!n.unprocessed)return msg('Assignment saved. No eligible email recipients found.');
+ const counts='Provider accepted: '+n.accepted+'; rejected: '+n.rejected+'; unknown: '+n.unknown+'; held: '+n.held+'; unprocessed: '+n.unprocessed+'.';
+ const review=n.status!=='PROCESSED'||n.rejected||n.unknown||n.held||n.unprocessed;
+ msg('Assignment saved. '+counts+' '+(review?'Review email status; do not repeat the assignment to resend.':'Accepted is not delivery confirmation.'));
 }
 function drawDetail(p){const state=navCopy(viewState);navEnter('project:'+state.view+':'+(state.kind||'')+':'+p.id,()=>{viewState=navCopy(state);return openDetail(p.id,true);});const root=$('coreBody');replaceTableContent(root,el('p',p.project_code,'eyebrow'),daPearlFrost.heading('customer',p.customer.display_name,p.customer.business_name),el('p',p.state+(p.live?' · META ADS LIVE':'')+(p.primary?.google_status==='GOOGLE ADS IS LIVE'?' · GOOGLE ADS LIVE':''),'muted'));const actions=el('div','','actions');actions.append(button('Back to list',drawList),readButton('Refresh project',()=>openDetail(p.id)));if(accountView)actions.append(button(auditMode?'Open full project':'Edit full project as owner',()=>exitAccountView(()=>openProjectFrom('payment','Payment History',p.id))));root.append(actions);const studio=el('div','','da157 da1571-exact d-studio da1572-stack');root.append(studio);
  const profileWorkspace=el('div','','d-profile');
@@ -911,8 +921,11 @@ function drawDetail(p){const state=navCopy(viewState);navEnter('project:'+state.
    const a=p.assignments.find(x=>x.role===role),options=[['','Unassigned'],...registry.assignees.filter(x=>x.role===role&&!x.suspended).map(x=>[x.id,x.name])];
    if(a&&!options.some(x=>x[0]===a.id))options.push([a.id,a.name+' (current, unavailable)']);
    const fields=[['assignee',role,a?.id??'',{options}]];
-   if(!accountView&&p.state==='OPERATIONAL'&&['PRIMARY_DEV','MAJOR_DEV'].includes(role))fields.push(['notification_intent','Assignment notification','no',{options:[['no','Save only'],['yes','Record notification intent (sending disabled)']]}]);
-   form(manage,fields,'Save '+role+' assignment',d=>saveAssignmentIntent(p,role,a?.id??'',d)).classList.add('d-form');
+   if(!accountView&&p.state==='OPERATIONAL'&&['PRIMARY_DEV','MAJOR_DEV'].includes(role))fields.push(['notification_intent','Assignment notification','no',{options:[['no','Save only'],['send',me?.assignmentEmailConfigured===true?'Save & Send Email':'Save & Send Email (disabled)']]}]);
+   const assignmentForm=form(manage,fields,'Save '+role+' assignment',d=>saveAssignmentIntent(p,role,a?.id??'',d));
+   assignmentForm.classList.add('d-form');
+   const sendOption=assignmentForm.querySelector('select[name=notification_intent] option[value=send]');
+   if(sendOption&&me?.assignmentEmailConfigured!==true)sendOption.disabled=true;
   }
   team.append(da157.disclosure('Manage Project Assignments',manage));
  }
