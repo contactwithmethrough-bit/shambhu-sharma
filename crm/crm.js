@@ -61,7 +61,7 @@ function destroyTablePans(root){
  if(!pendingTablePans.size){cancelAnimationFrame(tablePanFrame);tablePanFrame=0;}
 }
 function replaceTableContent(root,...nodes){
- if(root.id==='coreBody')swStopPaymentReads?.();
+ if(root.id==='coreBody'){swStopPaymentReads?.();root.cpSelectTab=null;}
  destroyTablePans(root);
  root.replaceChildren(...nodes);
 }
@@ -84,7 +84,7 @@ const dashboardReads={
  weekly_reports:['list','detail','history','mapping'],
  monthly_reports:['list','detail','history','mapping'],
  scoreboard:['read'],followup_monitor:['read'],daily_entry:['read'],
- payment_planner:['read'],customer_workspace:['list','read','read_project','my']
+ payment_planner:['read'],payment_correction:['history'],r3d_customer:['source_read','deleted_list'],customer_workspace:['list','read','read_project','my']
 };
 function keepDashboardSnapshot(action,body) {
  if(action==='me'||action==='listUsers')return true;
@@ -102,7 +102,7 @@ const da88ReadOps={
  leads:['list','detail','history'],
  weekly_reports:['list','detail','history'],
  monthly_reports:['list','detail','history'],
- scoreboard:['read'],followup_monitor:['read'],daily_entry:['read']
+ scoreboard:['read'],followup_monitor:['read'],daily_entry:['read'],payment_planner:['read'],payment_correction:['history'],r3d_customer:['source_read','deleted_list'],customer_workspace:['list','read','read_project','my']
 };
 function da88Delete(key){const old=da88Ram.get(key);if(old){da88Bytes-=old.bytes;da88Ram.delete(key)}}
 function da88Clear(){da88Generation++;da88Ram.clear();da88Bytes=0}
@@ -143,12 +143,12 @@ window.addEventListener('pagehide',event=>{if(!event.persisted){da89Clear();da88
 
 // UI.15.9.0 — retained authorized view trees; no navigation-time comparison requests.
 const da89Views=new Map(),da89Menus=new Map();
-let da90Generation=0;
+let da90Generation=0,r3eOverviewRead=null;
 let da89Actions=new WeakMap();
 const da89MaxViews=12;
-function da89Clear(){da90Generation++;da89Views.clear();da89Menus.clear();da89Actions=new WeakMap();}
+function da89Clear(){da90Generation++;r3eOverviewRead=null;da89Views.clear();da89Menus.clear();da89Actions=new WeakMap();}
 function da89CoreKey(key){
- return /^(list:|project:|campaigns:|campaign:|reports$|report:|lead-list$|lead-sheet:|weekly-reports$|monthly-reports$|weekly-report:|directory$|customer-index$|customer-v2:|customer-leads-v2:|customer-reports-v2:|team-index:|team-v2:|customers-index$|customers-account:|continuity:|subset:|live-v2$|payment-overview$|pay:(?!record$)|scoreboard$|followup-monitor|followup-directory|followup-customers$|followup-campaigns:|daily-entry$)/.test(key||'');
+ return /^(list:|project:|payment-sub:|lead-source:|r3d-deleted$|campaigns:|campaign:|reports$|report:|lead-list$|lead-sheet:|weekly-reports$|monthly-reports$|weekly-report:|directory$|customer-index$|customer-v2:|customer-leads-v2:|customer-reports-v2:|team-index:|team-v2:|customers-index$|customers-account:|continuity:|subset:|live-v2$|payment-overview$|pay:(?!record$)|scoreboard$|followup-monitor|followup-directory|followup-customers$|followup-campaigns:|daily-entry$)/.test(key||'');
 }
 function da89ReadTicket(action,body,signal){
  const frame=navCurrent;
@@ -162,13 +162,12 @@ function da89Record(ticket){
  if(!ticket||ticket.actor!==me||ticket.ctx!==accountView||ticket.mode!==auditMode||ticket.epoch!==navEpoch||ticket.generation!==da90Generation)return;
  ticket.frame.da90ReadGeneration=da90Generation;
 }
-function da89Scope(entry){return entry&&me&&entry.actor===me&&entry.ctx===accountView&&entry.mode===auditMode&&entry.epoch===navEpoch;}
+function da89Scope(entry){return entry&&me&&entry.actor===me&&entry.ctx===accountView&&entry.mode===auditMode&&entry.epoch===navEpoch&&entry.generation===da90Generation&&entry.day===istDate();}
 function da89States(){return {viewState,registry,reportState,campaignState,leadListState,leadState,portalState,weeklyListState,monthlyListState};}
 function da89RestoreStates(s){({viewState,registry,reportState,campaignState,leadListState,leadState,portalState,weeklyListState,monthlyListState}=s);}
 function da89Save(){
  const f=navCurrent;
  if(f)da89Views.delete(f);
- if(f?.key?.startsWith('list:payment:'))return;
  if(!f||!me||!f.da89Ready||f.da89Bad||!da89CoreKey(f.key)||$('core').hidden)return;
  const root=$('coreBody');
  // Never reuse unfinished screens, sensitive forms or unsubmitted edits.
@@ -180,7 +179,11 @@ function da89Save(){
  }
  if(f.da90ReadGeneration!==da90Generation&&!/^(live-v2|continuity:choose)$/.test(f.key))return;
  da89Views.delete(f);
- da89Views.set(f,{frame:f,nodes:[...root.childNodes],states:da89States(),actor:me,ctx:accountView,mode:auditMode,epoch:navEpoch});
+ const projectLike=/^(project:|payment-sub:)/.test(f.key);
+ const paymentArea=projectLike?root.querySelector('.pv2-body'):null;
+ const tab=projectLike?root.querySelector('.cp-pane:not([hidden])')?.dataset.cpPane:null;
+ da89Views.set(f,{frame:f,nodes:[...root.childNodes],states:da89States(),actor:me,ctx:accountView,mode:auditMode,epoch:navEpoch,generation:da90Generation,day:istDate(),
+  selectTab:projectLike?root.cpSelectTab:null,tab,paymentArea,paymentNodes:paymentArea?[...paymentArea.childNodes]:null});
  while(da89Views.size>da89MaxViews)da89Views.delete(da89Views.keys().next().value);
 }
 function da89RestoreCore(frame,entry,enter=false){
@@ -190,8 +193,10 @@ function da89RestoreCore(frame,entry,enter=false){
  da89RestoreStates(entry.states);
  const root=$('coreBody');
  if(!entry.nodes.every((node,i)=>root.childNodes[i]===node)||root.childNodes.length!==entry.nodes.length)replaceTableContent(root,...entry.nodes);
+ root.cpSelectTab=entry.selectTab||null;
+ if(entry.tab&&typeof entry.selectTab==='function')entry.selectTab(entry.tab,false);
+ if(entry.paymentArea&&entry.paymentNodes)entry.paymentArea.replaceChildren(...entry.paymentNodes);
  show('core');queueTablesIn(root);
-
  frame.da89Ready=true;
  return true;
 }
@@ -200,7 +205,7 @@ function da89RememberControls(frame){
  frame.da89Controls=new WeakMap();
  for(const c of panel.querySelectorAll('input,select,textarea'))frame.da89Controls.set(c,c.matches('input[type=checkbox],input[type=radio]')?c.checked:c.value);
 }
-function da89AliasSafe(key){return /^(list:|campaigns:|reports$|lead-list$|weekly-reports$|monthly-reports$|directory$|customer-index$|team-index:|customers-index$|continuity:|subset:|live-v2$|payment-overview$|pay:(?!record$)|scoreboard$|followup-monitor$|followup-directory$|followup-customers$|followup-campaigns:|daily-entry$)/.test(key);}
+function da89AliasSafe(key){return /^(project:|list:|campaigns:|reports$|lead-list$|weekly-reports$|monthly-reports$|directory$|customer-index$|team-index:|customers-index$|continuity:|subset:|live-v2$|payment-overview$|pay:(?!record$)|scoreboard$|followup-monitor$|followup-directory$|followup-customers$|followup-campaigns:|daily-entry$)/.test(key);}
 async function da89MenuNavigation(source,fn){
  const label=source?.dataset.menu;
  if(!source||(!label&&!readNavigation))return false;
@@ -223,13 +228,12 @@ async function da89MenuNavigation(source,fn){
  const index=navStack.indexOf(saved);
  if(index>=0){await restoreNavFrame(saved,navStack.slice(0,index));return true;}
  // Menu revisits create a normal history entry using the existing nodes.
- if(!da89AliasSafe(saved.key))return false;
+ if(!da89AliasSafe(saved.key)|| (saved.key.startsWith('project:')&&navCurrent?.key==='pay:record'))return false;
  if(!da89Scope(entry)||readNavigation?.signal.aborted)return !me||!!readNavigation?.signal.aborted;
  navEnter(saved.key,saved.restore);
  const current=navCurrent;
- da89RestoreStates(entry.states);
- replaceTableContent($('coreBody'),...entry.nodes);
- show('core');queueTablesIn($('coreBody'));
+ if(!da89RestoreCore(current,entry))return false;
+ if(saved.key.startsWith('project:'))scheduleRouteEntry(current);
  current.da90ReadGeneration=saved.da90ReadGeneration;current.da89Ready=true;current.da89Controls=saved.da89Controls;
  da89Views.delete(saved);
  $('workspaceContent').scrollTop=0;
@@ -559,16 +563,18 @@ function runRead(fn,source){
 async function run(fn,source,controller=null){
  if(pending)return;
  da89Save();
- const refresh=/\b(refresh|reload)\b/i.test(source?.textContent||'');
- if(refresh){da88Clear();if(navCurrent?.key==='dashboard')dashboardRevision++;if(navCurrent){da89Views.delete(navCurrent);navCurrent.da90ReadGeneration=-1;navCurrent.da89Bad=false;}}
+ const refresh=source?.dataset.refresh==='true'||/^(refresh|reload)\b/i.test(source?.textContent?.trim()||'');
+ if(refresh){da88Clear();da89Clear();dashboardRevision++;if(navCurrent){navCurrent.da90ReadGeneration=-1;navCurrent.da89Bad=false;}}
  const departure=navCurrent;let completed=false;
  pending=true;readNavigation=controller;
  navDeparture={frame:navCurrent,position:workspacePosition(source)};
  msg('');syncNav();
  const indicator=$('crmLoading');
- indicator.hidden=false;
+ indicator.hidden=true;
+ if(source?.dataset.r3eRefresh==='true')source.setAttribute('aria-busy','true');
+ const busyTimer=setTimeout(()=>{if(pending&&!controller?.signal.aborted)indicator.hidden=false;},350);
  try{
-  if(!await da89MenuNavigation(source,fn))await fn();
+  if(refresh||!await da89MenuNavigation(source,fn))await fn();
   completed=true;
  }
  catch(e){if(!controller?.signal.aborted)msg(e.message||'Request failed');}
@@ -585,8 +591,8 @@ async function run(fn,source,controller=null){
   if(controller?.signal.aborted)interruptedFrame=navCurrent;
   else interruptedFrame=null;
   readNavigation=null;
+  clearTimeout(busyTimer);indicator.hidden=true;source?.removeAttribute('aria-busy');
   await commitBrowserNavigation();
-  indicator.hidden=true;
   navDeparture=null;pending=false;
   syncNav();drainBrowserNavigation();
  }
@@ -946,7 +952,7 @@ function swListPaymentData(p,today=istDate()){
 function swPaintListPayment(job,detail){
  const model=swListPaymentData(detail),{card,summary}=job;summary.replaceChildren();
  if(detail?.intake_v3?.enabled&&detail.state==='DRAFT'){const verified=Number(detail.intake_v3.verified_total||0);card.dataset.swPayTone=verified>0?'part':'unpaid';summary.append(ui15Badge(verified>0?'Advance verified':'Awaiting advance',verified>0?'green':'orange'),el('small','Verified advance: '+money(verified),'sw-list-total'));return;}
- if(!model||!model.groups.length){card.dataset.swPayTone='unavailable';summary.append(el('p',model?.noServices?'No services assigned.':'Payment summary not available. Open customer to view details.','sw-list-loading'));return;}
+ if(!model||!model.groups.length){card.dataset.swPayTone='unavailable';summary.append(el('p',model?.noServices?'No services assigned.':'Payment summary not available. View Details to open the project.','sw-list-loading'));return;}
  card.dataset.swPayTone=model.tone;
  const statusLabel=({paid:'Paid',part:'Partial',overdue:'Overdue',hold:'On Hold',unpaid:'Unpaid',unavailable:'Not available'})[model.tone];
  summary.append(ui15Badge(statusLabel,({paid:'green',part:'orange',overdue:'red',hold:'blue',unpaid:'grey',unavailable:'grey'})[model.tone]));
@@ -982,7 +988,7 @@ async function drawList(loadOptions=false){
  if(editable()&&privileged()&&state.view==='payment')toolbar.append(readButton('Deleted',()=>r3dDeleted(navBack)),button('New customer / project',()=>drawIntake()));
  if(state.view==='payment'){toolbar.classList.add('sw-list-toolbar');toolbar.querySelector('input')?.setAttribute('placeholder','Search customer, business, mobile or ID');}
  root.append(toolbar);
- const [rows,options]=await Promise.all([core('list',state),loadOptions?core('options'):Promise.resolve(registry)]);
+ const [rows,options]=await Promise.all([core('list',{view:state.view,search:state.search,kind:state.kind||null,offset:state.offset}),loadOptions?core('options'):Promise.resolve(registry)]);
  registry=options;
  if(!rows.length)root.append(el('p','No projects match this view.','muted'));
  else if(state.view==='payment'){
@@ -1012,7 +1018,7 @@ async function drawList(loadOptions=false){
    const card=el('article','','sw-list-row'),identity=el('div','','sw-list-identity'),summary=el('div','','sw-list-payment');
    card.dataset.swPayTone='unavailable';
    identity.append(el('strong',p.customer.business_name||p.customer.display_name),el('small',textOrDash(p.customer.display_name)+' · '+textOrDash(p.short_code||p.project_code)));
-   const open=readButton('Open customer',()=>openDetail(p.id));open.classList.add('sw-open');
+   const open=navAnchor(readButton('View Details →',()=>openDetail(p.id)),'payment-customer:'+p.id);open.classList.add('sw-open');
    card.append(identity,summary,open);list.append(card);const job={id:p.id,card,summary,model:swListPaymentData(p)};swPaintListPayment(job,p);jobs.push(job);
   }
   root.append(filters,status,list);
@@ -1048,8 +1054,11 @@ async function openDetail(id,loadOptions=false,tab=null){
   return openDetail(id,true,tab);
  });
  const frame=navCurrent,actor=me,scope=accountView,mode=auditMode,signal=readNavigation?.signal;
+ const root=$('coreBody'),same=!!refreshPosition;
  show('core');
- replaceTableContent($('coreBody'),el('h1','Project details'),el('p','Loading project…','crm-placeholder'));
+ const skeleton=()=>{if(navCurrent===frame&&!same){const shell=el('div','','r3e-skeleton crm-placeholder');shell.setAttribute('role','status');shell.setAttribute('aria-label','Loading project');for(let i=0;i<3;i++)shell.append(el('div','','r3e-skeleton-block'));replaceTableContent(root,shell);}};
+ const waiting=setTimeout(skeleton,180);
+ root.inert=true;
  try{
   const [detail,options]=await Promise.all([core('detail',{view:state.view,id}),loadOptions?core('options'):null]);
   signal?.throwIfAborted();
@@ -1061,10 +1070,10 @@ async function openDetail(id,loadOptions=false,tab=null){
   return true;
  }catch(error){
   if(!signal?.aborted&&navCurrent===frame&&me===actor&&accountView===scope&&auditMode===mode){
-   replaceTableContent($('coreBody'),el('h1','Project details'),el('p',error.message||'Project unavailable.','muted'),readButton('Retry project',()=>openDetail(id,loadOptions)),button('Back to list',drawList));
+   replaceTableContent(root,el('h1','Project details'),el('p',error.message||'Project unavailable.','muted'),readButton('Retry project',()=>openDetail(id,loadOptions)),readButton('Back to list',navBack));
   }
   throw error;
- }
+ }finally{clearTimeout(waiting);root.inert=false;}
 }
 async function change(p,op,d={}){let result=await core(op,{...d,id:p.id,version:p.version,view:viewState.view});if(p.intake_v3?.enabled)result=await core('detail',{id:p.id,view:viewState.view});drawDetail(result);msg('Saved.');}
 // Explicit single-assignment opt-in. Save Only is always the default.
@@ -1102,15 +1111,19 @@ function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p){
  }
  function select(name,user=false){
   if(!panels.has(name))name='overview';
-  const previous=active;active=name;cpRemember={key,tab:name};
+  const previous=active;
   if(user&&previous!==name){
+   const parent=navCurrent;da89Save();
    const state=navCopy(viewState),route=name==='overview'?baseKey:baseKey+':tab:'+name;
    navEnter(route,()=>{viewState=navCopy(state);return openDetail(p.id,true,name);});
+   if(parent?.da90ReadGeneration===da90Generation)navCurrent.da90ReadGeneration=da90Generation;
+   navCurrent.da89Ready=true;
   }
+  active=name;cpRemember={key,tab:name};
   if(payment){if(name==='payments')panels.get('payments').append(payment);else{paymentHost.append(payment);if(previous==='payments')payment.cpHome?.();}}
   for(const b of sidebar.querySelectorAll('button[data-sw-tab]'))b.setAttribute('aria-current',b.dataset.swTab===name?'page':'false');
   for(const [k,pane] of panels)pane.hidden=k!==name;
-  if(user&&previous!==name){const pane=panels.get(name);if(typeof pane.animate==='function'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)pane.animate([{opacity:.35,transform:'translate3d(0,18px,0) scale(.965)'},{opacity:1,transform:'translate3d(0,0,0) scale(1)'}],{duration:270,easing:'cubic-bezier(.22,1,.36,1)'});}
+  if(user&&previous!==name){da89RememberControls(navCurrent);const pane=panels.get(name);if(typeof pane.animate==='function'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)pane.animate([{opacity:.35,transform:'translate3d(0,18px,0) scale(.965)'},{opacity:1,transform:'translate3d(0,0,0) scale(1)'}],{duration:270,easing:'cubic-bezier(.22,1,.36,1)'});}
  }
  // Original roles, assignment timestamps, billing edits and progress Save actions remain in their original nodes.
  add('overview','Overview',[overview]);
@@ -1207,7 +1220,14 @@ function renderIntakeServices(editor,p){
  },save);};
  if(p.state==='DRAFT'&&active.length)editor.append(button('Activate project & allocate advance',async()=>{if(!confirm('Activate the saved services and create their billing periods?'))return;await core('sync',{id:p.id,view:viewState.view,version:p.version});await openDetail(p.id,false,'payments');msg('Services activated. Allocate the verified advance.');}));
 }
-function drawDetail(p,tab=null){const state=navCopy(viewState),base='project:'+state.view+':'+(state.kind||'')+':'+p.id;tab=tab||(navCurrent?.key?.startsWith(base+':tab:')?navCurrent.key.slice((base+':tab:').length):'overview');const route=tab==='overview'?base:base+':tab:'+tab;navEnter(route,()=>{viewState=navCopy(state);return openDetail(p.id,true,tab);});const root=$('coreBody');replaceTableContent(root,el('p',p.short_code||p.project_code,'eyebrow'),daPearlFrost.heading('customer',p.customer.display_name,p.customer.business_name),el('p',p.state+swLiveSuffix(p),'muted'));const actions=el('div','','actions');actions.append(button('Back to list',async()=>{const i=navStack.findLastIndex(f=>f.key.startsWith('list:'));if(i>=0)return restoreNavFrame(navStack[i],navStack.slice(0,i));return drawList();}),readButton('Refresh project',()=>openDetail(p.id)));if(accountView)actions.append(button(auditMode?'Open full project':'Edit full project as owner',()=>exitAccountView(()=>openProjectFrom('payment','Payment History',p.id))));root.append(actions);const studio=el('div','','da157 da1571-exact d-studio da1572-stack');root.append(studio);
+function drawDetail(p,tab=null){const state=navCopy(viewState),base='project:'+state.view+':'+(state.kind||'')+':'+p.id;tab=tab||(navCurrent?.key?.startsWith(base+':tab:')?navCurrent.key.slice((base+':tab:').length):'overview');const route=tab==='overview'?base:base+':tab:'+tab;navEnter(route,()=>{viewState=navCopy(state);return openDetail(p.id,true,tab);});const root=$('coreBody');const header=el('div','','r3e-project-tools');
+ const list=readButton('',async()=>{const i=navStack.findLastIndex(f=>/^(list:|pay:|payment-overview$)/.test(f.key));if(i>=0)return restoreNavFrame(navStack[i],navStack.slice(0,i));return drawList();});
+ const refresh=readButton('',()=>openDetail(p.id,false));refresh.dataset.refresh='true';refresh.dataset.r3eRefresh='true';
+ for(const [b,label,icon] of [[list,'Back to list','r3e-list'],[refresh,'Refresh project','r3e-refresh']]){b.className='r3e-icon-button';b.setAttribute('aria-label',label);b.title=label;b.append(uiIcon(icon,'r3e-tool-icon'));}
+ header.append(list,el('p',p.short_code||p.project_code,'eyebrow'),refresh);
+ replaceTableContent(root,header,daPearlFrost.heading('customer',p.customer.display_name,p.customer.business_name),el('p',p.state+swLiveSuffix(p),'muted'));
+ if(accountView)root.append(button(auditMode?'Open full project':'Edit full project as owner',()=>exitAccountView(()=>openProjectFrom('payment','Payment History',p.id))));
+ const studio=el('div','','da157 da1571-exact d-studio da1572-stack');root.append(studio);
  const profileWorkspace=el('div','','d-profile');
  studio.append(profileWorkspace);
  const profile=da157.panel('Customer Details','gold',[
@@ -1279,7 +1299,7 @@ function drawDetail(p,tab=null){const state=navCopy(viewState),base='project:'+s
   }
  }
  if(Array.isArray(p.periods))renderV2Payments(root,p);
- cpRemember={key:[me?.id||'',accountView?.user?.id||'',auditMode?'audit':'normal',viewState.view,viewState.kind||'',p.id].join('|'),tab};compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p);}
+ cpRemember={key:[me?.id||'',accountView?.user?.id||'',auditMode?'audit':'normal',viewState.view,viewState.kind||'',p.id].join('|'),tab};compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p);if(navCurrent){navCurrent.da90ReadGeneration=da90Generation;navCurrent.da89Ready=true;da89RememberControls(navCurrent);}}
 const primaryFields=[['google_status','Google Ads Work Progress','google_status_at'],['google_video_url','Google Ads Video Drive Link'],['google_approval','Google Creative Approval','google_approval_at'],['meta_status','Meta Ads Work Progress','meta_status_at'],['meta_video_url','Meta Ads Video Drive Link'],['meta_approval','Meta Creative Approval','meta_approval_at'],['developer_note','Extra Notes — Developer Section','developer_note_at'],['rm_note','Extra Notes — RM Section','rm_note_at'],['campaign_start_date','Campaign Starting Date'],['leads_sheet_url','Customer Leads Sheet'],['report_sheet_url','Customer Report Sheet'],['weeks_completed','Weeks Completed','weeks_updated_at'],['months_completed','Months Completed','months_updated_at']];
 const majorFields=[['website_status','Website Progress','website_status_at'],['whatsapp_status','WhatsApp API Progress','whatsapp_status_at'],['crm_status','CRM Progress','crm_status_at'],['app_status','App Development Progress','app_status_at'],['seo_status','SEO Progress','seo_status_at'],['website_url','Website URL']];
 function renderFields(parent,p,values,defs,type){
@@ -1347,9 +1367,10 @@ function renderV2Payments(root,p){
  const go=(title,render)=>{
   root.cpSelectTab?.('payments',true);
   const parent=navCurrent,route='payment-sub:'+p.id+':'+(++subpageSequence)+':'+title;
-  if(parent){da89Views.delete(parent);parent.da89Ready=false;}
+  da89Save();
   navEnter(route,async()=>{await openDetail(p.id,true,'payments');});
-  area.replaceChildren();const h=el('div','','pv2-head');const b=el('button','‹ Payments','pv2-back');b.type='button';b.onclick=()=>run(navBack,b);h.append(el('h3',title),b);area.append(h);render(area);
+  if(parent?.da90ReadGeneration===da90Generation)navCurrent.da90ReadGeneration=da90Generation;
+  area.replaceChildren();const h=el('div','','pv2-head');const b=el('button','‹ Payments','pv2-back');b.type='button';b.onclick=()=>run(navBack,b);h.append(el('h3',title),b);area.append(h);render(area);navCurrent.da89Ready=true;da89RememberControls(navCurrent);
   if(!reducedRouteMotion.matches)area.animate([{opacity:.35,transform:'translateY(18px) scale(.965)'},{opacity:1,transform:'none'}],{duration:270,easing:'cubic-bezier(.22,1,.36,1)'});
  };
  const act=(label,fn)=>{const b=el('button',label,'pv2-action');b.type='button';b.onclick=fn;return b;};
@@ -1398,7 +1419,7 @@ function renderV2Payments(root,p){
      box.append(item);
     }
    };
-   loader=async()=>{box.replaceChildren(el('p','Loading corrections…','muted'));try{await load();}catch(e){if(box.isConnected)box.replaceChildren(el('p',focusReceipt?'Correction request saved. Refresh corrections before confirming.':'Could not load payment corrections.','muted'),readButton('Retry',loader));}};
+   loader=async()=>{box.replaceChildren(el('p','Loading corrections…','muted crm-placeholder'));try{await load();}catch(e){if(box.isConnected)box.replaceChildren(el('p',focusReceipt?'Correction request saved. Refresh corrections before confirming.':'Could not load payment corrections.','muted'),readButton('Retry',loader));}};
   });
   return loader?.();
  }
@@ -1925,7 +1946,7 @@ function drawLeadRecord(l,d,fields,direct=null){const state=navCopy(leadState),l
 // UI.3 — approved Purple V2. Read-only presentation over existing authorized endpoints.
 const navIcons={'Follow-up Monitoring':'ui15-phone','My Follow-ups':'ui15-phone','Campaign Performance Reports':'▧','Daily Lead Entry':'ui15-calendar','Developer Lead Entry Monitoring':'ui15-calendar','Customer Scoreboard':'ui15-chart','My Performance Scoreboard':'ui15-chart','Team':'♙','Customers':'♙','Dashboard':'ui15-grid','Project Continuity':'◷','Payment Overview':'₹','Payment History':'₹','Monthly Primary Projects':'▤','Primary Project':'▤','Major Projects':'▣','Major Project':'▣','Meta Ads Live Projects':'◎','Google Ads Live Projects':'◎','Developer & RM Directories':'♙','User Management':'ui15-shield','Campaign Management':'ui15-target','Weekly & Monthly Reports (legacy)':'▧','Customer Leads':'☷','My Leads':'☷','My Services':'▣','Customer Login Linking':'↔','Change Password':'⚙'};
 // Local SVG line icons; no external CDN, no HTML injection from records.
-const iconPaths={'d-minus':'M5 12h14','hv-business':'M4 21V6h16v15H4zM8 6V3h8v3M8 10h2m4 0h2m-8 4h2m4 0h2M10 21v-4h4v4','⌂':'M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z','₹':'M6 4h12M6 8h12M7 4c8 0 8 9 0 9H6l11 8','▤':'M12 3 3 8l9 5 9-5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5','▣':'M3 4h18v13H3zM8 21h8M12 17v4','◎':'M4 11l12-5v12L4 13zM16 6l4-2v16l-4-2M6 14l2 6h3l-2-5','♙':'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M17 4a4 4 0 0 1 0 7M20 21v-2a4 4 0 0 0-3-4','◉':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v4l4 2','▧':'M6 3h9l4 4v14H5V3zM14 3v5h5M8 12h8M8 16h8','☷':'M3 4h18v16H3zM3 9h18M3 14h18M9 4v16','↔':'M3 7h17m-5-4 5 4-5 4M21 17H4m5-4-5 4 5 4','⚙':'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM9 3h6l1 3 3 1 2 4-2 4-3 1-1 5H9l-1-5-3-1-2-4 2-4 3-1z','✓':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12l3 3 5-6','◷':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l4 2','!':'M12 3 2 20h20L12 3zM12 9v5m0 3h.01','ui15-hourglass':'M7 3h10M7 21h10M8 3v4c0 2 2 3 4 5-2 2-4 3-4 5v4M16 3v4c0 2-2 3-4 5 2 2 4 3 4 5v4','ui15-lock':'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3','ui15-pause':'M9 5v14m6-14v14','ui15-grid':'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z','ui15-target':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 11v2','ui15-chart':'M3 3v18h18M7 17l5-7 4 3 5-7','ui15-calendar':'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M8 15h3m3 0h2','ui15-phone':'M5 3h4l2 5-3 2a13 13 0 0 0 6 6l2-3 5 2v4c0 2-1 3-3 3C9 22 2 15 2 6c0-2 1-3 3-3z','ui15-shield':'M12 3l8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6zM8 12l3 3 5-6','wallet':'M3 6h16v14H3zM3 6l14-3v3M14 11h7v5h-7z'};
+const iconPaths={'r3e-list':'M4 6h2m3 0h11M4 12h2m3 0h11M4 18h2m3 0h11','r3e-refresh':'M20 11a8 8 0 1 0-2.2 6.2M20 4v7h-7','d-minus':'M5 12h14','hv-business':'M4 21V6h16v15H4zM8 6V3h8v3M8 10h2m4 0h2m-8 4h2m4 0h2M10 21v-4h4v4','⌂':'M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z','₹':'M6 4h12M6 8h12M7 4c8 0 8 9 0 9H6l11 8','▤':'M12 3 3 8l9 5 9-5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5','▣':'M3 4h18v13H3zM8 21h8M12 17v4','◎':'M4 11l12-5v12L4 13zM16 6l4-2v16l-4-2M6 14l2 6h3l-2-5','♙':'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M17 4a4 4 0 0 1 0 7M20 21v-2a4 4 0 0 0-3-4','◉':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v4l4 2','▧':'M6 3h9l4 4v14H5V3zM14 3v5h5M8 12h8M8 16h8','☷':'M3 4h18v16H3zM3 9h18M3 14h18M9 4v16','↔':'M3 7h17m-5-4 5 4-5 4M21 17H4m5-4-5 4 5 4','⚙':'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM9 3h6l1 3 3 1 2 4-2 4-3 1-1 5H9l-1-5-3-1-2-4 2-4 3-1z','✓':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12l3 3 5-6','◷':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l4 2','!':'M12 3 2 20h20L12 3zM12 9v5m0 3h.01','ui15-hourglass':'M7 3h10M7 21h10M8 3v4c0 2 2 3 4 5-2 2-4 3-4 5v4M16 3v4c0 2-2 3-4 5 2 2 4 3 4 5v4','ui15-lock':'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3','ui15-pause':'M9 5v14m6-14v14','ui15-grid':'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z','ui15-target':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 11v2','ui15-chart':'M3 3v18h18M7 17l5-7 4 3 5-7','ui15-calendar':'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M8 15h3m3 0h2','ui15-phone':'M5 3h4l2 5-3 2a13 13 0 0 0 6 6l2-3 5 2v4c0 2-1 3-3 3C9 22 2 15 2 6c0-2 1-3 3-3z','ui15-shield':'M12 3l8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6zM8 12l3 3 5-6','wallet':'M3 6h16v14H3zM3 6l14-3v3M14 11h7v5h-7z'};
 function uiIcon(key,cls='v2-icon'){const box=el('span','',cls);box.setAttribute('aria-hidden','true');const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.65');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',iconPaths[key]||'M4 4h16v16H4z');svg.append(path);box.append(svg);return box;}
 function decorateMenu(){for(const b of $('menu').querySelectorAll('button')){const name=b.textContent;b.dataset.menu=name;b.setAttribute('aria-label',name);b.title=name;const icon=uiIcon(navIcons[name]||'•','nav-icon');b.replaceChildren(icon,el('span',name,'nav-label'));}syncMenu();}
 function syncMenu(){const k=navCurrent?.key||'';let label=k==='dashboard'?'Dashboard':k==='daily-entry'?dailyEntryMenu():k.startsWith('team-')?'Team':k.startsWith('customers-')?'Customers':k.startsWith('continuity')?'Project Continuity':k==='payment-overview'?'Payment Overview':k.startsWith('pay:')?'Payment Overview':k==='directory'?'Developer & RM Directories':k==='users'||k==='reset'?'User Management':(k==='change'||k==='view-password')?'Change Password':k.startsWith('campaign')?'Campaign Management':(k.startsWith('weekly-')||k.startsWith('monthly-'))?'Campaign Performance Reports':k.startsWith('report')?'Weekly & Monthly Reports (legacy)':(k.startsWith('followup-'))?(me?.roles.includes('CUSTOMER')?'My Follow-ups':'Follow-up Monitoring'):k==='scoreboard'?(me?.roles.includes('CUSTOMER')?'My Performance Scoreboard':'Customer Scoreboard'):k.startsWith('lead')?(me?.roles.includes('CUSTOMER')?'My Leads':'Customer Leads'):k==='portal-links'?'Customer Login Linking':k==='my-services'?'My Services':k.startsWith('list:')||k.startsWith('project:')||k==='intake'?viewState.label:'';for(const b of $('menu').querySelectorAll('button[data-menu]')){if(b.dataset.menu===label)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}}
@@ -2005,51 +2026,78 @@ async function openProjectFrom(view,label,id,ledger=false,kind=null){
  if(target)da1572Layout.reveal(target,{isCurrent,focus:true});
  else msg('Payment ledger is unavailable for this project.');
 }
+function r3ePaymentGroups(entries,filter){
+ const groups=new Map();
+ for(const x of entries){
+  if(!(filter==='verified'?x.v>0:filter==='pending'?x.balance>0:filter==='partial'?x.balance>0&&x.v>0:paymentOverdue(x)))continue;
+  let g=groups.get(x.p.id);if(!g){g={p:x.p,entries:[],expected:0,verified:0,balance:0};groups.set(x.p.id,g);}
+  g.entries.push(x);g.expected+=Math.round(Number(x.period.expected)*100);g.verified+=x.v;g.balance+=x.balance;
+ }
+ return [...groups.values()];
+}
+function r3ePaymentCard(group,filter,view,label){
+ const {p,entries,expected,verified,balance}=group,card=el('article','','sw-list-row r3e-payment-card'),head=el('div','','r3e-payment-head'),identity=el('div','','sw-list-identity');
+ identity.append(el('strong',p.customer.display_name),el('small',textOrDash(p.customer.business_name)+' · '+textOrDash(p.short_code||p.project_code)));head.append(identity);
+ const status=filter==='overdue'?'Overdue':filter==='partial'?'Partial':filter==='verified'?(balance>0?'Part received':'Received'):'Pending';
+ card.dataset.swPayTone=filter==='overdue'?'overdue':filter==='partial'?'part':filter==='verified'?(balance>0?'part':'paid'):'unpaid';
+ head.append(ui15Badge(status,filter==='overdue'?'red':filter==='partial'?'orange':filter==='verified'&&balance===0?'green':'blue'));card.append(head);
+ const fields=el('div','','sw-list-fields r3e-payment-metrics');
+ for(const [name,value] of [['Agreed amount',expected],['Verified',verified],['Balance',balance]]){const f=el('div','','sw-list-field');f.append(el('small',name),el('strong',money(value/100)));fields.append(f);}card.append(fields);
+ const periods=el('div','','r3e-periods');
+ for(const x of entries){const row=el('div','','r3e-period'),a=el('div','','r3e-period-copy'),b=el('div','','r3e-period-value');
+  a.append(el('strong',x.period.scope+' · '+(x.period.kind==='RECURRING'?'Month '+x.period.month:'One-time')),el('small','Due: '+dpLabel(x.period.due)));
+  b.append(el('strong',money(x.balance/100)),el('small','Outstanding'));row.append(a,b);periods.append(row);}
+ card.append(periods);
+ const promise=p.payment_v2?.first_promise_date||p.payment_v2?.promise_date;
+ if(promise)card.append(el('small','Payment promise: '+dpLabel(promise),'r3e-payment-promise'));
+ const open=navAnchor(readButton('View Details →',()=>openProjectFrom(view,label,p.id,false)),'payment-result:'+p.id);open.classList.add('sw-open');card.append(open);return card;
+}
 async function openPaymentOverview(filter='all'){
  if(!canOverview()||(filter==='record'&&(!privileged()||auditMode)))throw Error('Payment overview action is restricted.');
- const view=overviewView(),label=overviewLabel();
+ const view=overviewView(),label=overviewLabel(),titles={verified:'Payment Received',pending:'Pending Payment',partial:'Partial Payment',overdue:'Overdue Payment',record:'Record Payment'};
  navEnter(filter==='all'?'payment-overview':'pay:'+filter,()=>openPaymentOverview(filter));
- const frame=navCurrent,visit=routeVisit,restoring=navRestoring,signal=readNavigation?.signal;
+ const frame=navCurrent,visit=routeVisit,signal=readNavigation?.signal;
  const isCurrent=()=>navCurrent===frame&&routeVisit===visit&&!signal?.aborted&&!navQueued;
- show('core');
- const root=$('coreBody');
- replaceTableContent(root,el('h1','Payment Overview'),el('p',(rmOverview()?'Your assigned operational projects · read-only. ':'')+'All recorded billing periods · verified receipts only. Pending is outstanding balance; partial and overdue are overlapping subsets. Manual YES / NO is unchanged.','muted'));
- const {rows,complete}=await readOverviewProjects(signal);
+ show('core');const root=$('coreBody');
+ const wait=setTimeout(()=>{if(isCurrent()){const sk=el('div','','r3e-skeleton crm-placeholder');sk.setAttribute('role','status');sk.setAttribute('aria-label','Loading payments');for(let i=0;i<3;i++)sk.append(el('div','','r3e-skeleton-block'));replaceTableContent(root,sk);}},180);
+ root.inert=true;
+ let result;
+ try{
+  if(da89Scope(r3eOverviewRead)&&r3eOverviewRead.view===view){
+   result=r3eOverviewRead.result;frame.da90ReadGeneration=da90Generation;
+  }else{
+   const ticket={actor:me,ctx:accountView,mode:auditMode,epoch:navEpoch,generation:da90Generation,day:istDate(),view};
+   result=await readOverviewProjects(signal);
+   if(isCurrent()&&da89Scope(ticket)){r3eOverviewRead={...ticket,result};frame.da90ReadGeneration=da90Generation;}
+  }
+ }catch(error){
+  if(isCurrent())replaceTableContent(root,el('h1',filter==='all'?'Payment Overview':titles[filter]),el('p',error.message||'Payment details unavailable.','muted'),readButton('Retry',()=>openPaymentOverview(filter)));
+  throw error;
+ }finally{clearTimeout(wait);root.inert=false;}
  if(!isCurrent())return;
- if(!complete){
-  root.append(el('p','More than 500 projects. Aggregate totals are not shown; use Payment History to view records.','muted'),button('Open project list',()=>openCore(view,label)));
-  return;
- }
+ const {rows,complete}=result;
+ const title=el('h1',filter==='all'?'Payment Overview':titles[filter]);
+ replaceTableContent(root,title);
+ if(!complete){root.append(el('p','More than 500 projects. Aggregate totals are not shown; use Payment History to view records.','muted'),readButton('View project list',()=>openCore(view,label)));return;}
  const t=periodTotals(rows);
- root.append(paymentHero(t,false));
- const grid=el('div','','v2-kpis');
- for(const [label,key,icon,tone] of [['Payment Received','verified','✓','received'],['Pending Payment','pending','◷','pending'],['Partial Payment','partial','wallet','partial'],['Overdue Payment','overdue','!','overdue']]){
-  grid.append(v2Card(label,money(t[key]/100),'View billing periods',icon,()=>openPaymentOverview(key),tone));
+ if(filter==='all'){
+  root.append(el('p',(rmOverview()?'Your assigned operational projects · read-only. ':'')+'Verified receipts only. Partial and overdue are included in pending balances.','muted'),paymentHero(t,false));
+  const grid=el('div','','v2-kpis');
+  for(const [name,key,icon,tone] of [['Payment Received','verified','✓','received'],['Pending Payment','pending','◷','pending'],['Partial Payment','partial','wallet','partial'],['Overdue Payment','overdue','!','overdue']])grid.append(v2Card(name,money(t[key]/100),'View details',icon,()=>openPaymentOverview(key),tone));
+  root.append(grid);ui15Alert(root,t.entries.filter(paymentOverdue).length,'billing periods overdue');
+  if(editable()&&privileged()){const add=readButton('+ Record Payment',()=>openPaymentOverview('record'));add.className='primary v2-record-payment';root.append(add);}
+  root.append(readButton(privileged()?'Payment History':'Assigned project payment history',()=>openCore(view,label)));return;
  }
- root.append(grid);
- ui15Alert(root,t.entries.filter(paymentOverdue).length,'billing periods overdue');
- if(editable()&&privileged()){
-  const add=readButton('+ Record Payment',()=>openPaymentOverview('record'));
-  add.className='primary v2-record-payment';
-  root.append(add);
- }
- root.append(button(privileged()?'Payment History':'Assigned project payment history',()=>openCore(view,label)));
- if(filter==='all')return;
- const list=section(root,filter==='record'?'Choose a project to record payment':'Matching billing periods');
  if(filter==='record'){
   const choices=el('div','','da1572-chooser');
-  for(const p of rows){
-   const choice=readButton(p.customer.display_name+' · '+(p.customer.business_name||p.project_code),()=>openProjectFrom(view,label,p.id,true));
-   choices.append(navAnchor(choice,'payment-choice:'+p.id));
-  }
-  if(!rows.length)choices.append(el('p','No accessible projects to record a payment.','muted'));
-  list.append(choices);
- }else{
-  const match=t.entries.filter(x=>filter==='verified'?x.v>0:filter==='pending'?x.balance>0:filter==='partial'?x.balance>0&&x.v>0:paymentOverdue(x));
-  table(list,['Customer','Billing period','Verified','Balance','Due','Status','Open'],match.map(x=>[x.p.customer.display_name,x.period.scope+' · '+x.period.kind+' '+x.period.month,money(x.v/100),money(x.balance/100),x.period.due||'—',ui15PaymentBadges(x),readButton('Open ledger',()=>openProjectFrom(view,label,x.p.id,true))]));
-  if(!match.length)list.append(el('p','No matching billing periods.','muted'));
+  for(const p of rows){const choice=readButton(p.customer.display_name+' · '+(p.customer.business_name||p.short_code||p.project_code),()=>openProjectFrom(view,label,p.id,true));choices.append(navAnchor(choice,'payment-choice:'+p.id));}
+  if(!rows.length)choices.append(el('p','No accessible projects to record a payment.','muted'));root.append(choices);return;
  }
- if(!restoring)da1572Layout.reveal(list,{isCurrent});
+ const groups=r3ePaymentGroups(t.entries,filter),list=el('div','','sw-list r3e-payment-results');
+ root.append(el('p',groups.length+' customers · '+groups.reduce((n,g)=>n+g.entries.length,0)+' matching billing periods','muted'));
+ for(const g of groups)list.append(r3ePaymentCard(g,filter,view,label));
+ if(!groups.length)list.append(el('p','No matching billing periods.','muted'));
+ root.append(list);$('workspaceContent').scrollTop=0;
 }
 // UI.13 trial: dashboard composition only. Uses existing authorized reads.
 function dashboardTabs(root){const nav=el('nav','','ref-tabs');nav.setAttribute('aria-label','Dashboard shortcuts');for(const [label,fn] of [['Overview',()=>{$('workspaceContent').scrollTop=0;}],['Campaigns',()=>openCampaigns()],['Projects',()=>openProjectSubset('primary')],['Customers',()=>openCustomerIndex()],['Payments',()=>openPaymentOverview()],...(privileged()?[['Team',()=>openTeamIndex()]]:[])]){const b=readButton(label,fn);if(label==='Overview')b.setAttribute('aria-current','page');nav.append(b);}root.append(nav);}
@@ -2814,7 +2862,7 @@ function da90CanRefresh(frame,panel,checkDraft=true){
 async function da90RefreshCurrent(frame){
  if(!frame||navCurrent!==frame||!me)return;
  // Refresh current view only; other retained screens stay in RAM.
- da89Views.delete(frame);da88Clear();if(frame.key==='dashboard')dashboardRevision++;
+ da89Clear();da88Clear();dashboardRevision++;
  frame.da90ReadGeneration=-1;frame.da89Bad=false;frame.da89Ready=false;
  stopDashboardPreview();leadSummaryRequest?.abort();
  const signal=readNavigation?.signal;
