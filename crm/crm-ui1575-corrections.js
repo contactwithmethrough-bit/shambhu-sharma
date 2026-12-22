@@ -19,7 +19,7 @@
  function keepDock(h) {
    const menu=h.querySelector('.r-menu:not([hidden])');
    return h.dataset.searchOpen === 'true' ||
-     (menu && menu.getClientRects().length>0) || (h.contains(document.activeElement) && document.activeElement.matches(':focus-visible'));
+     (menu && !menu.hidden) || (h.contains(document.activeElement) && document.activeElement.matches(':focus-visible'));
  }
  function scroll(e) {
    const workspace = document.getElementById('workspaceContent');

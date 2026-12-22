@@ -3,14 +3,13 @@
    animated layout on the moving scroll surface. No geometry or permission changes. */
 html.mlg-enabled.hv-enabled body { background-attachment: scroll; }
 html.mlg-enabled.hv-enabled :is(#workspaceContent,#menu,.table-scroll) {scroll-behavior:auto;}
-html.mlg-enabled.hv-enabled :is(header,#menu,.panel,.record,.info,.receipt,.ref-campaigns,.ref-tabs,.v2-card,.campaign-metric,.pf-identity,.pf-kpi,.pf-field,.hv-campaign-table td,.search-results,.mlg-deadline,.daily-deadline,.audit-mode-bar,.account-view-bar) {
+html.mlg-enabled.hv-enabled :is(header,#menu,.panel,.record,.info,.receipt,.ref-campaigns,.ref-tabs,.v2-card,.campaign-metric,.pf-identity,.pf-kpi,.pf-field,.hv-campaign-table td,.search-results,.mlg-deadline,.daily-deadline,.audit-mode-bar,.account-view-bar,.pf-campaign-row,.d-campaign-record,.da1573-campaign-item,.da1575-campaign-record) {
   backdrop-filter:none!important;
   -webkit-backdrop-filter:none!important;
 }
 /* Frosted appearance is provided by the approved static gradients; nested blur is
    deliberately not applied to each card or table row. */
-html.mlg-enabled.hv-enabled #workspaceContent .crm-loaded-content,
-html.mlg-enabled.hv-enabled #workspaceContent details[open] > :not(summary) {animation:none!important;}
+html.mlg-enabled.hv-enabled #workspaceContent .crm-loaded-content {animation:none!important;}
 @supports selector(details::details-content) {
  html.mlg-enabled.hv-enabled #workspaceContent details::details-content {transition:none!important;}
 }

@@ -19,8 +19,11 @@ html body #workspaceContent :is(input:not([type=checkbox]):not([type=radio]),sel
 html body #workspaceContent :is(.sw-service-editor,.r3d-user-card) :is(select,option,textarea,input:not([type=checkbox])) { background:var(--pv3-surface)!important; color:var(--pv3-ink)!important; -webkit-text-fill-color:currentColor!important; }
 @media(max-width:420px) { html body #workspaceContent .r3d-action-row { grid-template-columns:minmax(0,1fr); } }
 @media (prefers-reduced-motion:no-preference) {
+ html.mlg-enabled.hv-enabled body #workspaceContent :is(button,.sw-list-row,.v2-card,.sw-nav-button),
  html body #workspaceContent :is(button,.sw-list-row,.v2-card,.sw-nav-button) { transition:transform 250ms var(--r3d-motion),opacity 150ms ease!important; }
+ html.mlg-enabled.hv-enabled body #workspaceContent :is(button,.v2-card):active:not(:disabled),
  html body #workspaceContent :is(button,.v2-card):active:not(:disabled) { transform:scale(.962)!important; }
+ html.mlg-enabled.hv-enabled body #workspaceContent details[open] > :not(summary),
  html body #workspaceContent details[open] > :not(summary) { animation:r3d-card-open 260ms var(--r3d-motion) both; transform-origin:top; }
 }
 @keyframes r3d-card-open { from { opacity:0;transform:scaleY(.93) translateY(-6px); } to { opacity:1;transform:none; } }

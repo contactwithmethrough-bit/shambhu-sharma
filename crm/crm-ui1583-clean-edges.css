@@ -53,8 +53,8 @@ html:root body:is(.da1573,#da77x) [data-da77-contrast] {
 /* The original smooth-motion rule includes a foreground transition; remove
    that property only, including when a temporary correction is removed. */
 html.mlg-enabled.hv-enabled :is(#workspaceContent,#menu) :is(button,.v2-card,.campaign-metric,.pf-identity,.pf-kpi) {
-  transition-property:background-color,border-color,opacity!important;
+  transition-property:background-color,border-color,opacity,transform!important;
 }
-@media (hover:none),(pointer:coarse),(prefers-reduced-motion:reduce) {
+@media (prefers-reduced-motion:reduce) {
   html.mlg-enabled.hv-enabled :is(#workspaceContent,#menu) :is(button,.v2-card,.campaign-metric,.pf-identity,.pf-kpi) {transition:none!important}
 }

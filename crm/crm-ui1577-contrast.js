@@ -37,10 +37,14 @@
    signOutLast();
    new MutationObserver(()=>{if(more.hidden)collapse();signOutLast()}).observe(more,{attributes:true,attributeFilter:['hidden'],childList:true});
  }
+ let lastPopupTop='',lastMoreTop='',lastDotWidth='';
  function place(){if(!header||!dock||dock.hidden)return;const r=dock.getBoundingClientRect(),h=header.getBoundingClientRect();if(r.height<1)return;
-  body.style.setProperty('--da77-popup-top',Math.max(8,Math.ceil(r.bottom+10))+'px');
-  body.style.setProperty('--da77-more-top',Math.max(8,Math.ceil(r.bottom-h.top+10))+'px');
-  body.style.setProperty('--da77-dot-width',Math.ceil(r.width)+'px');
+  const pt=Math.max(8,Math.ceil(r.bottom+10))+'px';
+  const mt=Math.max(8,Math.ceil(r.bottom-h.top+10))+'px';
+  const dw=Math.ceil(r.width)+'px';
+  if(pt!==lastPopupTop){lastPopupTop=pt;body.style.setProperty('--da77-popup-top',pt);}
+  if(mt!==lastMoreTop){lastMoreTop=mt;body.style.setProperty('--da77-more-top',mt);}
+  if(dw!==lastDotWidth){lastDotWidth=dw;body.style.setProperty('--da77-dot-width',dw);}
  }
  if(header)new ResizeObserver(place).observe(header);
  addEventListener('resize',place,{passive:true});window.visualViewport?.addEventListener('resize',place,{passive:true});
@@ -61,26 +65,37 @@
  function blend(a,b){return [0,1,2].map(i=>a[i]*a[3]+b[i]*(1-a[3])).concat(1)}
  function lum(c){return c.slice(0,3).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0)}
  function contrast(a,b){let x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
- let queued=false,marked=new Set();
- function schedule(){if(queued)return;queued=true;queueMicrotask(()=>{queued=false;scan()})}
+ let queued=0,fullDirty=true,suspendDepth=0;const marked=new Map(),dirtyRoots=new Set();
+ function schedule(forceFull=false){
+   if(forceFull){fullDirty=true;dirtyRoots.clear();}
+   if(queued)return;
+   queued=requestAnimationFrame(()=>{queued=0;scan()});
+ }
+ function parseColorsCached(s,colorCache){
+   if(!s)return [];
+   if(colorCache.has(s))return colorCache.get(s);
+   const parsed=colors(s);colorCache.set(s,parsed);return parsed;
+ }
  function scan(){
-   // On a substantive render/theme change only. Measure all original styles
-   // in a single read phase, then apply in one write phase, with no timer.
-   // Corrections are not cleared while scrolling.
-   for(const n of marked)n.removeAttribute('data-da77-contrast');
-   marked.clear();
-   const cache=new WeakMap(),styles=new WeakMap(),fixes=[];
+   // R3E: rAF-batched, subtree-scoped, diffed contrast pass. Protection stays fully active.
+   const doFull=fullDirty||!dirtyRoots.size;
+   const roots=doFull?[...document.querySelectorAll(scopeSelector)]:[...dirtyRoots].filter(n=>n?.isConnected);
+   fullDirty=false;dirtyRoots.clear();
+   if(!roots.length)return;
+   // Prune disconnected marked nodes.
+   for(const n of [...marked.keys()])if(!n.isConnected)marked.delete(n);
+   const cache=new WeakMap(),styles=new WeakMap(),colorCache=new Map(),nextFixes=new Map(),seen=new Set();
    const style=n=>{if(!styles.has(n))styles.set(n,getComputedStyle(n));return styles.get(n)};
    function bg(n){
      if(!n||n===root)return [[...(dark()?[0,0,0]:[255,255,255]),1]];
      if(cache.has(n))return cache.get(n);
-     const cs=style(n),c=colors(cs.backgroundColor)[0]||[0,0,0,0];
+     const cs=style(n),c=parseColorsCached(cs.backgroundColor,colorCache)[0]||[0,0,0,0];
      const parent=c[3]>=.999?null:bg(n.parentElement);
      let base=c[3]>=.999?[c]:parent?.map(p=>blend(c,p));
      if(cs.backgroundImage!=='none'){
        if(!/gradient\(/i.test(cs.backgroundImage)||/url\(|color\((?!srgb\s)|oklch\(|oklab\(|lab\(|lch\(/i.test(cs.backgroundImage))base=null;
        else {
-         const stops=colors(cs.backgroundImage);
+         const stops=parseColorsCached(cs.backgroundImage,colorCache);
          if(stops.length&&stops.every(x=>x[3]>=.999))base=stops;
          else if(stops.length&&base)base=stops.flatMap(c=>base.map(p=>blend(c,p))).slice(0,48);
          else base=null;
@@ -88,41 +103,71 @@
      }
      cache.set(n,base);return base;
    }
-   for(const scope of document.querySelectorAll(scopeSelector)){
-     if(scope.closest('[hidden]')||style(scope).display==='none')continue;
-     for(const n of scope.querySelectorAll(candidateSelector)){
-       if(n.closest(skipped))continue;
-       if(!n.matches('input,select,textarea')&&![...n.childNodes].some(x=>x.nodeType===3&&x.nodeValue.trim()))continue;
-       const cs=style(n);
-       if(cs.display==='none'||cs.visibility==='hidden'||Number(cs.opacity)<.8||n.matches(':disabled'))continue;
-       const back=bg(n),fg=colors(cs.webkitTextFillColor||cs.color)[0];
-       if(!back?.length||!fg)continue;
-       const min=c=>Math.min(...back.map(b=>contrast(c,b)));
-       if(min(fg)>=4.5)continue;
-       const black=min([0,0,0]),white=min([255,255,255]);
-       if(Math.max(black,white)<4.5)continue;
-       fixes.push([n,black>=white?'black':'white']);
+   function checkNode(n){
+     if(seen.has(n)||n.closest(skipped))return;seen.add(n);
+     if(!n.matches('input,select,textarea')&&![...n.childNodes].some(x=>x.nodeType===3&&x.nodeValue.trim()))return;
+     const cs=style(n);
+     if(cs.display==='none'||cs.visibility==='hidden'||Number(cs.opacity)<.8||n.matches(':disabled'))return;
+     const back=bg(n),fg=parseColorsCached(cs.webkitTextFillColor||cs.color,colorCache)[0];
+     if(!back?.length||!fg)return;
+     const min=c=>Math.min(...back.map(b=>contrast(c,b)));
+     if(min(fg)>=4.5)return;
+     const black=min([0,0,0]),white=min([255,255,255]);
+     if(Math.max(black,white)<4.5)return;
+     nextFixes.set(n,black>=white?'black':'white');
+   }
+   // Deduplicate overlapping dirty roots.
+   const uniqueRoots=[];
+   for(const r of roots){
+     const scope=r.closest(scopeSelector);if(!scope||scope.closest('[hidden]')||style(scope).display==='none')continue;
+     if(roots.some(other=>other!==r&&other.contains(r)))continue;
+     uniqueRoots.push(r);
+   }
+   for(const targetRoot of uniqueRoots){
+     if(targetRoot.matches?.(candidateSelector))checkNode(targetRoot);
+     for(const n of targetRoot.querySelectorAll(candidateSelector))checkNode(n);
+   }
+   // Diff write phase: touch DOM only where contrast assignment actually changed.
+   for(const [n,prevInk] of [...marked.entries()]){
+     const inScope=doFull||uniqueRoots.some(r=>r===n||r.contains(n));
+     if(!inScope)continue;
+     if(!nextFixes.has(n)){n.removeAttribute('data-da77-contrast');marked.delete(n);}
+     else if(nextFixes.get(n)===prevInk){nextFixes.delete(n);}
+   }
+   for(const [n,ink] of nextFixes){n.dataset.da77Contrast=ink;marked.set(n,ink);}
+ }
+ system.addEventListener('change',()=>{updateTheme();schedule(true)});
+ // Ignore chrome motion and the magnetic pill's scrolling-only class.
+ const keyClasses=s=>String(s||'').split(/\s+/).filter(x=>x&&!/^da1575-(scrolling|away-top)$|^mlg-pill-scroll-lock$/.test(x)).sort().join(' ');
+ const bodyObserver=new MutationObserver(records=>{
+   if(suspendDepth>0)return;
+   let needFull=false,hit=false;
+   for(const r of records){
+     const target=r.target.nodeType===1?r.target:r.target.parentElement;
+     if(!target)continue;
+     if(target===body){
+       if(r.type==='attributes'&&r.attributeName==='class'&&
+         /\bworkspace-active\b/.test(r.oldValue||'')!==body.classList.contains('workspace-active')){needFull=true;hit=true;break;}
+       continue;
+     }
+     const scope=target.closest(scopeSelector);
+     if(!scope)continue;
+     if(r.type==='attributes'&&r.attributeName==='class'&&keyClasses(r.oldValue)===keyClasses(target.className))continue;
+     hit=true;
+     if(!fullDirty){
+       if(dirtyRoots.size>=16){needFull=true;break;}
+       dirtyRoots.add(r.type==='childList'?target:target.closest(candidateSelector)||scope);
      }
    }
-   for(const [n,ink] of fixes){n.dataset.da77Contrast=ink;marked.add(n)}
- }
- system.addEventListener('change',()=>{updateTheme();schedule()});
- // Ignore chrome motion and the magnetic pill's scrolling-only class.
- // The mutation callback runs before paint and scans only actual content changes.
- const keyClasses=s=>String(s||'').split(/\s+/).filter(x=>x&&!/^da1575-(scrolling|away-top)$|^mlg-pill-scroll-lock$/.test(x)).sort().join(' ');
- new MutationObserver(records=>{
-   if(records.some(r=>{
-     const target=r.target.nodeType===1?r.target:r.target.parentElement;
-     if(!target)return false;
-     if(target===body)return r.type==='attributes'&&r.attributeName==='class'&&
-       /\bworkspace-active\b/.test(r.oldValue||'')!==body.classList.contains('workspace-active');
-     if(!target.closest(scopeSelector))return false;
-     if(r.type==='attributes'&&r.attributeName==='class'&&keyClasses(r.oldValue)===keyClasses(target.className))return false;
-     return true;
-   }))schedule();
- }).observe(body,{subtree:true,childList:true,characterData:true,attributes:true,attributeOldValue:true,attributeFilter:['class','hidden','open','aria-current','aria-pressed','aria-expanded','data-ui15-tone','data-status']});
- new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:['data-da77-theme']});
- schedule();
+   if(hit)schedule(needFull);
+ });
+ bodyObserver.observe(body,{subtree:true,childList:true,characterData:true,attributes:true,attributeOldValue:true,attributeFilter:['class','hidden','open','aria-current','aria-pressed','aria-expanded','data-ui15-tone','data-status']});
+ new MutationObserver(()=>schedule(true)).observe(root,{attributes:true,attributeFilter:['data-da77-theme']});
+ window.da77Contrast=Object.freeze({
+   withSuspended(fn){suspendDepth++;try{return fn();}finally{bodyObserver.takeRecords();suspendDepth--;}} ,
+   scheduleFull(){schedule(true);}
+ });
+ schedule(true);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
