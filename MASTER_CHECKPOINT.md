@@ -1,0 +1,41 @@
+# Digital Adbird CRM — Master Checkpoint
+
+- **Repository:** `C:\DigitalAdbird-App\UI1574_Main`
+- **Git Baseline HEAD:** `8e33fe9` (*CRM R4A - Service-Wise Billing Foundation and Payment Integrity*)
+- **Target Staging Database:** `kudegfuoyuvneflouozl` (`digital-adbird-crm-staging`), **PostgreSQL `17.12.0.002`**
+- **Latest Verified Milestone:** **R4B Service-Wise Payment Engine — atomically installed and verified on staging ONLY** (uncommitted locally)
+
+## Verified Milestone Chain
+
+| Milestone | Git / Migration | Status | Evidence |
+| --- | --- | --- | --- |
+| R3E/R3F/UI perf | `392f049` | Committed | Instant navigation & Co/Light/Dark flicker fixes |
+| R4A Foundation | `8e33fe9` / [`20261223010000_r4a_service_billing_foundation.sql`](supabase/migrations/20261223010000_r4a_service_billing_foundation.sql) | Committed & installed on staging | `12` RLS-locked tables, `8` triggers, `44/44` rollback tests; all `9` `prosrc` MD5 hashes unchanged |
+| R4B Payment Engine | uncommitted / [`20261223020000_r4b_service_payment_engine.sql`](supabase/migrations/20261223020000_r4b_service_payment_engine.sql) | **Installed & verified on staging ONLY** | `8` RLS-locked tables, `4` triggers, `10` functions (`da_crm_r4_payments` `service_role`-only), `35/35` staging rollback tests, `10/10` PG `17.12` multi-session concurrency tests, recorded in `schema_migrations` as `20261223020000` |
+
+## Current Verified Staging Snapshot (`kudegfuoyuvneflouozl`)
+
+- **R4 schema:** `20` private `crm.r4_*` tables (`12` R4A + `8` R4B), `0` missing RLS, `0` policies, `0` direct grants, `0` persisted rows across all `20` tables
+- **R4B RPC ACL (`public.da_crm_r4_payments(text,text,jsonb)`):** `service_role=true`, `anon=false`, `authenticated=false`; `0` internal `crm.r4b_*` execution leaks
+- **Migration SHA-256 (R4B):** `363057E7AC29ED98B1E274A6FA67B7264F8FC5CC2B95F4196D2DD508DA3D2954`
+- **Legacy counts unchanged:** `customers=7`, `projects=7`, `verified_tx=10` (`₹56,580`), `void_tx=2`, `intake_verified_sum=₹3,000`, `pending_corrections=1`
+- **Canonical verified cash:** **`₹56,580`** (`unlinked_legacy: 9 / ₹53,580`, `intake_verified: 1 / ₹3,000`, `linked_intake_tx: 1 / ₹3,000` excluded)
+- **Email dispatch:** `email_dispatch_enabled = false`
+- **Read-only smoke verification:** `PASS`
+
+## Migration History Drift Note
+
+`supabase_migrations.schema_migrations` now contains `4` entries (`20261207155607`, `20261208151752`, `20261209185728`, `20261223020000`). Pre-existing migrations including R4A (`20261223010000`) were applied directly without `schema_migrations` entries; **do NOT run `supabase db push`**.
+
+## Uncommitted Files in This Milestone
+
+- [`supabase/migrations/20261223020000_r4b_service_payment_engine.sql`](supabase/migrations/20261223020000_r4b_service_payment_engine.sql) (untouched tested SQL)
+- [`PHASE_R4B_PAYMENT_ENGINE_CHECKPOINT.md`](PHASE_R4B_PAYMENT_ENGINE_CHECKPOINT.md) (updated with atomic staging install & verification)
+- [`MASTER_CHECKPOINT.md`](MASTER_CHECKPOINT.md) (this file)
+
+## Remaining Scope (NOT Started)
+
+- **R4C:** Backend API wiring (`api/crm.mjs`) connecting `public.da_crm_r4_payments` and `public.da_crm_r4_foundation` behind existing server-side auth, plus optional Supabase Storage bucket wiring for receipt screenshots.
+- **R4D:** Service-wise frontend UI screens & legacy backfill/review workflows (Admin-reviewed `PRIMARY/OTHER`, `MAJOR/RECURRING`, `CANCEL/PENDING` correction, ambiguous multi-service verified receipts — zero auto-splitting).
+- **R4E:** Reminder/email dispatch enablement review (`c61_dispatch_control.enabled` remains `false`).
+- **Production cutover:** Deferred until R4B–R4E complete and are explicitly approved.
