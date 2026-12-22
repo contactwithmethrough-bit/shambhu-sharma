@@ -125,16 +125,22 @@
      if(roots.some(other=>other!==r&&other.contains(r)))continue;
      uniqueRoots.push(r);
    }
+   // Temporarily clear prior overrides in scope BEFORE reading computed colors,
+   // so scans always measure true original CSS ink (prevents white<->null oscillation!).
+   const inScopeMarked=[];
+   for(const [n,prevInk] of marked.entries()){
+     if(!doFull&&!uniqueRoots.some(r=>r===n||r.contains(n)))continue;
+     inScopeMarked.push([n,prevInk]);
+     n.removeAttribute('data-da77-contrast');
+     styles.delete(n);
+   }
    for(const targetRoot of uniqueRoots){
      if(targetRoot.matches?.(candidateSelector))checkNode(targetRoot);
      for(const n of targetRoot.querySelectorAll(candidateSelector))checkNode(n);
    }
-   // Diff write phase: touch DOM only where contrast assignment actually changed.
-   for(const [n,prevInk] of [...marked.entries()]){
-     const inScope=doFull||uniqueRoots.some(r=>r===n||r.contains(n));
-     if(!inScope)continue;
-     if(!nextFixes.has(n)){n.removeAttribute('data-da77-contrast');marked.delete(n);}
-     else if(nextFixes.get(n)===prevInk){nextFixes.delete(n);}
+   // Synchronous write phase (same microtask, before paint): restore needed fixes with zero flicker.
+   for(const [n] of inScopeMarked){
+     if(!nextFixes.has(n))marked.delete(n);
    }
    for(const [n,ink] of nextFixes){n.dataset.da77Contrast=ink;marked.set(n,ink);}
  }

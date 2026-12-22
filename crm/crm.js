@@ -12,7 +12,7 @@ const navCopy=v=>JSON.parse(JSON.stringify(v));
 const navDocument=globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random()}`;
 let navEpoch=0,navSequence=0,navView=null,navPushRoot=false,navQueued=null,navExpected=null;
 const navFrames=new Map();
-let routeVisit=0,routeEntry=null,swStopPaymentReads=null;
+let routeVisit=0,routeEntry=null,routeLastFrame=null,swStopPaymentReads=null;
 const reducedRouteMotion=matchMedia('(prefers-reduced-motion: reduce)');
 function cancelRouteEntry(){
  da1572Layout.cancelReveal();
@@ -22,6 +22,7 @@ function cancelRouteEntry(){
 }
 reducedRouteMotion.addEventListener('change',event=>{if(event.matches)cancelRouteEntry();});
 function scheduleRouteEntry(frame,back=false){
+ routeLastFrame=frame;
  const visit=routeVisit;
  queueMicrotask(()=>{
   if(visit!==routeVisit||navCurrent!==frame||!me||readNavigation?.signal.aborted||reducedRouteMotion.matches)return;
@@ -760,6 +761,7 @@ async function run(fn,source,controller=null){
  const refresh=source?.dataset.refresh==='true'||/^(refresh|reload)\b/i.test(source?.textContent?.trim()||'');
  if(refresh){da88Clear();da89Clear();dashboardRevision++;if(navCurrent){navCurrent.da90ReadGeneration=-1;navCurrent.da89Bad=false;}}
  const departure=navCurrent;let completed=false;
+ routeLastFrame=null;
  pending=true;readNavigation=controller;
  navDeparture={frame:navCurrent,position:workspacePosition(source)};
  msg('');syncNav();
@@ -776,7 +778,7 @@ async function run(fn,source,controller=null){
   if(me&&navCurrent){
    navCurrent.da89Ready=completed&&!controller?.signal.aborted;
    if(completed&&!controller?.signal.aborted){
-    if(departure!==navCurrent&&!navCurrent.key.startsWith('project:'))scheduleRouteEntry(navCurrent);
+    if(departure!==navCurrent&&!navCurrent.key.startsWith('project:')&&routeLastFrame!==navCurrent)scheduleRouteEntry(navCurrent);
     da89RememberControls(navCurrent);
     if(source?.dataset.menu&&da89CoreKey(navCurrent.key))da89Menus.set(source.dataset.menu,navCurrent);
     if(source&&controller&&departure!==navCurrent&&da89CoreKey(navCurrent.key))da89Actions.set(source,navCurrent);
