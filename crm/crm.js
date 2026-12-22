@@ -96,7 +96,8 @@ const da88Ram=new Map();
 let da88Bytes=0,da88Generation=0;
 const r3fWarmReads=new Map(),r3fBackgroundSignals=new WeakSet();
 let r3fWarmQueue=[],r3fWarmTimer=0,r3fQuiet=0,r3fViewportObs=null;
-function r3fClearWarm(){clearTimeout(r3fWarmTimer);r3fWarmTimer=0;r3fWarmQueue=[];r3fViewportObs?.disconnect();r3fViewportObs=null;for(const job of r3fWarmReads.values())job.controller.abort();r3fWarmReads.clear();}
+let r3fMenuQueue=[],r3fMenuTimer=0,r3fMenuInFlight=null;
+function r3fClearWarm(){clearTimeout(r3fWarmTimer);r3fWarmTimer=0;r3fWarmQueue=[];clearTimeout(r3fMenuTimer);r3fMenuTimer=0;r3fMenuQueue=[];if(r3fMenuInFlight){r3fMenuInFlight.controller.abort();r3fMenuInFlight=null;}r3fViewportObs?.disconnect();r3fViewportObs=null;for(const job of r3fWarmReads.values())job.controller.abort();r3fWarmReads.clear();}
 function r3fScope(){return {actor:me,ctx:accountView,mode:auditMode,epoch:navEpoch,generation:da88Generation};}
 function r3fValid(q){return !!me&&q.actor===me&&q.ctx===accountView&&q.mode===auditMode&&q.epoch===navEpoch&&q.generation===da88Generation;}
 function r3fProjectKey(view,id){return JSON.stringify([view,id]);}
@@ -180,6 +181,101 @@ async function r3fPrepare(read){
  finally{r3fQuiet--;}
 }
 function r3fReadyRead(){if(navCurrent)navCurrent.da90ReadGeneration=da90Generation;}
+function r3fMenuTicketKey(item){
+ if(!me||document.hidden)return null;
+ const ticket=item.raw?da88Ticket(item.action,item.body):da88Ticket(accountView?'accountView':item.action,accountView?{targetId:accountView.user.id,module:item.action,op:item.body.op,data:item.body.data||{}}:item.body);
+ return ticket?.key||null;
+}
+function r3fMenuCached(item){
+ const key=r3fMenuTicketKey(item);
+ if(!key)return false;
+ da88Prune(Date.now());
+ return da88Ram.has(key);
+}
+function r3fBuildMenuQueue(){
+ if(!me||me.mustChangePassword)return [];
+ const out=[],roles=me.roles||[],staff=privileged()||roles.some(r=>r==='RM'||r==='PRIMARY_DEV'||r==='MAJOR_DEV');
+ const add=(id,menus,action,body,opts={})=>out.push({id,menus,action,body,raw:!!opts.raw,onData:opts.onData||null,scope:r3fScope()});
+ if(staff){
+  add('core:options',[],'core',{op:'options',data:{}},{onData:res=>{if(res?.result){registry=res.result;r3eRegistryScope=r3eScopeKey();}}});
+ }
+ const listViews=[];
+ if(privileged()){
+  listViews.push(['Payment History','payment',null],['Monthly Primary Projects','monthly',null],['Major Projects','major',null],['Meta Ads Live Projects','live',null],['Google Ads Live Projects','google_live',null]);
+ }else{
+  if(roles.includes('RM'))listViews.push(['Monthly Primary Projects','rm',null],['Major Projects','rm','major'],['Meta Ads Live Projects','live',null],['Google Ads Live Projects','google_live',null]);
+  if(roles.includes('PRIMARY_DEV'))listViews.push(['Primary Project','primary',null]);
+  if(roles.includes('MAJOR_DEV'))listViews.push(['Major Project','major',null]);
+ }
+ for(const [label,view,kind] of listViews){
+  add('core:list:'+view+':'+(kind||''),[label],'core',{op:'list',data:{view,search:'',kind:kind||null,offset:0}});
+ }
+ if(roles.includes('CUSTOMER')&&!accountView&&!auditMode){
+  add('customer_workspace:my',['My Services'],'customer_workspace',{op:'my',data:{}});
+ }
+ if(privileged()||roles.includes('PRIMARY_DEV')||roles.includes('RM')){
+  add('campaigns:list:all',['Campaign Management'],'campaigns',{op:'list',data:{view:'all',offset:0,search:''}});
+  if(!accountView&&!auditMode)add('weekly_reports:list',['Campaign Performance Reports'],'weekly_reports',{op:'list',data:{search:'',offset:0}},{raw:true});
+  add('reports:list',['Weekly & Monthly Reports (legacy)'],'reports',{op:'list',data:{offset:0,search:''}});
+ }
+ if(privileged()&&!accountView){
+  add('core:directory',['Team','Developer & RM Directories'],'core',{op:'directory',data:{}});
+ }
+ if(privileged()||roles.includes('PRIMARY_DEV')||roles.includes('RM')||roles.includes('CUSTOMER')){
+  add('leads:list',['Customer Leads','My Leads'],'leads',{op:'list',data:{search:'',offset:0}});
+ }
+ if(canScoreboard()&&!accountView&&!auditMode){
+  add('scoreboard:read',['Customer Scoreboard','My Performance Scoreboard'],'scoreboard',{op:'read',data:{month:istDate().slice(0,7),search:'',status:'all',offset:0}},{raw:true});
+  add('followup_monitor:customers',['Follow-up Monitoring','My Follow-ups'],'followup_monitor',{op:'read',data:{search:'',offset:0,layout:'customers'}},{raw:true});
+ }
+ if(canDailyEntry()&&!accountView&&!auditMode){
+  add('daily_entry:read',['Daily Lead Entry','Developer Lead Entry Monitoring'],'daily_entry',{op:'read',data:{date:'',search:'',status:'all',developer_id:'',offset:0}},{raw:true});
+ }
+ return out;
+}
+function r3fPumpMenu(delay=140){
+ if(r3fMenuTimer||r3fMenuInFlight||!r3fMenuQueue.length)return;
+ r3fMenuTimer=setTimeout(()=>{
+  r3fMenuTimer=0;
+  if(!me||document.hidden||!r3fMenuQueue.length)return;
+  if(pending){r3fPumpMenu(260);return;}
+  while(r3fMenuQueue.length&&(!r3fValid(r3fMenuQueue[0].scope)||r3fMenuCached(r3fMenuQueue[0])))r3fMenuQueue.shift();
+  if(!r3fMenuQueue.length)return;
+  const item=r3fMenuQueue.shift(),scope=item.scope,controller=new AbortController();
+  r3fBackgroundSignals.add(controller.signal);
+  const job={id:item.id,controller,scope};
+  r3fMenuInFlight=job;
+  const req=item.raw?rawApi(item.action,item.body,controller.signal):api(item.action,item.body,controller.signal);
+  req.then(res=>{if(r3fValid(scope)&&item.onData)item.onData(res);}).catch(()=>{}).finally(()=>{
+   if(r3fMenuInFlight===job)r3fMenuInFlight=null;
+   if(r3fValid(scope)&&r3fMenuQueue.length)r3fPumpMenu(140);
+  });
+ },delay);
+}
+function r3fWarmMenuViews(delay=220){
+ if(!me||me.mustChangePassword||document.hidden)return;
+ const queuedIds=new Set(r3fMenuQueue.map(x=>x.id));
+ for(const item of r3fBuildMenuQueue()){
+  if(queuedIds.has(item.id)||r3fMenuInFlight?.id===item.id||r3fMenuCached(item))continue;
+  r3fMenuQueue.push(item);
+  queuedIds.add(item.id);
+ }
+ r3fPumpMenu(delay);
+}
+function r3fPrioritizeMenu(name){
+ if(!name||!me||me.mustChangePassword||document.hidden)return;
+ const matches=r3fBuildMenuQueue().filter(item=>item.menus.includes(name)||(item.id==='core:options'&&r3eNeedOptions()));
+ if(!matches.length)return;
+ let moved=false;
+ for(let i=matches.length-1;i>=0;i--){
+  const item=matches[i];
+  if(r3fMenuInFlight?.id===item.id||r3fMenuCached(item))continue;
+  r3fMenuQueue=r3fMenuQueue.filter(q=>q.id!==item.id);
+  r3fMenuQueue.unshift(item);
+  moved=true;
+ }
+ if(moved&&!pending&&!r3fMenuInFlight){clearTimeout(r3fMenuTimer);r3fMenuTimer=0;r3fPumpMenu(0);}
+}
 
 const da88MaxEntries=100,da88MaxBytes=5*1024*1024;
 const da88ReadOps={
@@ -2047,7 +2143,7 @@ const navIcons={'Follow-up Monitoring':'ui15-phone','My Follow-ups':'ui15-phone'
 // Local SVG line icons; no external CDN, no HTML injection from records.
 const iconPaths={'r3e-list':'M4 6h2m3 0h11M4 12h2m3 0h11M4 18h2m3 0h11','r3e-refresh':'M20 11a8 8 0 1 0-2.2 6.2M20 4v7h-7','d-minus':'M5 12h14','hv-business':'M4 21V6h16v15H4zM8 6V3h8v3M8 10h2m4 0h2m-8 4h2m4 0h2M10 21v-4h4v4','⌂':'M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z','₹':'M6 4h12M6 8h12M7 4c8 0 8 9 0 9H6l11 8','▤':'M12 3 3 8l9 5 9-5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5','▣':'M3 4h18v13H3zM8 21h8M12 17v4','◎':'M4 11l12-5v12L4 13zM16 6l4-2v16l-4-2M6 14l2 6h3l-2-5','♙':'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M17 4a4 4 0 0 1 0 7M20 21v-2a4 4 0 0 0-3-4','◉':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v4l4 2','▧':'M6 3h9l4 4v14H5V3zM14 3v5h5M8 12h8M8 16h8','☷':'M3 4h18v16H3zM3 9h18M3 14h18M9 4v16','↔':'M3 7h17m-5-4 5 4-5 4M21 17H4m5-4-5 4 5 4','⚙':'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM9 3h6l1 3 3 1 2 4-2 4-3 1-1 5H9l-1-5-3-1-2-4 2-4 3-1z','✓':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12l3 3 5-6','◷':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l4 2','!':'M12 3 2 20h20L12 3zM12 9v5m0 3h.01','ui15-hourglass':'M7 3h10M7 21h10M8 3v4c0 2 2 3 4 5-2 2-4 3-4 5v4M16 3v4c0 2-2 3-4 5 2 2 4 3 4 5v4','ui15-lock':'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3','ui15-pause':'M9 5v14m6-14v14','ui15-grid':'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z','ui15-target':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 11v2','ui15-chart':'M3 3v18h18M7 17l5-7 4 3 5-7','ui15-calendar':'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M8 15h3m3 0h2','ui15-phone':'M5 3h4l2 5-3 2a13 13 0 0 0 6 6l2-3 5 2v4c0 2-1 3-3 3C9 22 2 15 2 6c0-2 1-3 3-3z','ui15-shield':'M12 3l8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6zM8 12l3 3 5-6','wallet':'M3 6h16v14H3zM3 6l14-3v3M14 11h7v5h-7z'};
 function uiIcon(key,cls='v2-icon'){const box=el('span','',cls);box.setAttribute('aria-hidden','true');const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.65');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',iconPaths[key]||'M4 4h16v16H4z');svg.append(path);box.append(svg);return box;}
-function decorateMenu(){for(const b of $('menu').querySelectorAll('button')){const name=b.textContent;b.dataset.menu=name;b.setAttribute('aria-label',name);b.title=name;const icon=uiIcon(navIcons[name]||'•','nav-icon');b.replaceChildren(icon,el('span',name,'nav-label'));}syncMenu();}
+function decorateMenu(){for(const b of $('menu').querySelectorAll('button')){const name=b.textContent;b.dataset.menu=name;b.setAttribute('aria-label',name);b.title=name;const icon=uiIcon(navIcons[name]||'•','nav-icon');b.replaceChildren(icon,el('span',name,'nav-label'));const warm=()=>r3fPrioritizeMenu(name);b.addEventListener('pointerenter',warm,{passive:true});b.addEventListener('touchstart',warm,{passive:true});b.addEventListener('focus',warm);}syncMenu();}
 function syncMenu(){const k=navCurrent?.key||'';let label=k==='dashboard'?'Dashboard':k==='daily-entry'?dailyEntryMenu():k.startsWith('team-')?'Team':k.startsWith('customers-')?'Customers':k.startsWith('continuity')?'Project Continuity':k==='payment-overview'?'Payment Overview':k.startsWith('pay:')?'Payment Overview':k==='directory'?'Developer & RM Directories':k==='users'||k==='reset'?'User Management':(k==='change'||k==='view-password')?'Change Password':k.startsWith('campaign')?'Campaign Management':(k.startsWith('weekly-')||k.startsWith('monthly-'))?'Campaign Performance Reports':k.startsWith('report')?'Weekly & Monthly Reports (legacy)':(k.startsWith('followup-'))?(me?.roles.includes('CUSTOMER')?'My Follow-ups':'Follow-up Monitoring'):k==='scoreboard'?(me?.roles.includes('CUSTOMER')?'My Performance Scoreboard':'Customer Scoreboard'):k.startsWith('lead')?(me?.roles.includes('CUSTOMER')?'My Leads':'Customer Leads'):k==='portal-links'?'Customer Login Linking':k==='my-services'?'My Services':k.startsWith('list:')||k.startsWith('project:')||k==='intake'?viewState.label:'';for(const b of $('menu').querySelectorAll('button[data-menu]')){if(b.dataset.menu===label)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}}
 const mobileLayout=matchMedia('(max-width:800px)');
 function syncMenuToggle(){
@@ -2276,7 +2372,7 @@ async function renderV2Dashboard(){
  dashboardPreview=preview;
  if(renderedDashboardFrame)renderedDashboardFrame.dashboardSnapshot=null;
  renderedDashboardFrame=navCurrent;
- const root=$('dashboardBody');replaceTableContent(root);if(canOverview())root.append(el('h2',rmOverview()?'Assigned projects overview':'Business overview','v2-dashboard-heading'));if(!canOverview()){v2Quick(root);root.append(el('p','Your assigned work and permitted modules are available above.','muted'));navCurrent.dashboardSnapshot={content:root,revision:dashboardRevision,actor:me,ctx:accountView,mode:auditMode,summaryReady:true,deadlineReady:true,resume:()=>{}};return;}dashboardTabs(root);const top=el('div','','v2-top ref-top da157 da1571-exact d-dashboard-top d-paypair da1573-overview-pair');const grid=el('div','','v2-kpis ref-kpis da157 da1571-exact d-kpis da1573-overview-kpis');const overview=el('div','','ref-overview');const extraGrid=el('div','','v2-kpis ref-extra-kpis');root.append(top,grid,overview,extraGrid);const frame=navCurrent,snapshot={content:top,revision:dashboardRevision,createdAt:Date.now(),actor:me,ctx:accountView,mode:auditMode,summaryReady:false,deadlineReady:false,resume:null};frame.dashboardSnapshot=snapshot;const quick=el('details','','record ref-quick');quick.append(el('summary','Quick actions'));v2Quick(quick);root.append(quick);const attention=el('div','','da1594-monitor-grid');const monitorCard=(label,icon,tone,fn)=>{const b=readButton('',fn);b.classList.add('da1594-monitor-card');b.dataset.da1594Tone=tone;const tile=uiIcon(icon,'da1594-monitor-icon');const glyph=({reports:'▥',daily:'▦',score:'◫'})[tone];if(glyph)tile.textContent=glyph;b.append(tile,el('span',label,'da1594-monitor-label'));return b;};attention.append(monitorCard('Open reports workspace','ui15-chart','reports',openReports));if(canDailyEntry())attention.append(monitorCard('Developer Lead Entry Monitoring','ui15-calendar','daily',()=>openDailyEntry()));if(canScoreboard())attention.append(monitorCard('Customer Scoreboard','ui15-chart','score',()=>openScoreboard()),monitorCard('Follow-up Monitoring','ui15-phone','follow',()=>openFollowupMonitor()));root.append(attention);const actor=me,ctx=accountView,mode=auditMode;const inScope=()=>me===actor&&accountView===ctx&&auditMode===mode&&top.isConnected&&navCurrent===frame;
+ const root=$('dashboardBody');replaceTableContent(root);if(canOverview())root.append(el('h2',rmOverview()?'Assigned projects overview':'Business overview','v2-dashboard-heading'));if(!canOverview()){v2Quick(root);root.append(el('p','Your assigned work and permitted modules are available above.','muted'));navCurrent.dashboardSnapshot={content:root,revision:dashboardRevision,actor:me,ctx:accountView,mode:auditMode,summaryReady:true,deadlineReady:true,resume:()=>{}};r3fWarmMenuViews(220);return;}dashboardTabs(root);const top=el('div','','v2-top ref-top da157 da1571-exact d-dashboard-top d-paypair da1573-overview-pair');const grid=el('div','','v2-kpis ref-kpis da157 da1571-exact d-kpis da1573-overview-kpis');const overview=el('div','','ref-overview');const extraGrid=el('div','','v2-kpis ref-extra-kpis');root.append(top,grid,overview,extraGrid);const frame=navCurrent,snapshot={content:top,revision:dashboardRevision,createdAt:Date.now(),actor:me,ctx:accountView,mode:auditMode,summaryReady:false,deadlineReady:false,resume:null};frame.dashboardSnapshot=snapshot;const quick=el('details','','record ref-quick');quick.append(el('summary','Quick actions'));v2Quick(quick);root.append(quick);const attention=el('div','','da1594-monitor-grid');const monitorCard=(label,icon,tone,fn)=>{const b=readButton('',fn);b.classList.add('da1594-monitor-card');b.dataset.da1594Tone=tone;const tile=uiIcon(icon,'da1594-monitor-icon');const glyph=({reports:'▥',daily:'▦',score:'◫'})[tone];if(glyph)tile.textContent=glyph;b.append(tile,el('span',label,'da1594-monitor-label'));return b;};attention.append(monitorCard('Open reports workspace','ui15-chart','reports',openReports));if(canDailyEntry())attention.append(monitorCard('Developer Lead Entry Monitoring','ui15-calendar','daily',()=>openDailyEntry()));if(canScoreboard())attention.append(monitorCard('Customer Scoreboard','ui15-chart','score',()=>openScoreboard()),monitorCard('Follow-up Monitoring','ui15-phone','follow',()=>openFollowupMonitor()));root.append(attention);const actor=me,ctx=accountView,mode=auditMode;const inScope=()=>me===actor&&accountView===ctx&&auditMode===mode&&top.isConnected&&navCurrent===frame;
  const current=()=>!preview.signal.aborted&&inScope()&&dashboardPreview===preview;const loading=el('div','Loading payment and project totals…','crm-placeholder');top.append(loading);overview.append(el('p','Loading campaigns…','crm-placeholder'));const slots=Array.from({length:6},()=>el('div','Loading…','crm-placeholder crm-kpi-placeholder'));grid.append(...slots.slice(0,4));extraGrid.append(...slots.slice(4));const put=(i,node)=>{
   if(i<4){
    node.classList.add('d-'+['gold','sapphire','mint','rose'][i],'da1573-kpi','da1573-tone-'+['gold','sky','mint','rose'][i]);
@@ -2298,7 +2394,7 @@ const projectsJob=(async()=>{try{const projects=await readOverviewProjects(previ
  };
  trend.addEventListener('toggle',loadTrend);
  overview.after(trend);put(0,daPearlFrost.kpi(v2Card('Customers',String(new Set(operational.map(p=>p.customer.id||p.id)).size),'Operational customer records','♙',()=>openCustomerIndex()),'customer'));put(2,daPearlFrost.kpi(v2Card('Primary projects',operational.filter(p=>p.services?.some(x=>x.category==='PRIMARY'&&x.state!=='DISCONTINUED')||p.assignments?.some(x=>x.role==='PRIMARY_DEV')).length,'Marketing services','▤',()=>openProjectSubset('primary')),'primary'));put(3,daPearlFrost.kpi(v2Card('Major projects',operational.filter(p=>p.has_major).length,'Development services','▣',()=>rmOverview()?openCore('rm','Major Projects','major'):openCore('major','Major Projects')),'major'));put(4,v2Card('Pending payments',money(t.pending/100),'Outstanding balance','₹',()=>openPaymentOverview('pending'),'pending'));put(5,v2Card('Customer leads','Open','Lead sheets','☷',openLeads));}catch(e){if(current()){top.replaceChildren(el('p','Dashboard summary unavailable: '+e.message,'muted'));for(const i of [0,2,3,4,5])remove(i);}}})();
-const campaignsJob=(async()=>{try{const s=await campaigns('summary',{},preview.signal);if(!current())return;put(1,v2Card('Live campaigns',Number(s.meta)+Number(s.google),'Meta '+s.meta+' · Google '+s.google,'◎',()=>openLiveCampaignOverview(),'received'));void dashboardCampaignPreview(overview,inScope,preview.signal,snapshot).catch(()=>{if(current()&&!preview.signal.aborted)overview.replaceChildren(el('p','Campaign preview unavailable. Use Open campaigns.','muted'));});}catch(e){if(current()){remove(1);overview.replaceChildren(el('h2','Campaign overview'),el('p','Campaign summary unavailable: '+e.message,'muted'));}}})();await Promise.all([projectsJob,campaignsJob]);if(current()){snapshot.summaryReady=true;const legacy=el('details','','record');legacy.append(el('summary','Legacy project counts · Weeks & Months'));const actor=me,ctx=accountView,mode=auditMode;const body=el('div','');legacy.append(body);let busy=false,loaded=false;const load=async()=>{if(busy||loaded||!legacy.open||me!==actor||accountView!==ctx||auditMode!==mode||!legacy.isConnected||!dashboardPreview)return;const signal=dashboardPreview.signal;busy=true;body.replaceChildren(el('p','Loading counts…','muted'));try{const s=await core('summary',{view:rmOverview()?'rm':'monthly'},signal);if(signal.aborted||navCurrent!==frame||me!==actor||accountView!==ctx||auditMode!==mode||!legacy.isConnected)return;body.replaceChildren();const g=el('div','','stat-grid');info(g,'Operational projects',s.total);info(g,'Legacy Meta LIVE projects',s.live);info(g,'Legacy Google LIVE projects',s.google_live);body.append(g);for(const [title,values] of [['Weeks Completed',s.weeks],['Months Completed',s.months]]){const x=section(body,title);table(x,['Completed','Projects'],Object.entries(values||{}));}loaded=true;}catch(e){if(!signal.aborted&&navCurrent===frame&&me===actor&&accountView===ctx&&auditMode===mode&&legacy.isConnected)body.replaceChildren(el('p','Counts unavailable. Close and reopen to retry.','muted'));}finally{busy=false;}};legacy.addEventListener('toggle',load);root.append(legacy);if(!accountView&&me&&!document.hidden&&r3eNeedOptions()){const warmScope=r3fScope();setTimeout(()=>{if(!r3fValid(warmScope)||document.hidden||pending)return;if(r3eNeedOptions())core('options',{}).then(opt=>{if(r3fValid(warmScope)&&opt){registry=opt;r3eRegistryScope=r3eScopeKey();}}).catch(()=>{});},180);}}}
+const campaignsJob=(async()=>{try{const s=await campaigns('summary',{},preview.signal);if(!current())return;put(1,v2Card('Live campaigns',Number(s.meta)+Number(s.google),'Meta '+s.meta+' · Google '+s.google,'◎',()=>openLiveCampaignOverview(),'received'));void dashboardCampaignPreview(overview,inScope,preview.signal,snapshot).catch(()=>{if(current()&&!preview.signal.aborted)overview.replaceChildren(el('p','Campaign preview unavailable. Use Open campaigns.','muted'));});}catch(e){if(current()){remove(1);overview.replaceChildren(el('h2','Campaign overview'),el('p','Campaign summary unavailable: '+e.message,'muted'));}}})();await Promise.all([projectsJob,campaignsJob]);if(current()){snapshot.summaryReady=true;const legacy=el('details','','record');legacy.append(el('summary','Legacy project counts · Weeks & Months'));const actor=me,ctx=accountView,mode=auditMode;const body=el('div','');legacy.append(body);let busy=false,loaded=false;const load=async()=>{if(busy||loaded||!legacy.open||me!==actor||accountView!==ctx||auditMode!==mode||!legacy.isConnected||!dashboardPreview)return;const signal=dashboardPreview.signal;busy=true;body.replaceChildren(el('p','Loading counts…','muted'));try{const s=await core('summary',{view:rmOverview()?'rm':'monthly'},signal);if(signal.aborted||navCurrent!==frame||me!==actor||accountView!==ctx||auditMode!==mode||!legacy.isConnected)return;body.replaceChildren();const g=el('div','','stat-grid');info(g,'Operational projects',s.total);info(g,'Legacy Meta LIVE projects',s.live);info(g,'Legacy Google LIVE projects',s.google_live);body.append(g);for(const [title,values] of [['Weeks Completed',s.weeks],['Months Completed',s.months]]){const x=section(body,title);table(x,['Completed','Projects'],Object.entries(values||{}));}loaded=true;}catch(e){if(!signal.aborted&&navCurrent===frame&&me===actor&&accountView===ctx&&auditMode===mode&&legacy.isConnected)body.replaceChildren(el('p','Counts unavailable. Close and reopen to retry.','muted'));}finally{busy=false;}};legacy.addEventListener('toggle',load);root.append(legacy);r3fWarmMenuViews(180);}}
 async function openCustomerIndex(){const {rows,complete}=await r3fPrepare(sig=>readOverviewProjects(sig));navEnter('customer-index',openCustomerIndex);show('core');r3fReadyRead();const root=$('coreBody');replaceTableContent(root,el('h1','Operational customers'),el('p','Customers grouped by database identity; select a project to open its workspace.','muted'));const groups=new Map();for(const p of rows.filter(p=>p.state==='OPERATIONAL')){const key=p.customer.id||p.id;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(p);}if(!complete)root.append(el('p','First 500 projects only.','muted'));for(const group of groups.values()){const card=el('article','','record');card.append(daPearlFrost.heading('customer',group[0].customer.display_name,null,'h3'));for(const p of group)card.append(navAnchor(r3fProjectButton(readButton(p.customer.business_name||p.project_code,()=>openCustomerWorkspace(p.id,overviewView(),overviewLabel())),overviewView(),p.id),'customer-project:'+p.id));root.append(card);}if(!groups.size)root.append(el('p','No operational customers.','muted'));r3fWarmProjects(overviewView(),rows.filter(p=>p.state==='OPERATIONAL'));}
 async function openLiveCampaignOverview(){navEnter('live-v2',openLiveCampaignOverview);show('core');const root=$('coreBody');replaceTableContent(root,el('h1','Live campaigns'),button('Meta Ads Live',()=>openCampaigns('meta')),button('Google Ads Live',()=>openCampaigns('google')));}
 async function openProjectSubset(type){const {rows,complete}=await r3fPrepare(sig=>rmOverview()?readOverviewProjects(sig):readProjectPages('monthly','',null,sig));navEnter('subset:'+type,()=>openProjectSubset(type));show('core');r3fReadyRead();const root=$('coreBody');replaceTableContent(root,el('h1','Primary projects'));const matches=rows.filter(p=>p.services?.some(x=>x.category==='PRIMARY'&&x.state!=='DISCONTINUED')||p.assignments?.some(x=>x.role==='PRIMARY_DEV'));if(!complete)root.append(el('p','First 500 projects only.','muted'));table(root,['Customer','Business','Open'],matches.map(p=>[p.customer.display_name,p.customer.business_name,r3fProjectButton(readButton('Open',()=>openProjectFrom(rmOverview()?'rm':'monthly','Monthly Primary Projects',p.id)),rmOverview()?'rm':'monthly',p.id)]));r3fWarmProjects(rmOverview()?'rm':'monthly',matches);}
