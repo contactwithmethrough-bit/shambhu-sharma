@@ -83,7 +83,7 @@ const dashboardReads={
  weekly_reports:['list','detail','history','mapping'],
  monthly_reports:['list','detail','history','mapping'],
  scoreboard:['read'],followup_monitor:['read'],daily_entry:['read'],
- payment_planner:['read']
+ payment_planner:['read'],customer_workspace:['list','read','read_project','my']
 };
 function keepDashboardSnapshot(action,body) {
  if(action==='me'||action==='listUsers')return true;
@@ -493,7 +493,7 @@ const accountReads={core:['options','list','detail','summary'],campaigns:['list'
 async function api(action,body={},signal){
  const ctx=accountView;
  if(auditMode&&action!=='logout'&&action!=='me'&&action!=='listUsers'){
-  const permitted={...accountReads,payment_planner:['read'],core:[...accountReads.core,'directory','payment_log'],leads:[...accountReads.leads,'portal_links'],smart_import:[]};
+  const permitted={...accountReads,payment_planner:['read'],core:[...accountReads.core,'directory','payment_log'],leads:[...accountReads.leads,'portal_links'],customer_workspace:['list','read','read_project'],smart_import:[]};
   if(!Object.hasOwn(permitted,action)||!permitted[action].includes(body.op))throw Error('Audit Mode is read-only.');
  }
  if(!ctx||action==='logout')return rawApi(action,body,signal);
@@ -626,7 +626,7 @@ function signedIn(u,{deferHome=false}={}){closeMobileMenu();if(!accountView)audi
  if(privileged()){menu.append(readButton('Team',()=>openTeamIndex()));if(u.roles.includes('SUPER_ADMIN'))menu.append(readButton('Customers',()=>openCustomersDirectory()));menu.append(readButton('Payment Overview',()=>openPaymentOverview()));for(const [v,label] of [['payment','Payment History'],['monthly','Monthly Primary Projects'],['major','Major Projects'],['live','Meta Ads Live Projects'],['google_live','Google Ads Live Projects']])menu.append(readButton(label,()=>openCore(v,label)));menu.append(readButton('Developer & RM Directories',drawDirectory));menu.append(readButton('User Management',async()=>{show('users');await loadUsers()}));const t=$('types');t.replaceChildren();for(const [value,label] of [['primary','Primary Developer'],['major','Major Developer'],['both','Both Developer'],['rm','Relationship Manager'],['customer','Customer'],...(u.roles.includes('SUPER_ADMIN')?[['admin','Admin']]:[])]){const o=el('option',label);o.value=value;t.append(o);}}
  if(rmOverview())menu.append(readButton('Payment Overview',()=>openPaymentOverview()));
  if(canOverview())menu.append(readButton('Project Continuity',()=>openContinuity()));
- for(const [role,label,v,kind] of [['PRIMARY_DEV','Primary Project','primary'],['MAJOR_DEV','Major Project','major'],['RM','Monthly Primary Projects','rm'],['RM','Major Projects','rm','major'],['RM','Meta Ads Live Projects','live'],['RM','Google Ads Live Projects','google_live']])if(u.roles.includes(role))menu.append(readButton(label,()=>openCore(v,label,kind)));if(u.roles.includes('CUSTOMER')){const services=()=>{navEnter('my-services',services);show('dashboard');stopDashboardTabs();replaceTableContent($('dashboardBody'),el('p','Customer publication module not enabled yet.','muted'));};menu.append(readButton('My Services',services));}
+ for(const [role,label,v,kind] of [['PRIMARY_DEV','Primary Project','primary'],['MAJOR_DEV','Major Project','major'],['RM','Monthly Primary Projects','rm'],['RM','Major Projects','rm','major'],['RM','Meta Ads Live Projects','live'],['RM','Google Ads Live Projects','google_live']])if(u.roles.includes(role))menu.append(readButton(label,()=>openCore(v,label,kind)));if(u.roles.includes('CUSTOMER')){menu.append(readButton('My Services',openMyServices));}
  if(privileged()||u.roles.includes('PRIMARY_DEV')||u.roles.includes('RM')){menu.append(readButton('Campaign Management',()=>openCampaigns()));menu.append(readButton('Campaign Performance Reports',()=>openWeeklyReports()));menu.append(readButton('Weekly & Monthly Reports (legacy)',()=>openReports()));}
  if(privileged()||u.roles.includes('PRIMARY_DEV')||u.roles.includes('RM'))menu.append(readButton('Customer Leads',()=>openLeads()));
  if(u.roles.includes('CUSTOMER'))menu.append(readButton('My Leads',()=>openLeads()));
@@ -637,7 +637,90 @@ function signedIn(u,{deferHome=false}={}){closeMobileMenu();if(!accountView)audi
  if(editable())menu.append(button('Change Password',()=>{if(!accountView)return show('change');navEnter('view-password',()=>showViewedPassword());return showViewedPassword();}));decorateMenu();if(deferHome){navEnter('dashboard',home);show('dashboard');replaceTableContent($('dashboardBody'));return;}return home();}
 function showViewedPassword(){show('core');replaceTableContent($('coreBody'),el('h1','Change password'),el('p','Account view does not use or change this member’s password. Manage account from the owner workspace.','muted'),button('Manage account',openViewedAccountManagement));}
 function canManage(u){return editable()&&u.id!==me.id&&!u.roles.includes('SUPER_ADMIN')&&(!u.roles.includes('ADMIN')||me.roles.includes('SUPER_ADMIN'));}
-async function loadUsers(){const {users}=await api('listUsers');const list=$('userList');list.replaceChildren();for(const u of users){const item=el('article','','record');item.append(el('strong',u.name),el('p',u.loginId+' · '+u.roles.join(' / '),'muted'),ui15AccountBadge(u.state),el('p',u.email+' · Assigned projects: '+u.assignedProjects));if(u.state==='ACTIVE'&&u.roles.length&&u.roles.every(r=>fullAccountRoles.includes(r))&&(superAdmin()||!u.roles.includes('CUSTOMER'))){const role=u.roles[0];item.append(button('Open full account dashboard',()=>enterAccountView(u.id,role==='CUSTOMER'?'customer':'team',role)));}if(canManage(u)&&u.state!=='RESETTING'){const actions=el('div','','actions');actions.append(button(u.state==='ACTIVE'?'Deactivate':'Activate',async()=>{if(!confirm((u.state==='ACTIVE'?'Deactivate ':'Activate ')+u.name+'? Existing project history is retained.'))return;await api('setState',{targetId:u.id,version:u.version,active:u.state!=='ACTIVE'});await loadUsers();msg('Account state updated. Reassign affected projects when Phase 1B is available.');}));if(u.state==='ACTIVE')actions.append(button('Reset Password',()=>{target=u;$('resetName').textContent=u.name;show('reset');}));item.append(actions);}list.append(item);}}
+// R3C: existing customer identity is canonical; no automatic duplicate user creation.
+const swCustomerApi=(op,data={})=>api('customer_workspace',{op,data}).then(x=>x.result);
+const swLeadModes=[['ADBIRD_CRM','Digital Adbird CRM'],['GOOGLE_SHEET','Google Sheet'],['EXTERNAL_CRM','Customer personal CRM']];
+const swModeLabel=mode=>swLeadModes.find(x=>x[0]===mode)?.[1]||'Not selected';
+async function swCustomerDirectory(parent){
+ const sec=section(parent,'Customer login setup');parent.prepend(sec);
+ const box=el('div','','sw-summary-stack'),controls=el('div','','actions');sec.append(controls,box);
+ let offset=0,search='';
+ const load=async()=>{
+  const rows=await swCustomerApi('list',{offset,search});
+  if(!box.isConnected)return;
+  box.replaceChildren();
+  for(const row of rows){
+   const c=el('article','','cp-card');c.dataset.cpTone='gold';
+   const h=el('div','','cp-card-head');
+   h.append(el('h3',row.display_name),ui15Badge(row.portal_user_id?'Login linked':'Account pending',row.portal_user_id?'green':'orange'));
+   c.append(h,el('p',textOrDash(row.business_name)+' · '+textOrDash(row.email)),el('small',swModeLabel(row.leads_mode)+(row.login_id?' · '+row.login_id:''),'muted'),readButton(row.portal_user_id?'Manage customer settings':'Set up customer login',()=>swOpenCustomerSettings({customer_id:row.id},async()=>{show('users');await loadUsers();})));box.append(c);
+  }
+  const pager=el('div','','actions');if(offset)pager.append(readButton('Previous',async()=>{offset-=50;await load();}));if(rows.length===50)pager.append(readButton('Next',async()=>{offset+=50;await load();}));box.append(pager);
+  if(!rows.length)box.append(el('p','No matching customer records.','muted'));
+ };
+ form(controls,[['search','Search customer / email / mobile','',{max:200}]],'Search',async d=>{search=d.search;offset=0;await load();},true);
+ await load();
+}
+async function swOpenCustomerSettings(identity,back){
+ const key='customer-workspace:'+String(identity.customer_id||identity.project_id);
+ navEnter(key,()=>swOpenCustomerSettings(identity,back));show('core');
+ const root=$('coreBody');replaceTableContent(root,el('h1','Customer account & leads'),readButton('‹ Back',back));
+ const data=await swCustomerApi(identity.project_id?'read_project':'read',identity);
+ if(navCurrent?.key!==key||!me)return;
+ const head=section(root,data.name);head.append(el('p',textOrDash(data.business)),ui15Badge(data.account_linked?'Login linked':'Account pending',data.account_linked?'green':'orange'));
+ const lead=section(root,'Lead management');lead.append(el('p',swModeLabel(data.mode)));
+ if(data.external_url)lead.append(el('p',data.external_url,'muted'));
+ if(editable()&&(privileged()||me.roles.includes('RM'))){
+  form(lead,[['mode','Manage leads in',data.mode==='NOT_SET'?'':data.mode,{options:[['','Select mode'],...swLeadModes],required:true}],['external_url','Google Sheet / external CRM HTTPS link (optional)',data.external_url||'',{type:'url',max:2000}],['reason','Reason','',{required:true,max:1000}]],'Save lead management',async v=>{
+   await swCustomerApi('set_mode',{customer_id:data.customer_id,version:Number(data.mode_version),mode:v.mode,external_url:v.mode==='ADBIRD_CRM'?'':v.external_url,reason:v.reason});
+   await swOpenCustomerSettings(identity,back);msg('Lead management updated. Existing history retained.');
+  });
+ }
+ if(privileged()&&editable()&&!data.account_linked){
+  const setup=section(root,'Create customer login');setup.append(el('p','Create an app and web login for this customer. First sign-in requires a password change.','muted'));
+  const f=form(setup,[['login_id','User ID','',{required:true,max:64}],['email','Customer email',data.email||'',{required:true,type:'email',max:254}],['password','Temporary password','',{required:true,type:'password',max:72}]],'Create & link account',async v=>{
+   if(v.password.length<12)throw Error('Use at least 12 characters.');
+   await swCustomerApi('create_account',{...v,customer_id:data.customer_id,version:Number(data.customer_version)});f.reset();await swOpenCustomerSettings(identity,back);msg('Customer login created and linked.');
+  });
+  f.querySelector('input[name=password]').autocomplete='new-password';
+  const link=section(root,'Link existing customer login');
+  link.append(readButton('Choose existing login',async()=>{
+   const {users}=await api('listUsers');const options=users.filter(u=>u.state==='ACTIVE'&&u.roles.length===1&&u.roles[0]==='CUSTOMER').map(u=>[u.id,u.loginId+' · '+u.name+' · '+u.email]);
+   link.replaceChildren(el('h2','Link existing customer login'));
+   if(!options.length){link.append(el('p','No active customer login available.','muted'));return;}
+   form(link,[['portal_user_id','Choose customer login','',{options:[['','Select existing login'],...options],required:true}],['reason','Reason','',{required:true,max:1000}]],'Link selected login',async v=>{
+    if(!confirm('Link this login to '+data.name+'? Check identity carefully.'))return;
+    await swCustomerApi('link',{...v,customer_id:data.customer_id,version:Number(data.customer_version)});await swOpenCustomerSettings(identity,back);msg('Customer login linked.');
+   });
+  }));
+ }
+}
+async function openMyServices(){
+ navEnter('my-services',openMyServices);show('dashboard');stopDashboardTabs();
+ const root=$('dashboardBody');replaceTableContent(root,el('h1','My Services'));
+ if(accountView){root.append(el('p','Customer service details are available from the actual customer login.','muted'));return;}
+ const data=await swCustomerApi('my');
+ if(navCurrent?.key!=='my-services'||!me)return;
+ replaceTableContent(root,daPearlFrost.heading('customer',data.name,data.business));
+ const mode=section(root,'Lead management');mode.append(el('strong',swModeLabel(data.mode)));if(data.external_url)mode.append(el('p',data.external_url));
+ const roles={RM:'Relationship Manager',PRIMARY_DEV:'Primary Developer',MAJOR_DEV:'Major Developer'};
+ for(const p of data.projects||[]){
+  const card=section(root,'Project '+p.project_code);card.append(ui15ProjectBadge(p.state));
+  for(const svc of p.services||[]){
+   const c=el('article','','cp-card');c.dataset.cpTone=svc.category==='PRIMARY'?'mint':'rose';
+   c.append(el('h3',svc.label),el('p',money(svc.amount)+' · '+svc.billing),el('p','Work progress: '+textOrDash(svc.progress)));card.append(c);
+  }
+  if(!p.services?.length)card.append(el('p','Services not selected yet.','muted'));
+  if(p.team?.length){const team=section(card,'Assigned team');for(const a of p.team)info(team,roles[a.role]||a.role,a.name);}
+  if(p.payments?.length){const payment=section(card,'Payment history');table(payment,['Service group','Period','Fee','Verified','Balance'],p.payments.map(x=>[x.scope,x.month===0?'One-time':'Month '+x.month,money(x.fee),money(x.received),money(Math.max(0,Number(x.fee)-Number(x.received)))]));}
+  if(p.on_hold)card.append(el('p','Campaign on hold.','muted'));else if(p.next_payment)card.append(el('p','Next payment: '+dpLabel(p.next_payment)));
+  if(p.first_promise)card.append(el('p','First balance promise: '+dpLabel(p.first_promise)));
+  if(p.renewal_promise)card.append(el('p','Renewal payment promise: '+dpLabel(p.renewal_promise)));
+ }
+ if(!data.projects?.length)root.append(el('p','No active projects linked yet.','muted'));
+}
+
+async function loadUsers(){const {users}=await api('listUsers');const list=$('userList');list.replaceChildren();for(const u of users){const item=el('article','','record');item.append(el('strong',u.name),el('p',u.loginId+' · '+u.roles.join(' / '),'muted'),ui15AccountBadge(u.state),el('p',u.email+' · Assigned projects: '+u.assignedProjects));if(u.state==='ACTIVE'&&u.roles.length&&u.roles.every(r=>fullAccountRoles.includes(r))&&(superAdmin()||!u.roles.includes('CUSTOMER'))){const role=u.roles[0];item.append(button('Open full account dashboard',()=>enterAccountView(u.id,role==='CUSTOMER'?'customer':'team',role)));}if(canManage(u)&&u.state!=='RESETTING'){const actions=el('div','','actions');actions.append(button(u.state==='ACTIVE'?'Deactivate':'Activate',async()=>{if(!confirm((u.state==='ACTIVE'?'Deactivate ':'Activate ')+u.name+'? Existing project history is retained.'))return;await api('setState',{targetId:u.id,version:u.version,active:u.state!=='ACTIVE'});await loadUsers();msg('Account state updated. Reassign affected projects when Phase 1B is available.');}));if(u.state==='ACTIVE')actions.append(button('Reset Password',()=>{target=u;$('resetName').textContent=u.name;show('reset');}));item.append(actions);}list.append(item);}if(privileged()&&!accountView)await swCustomerDirectory(list);}
 function submit(id,fn){$(id).addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget;const values=Object.fromEntries(new FormData(f));f.querySelectorAll('input[type=password]').forEach(x=>x.value='');run(()=>fn(values,f));});}
 submit('loginForm',async values=>signedIn((await api('login',values)).user));
 submit('changeForm',async values=>{if(accountView)throw Error('Exit account view before changing your password.');await api('changePassword',values);signedOut();msg('Password changed. Sign in with your new password.');});
@@ -792,10 +875,19 @@ function projectPlatformStatus(field,value){
  if(value==='GOOGLE ADS IS LIVE'||value==='META ADS IS LIVE'||value==='META ADS LIVE')return ui15Badge(value,'green');
  return statusNode(field,value);
 }
+// Active, purchased services alone determine the project workspaces.
+const swServiceFieldMap={google:'google ads',meta:'meta ads',website:'website',whatsapp:'whatsapp api',crm:'crm',app:'app development',seo:'seo'};
+function swActiveService(p,label){return Array.isArray(p.services)&&p.services.some(s=>s.state==='ACTIVE'&&String(s.label||'').trim().toLowerCase()===label);}
+function swProgressFieldAllowed(p,field){const label=swServiceFieldMap[field.split('_')[0]];return !label||swActiveService(p,label);}
+function swProgressRows(p,type){return (type==='major'?majorFields:primaryFields).filter(([field])=>swProgressFieldAllowed(p,field));}
+function swProgressSummary(p,includePrimary=true,includeMajor=true){
+ return [...(includePrimary?primaryFields:[]),...(includeMajor?majorFields:[])].filter(([field])=>field.endsWith('_status')&&swProgressFieldAllowed(p,field)).map(([field,label])=>[label.replace(/ Work Progress$| Progress$/,''),(field.startsWith('google_')||field.startsWith('meta_')?p.primary:p.major)?.[field]]);
+}
+function swLiveSuffix(p){return (swActiveService(p,'meta ads')&&(p.live||p.primary?.meta_status==='META ADS IS LIVE')?' · META ADS LIVE':'')+(swActiveService(p,'google ads')&&p.primary?.google_status==='GOOGLE ADS IS LIVE'?' · GOOGLE ADS LIVE':'');}
 function prismProjectMetrics(p){
  return [
-  da157.metric('Google Ads',projectPlatformStatus('google_status',p.primary?.google_status)),
-  da157.metric('Meta Ads',projectPlatformStatus('meta_status',p.primary?.meta_status)),
+  ...(swActiveService(p,'google ads')?[da157.metric('Google Ads',projectPlatformStatus('google_status',p.primary?.google_status))]:[]),
+  ...(swActiveService(p,'meta ads')?[da157.metric('Meta Ads',projectPlatformStatus('meta_status',p.primary?.meta_status))]:[]),
   da157.metric('Weeks',p.primary?.weeks_completed),da157.metric('Months',p.primary?.months_completed)
  ];
 }
@@ -818,7 +910,7 @@ function swListPaymentData(p,today=istDate()){
  const received=valid?p.periods.reduce((n,x)=>n+dpCents(x.verified_total),0):null;
  const paid=total>0&&remaining===0,partial=remaining>0&&received>0;
  const held=p.payment_v2?.held===true;
- const promise=dpDate(p.payment_v2?.promise_date);
+ const promise=dpDate(p.payment_v2?.first_promise_date)||dpDate(p.payment_v2?.promise_date);
  const overdue=valid&&p.periods.some(x=>dpBalance(x)>0&&dpDate(x.due)&&x.due<today);
  const noServices=Array.isArray(p.services)&&p.services.length===0;
  const tone=held?'hold':overdue?'overdue':paid?'paid':partial?'part':remaining>0?'unpaid':'unavailable';
@@ -834,7 +926,7 @@ function swPaintListPayment(job,detail){
  if(model.remaining!==null)summary.append(el('small','All recorded outstanding: '+money(model.remaining/100),'sw-list-total'));
  for(const m of model.groups){const fields=el('div','','sw-list-fields');
   const field=(label,val)=>{const x=el('div','','sw-list-field');x.append(el('small',label),el('strong',val));fields.append(x);};
-  field(m.recurring?(model.groups.length>1?m.scope+' · ':'')+'Month '+m.number:m.scope==='MAJOR'?'Major · Project value':m.scope+' · One-time',money(m.fee));field('Balance',money(m.balance));field(m.recurring?'Next payment':'Next due',m.recurring&&m.held?'On hold':dpLabel(m.nextDue)==='—'?'Not set':dpLabel(m.nextDue));summary.append(fields);
+  field(m.recurring?(model.groups.length>1?m.scope+' · ':'')+'Month '+m.number:m.scope==='MAJOR'?'Major · Project value':m.scope+' · One-time',money(m.fee));field('Balance',money(m.balance));field(m.recurring?'Next payment':'Next due',m.recurring&&m.held?'On hold':dpLabel(m.nextDue)==='—'?'Not set':dpLabel(m.nextDue));if(m.scope==='PRIMARY'&&detail.payment_v2?.first_promise_date)field('First balance promise',dpLabel(detail.payment_v2.first_promise_date));if(m.scope==='PRIMARY'&&m.promise&&!m.held)field('Renewal promise',dpLabel(m.promise));summary.append(fields);
  }
 }
 async function swHydratePaymentList(jobs,state,complete){
@@ -908,10 +1000,10 @@ async function drawList(loadOptions=false){
  else if(liveTone||state.view==='major'||state.kind==='major')root.append(da157.grid('da157 da1571-exact d-records',rows.map(prismDirectory)));
  else{
   const list=el('div','','da157 da1571-exact d-project-table');root.append(list);
-  table(list,['Customer Name','Business Name','Services','RM','Primary Developer','Major Developer','Google Ads','Meta Ads','Weeks','Months','Status','Open'],rows.map(p=>[
+  table(list,['Customer Name','Business Name','Services','RM','Primary Developer','Major Developer','Service progress','Weeks','Months','Status','Open'],rows.map(p=>[
    button(p.customer.display_name,()=>openDetail(p.id)),p.customer.business_name,p.services.map(s=>s.label).join(', '),
    ...projectRoles.map(([role])=>p.assignments.find(a=>a.role===role)?.name),
-   projectPlatformStatus('google_status',p.primary?.google_status),projectPlatformStatus('meta_status',p.primary?.meta_status),
+   swProgressSummary(p,true,false).map(([label,value])=>label+': '+textOrDash(value)).join(' · ')||'—',
    p.primary?.weeks_completed,p.primary?.months_completed,ui15ProjectBadge(p.state),readButton('Open',()=>openDetail(p.id))
   ]));
  }
@@ -975,7 +1067,7 @@ function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p){
  const key=[me?.id||'',accountView?.user?.id||'',auditMode?'audit':'normal',viewState.view,viewState.kind||'',p.id].join('|');
  const all=[...studio.children],serviceNodes=[...profileWorkspace.children].filter(n=>n!==profile),workNodes=all.filter(n=>n!==profileWorkspace&&n!==team),payment=root.querySelector('#paymentLedger');
  // Capture existing DOM before any move; all auth conditions remain in drawDetail.
- const bar=el('div','','cp-menu-bar');bar.append(el('h2','Project workspace'));
+
  const overview=el('section','','cp-overview'),panels=new Map(),titles=new Map(),paymentHost=el('div','','sw-payment-host'),sidebar=el('nav','','sw-sidebar'),content=el('div','','sw-inline-content');sidebar.setAttribute('aria-label','Project navigation');
  let active='overview';
  const baseKey='project:'+viewState.view+':'+(viewState.kind||'')+':'+p.id;
@@ -1030,7 +1122,7 @@ function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p){
  quick('Customer details','customer',[['Customer',p.customer.display_name],['Business',p.customer.business_name],['Partner',p.legacy_partner_label],['Mobile',p.customer.mobile],['Email',p.customer.email],['Address',p.customer.address]],editable()&&privileged()?'Edit details':'View details');
  quick('Project assignments','team',prismTeam(p).map(m=>[m.label,m.value,m.assignment?.assigned_at?stamp(m.assignment.assigned_at)+' · '+textOrDash(m.assignment.days)+' days':'']),editable()&&privileged()?'Manage':'View team');
  quick('Assigned services','services',p.services.map(s=>[s.label,money(s.agreed_amount),s.category+' · '+s.billing_type+' · '+s.state]),editable()&&privileged()?'Manage':'View');
- if(p.state==='OPERATIONAL')quick('Work progress','work',[['Meta Ads',p.primary?.meta_status],['Google Ads',p.primary?.google_status],...(workNodes.length>1?[['Website',p.major?.website_status]]:[])],'Open work');
+ if(p.state==='OPERATIONAL')quick('Work progress','work',swProgressSummary(p,workNodes.some(n=>n.dataset.swProgressType==='primary'),workNodes.some(n=>n.dataset.swProgressType==='major')),'Open work');
  const main=el('div','','sw-dashboard-grid'),left=el('div','','sw-main-stack');
  if(payment){paymentHost.append(payment);left.append(paymentHost);}else left.append(metrics);
  if(payment&&Array.isArray(p.periods)){const recent=el('article','','cp-card sw-recent'),head=el('div','','cp-card-head');head.append(el('h3','Recent payments'));if(payment.cpHistory){const b=el('button','History');b.type='button';b.onclick=payment.cpHistory;head.append(b);}recent.append(head);
@@ -1041,12 +1133,12 @@ function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p){
  main.append(left,grid);overview.append(main);
  if(p.state==='DRAFT')overview.append(el('p',intakeEnabled(p)?(intakeVerified(p)?'Next: save services, then activate and allocate advance.':'Next: add and verify the first advance.'):'Draft project: open Payments to set up advance-first if eligible.','muted'));
  for(const [name,title] of titles){const b=el('button',title,'sw-nav-button');b.type='button';b.dataset.swTab=name;b.setAttribute('aria-current',name==='overview'?'page':'false');b.onclick=()=>run(()=>select(name,true),b);sidebar.append(b);}
- profileWorkspace.remove();const shell=el('div','','sw-shell');shell.append(sidebar,content);studio.replaceChildren(bar,shell);studio.classList.add('cp-workspace','sw-workspace');
+ profileWorkspace.remove();const shell=el('div','','sw-shell');shell.append(sidebar,content);studio.replaceChildren(shell);studio.classList.add('cp-workspace','sw-workspace');
  // Compact original header, preserving its buttons and status.
  const header=el('div','','cp-project-header');for(const node of [...root.children]){if(node===studio)break;header.append(node);}root.insertBefore(header,studio);
  if(payment){
   const hero=el('div','','sw-hero'),identity=el('div','','sw-hero-identity'),controls=el('div','','sw-hero-actions');
-  identity.append(el('h2',p.customer.display_name),el('span',textOrDash(p.customer.business_name)),el('small',p.state+(p.live?' · META ADS LIVE':'')+(p.primary?.google_status==='GOOGLE ADS IS LIVE'?' · GOOGLE ADS LIVE':'')));hero.append(identity);
+  identity.append(el('h2',p.customer.display_name),el('span',textOrDash(p.customer.business_name)),el('small',p.state+swLiveSuffix(p)));hero.append(identity);
   if(payment.cpAddPrimary){const b=el('button',payment.cpAddLabel||'+ Add payment','sw-hero-add');b.type='button';b.onclick=payment.cpAddPrimary;controls.append(b);}
   const pay=el('button','Payments','sw-hero-pay');pay.type='button';pay.onclick=()=>run(()=>select('payments',true),pay);controls.append(pay);hero.append(controls);
   header.querySelector('.pf-title')?.remove();header.querySelector(':scope > .muted')?.remove();header.append(hero);
@@ -1090,7 +1182,7 @@ function renderIntakeServices(editor,p){
  },save);};
  if(active.length)editor.append(button('Activate project & allocate advance',async()=>{if(!confirm('Activate the saved services and create their billing periods?'))return;await core('sync',{id:p.id,view:viewState.view,version:p.version});await openDetail(p.id,false,'payments');msg('Services activated. Allocate the verified advance.');}));
 }
-function drawDetail(p,tab=null){const state=navCopy(viewState),base='project:'+state.view+':'+(state.kind||'')+':'+p.id;tab=tab||(navCurrent?.key?.startsWith(base+':tab:')?navCurrent.key.slice((base+':tab:').length):'overview');const route=tab==='overview'?base:base+':tab:'+tab;navEnter(route,()=>{viewState=navCopy(state);return openDetail(p.id,true,tab);});const root=$('coreBody');replaceTableContent(root,el('p',p.project_code,'eyebrow'),daPearlFrost.heading('customer',p.customer.display_name,p.customer.business_name),el('p',p.state+(p.live?' · META ADS LIVE':'')+(p.primary?.google_status==='GOOGLE ADS IS LIVE'?' · GOOGLE ADS LIVE':''),'muted'));const actions=el('div','','actions');actions.append(button('Back to list',async()=>{const i=navStack.findLastIndex(f=>f.key.startsWith('list:'));if(i>=0)return restoreNavFrame(navStack[i],navStack.slice(0,i));return drawList();}),readButton('Refresh project',()=>openDetail(p.id)));if(accountView)actions.append(button(auditMode?'Open full project':'Edit full project as owner',()=>exitAccountView(()=>openProjectFrom('payment','Payment History',p.id))));root.append(actions);const studio=el('div','','da157 da1571-exact d-studio da1572-stack');root.append(studio);
+function drawDetail(p,tab=null){const state=navCopy(viewState),base='project:'+state.view+':'+(state.kind||'')+':'+p.id;tab=tab||(navCurrent?.key?.startsWith(base+':tab:')?navCurrent.key.slice((base+':tab:').length):'overview');const route=tab==='overview'?base:base+':tab:'+tab;navEnter(route,()=>{viewState=navCopy(state);return openDetail(p.id,true,tab);});const root=$('coreBody');replaceTableContent(root,el('p',p.project_code,'eyebrow'),daPearlFrost.heading('customer',p.customer.display_name,p.customer.business_name),el('p',p.state+swLiveSuffix(p),'muted'));const actions=el('div','','actions');actions.append(button('Back to list',async()=>{const i=navStack.findLastIndex(f=>f.key.startsWith('list:'));if(i>=0)return restoreNavFrame(navStack[i],navStack.slice(0,i));return drawList();}),readButton('Refresh project',()=>openDetail(p.id)));if(accountView)actions.append(button(auditMode?'Open full project':'Edit full project as owner',()=>exitAccountView(()=>openProjectFrom('payment','Payment History',p.id))));root.append(actions);const studio=el('div','','da157 da1571-exact d-studio da1572-stack');root.append(studio);
  const profileWorkspace=el('div','','d-profile');
  studio.append(profileWorkspace);
  const profile=da157.panel('Customer Details','gold',[
@@ -1103,6 +1195,7 @@ function drawDetail(p,tab=null){const state=navCopy(viewState),base='project:'+s
   profile.append(da157.disclosure('Edit customer & billing display',editor));
  }
  const serviceTable=el('div','','d-service-table');
+ if(!accountView&&(privileged()||me.roles.includes('RM')))profile.append(readButton('Customer login & leads mode',()=>swOpenCustomerSettings({project_id:p.id},()=>openDetail(p.id,true,'customer'))));
  profileWorkspace.append(profile,da157.panel('Assigned Services','mint',serviceTable));
  table(serviceTable,['Service','Category','Billing','Agreed amount','State'],p.services.map(s=>[
   s.label,s.category==='PRIMARY'?el('span',s.category,'d-primary-service'):s.category,s.billing_type,money(s.agreed_amount),
@@ -1148,11 +1241,13 @@ function drawDetail(p,tab=null){const state=navCopy(viewState),base='project:'+s
  }
  studio.append(team);
  if(p.state==='OPERATIONAL'){
-  const prog=section(studio,'Monthly Primary Projects — Work Progress');prog.append(da157.grid('d-work-identity',da157.identity('Primary Project',p.project_code,'mint','primary')));
-  renderFields(prog,p,p.primary||{},primaryFields,'primary');
-  if(p.has_major&&(privileged()||viewState.view==='major'||viewState.view==='rm'||['live','google_live'].includes(viewState.view))){
-   const major=section(studio,'Major Projects — Work Progress');major.append(da157.grid('d-work-identity',da157.identity('Major Project',p.project_code,'rose','major')));
-   renderFields(major,p,p.major||{},majorFields,'major');
+  if(p.services.some(s=>s.state==='ACTIVE'&&s.category==='PRIMARY')&&(privileged()||viewState.view==='primary'||viewState.view==='rm'||['live','google_live','monthly','payment'].includes(viewState.view))){
+   const prog=section(studio,'Primary Projects — Work Progress');prog.dataset.swProgressType='primary';prog.append(da157.grid('d-work-identity',da157.identity('Primary Project',p.project_code,'mint','primary')));
+   renderFields(prog,p,p.primary||{},swProgressRows(p,'primary'),'primary');
+  }
+  if(swProgressRows(p,'major').length&&(privileged()||viewState.view==='major'||viewState.view==='rm'||['live','google_live'].includes(viewState.view))){
+   const major=section(studio,'Major Projects — Work Progress');major.dataset.swProgressType='major';major.append(da157.grid('d-work-identity',da157.identity('Major Project',p.project_code,'rose','major')));
+   renderFields(major,p,p.major||{},swProgressRows(p,'major'),'major');
   }
  }
  if(Array.isArray(p.periods))renderV2Payments(root,p);
@@ -1163,12 +1258,12 @@ function renderFields(parent,p,values,defs,type){
  const groups=new Map();
  for(const [k,label,time] of defs){
   const val=values[k],isStatus=k.endsWith('_status')||k.endsWith('_approval');
-  const workspace=type==='major'?['Major Project Work Progress','rose']:
+  const workspace=type==='major'?[({website:'Website',whatsapp:'WhatsApp API',crm:'CRM',app:'App Development',seo:'SEO'})[k.split('_')[0]]+' Workspace','rose']:
    k.startsWith('google_')?['Google Ads Workspace','gold']:
    k.startsWith('meta_')?['Meta Ads Workspace','sapphire']:
    ['developer_note','rm_note'].includes(k)?['Project Notes & Coordination','violet']:['Project Tracking','mint'];
   let update,notice;
-  let edit=privileged()||(viewState.view==='primary'&&type==='primary'&&!['rm_note','leads_sheet_url','report_sheet_url'].includes(k))||(viewState.view==='major'&&type==='major')||(viewState.view==='rm'&&viewState.kind!=='major'&&k==='rm_note');if(pv2Enabled(p)&&(accountView||k==='campaign_start_date')){edit=false;notice=k==='campaign_start_date'?'Recorded automatically when campaign goes Live.':'Use the actual login for V2 progress.';}const choices=registry.dropdowns.filter(x=>x.field_group===k);if(isStatus&&!choices.length){edit=false;notice='Dropdown validation pending.';}if(editable()&&edit){let opts={max:3000};if(isStatus){let allowed=choices;if(!privileged()&&k.endsWith('_approval'))allowed=choices.filter(x=>x.label==='WANT REVIEW');opts={options:[['','Select / clear'],...allowed.map(x=>[x.label,x.label])],required:!privileged()&&k.endsWith('_approval')};if(opts.required)opts.options[0]=['','Select WANT REVIEW'];}else if(k.endsWith('_completed'))opts={type:'number'};else if(k==='campaign_start_date')opts={type:'date'};else if(k.endsWith('_url'))opts={type:'url',max:3000};else opts={multiline:true,max:3000};const init=isStatus&&!opts.options.some(x=>x[0]===val)?'':val;update=form(el('div',''),[['value','Update',init,opts]],'Save',d=>change(p,'progress',{field:k,value:d.value}));}
+  let edit=privileged()||(viewState.view==='primary'&&type==='primary'&&!['rm_note','leads_sheet_url','report_sheet_url'].includes(k))||(viewState.view==='major'&&type==='major')||(viewState.view==='rm'&&viewState.kind!=='major'&&k==='rm_note');if(pv2Enabled(p)&&(accountView||k==='campaign_start_date')){edit=false;notice=k==='campaign_start_date'?'Recorded automatically when campaign goes Live.':'Use the actual login for V2 progress.';}const choices=registry.dropdowns.filter(x=>x.field_group===k);if(isStatus&&!choices.length){edit=false;notice='Dropdown validation pending.';}if(editable()&&edit){let opts={max:3000};if(isStatus){let allowed=choices;if(!privileged()&&k.endsWith('_approval'))allowed=choices.filter(x=>x.label==='WANT REVIEW');if(pv2Enabled(p)&&p.payment_v2.first_live_allowed===false&&['meta_status','google_status'].includes(k)){allowed=allowed.filter(x=>!['META ADS IS LIVE','GOOGLE ADS IS LIVE'].includes(x.label));notice='Live requires full first payment or Admin approval.';}opts={options:[['','Select / clear'],...allowed.map(x=>[x.label,x.label])],required:!privileged()&&k.endsWith('_approval')};if(opts.required)opts.options[0]=['','Select WANT REVIEW'];}else if(k.endsWith('_completed'))opts={type:'number'};else if(k==='campaign_start_date')opts={type:'date'};else if(k.endsWith('_url'))opts={type:'url',max:3000};else opts={multiline:true,max:3000};const init=isStatus&&!opts.options.some(x=>x[0]===val)?'':val;update=form(el('div',''),[['value','Update',init,opts]],'Save',d=>change(p,'progress',{field:k,value:d.value}));}
   const current=isStatus?statusNode(k,val):textOrDash(val);
   if(!groups.has(workspace[0]))groups.set(workspace[0],{tone:workspace[1],rows:[]});
   const row=el('div','','sw-progress-row'),copy=el('div','','sw-progress-copy');
@@ -1298,7 +1393,7 @@ function renderV2Payments(root,p){
    if(!m.periods.length)panel.append(el('p','No payments recorded.','muted'));
    if(modern&&(admin||rm)&&m.scope==='PRIMARY'){
     const logs=el('section','','dp-group');logs.append(el('h3','Payment action history'));panel.append(logs);
-    logs.append(readButton('Load action history',async()=>{const result=await core('payment_log',{id:p.id,view:viewState.view});if(!logs.isConnected)return;logs.replaceChildren(el('h3','Payment action history'));for(const l of result||[]){const line=el('div','','pv2-receipt');const before=l.before_state||{},after=l.after_state||{};const changes=[['Next payment','next_due'],['Promise','promise_date'],['On hold','held'],['Resume authorized','resume_authorized'],['Month','current_month']].filter(([,k])=>before[k]!==after[k]).map(([label,k])=>label+': '+textOrDash(before[k])+' → '+textOrDash(after[k]));line.append(el('strong',l.action.replaceAll('_',' ')),el('small',l.actor_name+' · '+l.actor_role+' · '+stamp(l.occurred_at),'dp-label'),el('p',l.reason),el('small',changes.join(' · '),'dp-label'));logs.append(line);}if(!result?.length)logs.append(el('p','No billing actions recorded.','muted'));}));
+    logs.append(readButton('Load action history',async()=>{const result=await core('payment_log',{id:p.id,view:viewState.view});if(!logs.isConnected)return;logs.replaceChildren(el('h3','Payment action history'));for(const l of result||[]){const line=el('div','','pv2-receipt');const before=l.before_state||{},after=l.after_state||{};const changes=[['Next payment','next_due'],['Renewal promise','promise_date'],['First promise','first_promise_date'],['Early Live approval','first_live_approved_by'],['On hold','held'],['Resume authorized','resume_authorized'],['Month','current_month']].filter(([,k])=>before[k]!==after[k]).map(([label,k])=>label+': '+textOrDash(before[k])+' → '+textOrDash(after[k]));line.append(el('strong',l.action.replaceAll('_',' ')),el('small',l.actor_name+' · '+l.actor_role+' · '+stamp(l.occurred_at),'dp-label'),el('p',l.reason),el('small',changes.join(' · '),'dp-label'));logs.append(line);}if(!result?.length)logs.append(el('p','No billing actions recorded.','muted'));}));
    }
   });
  }
@@ -1319,9 +1414,11 @@ function renderV2Payments(root,p){
   });
  }
  function actionForm(op){
-  const configurations={promise:['Payment promise',[['date','Promised payment date',state.promise_date||state.next_due,{type:'date',required:true}]]],extend:['Extend service',[['days','Free additional days',2,{type:'number',min:'1',required:true}]]],hold:['Temporary hold',[]],resume:['Authorize campaign restart',[]]};
+  const configurations={first_promise:['First payment promise',[['date','Remaining balance promised date',state.first_promise_date||istDate(),{type:'date',required:true}]]],first_live_approve:['Approve early Live',[]],first_live_revoke:['Revoke early Live approval',[]],promise:['Payment promise',[['date','Promised payment date',state.promise_date||state.next_due,{type:'date',required:true}]]],extend:['Extend service',[['days','Free additional days',2,{type:'number',min:'1',required:true}]]],hold:['Temporary hold',[]],resume:['Authorize campaign restart',[]]};
   const [title,fields]=configurations[op];
   go(title,panel=>{
+   if(op==='first_promise')panel.append(el('p','Remaining first-month balance only. Campaign start and renewal date will not change.','muted'));
+   if(op==='first_live_approve')panel.append(el('p','Exception: the assigned developer may mark actual Live before full first-month payment. The remaining balance is still due.','muted'));
    if(op==='promise')panel.append(el('p','Reminders wait until the promised date. Monthly billing date does not change.','muted'));
    if(op==='extend')panel.append(el('p','Moves future payment dates; original campaign start remains unchanged.','muted'));
    if(op==='hold')panel.append(el('p','Pause the actual ads first. This records hold in the CRM only.','muted'));
@@ -1339,7 +1436,7 @@ function renderV2Payments(root,p){
   go('Reminder settings',panel=>{
    const req={id:p.id,scope:m.scope,kind:m.kind};
    const inner=el('div');panel.append(el('p','Sending OFF · schedule preview only.','muted'),inner);
-   const paint=c=>{inner.replaceChildren();const effective=[m.nextDue,m.promise].filter(dpDate).sort().at(-1);const schedule=dpSchedule(state.held?null:effective,c).filter(([date])=>!state.promise_date||date>=state.promise_date);
+   const paint=c=>{inner.replaceChildren();const effective=[m.nextDue,m.promise].filter(dpDate).sort().at(-1);const schedule=dpSchedule(state.held?null:effective,c).filter(([date])=>!state.promise_date||date>=state.promise_date);if(!state.held&&!c.paused&&dpDate(state.first_promise_date))schedule.unshift([state.first_promise_date,'First balance promised payment']);
     if(state.held)inner.append(el('p','Paused while campaign is on hold.'));else if(c.paused)inner.append(el('p','Reminders paused for this customer.'));else if(!schedule.length)inner.append(el('p','No reminder currently planned.'));else for(const [date,why] of schedule){const line=el('div','','dp-reminder-line');line.append(el('strong',dpLabel(date)),el('span',why+' · '+c.channel));inner.append(line);}
     if(admin){const yesNo=[['yes','Yes'],['no','No']];form(inner,[['paused','Pause reminders',c.paused?'yes':'no',{options:yesNo}],['before_days','Days before due (0 = off)',c.before_days??0,{type:'number',required:true}],['on_due','On due date',c.on_due?'yes':'no',{options:yesNo}],['after_days','Days overdue (0 = off)',c.after_days??0,{type:'number',required:true}],['channel','Channel',c.channel||'EMAIL',{options:[['EMAIL','Email'],['WHATSAPP','WhatsApp'],['BOTH','Both']]}]],'Save preferences',async d=>{const days=x=>{const n=Number(x);if(!Number.isInteger(n)||n<0||n>30)throw Error('Use 0–30 days.');return n||null;};const {result}=await api('payment_planner',{op:'save',data:{...req,revision:c.revision,paused:d.paused==='yes',before_days:days(d.before_days),on_due:d.on_due==='yes',after_days:days(d.after_days),channel:d.channel}});if(inner.isConnected)paint(result);msg('Saved. No messages sent.');});}
    };
@@ -1353,11 +1450,16 @@ function renderV2Payments(root,p){
    const eligibility=(label,allowed,op,why)=>{const b=act(label,()=>actionForm(op));b.disabled=!allowed;if(!allowed){b.title=why;b.setAttribute('aria-label',label+' — '+why);}grid.append(b);};
    const live=modern&&m.scope==='PRIMARY'&&!!state.original_live;
    const why=!modern?'Existing customer needs lifecycle migration.':!state.original_live?'Available after campaign Live in the current backend.':'Not available for this service or role/state.';
-   eligibility('Payment promise',live&&!state.held&&(admin||rm),'promise',why);
+   const first=m.periods.find(x=>Number(x.month)===1),firstOutstanding=modern&&m.scope==='PRIMARY'&&first&&dpBalance(first)>0;
+   if(firstOutstanding&&(admin||rm))eligibility('First payment promise',true,'first_promise','');
+   if(modern&&m.scope==='PRIMARY'&&!state.original_live&&admin&&firstOutstanding&&Number(first.verified_total)>0){
+    eligibility(state.first_live_approved?'Revoke early Live approval':'Approve early Live',true,state.first_live_approved?'first_live_revoke':'first_live_approve','');
+   }
+   if(live)eligibility('Payment promise',!state.held&&(admin||rm),'promise',why);
    eligibility('Extend service',live&&admin&&!state.held,'extend',why);
    eligibility('Temporary hold',live&&admin&&!state.held,'hold',why);
    eligibility('Resume campaign',live&&admin&&state.held&&!state.resume_authorized,'resume',why);
-   if(!live)panel.append(el('p',why,'muted'));
+   if(!live&&modern&&m.scope==='PRIMARY')panel.append(el('p','Monthly renewal actions start after actual Live. First balance promise is available before Live.','muted'));
    grid.append(act(m.recurring?'Payment history':'Installment history',()=>history(scope)));
    if(privileged()&&!accountView&&correctionAvailable)grid.append(act('Payment corrections',correctionHistory));
    if(admin&&(!modern||m.scope==='PRIMARY'))grid.append(act('Reminder settings',()=>reminders(scope)));
@@ -1409,9 +1511,13 @@ function renderV2Payments(root,p){
    const metric=(label,value,tone='')=>{const c=el('div','','dp-kpi '+tone);c.append(el('span',label,'dp-label'),el('strong',value));grid.append(c);};
    metric(m.recurring?'Monthly fee':'Project value',money(m.fee));metric('Verified received',money(m.received),'dp-paid');metric('Remaining balance',money(m.balance),m.balance?'dp-due':'');
    g.append(grid);
-   if(m.recurring){const dates=el('div','','sw-pay-dates');const tile=(label,value)=>{const x=el('div');x.append(el('small',label),el('strong',value));dates.append(x);};tile('Campaign start',dpLabel(state.original_live||p.primary?.campaign_start_date));tile('Next payment',m.held?'On hold':dpLabel(m.nextDue));if(m.promise&&!m.held)tile('Promised payment',dpLabel(m.promise));g.append(dates);}
+   if(m.recurring){const dates=el('div','','sw-pay-dates');const tile=(label,value)=>{const x=el('div');x.append(el('small',label),el('strong',value));dates.append(x);};tile('Campaign start',dpLabel(state.original_live||p.primary?.campaign_start_date));tile('Next payment',m.held?'On hold':dpLabel(m.nextDue));if(m.promise&&!m.held)tile('Renewal promise',dpLabel(m.promise));if(state.first_promise_date)tile('First balance promise',dpLabel(state.first_promise_date));g.append(dates);}
    const earlier=m.periods.filter(x=>Number(x.month)<m.number).reduce((sum,x)=>sum+dpBalance(x),0);if(earlier)g.append(el('p','Earlier months remaining: '+money(earlier/100),'pv2-sub'));
-   if(modern&&m.recurring&&!state.original_live)g.append(el('p','Next payment date starts when the assigned developer marks the campaign Live.','muted'));
+   if(modern&&m.recurring&&!state.original_live){
+    g.append(el('p',state.first_live_approved?'Early Live approved by Admin. Remaining balance is still due.':m.balance>0?'Full verified first payment required before Live. Work may begin on verified advance.':'Ready for assigned developer to record actual Live.','muted'));
+    if(m.balance>0&&(admin||rm))g.append(act(state.first_promise_date?'Edit first payment promise':'Set first payment promise',()=>actionForm('first_promise')));
+    if(m.balance>0&&m.received>0&&admin)g.append(act(state.first_live_approved?'Revoke early Live approval':'Approve early Live',()=>actionForm(state.first_live_approved?'first_live_revoke':'first_live_approve')));
+   }
    if(m.recurring&&m.held)g.append(el('p','Reminders paused. '+(state.resume_authorized?'Developer can now record Live.':'Verify next month advance to authorize restart.'),'muted'));
    const pending=m.periods.flatMap(x=>(x.receipts||[]).filter(t=>t.verification_state==='PENDING').map(t=>({...t,month:x.month})));
    if(pending.length){const pendingRow=el('div','','pv2-controls');pendingRow.append(act(pending.length+' payment(s) to verify',()=>history(scope)));g.append(pendingRow);}
