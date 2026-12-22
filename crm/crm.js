@@ -168,15 +168,20 @@ function r3fProjectButton(b,view,id){
  r3fObserveButton(b,view,id);
  return b;
 }
+async function r3fRaceAbort(promise,signal){
+ if(!signal)return promise;
+ let abort;
+ const cancelled=new Promise((_,reject)=>{abort=()=>reject(signal.reason||new DOMException('Aborted','AbortError'));if(signal.aborted)abort();else signal.addEventListener('abort',abort,{once:true});});
+ try{return await Promise.race([promise,cancelled]);}
+ finally{signal.removeEventListener('abort',abort);}
+}
 async function r3fReadProject(view,id,signal){
- const job=r3fWarmReads.get(r3fProjectKey(view,id));let abort;
+ const job=r3fWarmReads.get(r3fProjectKey(view,id));
  if(job&&r3fValid(job.scope)){
   try{
-   const cancelled=signal?new Promise((_,reject)=>{abort=()=>reject(signal.reason||new DOMException('Aborted','AbortError'));if(signal.aborted)abort();else signal.addEventListener('abort',abort,{once:true});}):null;
-   const d=await (cancelled?Promise.race([job.promise,cancelled]):job.promise);
+   const d=await r3fRaceAbort(job.promise,signal);
    signal?.throwIfAborted();if(r3fValid(job.scope))return navCopy(d);
   }catch(e){signal?.throwIfAborted();if(!r3fValid(job.scope))throw e;}
-  finally{if(abort)signal?.removeEventListener('abort',abort);}
  }
  return core('detail',{view,id},signal);
 }
@@ -239,22 +244,22 @@ function r3fBuildMenuQueue(){
  }
  return out;
 }
-function r3fPumpMenu(delay=140){
+function r3fPumpMenu(delay=40){
  if(r3fMenuTimer||r3fMenuInFlight||!r3fMenuQueue.length)return;
  r3fMenuTimer=setTimeout(()=>{
   r3fMenuTimer=0;
   if(!me||document.hidden||!r3fMenuQueue.length)return;
-  if(pending){r3fPumpMenu(260);return;}
+  if(pending){r3fPumpMenu(120);return;}
   while(r3fMenuQueue.length&&(!r3fValid(r3fMenuQueue[0].scope)||r3fMenuCached(r3fMenuQueue[0])))r3fMenuQueue.shift();
   if(!r3fMenuQueue.length)return;
-  const item=r3fMenuQueue.shift(),scope=item.scope,controller=new AbortController();
+  const item=r3fMenuQueue.shift(),scope=item.scope,ticketKey=r3fMenuTicketKey(item),controller=new AbortController();
   r3fBackgroundSignals.add(controller.signal);
-  const job={id:item.id,controller,scope};
-  r3fMenuInFlight=job;
   const req=item.raw?rawApi(item.action,item.body,controller.signal):api(item.action,item.body,controller.signal);
+  const job={id:item.id,ticketKey,controller,scope,promise:req};
+  r3fMenuInFlight=job;
   req.then(res=>{if(r3fValid(scope)&&item.onData)item.onData(res);}).catch(()=>{}).finally(()=>{
    if(r3fMenuInFlight===job)r3fMenuInFlight=null;
-   if(r3fValid(scope)&&r3fMenuQueue.length)r3fPumpMenu(140);
+   if(r3fValid(scope)&&r3fMenuQueue.length)r3fPumpMenu(40);
   });
  },delay);
 }
@@ -334,7 +339,7 @@ window.addEventListener('pagehide',event=>{if(!event.persisted){da89Clear();da88
 const da89Views=new Map(),da89Menus=new Map();
 let da90Generation=0,r3eOverviewRead=null;
 let da89Actions=new WeakMap();
-const da89MaxViews=12;
+const da89MaxViews=18;
 function da89Clear(){da90Generation++;r3eOverviewRead=null;da89Views.clear();da89Menus.clear();da89Actions=new WeakMap();}
 function da89CoreKey(key){
  return /^(list:|project:|payment-sub:|lead-source:|r3d-deleted$|campaigns:|campaign:|reports$|report:|lead-list$|lead-sheet:|lead:|followup-call:|weekly-reports$|monthly-reports$|weekly-report:|directory$|customer-index$|customer-v2:|customer-leads-v2:|customer-reports-v2:|team-index:|team-v2:|customers-index$|customers-account:|continuity:|subset:|live-v2$|payment-overview$|pay:(?!record$)|scoreboard$|followup-monitor|followup-directory|followup-customers$|followup-campaigns:|daily-entry$)/.test(key||'');
@@ -606,7 +611,7 @@ async function commitBrowserNavigation(){
    const delta=anchor.position-position;
    await new Promise(resolve=>{
     const finish=()=>{clearTimeout(timer);navExpected=null;resolve();};
-    const timer=setTimeout(finish,650);
+    const timer=setTimeout(finish,250);
     navExpected={id:anchor.id,epoch:navEpoch,finish};
     try{history.go(delta);}catch{finish();}
    });
@@ -677,6 +682,13 @@ async function rawApi(action,body={},signal){
  const da88Read=read?da88Ticket(action,body):null;
  const da88Cached=da88Get(da88Read);
  if(da88Cached!==null){da89Record(da89Read,da88Cached);return da88Cached;}
+ if(da88Read&&r3fMenuInFlight?.ticketKey===da88Read.key&&r3fValid(r3fMenuInFlight.scope)&&!(signal&&r3fBackgroundSignals.has(signal))){
+  try{
+   const shared=await r3fRaceAbort(r3fMenuInFlight.promise,signal);
+   signal?.throwIfAborted();
+   if(da88Valid(da88Read)){da89Record(da89Read,shared);return navCopy(shared);}
+  }catch(e){signal?.throwIfAborted();}
+ }
  const r=await fetch('/api/crm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...body}),credentials:'same-origin',cache:'no-store',...(signal?{signal}:{})});
  const data=await r.json();
  signal?.throwIfAborted();
