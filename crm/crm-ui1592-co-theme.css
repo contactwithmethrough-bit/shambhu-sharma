@@ -16,16 +16,10 @@ html:root[data-da77-theme="co"] {
  --da77-green:linear-gradient(145deg,#197b5c,#114638);
  --da1592-canvas:radial-gradient(ellipse at 0% 34%,#112951 0%,transparent 60%),radial-gradient(ellipse at 100% 54%,#30143e 0%,transparent 62%),linear-gradient(145deg,#0d1731 0%,#0c0e1e 55%,#1d102b 100%);
  --da1592-cta:linear-gradient(100deg,#773ae9,#2c54db);
- background:#0d1731!important;
-}
-html:root[data-da77-theme="co"]::before {
- content:"";
- position:fixed;
- inset:0;
- z-index:-1;
- pointer-events:none;
- background:var(--da1592-canvas);
- transform:translateZ(0);
+ background-color:#0d1731!important;
+ background-image:var(--da1592-canvas)!important;
+ background-repeat:no-repeat!important;
+ background-size:cover!important;
 }
 html:root[data-da77-theme="co"] body.da1573 {background:transparent!important;color:var(--da74-text)!important;}
 html:root[data-da77-theme="co"] body.da1573 > footer {background:transparent!important}

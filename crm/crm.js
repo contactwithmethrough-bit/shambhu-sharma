@@ -28,9 +28,14 @@ function scheduleRouteEntry(frame,back=false){
   const panel=$('workspaceContent').querySelector(':scope > .panel:not([hidden])');
   const heading=panel?.querySelector(':scope > div')||panel;
   if(typeof heading?.animate!=='function')return;
-  const animation=heading.animate([{opacity:.35,transform:back?'translate3d(0,-10px,0) scale(.965)':'translate3d(0,18px,0) scale(.965)'},{opacity:1,transform:'translate3d(0,0,0) scale(1)'}],{duration:270,easing:'cubic-bezier(.22,1,.36,1)',fill:'none'});
+  for(const a of heading.getAnimations?.()||[])a.cancel();
+  const start=back?'translate3d(0,-10px,0) scale(.99)':'translate3d(0,14px,0) scale(.985)';
+  heading.style.willChange='transform';
+  const animation=heading.animate([{transform:start},{transform:'translate3d(0,0,0) scale(1)'}],{duration:270,easing:'cubic-bezier(.22,1,.36,1)',fill:'none'});
   routeEntry=animation;
-  animation.onfinish=()=>{if(routeEntry===animation)routeEntry=null;};
+  const done=()=>{heading.style.willChange='';if(routeEntry===animation)routeEntry=null;};
+  animation.onfinish=done;
+  animation.oncancel=done;
  });
 }
 
@@ -1277,19 +1282,16 @@ let cpRemember={key:'',tab:'overview'};
 const r3fReducedMotionMQ=window.matchMedia('(prefers-reduced-motion: reduce)');
 function r3fAnimatePane(pane,reverse=false){
  if(!pane||typeof pane.animate!=='function'||r3fReducedMotionMQ.matches)return;
+ cancelRouteEntry();
  for(const a of pane.getAnimations?.()||[])a.cancel();
- const start=reverse?'translate3d(0,-14px,0) scale(.975)':'translate3d(0,18px,0) scale(.965)';
- // Promote layer & let frame-0 finish layout cleanly before starting GPU transform!
- pane.style.willChange='transform, opacity';
- pane.style.opacity='0.35';
- pane.style.transform=start;
- requestAnimationFrame(()=>{
-  if(!pane.isConnected||pane.hidden){pane.style.willChange='';pane.style.opacity='';pane.style.transform='';return;}
-  const anim=pane.animate([{opacity:.35,transform:start},{opacity:1,transform:'translate3d(0,0,0) scale(1)'}],{duration:270,easing:'cubic-bezier(.22,1,.36,1)'});
-  pane.style.opacity='';pane.style.transform='';
-  const done=()=>{pane.style.willChange='';};
-  anim.onfinish=done;anim.oncancel=done;
- });
+ if(!pane.isConnected||pane.hidden)return;
+ const start=reverse?'translate3d(0,-10px,0) scale(.99)':'translate3d(0,14px,0) scale(.985)';
+ // Single direct GPU transform animation at opacity:1 — zero handoff flash & zero Co translucent shimmer.
+ pane.style.willChange='transform';
+ const anim=pane.animate([{transform:start},{transform:'translate3d(0,0,0) scale(1)'}],{duration:270,easing:'cubic-bezier(.22,1,.36,1)',fill:'none'});
+ const done=()=>{pane.style.willChange='';};
+ anim.onfinish=done;
+ anim.oncancel=done;
 }
 function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p){
  const key=[me?.id||'',accountView?.user?.id||'',auditMode?'audit':'normal',viewState.view,viewState.kind||'',p.id].join('|');

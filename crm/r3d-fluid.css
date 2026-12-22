@@ -34,7 +34,7 @@ html body #workspaceContent .cp-pane {
  html.mlg-enabled.hv-enabled body #workspaceContent details[open] > :not(summary),
  html body #workspaceContent details[open] > :not(summary) { animation:r3d-card-open 240ms var(--r3d-motion) both; transform-origin:top; }
 }
-@keyframes r3d-card-open { from { opacity:0;transform:scaleY(.93) translateY(-6px); } to { opacity:1;transform:none; } }
+@keyframes r3d-card-open { from { opacity:.92;transform:translate3d(0,-6px,0); } to { opacity:1;transform:none; } }
 @media(prefers-reduced-motion:reduce) { html body #workspaceContent * { animation:none!important; transition:none!important; } }
 /* Restore pre-R3D native safe-area rules from crm-ui1583-clean-edges.css.
    No extra header lane: content scrolls under floating dock, outside system icon lanes. */

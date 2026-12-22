@@ -65,20 +65,13 @@
  function blend(a,b){return [0,1,2].map(i=>a[i]*a[3]+b[i]*(1-a[3])).concat(1)}
  function lum(c){return c.slice(0,3).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0)}
  function contrast(a,b){let x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
- let queued=0,idleTimer=0,fullDirty=true,suspendDepth=0;const marked=new Map(),dirtyRoots=new Set();
+ let queued=false,fullDirty=true,suspendDepth=0;const marked=new Map(),dirtyRoots=new Set();
  function schedule(forceFull=false){
    if(forceFull){fullDirty=true;dirtyRoots.clear();}
-   if(queued||idleTimer)return;
-   if(forceFull||fullDirty){
-     // Immediate pre-paint scan ONLY for full theme/workspace switches (prevents theme flash).
-     queued=requestAnimationFrame(()=>{queued=0;scan()});
-   }else{
-     // Post-paint non-blocking schedule for subtree updates so frame-1 animations never hitch!
-     queued=requestAnimationFrame(()=>{
-       queued=0;
-       idleTimer=setTimeout(()=>{idleTimer=0;scan()},0);
-     });
-   }
+   if(queued)return;
+   queued=true;
+   // Pre-paint microtask with R3E subtree scoping & diffed writes: fast AND zero color flicker!
+   queueMicrotask(()=>{queued=false;scan();});
  }
  function parseColorsCached(s,colorCache){
    if(!s)return [];
