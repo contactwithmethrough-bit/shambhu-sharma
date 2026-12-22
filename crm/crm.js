@@ -697,7 +697,7 @@ $('logout').addEventListener('click',()=>{dockMore(false,true);return run(async(
 
 // Phase 1B.2: UI has no direct database keys. Server enforces every action.
 let viewState={view:'payment',label:'Payment History',offset:0,search:'',kind:null}, registry=null;
-const core=async(op,data={},signal)=>(await api('core',{op,data},signal)).result;
+const core=async(op,data={},signal)=>(await api('core',{op,data:op==='detail'&&data.view==='payment'&&!accountView&&!auditMode&&me?.roles?.some(r=>r==='ADMIN'||r==='SUPER_ADMIN')?{...data,include_intake:true}:data},signal)).result;
 const money=n=>n==null?'—':new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(Number(n));
 const stamp=v=>v?new Date(v).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'—';
 const section=(parent,title)=>{const x=el('section','','core-section');x.append(el('h2',title));parent.append(x);return x;};
@@ -826,6 +826,7 @@ function swListPaymentData(p,today=istDate()){
 }
 function swPaintListPayment(job,detail){
  const model=swListPaymentData(detail),{card,summary}=job;summary.replaceChildren();
+ if(detail?.intake_v3?.enabled&&detail.state==='DRAFT'){const verified=Number(detail.intake_v3.verified_total||0);card.dataset.swPayTone=verified>0?'part':'unpaid';summary.append(ui15Badge(verified>0?'Advance verified':'Awaiting advance',verified>0?'green':'orange'),el('small','Verified advance: '+money(verified),'sw-list-total'));return;}
  if(!model||!model.groups.length){card.dataset.swPayTone='unavailable';summary.append(el('p',model?.noServices?'No services assigned.':'Payment summary not available. Open customer to view details.','sw-list-loading'));return;}
  card.dataset.swPayTone=model.tone;
  const statusLabel=({paid:'Paid',part:'Partial',overdue:'Overdue',hold:'On Hold',unpaid:'Unpaid',unavailable:'Not available'})[model.tone];
@@ -920,7 +921,7 @@ async function drawList(loadOptions=false){
  page.append(el('span','Page '+(state.offset/50+1),'muted'));root.append(page);
 }
 const identityFields=p=>[['name','Customer name',p?.customer.display_name,{required:true,max:120}],['business','Business',p?.customer.business_name,{max:240}],['mobile','Mobile',p?.customer.mobile,{max:40}],['email','Email',p?.customer.email,{type:'email',max:254}],['address','Address',p?.customer.address,{max:1000}],['partner','Partner name & ID',p?.legacy_partner_label,{max:240}],['billing','Monthly & One Time (display)',p?.billing_type_display,{max:120}]];
-function drawIntake(){const state=navCopy(viewState);navEnter('intake',async()=>{viewState=navCopy(state);registry=await core('options');show('core');drawIntake();});const root=$('coreBody');replaceTableContent(root,el('h1','New customer'),button('Back',drawList));form(root,identityFields(null),'Create customer',async d=>{const p=await core('create',{...d,...(registry?.paymentV2Available?{lifecycle:true}:{})});drawDetail(p);msg('Customer created. Add services, activate, then record advance.');});}
+function drawIntake(){const state=navCopy(viewState);navEnter('intake',async()=>{viewState=navCopy(state);registry=await core('options');show('core');drawIntake();});const root=$('coreBody');replaceTableContent(root,el('h1','New customer'),button('Back',drawList));form(root,identityFields(null),'Create customer',async d=>{const useIntake=registry?.advanceFirstAvailable===true&&!accountView&&privileged();const p=useIntake?(await api('intake_v3',{op:'create',data:d})).result:await core('create',{...d,...(registry?.paymentV2Available?{lifecycle:true}:{})});drawDetail(p,useIntake?'payments':'overview');msg(useIntake?'Customer created. Add the first advance.':'Customer created. Add services, activate, then record advance.');});}
 async function openDetail(id,loadOptions=false,tab=null){
  const state=navCopy(viewState),base='project:'+state.view+':'+(state.kind||'')+':'+id;
  tab=tab||(navCurrent?.key?.startsWith(base+':tab:')?navCurrent.key.slice((base+':tab:').length):'overview');
@@ -948,7 +949,7 @@ async function openDetail(id,loadOptions=false,tab=null){
   throw error;
  }
 }
-async function change(p,op,d={}){const result=await core(op,{...d,id:p.id,version:p.version,view:viewState.view});drawDetail(result);msg('Saved.');}
+async function change(p,op,d={}){let result=await core(op,{...d,id:p.id,version:p.version,view:viewState.view});if(p.intake_v3?.enabled)result=await core('detail',{id:p.id,view:viewState.view});drawDetail(result);msg('Saved.');}
 // Explicit single-assignment opt-in. Save Only is always the default.
 async function saveAssignmentIntent(p,role,current,d){
  const assignee=d.assignee;
@@ -1035,10 +1036,10 @@ function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p){
  if(payment&&Array.isArray(p.periods)){const recent=el('article','','cp-card sw-recent'),head=el('div','','cp-card-head');head.append(el('h3','Recent payments'));if(payment.cpHistory){const b=el('button','History');b.type='button';b.onclick=payment.cpHistory;head.append(b);}recent.append(head);
   const entries=p.periods.flatMap(period=>(period.receipts||[]).map(t=>({t,period}))).filter(x=>x.t.verification_state!=='VOID').sort((a,b)=>String(b.t.received_date||'').localeCompare(String(a.t.received_date||''))).slice(0,3);
   for(const {t,period} of entries){const line=el('div','','sw-recent-row'),info=el('div');info.append(el('strong',money(t.amount)),el('small',period.scope+' · '+(period.kind==='RECURRING'?'Month '+period.month:'One-time')+' · '+dpLabel(t.received_date)));line.append(info,ui15Badge(t.verification_state,t.verification_state==='VERIFIED'?'green':'orange'));recent.append(line);}
-  if(!entries.length)recent.append(el('p','No payments recorded.','muted'));left.append(recent);
+  if(!entries.length)recent.append(el('p',intakeEnabled(p)&&p.intake_v3.receipts?.length?'Advance receipts are shown above.':'No payments recorded.','muted'));left.append(recent);
  }
  main.append(left,grid);overview.append(main);
- if(p.state==='DRAFT')overview.append(el('p','Draft project: open Services to complete the existing Sync action.','muted'));
+ if(p.state==='DRAFT')overview.append(el('p',intakeEnabled(p)?(intakeVerified(p)?'Next: save services, then activate and allocate advance.':'Next: add and verify the first advance.'):'Draft project: open Payments to set up advance-first if eligible.','muted'));
  for(const [name,title] of titles){const b=el('button',title,'sw-nav-button');b.type='button';b.dataset.swTab=name;b.setAttribute('aria-current',name==='overview'?'page':'false');b.onclick=()=>run(()=>select(name,true),b);sidebar.append(b);}
  profileWorkspace.remove();const shell=el('div','','sw-shell');shell.append(sidebar,content);studio.replaceChildren(bar,shell);studio.classList.add('cp-workspace','sw-workspace');
  // Compact original header, preserving its buttons and status.
@@ -1053,6 +1054,41 @@ function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p){
 
  root.cpSelectTab=select;
  const initial=cpRemember.key===key?cpRemember.tab:'overview';select(initial);
+}
+// Advance-first workflow is enabled only for an explicitly enrolled owner project.
+const intakeEnabled=p=>p?.intake_v3?.enabled===true;
+const intakeVerified=p=>Number(p.intake_v3?.verified_total||0)>0;
+const intakeEligible=p=>registry?.advanceFirstAvailable===true&&pv2Enabled(p)&&p.state==='DRAFT'&&!intakeEnabled(p)&&!p.periods?.length&&!p.assignments?.length;
+async function intakeSave(p,op,data={},tab='payments'){
+ const {result}=await api('intake_v3',{op,data:{...data,id:p.id,version:p.version}});
+ drawDetail(result,tab);msg('Saved.');return result;
+}
+function renderIntakeServices(editor,p){
+ const available=registry.catalog.filter(x=>!x.category||['PRIMARY','MAJOR'].includes(x.category));
+ editor.append(el('p','Tick services to add or update, then enter each fee. Existing services not selected stay unchanged.','muted'));
+ const f=el('form','','form-grid d-form sw-intake-form'),rows=el('div','','sw-service-choices');
+ const active=(p.services||[]).filter(x=>x.state==='ACTIVE');
+ const choices=[];
+ for(const c of available){
+  const existing=active.find(x=>x.service_id===c.id||x.label===c.label),category=c.category||existing?.category;
+  const row=el('div','','sw-service-choice'),label=el('label','','sw-service-check'),check=el('input');check.type='checkbox';label.append(check,el('span',c.label));
+  const type=control('billing_type','Billing',existing?.billing_type||(category==='MAJOR'?'ONE_TIME':'MONTHLY'),{options:category==='MAJOR'?[['ONE_TIME','One-time']]:category==='PRIMARY'?[['MONTHLY','Monthly']]:[['MONTHLY','Monthly'],['ONE_TIME','One-time']]});
+  const amount=control('amount','Agreed amount (₹)',existing?.agreed_amount??'',{type:'number',min:'0.01',step:'0.01'});
+  const select=type.querySelector('select'),input=amount.querySelector('input');
+  const update=()=>{select.disabled=input.disabled=!check.checked;input.required=check.checked;};check.onchange=update;update();
+  row.append(label,type,amount);rows.append(row);choices.push({c,check,select,input});
+ }
+ const save=el('button','Save selected services','primary');save.type='submit';f.append(rows,save);editor.append(f);
+ f.onsubmit=e=>{e.preventDefault();run(async()=>{
+  const chosen=choices.filter(x=>x.check.checked);if(!chosen.length)throw Error('Select at least one service.');
+  const payload=chosen.map(x=>({service_id:x.c.id,billing_type:x.select.value,amount:x.input.value}));
+  if(payload.some(x=>!(Number(x.amount)>0)||Math.round(Number(x.amount)*100)/100!==Number(x.amount)))throw Error('Enter positive fees (up to two decimal places).');
+  let current=p,saved=0;
+  try{for(const d of payload){current=await core('service',{...d,id:p.id,version:current.version,view:viewState.view});saved++;}}
+  catch(e){await openDetail(p.id,false,'services');throw Error(saved+' service(s) saved; remaining selection not completed. '+e.message);}
+  const fresh=await core('detail',{id:p.id,view:viewState.view});drawDetail(fresh,'services');msg(saved+' service(s) saved. Activate when ready.');
+ },save);};
+ if(active.length)editor.append(button('Activate project & allocate advance',async()=>{if(!confirm('Activate the saved services and create their billing periods?'))return;await core('sync',{id:p.id,view:viewState.view,version:p.version});await openDetail(p.id,false,'payments');msg('Services activated. Allocate the verified advance.');}));
 }
 function drawDetail(p,tab=null){const state=navCopy(viewState),base='project:'+state.view+':'+(state.kind||'')+':'+p.id;tab=tab||(navCurrent?.key?.startsWith(base+':tab:')?navCurrent.key.slice((base+':tab:').length):'overview');const route=tab==='overview'?base:base+':tab:'+tab;navEnter(route,()=>{viewState=navCopy(state);return openDetail(p.id,true,tab);});const root=$('coreBody');replaceTableContent(root,el('p',p.project_code,'eyebrow'),daPearlFrost.heading('customer',p.customer.display_name,p.customer.business_name),el('p',p.state+(p.live?' · META ADS LIVE':'')+(p.primary?.google_status==='GOOGLE ADS IS LIVE'?' · GOOGLE ADS LIVE':''),'muted'));const actions=el('div','','actions');actions.append(button('Back to list',async()=>{const i=navStack.findLastIndex(f=>f.key.startsWith('list:'));if(i>=0)return restoreNavFrame(navStack[i],navStack.slice(0,i));return drawList();}),readButton('Refresh project',()=>openDetail(p.id)));if(accountView)actions.append(button(auditMode?'Open full project':'Edit full project as owner',()=>exitAccountView(()=>openProjectFrom('payment','Payment History',p.id))));root.append(actions);const studio=el('div','','da157 da1571-exact d-studio da1572-stack');root.append(studio);
  const profileWorkspace=el('div','','d-profile');
@@ -1074,9 +1110,16 @@ function drawDetail(p,tab=null){const state=navCopy(viewState),base='project:'+s
  ]));
  if(editable()&&privileged()&&!(pv2Enabled(p)&&(p.state!=='DRAFT'||accountView))){
   const editor=da157.panel('Add or Update Service','violet',[]);
+  editor.classList.add('sw-service-editor');
+  if(viewState.view==='payment'&&(intakeEnabled(p)||intakeEligible(p))){
+   if(!intakeEnabled(p))editor.append(el('p','Start advance-first payment setup before adding more services.','muted'),button('Set up first advance',()=>intakeSave(p,'enroll')));
+   else if(!intakeVerified(p))editor.append(el('p','Verify the advance first.','muted'),button('Open Payments',()=>root.cpSelectTab?.('payments',true)));
+   else renderIntakeServices(editor,p);
+  }else{
   form(editor,[['service_id','Add or update existing service','',{required:true,options:[['','Select service'],...registry.catalog.map(x=>[x.id,x.label])]}],['billing_type','Billing type','MONTHLY',{options:['MONTHLY','ONE_TIME','YEARLY','OTHER'].map(x=>[x,x])}],['amount','Agreed amount (₹)','',{type:'number',step:'0.01'}]],'Save service',d=>change(p,'service',d)).classList.add('d-form','d-service-form');
   if(p.state==='DRAFT')editor.append(button('Sync to Monthly Primary Projects',()=>change(p,'sync')));
   else editor.append(el('p','Synced — same project, no duplicate.','muted'));
+  }
   profileWorkspace.append(editor);
  }
  const team=da157.panel('Project Assignments','neutral',da157.grid('d-team',prismTeam(p).map(member=>{
@@ -1184,6 +1227,7 @@ function renderV2Payments(root,p){
    if(op==='request'&&String(e.message).includes('Review the existing correction first')){await correctionHistory(values.receipt_id);return;}
    if(area.isConnected){area.querySelector('.sw-error')?.remove();const error=el('p',e.message||'Payment correction failed. Refresh before retrying.','sw-error');error.setAttribute('role','alert');area.prepend(error);}throw e;
   }
+  if(intakeEnabled(p))result=await core('detail',{id:p.id,view:viewState.view});
   drawDetail(result);
   if(op==='request'&&reviewNow){
    msg('Correction requested. Review the old and new entry, then confirm.');
@@ -1236,6 +1280,7 @@ function renderV2Payments(root,p){
    const controls=el('div','','pv2-controls');
    if(t.verification_state==='PENDING')controls.append(act('Verify',()=>{if(confirm('Verify only after checking the bank.'))return run(()=>save('verify',{receipt_id:t.id}));}));
    if(correctionAvailable)controls.append(act('Edit',()=>editReceipt(key,period,t,'EDIT')),act('Cancel',()=>editReceipt(key,period,t,'CANCEL')));
+   if(intakeEnabled(p)&&Number(period.month)===(period.scope==='PRIMARY'?1:0)&&t.verification_state==='VERIFIED')row.append(el('small','If allocated from an advance, correction requires linked-payment support.','dp-label'));
    row.append(controls);
   }
   parent.append(row);
@@ -1320,8 +1365,37 @@ function renderV2Payments(root,p){
    panel.append(grid);
   });
  }
+ function intakePanel(){
+  const i=p.intake_v3, draft=p.state==='DRAFT',wrap=el('section','','dp-group sw-intake-card');
+  const head=el('div','','pv2-head');head.append(el('h3',draft?'First advance':'Advance allocation'),ui15Badge(intakeVerified(p)?'Verified advance':'Awaiting verification',intakeVerified(p)?'green':'orange'));wrap.append(head);
+  const amounts=el('div','','sw-intake-metrics');
+  for(const [label,value] of [['Verified advance',i.verified_total],['Not yet allocated',i.unallocated_verified]]){const x=el('div','','dp-kpi');x.append(el('span',label,'dp-label'),el('strong',money(value)));amounts.append(x);}wrap.append(amounts);
+  if(admin&&draft){const add=act('+ Add advance',()=>go('Add first advance',panel=>{
+   const request_id=crypto.randomUUID();
+   const fields=[['amount','Amount received (₹)','',{type:'number',min:'0.01',step:'0.01',required:true}],['date','Payment date',istDate(),{type:'date',required:true}],['gst_record','GST on payment','UNCONFIRMED',{options:[['UNCONFIRMED','Not confirmed'],['WITH_GST','With GST'],['WITHOUT_GST','Without GST']]}],['destination','Received in','Not confirmed',{options:[['Not confirmed','Not confirmed']]}],['mode','Payment mode','UPI',{options:[['UPI','UPI'],['BANK','Bank transfer'],['CASH','Cash'],['OTHER','Other']]}],['reference','Transaction ID / UTR (optional)','',{max:200}]];
+   const f=form(panel,fields,'Save for verification',d=>intakeSave(p,'advance_add',{...d,amount:Number(d.amount),request_id}));
+   const gst=f.querySelector('[name=gst_record]'),dest=f.querySelector('[name=destination]');
+   gst.onchange=()=>{const list=({WITH_GST:['UPI','Razorpay','Digital Adbird account'],WITHOUT_GST:['Mr. Rajesh Sir','Mr. Dev Sir'],UNCONFIRMED:['Not confirmed']})[gst.value];dest.replaceChildren(...list.map(v=>{const o=el('option',v);o.value=v;return o;}));};
+  }));add.classList.add('sw-primary');wrap.append(add);sec.cpAddPrimary=()=>add.click();sec.cpAddLabel='+ Add advance';}
+  for(const r of i.receipts||[]){
+   const line=el('div','','pv2-receipt'),copy=el('div');copy.append(el('strong',money(r.amount)),el('small',dpLabel(r.received_date)+' · '+r.mode+' · '+r.destination,'dp-label'),el('small',r.gst_record.replaceAll('_',' ')+' · '+(r.reference||'No reference'),'dp-label'));line.append(copy,ui15Badge(r.verification_state,r.verification_state==='VERIFIED'?'green':'orange'));
+   if(admin&&r.verification_state==='PENDING')line.append(act('Verify',()=>{if(confirm('Confirm only after checking the actual received payment.'))return run(()=>intakeSave(p,'advance_verify',{receipt_id:r.id,confirmed:true}));}));
+   const available=Math.max(0,Math.round((Number(r.amount)-Number(r.allocated))*100)/100);
+   if(!draft&&r.verification_state==='VERIFIED')line.append(el('small','Allocated '+money(r.allocated)+' · Available '+money(available),'dp-label'));
+   if(admin&&!draft&&r.verification_state==='VERIFIED'&&available>0){
+    const targets=scopes.filter(k=>['PRIMARY|RECURRING','MAJOR|ONE_TIME'].includes(k)&&pv2GroupModel(p,k).periods.some(x=>Number(x.month)===(k.startsWith('PRIMARY')?1:0)&&dpBalance(x)>0));
+    if(targets.length)line.append(act('Allocate',()=>go('Allocate verified advance',panel=>{const request_id=crypto.randomUUID();form(panel,[['scope','Apply to',targets[0].split('|')[0],{options:targets.map(k=>[k.split('|')[0],k.startsWith('PRIMARY')?'Primary · Month 1':'Major · Installment'])}],['amount','Amount (₹)',available,{type:'number',min:'0.01',step:'0.01',required:true}]],'Allocate advance',d=>intakeSave(p,'allocate',{receipt_id:r.id,request_id,scope:d.scope,amount:Number(d.amount)}));})));
+   }
+   wrap.append(line);
+  }
+  if(draft&&intakeVerified(p))wrap.append(act('Select services',()=>root.cpSelectTab?.('services',true)));
+  if(!draft)wrap.append(el('small','Allocated amounts are already counted in service payments below.','dp-label'));
+  area.append(wrap);
+ }
  function home(){
   area.replaceChildren();
+  if(intakeEnabled(p)){intakePanel();if(p.state==='DRAFT')return;}
+  else if(admin&&intakeEligible(p)){area.append(el('p','Set up first advance before selecting or activating services.','muted'),act('Start advance-first',()=>run(()=>intakeSave(p,'enroll'))));return;}
   if(modern&&p.state==='DRAFT'){area.append(el('p','Add services and activate the project before recording the advance.','muted'));return;}
   for(const scope of scopes){
    const m=pv2GroupModel(p,scope),g=el('section','','dp-group'),head=el('div','','pv2-head'),actions=el('div','','pv2-controls');

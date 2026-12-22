@@ -35,6 +35,10 @@ function client(c,fetcher) {
     const messages={REASON_REQUIRED:'Enter a reason.',TARGET_MONTH_NOT_FOUND:'Choose an existing payment month.',PAYMENT_EXCEEDS_BALANCE:'Payment would exceed the remaining amount.',CORRECTION_WOULD_INVALIDATE_ACTIVE_PAYMENT:'Cannot remove the only verified advance for an assigned or active project.',CANNOT_CHANGE_FUTURE_CYCLE:'Cannot move a payment into a future billing cycle.',CORRECTION_ALREADY_PENDING:'Review the existing correction first.',RECEIPT_CHANGED_REJECT_CORRECTION:'Payment changed. Reject this request and refresh.',CORRECTION_NOT_PENDING:'Correction already reviewed.',RECEIPT_NOT_EDITABLE:'Payment is not editable.'};
     if(Object.hasOwn(messages,data.message))throw fail(data.code==='40001'?409:400,messages[data.message]);
    }
+   if(path.endsWith('/da_crm_intake_v3')&&data.message==='NOT_ENROLLED')throw fail(404,'Advance-first not enrolled');
+   if(data.message==='VERIFY_INTAKE_ADVANCE_FIRST')throw fail(403,'Verify the first advance before adding services or activating.');
+   if(data.message==='LINKED_ADVANCE_REQUIRES_COORDINATED_CORRECTION')throw fail(409,'Allocated advance needs a coordinated correction. This is not available yet.');
+   if(data.message==='ADVANCE_EXCEEDS_UNALLOCATED')throw fail(400,'Amount exceeds the unallocated verified advance.');
    if(data.code==='42501')throw fail(403,'Access denied');
    if(data.message==='INVALID_START_DATE')throw fail(400,'First LIVE date cannot be in the future or before 2000');
    if(data.message==='HISTORICAL_START_REQUIRES_CONFIRMATION')throw fail(400,'Confirm verified uninterrupted past LIVE history');
@@ -247,11 +251,26 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     if(['confirm','reject'].includes(b.op)&&(!uuid(d.correction_id)||(b.op==='confirm'&&d.confirmed!==true)||(b.op==='reject'&&!reason)))return reply(400,{error:'Explicit review is required'});
     return reply(200,{result:await db.rpc('payment_correction',{p_hash,p_action:b.op,p_data:d})});
    }
+   if(b.action==='intake_v3'){
+    if(!v2Available||!me.roles?.some(r=>r==='ADMIN'||r==='SUPER_ADMIN')||me.auditMode===true||b.targetId!==undefined||b.module!==undefined)return reply(403,{error:'Advance-first requires the owner admin workspace.'});
+    if(!['create','enroll','advance_add','advance_verify','allocate'].includes(b.op)||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Invalid advance request'});
+    const d=b.data;
+    if(b.op!=='create'&&(!uuid(d.id)||!validVersion(d.version)))return reply(400,{error:'Refresh the project and retry'});
+    const amount=typeof d.amount==='number'&&Number.isFinite(d.amount)&&d.amount>0&&d.amount<=999999999999.99&&Math.round(d.amount*100)/100===d.amount;
+    if(b.op==='advance_add'){
+     const destinations={WITH_GST:['UPI','Razorpay','Digital Adbird account'],WITHOUT_GST:['Mr. Rajesh Sir','Mr. Dev Sir'],UNCONFIRMED:['Not confirmed']};
+     if(!uuid(d.request_id)||!amount||!/^\d{4}-\d{2}-\d{2}$/.test(d.date||'')||!['UPI','BANK','CASH','OTHER'].includes(d.mode)||typeof d.reference!=='string'||d.reference.length>200||!Object.hasOwn(destinations,d.gst_record)||!destinations[d.gst_record].includes(d.destination))return reply(400,{error:'Check amount, payment date, GST record and receiving account.'});
+    }
+    if(b.op==='advance_verify'&&(!uuid(d.receipt_id)||d.confirmed!==true))return reply(400,{error:'Confirm the actual bank payment first.'});
+    if(b.op==='allocate'&&(!uuid(d.request_id)||!uuid(d.receipt_id)||!amount||!['PRIMARY','MAJOR'].includes(d.scope)))return reply(400,{error:'Check advance allocation.'});
+    return reply(200,{result:await db.rpc('intake_v3',{p_hash,p_action:b.op,p_data:d})});
+   }
    if(b.action==='core'){
     const v2Ops=['payment_add','promise','extend','hold','resume','payment_log'];
     const actions=['options','list','detail','summary','create','edit','sync','service','assign','progress','period','correct_scope','receipt','verify','void','directory','suspension','manager_save',...(v2Available?v2Ops:[])];
     if(!actions.includes(b.op)||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Invalid core request'});
     const d=b.data,admin=me.roles?.some(r=>r==='ADMIN'||r==='SUPER_ADMIN');
+    const includeIntake=d.include_intake===true;delete d.include_intake;
     if(b.op==='create'){
      if(d.lifecycle===true&&!v2Available)return reply(400,{error:'Payment V2 is unavailable in this environment.'});
      if(v2Available)d.lifecycle=true;else delete d.lifecycle;
@@ -284,7 +303,11 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     }
     const routed=v2Available&&['create','detail','sync','service','assign','progress','receipt','verify','void','period','correct_scope','edit',...v2Ops].includes(b.op);
     const result=await db.rpc(routed?'lifecycle_v2':'core',{p_hash,p_action:b.op,p_data:d});
-    return reply(200,{result:b.op==='options'?{...result,paymentV2Available:v2Available,paymentCorrectionAvailable:v2Available}:result});
+    if(b.op==='detail'&&includeIntake&&v2Available&&admin&&me.auditMode!==true&&d.view==='payment'&&result?.payment_v2?.enabled===true){
+     try{return reply(200,{result:await db.rpc('intake_v3',{p_hash,p_action:'detail',p_data:{id:d.id}})});}
+     catch(e){if(e.status!==404||e.message!=='Advance-first not enrolled')throw e;}
+    }
+    return reply(200,{result:b.op==='options'?{...result,paymentV2Available:v2Available,paymentCorrectionAvailable:v2Available,advanceFirstAvailable:v2Available}:result});
    }
    if(b.action==='listUsers')return reply(200,{users:await db.rpc('list_users',{p_hash})});
    if(b.action==='createUser'){

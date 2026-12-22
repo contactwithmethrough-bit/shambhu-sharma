@@ -527,3 +527,32 @@ html body #workspaceContent #coreBody .sw-sidebar .sw-nav-button[data-sw-tab=tra
 #coreBody .sw-workspace .pv2-menu button:disabled{opacity:.60;cursor:not-allowed}
 @media(max-width:1000px){html body #workspaceContent #coreBody .sw-list{grid-template-columns:minmax(0,1fr)}html body #workspaceContent #coreBody .sw-sidebar{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:380px){html body #workspaceContent #coreBody .sw-sidebar{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* R3B: contrast + compact advance-first controls; theme follows actual input surface. */
+html body #workspaceContent #coreBody .sw-sidebar .sw-nav-button[data-sw-tab=overview]{
+ background:var(--pv3-sapphire-bg)!important;color:var(--pv3-sapphire-ink)!important;border:1px solid var(--pv3-sapphire-edge)!important;-webkit-text-fill-color:currentColor!important
+}
+html body #workspaceContent #coreBody .sw-service-editor :is(input:not([type=checkbox]),select,textarea),
+html body #workspaceContent #coreBody .sw-service-editor select option,
+html body #workspaceContent #coreBody #paymentLedger.pv2 :is(input:not([type=checkbox]),select,textarea,option){
+ background:var(--pv3-surface)!important;color:var(--pv3-ink)!important;-webkit-text-fill-color:var(--pv3-ink)!important;opacity:1;min-width:0;max-width:100%;
+}
+html body #workspaceContent #coreBody .sw-service-editor :is(input,textarea)::placeholder{color:var(--pv3-muted)!important;-webkit-text-fill-color:var(--pv3-muted)!important}
+#coreBody .sw-service-choices{display:grid;gap:8px;grid-column:1/-1;min-width:0}
+html body #workspaceContent #coreBody .sw-service-choice{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;background:var(--pv3-surface)!important;border:1px solid var(--pv3-edge);color:var(--pv3-ink)!important;border-radius:10px;padding:9px;min-width:0}
+html body #workspaceContent #coreBody .sw-service-choice label{color:var(--pv3-ink)!important;-webkit-text-fill-color:currentColor!important;min-width:0;overflow-wrap:anywhere;margin:0!important}
+html body #workspaceContent #coreBody .sw-service-check{display:flex;align-items:center;gap:8px;font-weight:650;font-size:14px}
+html body #workspaceContent #coreBody .sw-service-check input{width:20px!important;height:20px!important;min-height:20px!important;min-width:20px!important;flex:0 0 20px;margin:0!important;accent-color:#456fe0}
+html body #workspaceContent #coreBody .sw-service-choice select:disabled,
+html body #workspaceContent #coreBody .sw-service-choice input:disabled{opacity:.55}
+#coreBody .sw-service-editor button{margin-top:8px!important}
+#coreBody .sw-intake-card{min-width:0;overflow-wrap:anywhere}
+#coreBody .sw-intake-card .pv2-receipt{margin-top:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:start}
+#coreBody .sw-intake-card .pv2-receipt>button{grid-column:1/-1}
+#coreBody .sw-intake-card .pv2-receipt small{display:block;line-height:1.4}
+#coreBody .sw-intake-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+#coreBody .sw-intake-card>.pv2-action{width:100%;margin:5px 0}
+@media(max-width:600px){
+ html body #workspaceContent #coreBody .sw-service-choice{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #coreBody .sw-service-check{grid-column:1/-1}
+}
