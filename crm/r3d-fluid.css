@@ -1,0 +1,46 @@
+/* Motion values ported from approved Style 4 — One UI Fluid Cards.
+   Existing theme palettes are retained, not copied from preview fixtures. */
+:root { --r3d-motion: cubic-bezier(.22,1,.36,1); }
+html body #workspaceContent :is(.actions,.pv2-controls,.cp-card-head,.sw-hero-actions,.r3d-action-row) { gap:10px!important; flex-wrap:wrap; min-width:0; }
+html body #workspaceContent :is(.actions,.pv2-controls,.r3d-action-row) > button { margin:0!important; min-height:44px; white-space:normal; overflow-wrap:anywhere; }
+html body #workspaceContent .r3d-action-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin:10px 0; }
+html body #workspaceContent .r3d-action-row > button { width:100%; min-width:0; }
+html body #workspaceContent :is(.cp-row-value,.sw-progress-copy,.cp-card-head,.d-teamcard,.sw-hero-identity) { min-width:0; overflow-wrap:anywhere; }
+html body #workspaceContent .sw-hero-actions > button { width:100%!important; margin:0!important; min-height:44px; }
+html body #workspaceContent .sw-nav-button { min-height:46px; padding:7px 6px!important; white-space:normal; line-height:1.25!important; }
+html body #workspaceContent .r3d-compact-team .d-teamcard { padding:12px!important; }
+html body #workspaceContent .r3d-user-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr)); gap:12px; }
+html body #workspaceContent .r3d-user-card { display:grid; gap:8px; min-width:0; padding:12px!important; border-radius:14px; background:var(--pv3-surface); color:var(--pv3-ink); border:1px solid var(--pv3-edge); overflow-wrap:anywhere; }
+html body #workspaceContent .r3d-user-card[data-state="pending"] { background:var(--pv3-list-partial); color:var(--pv3-ink); }
+html body #workspaceContent .r3d-user-card[data-state="active"] { background:var(--pv3-list-paid); color:var(--pv3-ink); }
+html body #workspaceContent .r3d-user-card :is(h3,p,small) { margin:0!important; color:inherit!important; -webkit-text-fill-color:currentColor!important; }
+html body #workspaceContent .r3d-user-card button { width:100%; margin:0!important; min-height:44px; }
+html body #workspaceContent :is(input:not([type=checkbox]):not([type=radio]),select,textarea) { max-width:100%; min-width:0; }
+html body #workspaceContent :is(.sw-service-editor,.r3d-user-card) :is(select,option,textarea,input:not([type=checkbox])) { background:var(--pv3-surface)!important; color:var(--pv3-ink)!important; -webkit-text-fill-color:currentColor!important; }
+@media(max-width:420px) { html body #workspaceContent .r3d-action-row { grid-template-columns:minmax(0,1fr); } }
+@media (prefers-reduced-motion:no-preference) {
+ html body #workspaceContent :is(button,.sw-list-row,.v2-card,.sw-nav-button) { transition:transform 250ms var(--r3d-motion),opacity 150ms ease!important; }
+ html body #workspaceContent :is(button,.v2-card):active:not(:disabled) { transform:scale(.962)!important; }
+ html body #workspaceContent details[open] > :not(summary) { animation:r3d-card-open 260ms var(--r3d-motion) both; transform-origin:top; }
+}
+@keyframes r3d-card-open { from { opacity:0;transform:scaleY(.93) translateY(-6px); } to { opacity:1;transform:none; } }
+@media(prefers-reduced-motion:reduce) { html body #workspaceContent * { animation:none!important; transition:none!important; } }
+/* Reserve header lane rather than letting the navigation cover scroll content. */
+@media(max-width:800px),(pointer:coarse) and (max-height:500px) {
+ html body:is(.da1573,#da1575-specificity).da1572.da1575-edge-ready.workspace-active > main {
+  margin-top:max(var(--da83-top,0px),var(--da1575-header-space,68px))!important;
+  height:calc(100% - max(var(--da83-top,0px),var(--da1575-header-space,68px)) - var(--da83-bottom,0px))!important;
+  padding-top:0!important;min-height:0!important;
+ }
+ html body:is(.da1573,#da1575-specificity).da1572.da1575-edge-ready.workspace-active #workspaceContent {
+  padding-top:8px!important;scroll-padding-top:8px!important;
+ }
+ html body:is(.da1573,#da1575-specificity).da1572.da1575-edge-ready.workspace-active > main:has(> :is(#auditModeBar,#accountViewBar):not([hidden])) {padding-top:0!important}
+}
+html body #workspaceContent .sw-list-toolbar {gap:10px!important;flex-wrap:wrap}
+html body #workspaceContent .sw-list-toolbar > button {margin:0!important}
+html body #workspaceContent #userList {display:grid;gap:12px}
+html body #workspaceContent .r3d-user-card[data-state="disabled"] {background:var(--pv3-surface);border-color:var(--pv3-edge)}
+html body #workspaceContent .r3d-note-history {margin-top:8px;overflow-wrap:anywhere}
+html body #workspaceContent .r3d-note-history p {white-space:pre-wrap}
+html body #workspaceContent .sw-service-editor :is(select,option,input:not([type=checkbox])) {background:var(--pv3-surface,#fff)!important;color:var(--pv3-ink,#182235)!important;-webkit-text-fill-color:currentColor!important}

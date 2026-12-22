@@ -194,7 +194,7 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     return reply(200,{result:await db.rpc('daily_entry',{p_hash,p_target:b.targetId??null,p_action:b.op,p_data:b.data})});
    }
    if(me.auditMode===true){
-    const reads={core:['options','list','detail','summary','directory','payment_log'],campaigns:['list','summary','detail','history'],reports:['list','detail'],leads:['list','detail','history','portal_links'],payment_planner:['read'],payment_correction:['history'],customer_workspace:['list','read','read_project']};
+    const reads={core:['options','list','detail','summary','directory','payment_log'],campaigns:['list','summary','detail','history'],reports:['list','detail'],leads:['list','detail','history','portal_links'],payment_planner:['read'],payment_correction:['history'],customer_workspace:['list','read','read_project'],r3d_customer:['source_read','deleted_list']};
     const viewReads={profile:['open'],core:['options','list','detail','summary'],campaigns:['list','summary','detail','history'],reports:['list','detail'],leads:['list','detail','history']};
     const read=b.action==='listUsers'||(Object.hasOwn(reads,b.action)&&reads[b.action].includes(b.op))||(b.action==='accountView'&&Object.hasOwn(viewReads,b.module)&&viewReads[b.module].includes(b.op));
     if(!read)return reply(403,{error:'Audit Mode is read-only. Switch to Super Admin Mode to make changes.'});
@@ -275,8 +275,18 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
      if(!uuid(d.request_id)||!amount||!/^\d{4}-\d{2}-\d{2}$/.test(d.date||'')||!['UPI','BANK','CASH','OTHER'].includes(d.mode)||typeof d.reference!=='string'||d.reference.length>200||!Object.hasOwn(destinations,d.gst_record)||!destinations[d.gst_record].includes(d.destination))return reply(400,{error:'Check amount, payment date, GST record and receiving account.'});
     }
     if(b.op==='advance_verify'&&(!uuid(d.receipt_id)||d.confirmed!==true))return reply(400,{error:'Confirm the actual bank payment first.'});
-    if(b.op==='allocate'&&(!uuid(d.request_id)||!uuid(d.receipt_id)||!amount||!['PRIMARY','MAJOR'].includes(d.scope)))return reply(400,{error:'Check advance allocation.'});
+    if(b.op==='allocate'&&(!uuid(d.request_id)||!uuid(d.receipt_id)||!amount||!['PRIMARY','MAJOR'].includes(d.scope)||(d.kind!==undefined&&!['RECURRING','ONE_TIME'].includes(d.kind))))return reply(400,{error:'Check advance allocation.'});
     return reply(200,{result:await db.rpc('intake_v3',{p_hash,p_action:b.op,p_data:d})});
+   }
+   if(['r3d_services','r3d_customer'].includes(b.action)){
+    if(!v2Available||b.targetId!==undefined||b.module!==undefined||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Invalid workflow request'});
+    const allowed=b.action==='r3d_services'?['revise','adjust_once']:['deleted_list','delete','restore','source_read','source_set'];
+    if(!allowed.includes(b.op))return reply(400,{error:'Invalid workflow action'});
+    const admin=me.roles?.some(r=>r==='ADMIN'||r==='SUPER_ADMIN');
+    const source=['source_read','source_set'].includes(b.op);
+    if(!admin&&!(source&&me.roles?.some(r=>['RM','PRIMARY_DEV','MAJOR_DEV'].includes(r))))return reply(403,{error:'Access denied'});
+    if(me.auditMode===true&&!['source_read','deleted_list'].includes(b.op))return reply(403,{error:'Audit Mode is read-only'});
+    return reply(200,{result:await db.rpc(b.action,{p_hash,p_action:b.op,p_data:b.data})});
    }
    if(b.action==='core'){
     const v2Ops=['payment_add','promise','extend','hold','resume','payment_log','first_promise','first_live_approve','first_live_revoke'];
@@ -315,7 +325,7 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
       if(b.op==='service'&&project.state!=='DRAFT')return reply(409,{error:'V2 service fees are locked after activation; fee-change workflow is pending.'});
       if(b.op==='sync'&&project.state==='DRAFT'){
        const active=project.services?.filter(s=>s.state==='ACTIVE')||[];
-       if(!active.length||active.some(s=>!(s.category==='PRIMARY'&&s.billing_type==='MONTHLY'||s.category==='MAJOR'&&s.billing_type==='ONE_TIME')||!(Number(s.agreed_amount)>0)))return reply(400,{error:'V2 supports positive-fee Primary Monthly and Major One-time services only.'});
+       if(!active.length||active.some(s=>!(s.category==='PRIMARY'&&['MONTHLY','ONE_TIME'].includes(s.billing_type)||s.category==='MAJOR'&&s.billing_type==='ONE_TIME')||!(Number(s.agreed_amount)>0)))return reply(400,{error:'Choose a positive fee and a supported monthly or one-time service.'});
       }
       if(b.op==='void'&&!project.periods?.some(p=>p.receipts?.some(t=>t.id===d.receipt_id&&t.verification_state==='PENDING')))return reply(409,{error:'Verified receipts cannot be voided in V2 until the correction workflow is available.'});
       if(b.op==='progress'&&['meta_status','google_status'].includes(d.field)){
