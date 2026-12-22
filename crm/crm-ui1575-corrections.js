@@ -9,9 +9,10 @@
  // restores it on Back. Read that real position; never reset the renderer ourselves.
  function syncBrand(){
    const h=header();if(!h)return;
+   if(!compact.matches){if(h.classList.contains('da1575-away-top'))h.classList.remove('da1575-away-top');return;}
    const workspace=document.getElementById('workspaceContent');
    const owner=workspace||document.scrollingElement;
-   const away=compact.matches && document.body.classList.contains('workspace-active') &&
+   const away=document.body.classList.contains('workspace-active') &&
      !!owner && Number(owner.scrollTop)>0;
    if(h.classList.contains('da1575-away-top')!==away)h.classList.toggle('da1575-away-top',away);
  }

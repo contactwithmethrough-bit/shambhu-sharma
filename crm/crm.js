@@ -95,8 +95,8 @@ function keepDashboardSnapshot(action,body) {
 const da88Ram=new Map();
 let da88Bytes=0,da88Generation=0;
 const r3fWarmReads=new Map(),r3fBackgroundSignals=new WeakSet();
-let r3fWarmQueue=[],r3fWarmTimer=0,r3fQuiet=0;
-function r3fClearWarm(){clearTimeout(r3fWarmTimer);r3fWarmTimer=0;r3fWarmQueue=[];for(const job of r3fWarmReads.values())job.controller.abort();r3fWarmReads.clear();}
+let r3fWarmQueue=[],r3fWarmTimer=0,r3fQuiet=0,r3fViewportObs=null;
+function r3fClearWarm(){clearTimeout(r3fWarmTimer);r3fWarmTimer=0;r3fWarmQueue=[];r3fViewportObs?.disconnect();r3fViewportObs=null;for(const job of r3fWarmReads.values())job.controller.abort();r3fWarmReads.clear();}
 function r3fScope(){return {actor:me,ctx:accountView,mode:auditMode,epoch:navEpoch,generation:da88Generation};}
 function r3fValid(q){return !!me&&q.actor===me&&q.ctx===accountView&&q.mode===auditMode&&q.epoch===navEpoch&&q.generation===da88Generation;}
 function r3fProjectKey(view,id){return JSON.stringify([view,id]);}
@@ -119,10 +119,38 @@ function r3fPumpWarm(){
   if(r3fWarmQueue.length&&r3fWarmReads.size<2)r3fPumpWarm();
  },120);
 }
+function r3fEnqueueWarm(view,id,priority=false){
+ if(!me||document.hidden||!navCurrent)return;
+ const key=r3fProjectKey(view,id);
+ if(r3fWarmReads.has(key))return;
+ const scope=r3fScope(),frame=navCurrent;
+ r3fWarmQueue=r3fWarmQueue.filter(q=>!(q.view===view&&q.id===id));
+ const item={view,id,scope,frame};
+ if(priority)r3fWarmQueue.unshift(item);else r3fWarmQueue.push(item);
+ if(r3fWarmQueue.length>18)r3fWarmQueue.length=18;
+ r3fPumpWarm();
+}
 function r3fWarmProjects(view,rows){
  if(!me||document.hidden||!navCurrent)return;
  const scope=r3fScope(),frame=navCurrent;
- r3fWarmQueue=rows.slice(0,8).map(p=>({view,id:p.id,scope,frame}));r3fPumpWarm();
+ r3fWarmQueue=rows.slice(0,6).map(p=>({view,id:p.id,scope,frame}));r3fPumpWarm();
+}
+function r3fObserveButton(b,view,id){
+ if(typeof IntersectionObserver!=='function')return;
+ if(!r3fViewportObs){
+  const root=$('workspaceContent');
+  if(!root)return;
+  r3fViewportObs=new IntersectionObserver(entries=>{
+   if(!me||document.hidden||pending)return;
+   for(const e of entries){
+    if(!e.isIntersecting)continue;
+    const el=e.target,meta=el._r3fWarm;
+    if(meta&&el.isConnected&&r3fValid(meta.scope))r3fEnqueueWarm(meta.view,meta.id,true);
+   }
+  },{root,rootMargin:'220px 0px',threshold:0.01});
+ }
+ b._r3fWarm={view,id,scope:r3fScope()};
+ r3fViewportObs.observe(b);
 }
 function r3fProjectButton(b,view,id){
  const scope=r3fScope();
@@ -130,6 +158,7 @@ function r3fProjectButton(b,view,id){
  b.addEventListener('pointerenter',warm,{passive:true});
  b.addEventListener('pointerdown',warm,{passive:true});
  b.addEventListener('focus',warm);
+ r3fObserveButton(b,view,id);
  return b;
 }
 async function r3fReadProject(view,id,signal){
@@ -229,7 +258,7 @@ function da89Save(){
  if(!f||!me||!f.da89Ready||f.da89Bad||!da89CoreKey(f.key)||$('core').hidden)return;
  const root=$('coreBody');
  // Never reuse unfinished screens, sensitive forms or unsubmitted edits.
- if(root.querySelector('.crm-placeholder,input[type=password],input[type=file]')||root.querySelectorAll('*').length>3500)return;
+ if(root.querySelector('.crm-placeholder,.r3f-streaming,input[type=password],input[type=file]')||root.querySelectorAll('*').length>3500)return;
  for(const control of root.querySelectorAll('input,textarea,select')){
   const value=control.matches('input[type=checkbox],input[type=radio]')?control.checked:control.value;
   const baseline=f.da89Controls?.get(control);
@@ -256,10 +285,11 @@ function da89RestoreCore(frame,entry,enter=false){
   root.cpSelectTab=entry.selectTab||null;
   if(entry.tab&&typeof entry.selectTab==='function')entry.selectTab(entry.tab,false);
   if(entry.paymentArea&&entry.paymentNodes)entry.paymentArea.replaceChildren(...entry.paymentNodes);
+  if(sameTheme)show('core');
  };
  if(sameTheme&&window.da77Contrast?.withSuspended)window.da77Contrast.withSuspended(applyRestore);
- else applyRestore();
- show('core');queueTablesIn(root);
+ else {applyRestore();show('core');}
+ queueTablesIn(root);
  frame.da89Ready=true;
  return true;
 }
@@ -1148,6 +1178,13 @@ async function saveAssignmentIntent(p,role,current,d){
 }
 // Compact project menu and one reusable section dialog. Existing forms and listeners are moved, not recreated.
 let cpRemember={key:'',tab:'overview'};
+const r3fReducedMotionMQ=window.matchMedia('(prefers-reduced-motion: reduce)');
+function r3fAnimatePane(pane,reverse=false){
+ if(!pane||typeof pane.animate!=='function'||r3fReducedMotionMQ.matches)return;
+ for(const a of pane.getAnimations?.()||[])a.cancel();
+ const start=reverse?'translate3d(0,-14px,0) scale(.975)':'translate3d(0,18px,0) scale(.965)';
+ pane.animate([{opacity:.35,transform:start},{opacity:1,transform:'translate3d(0,0,0) scale(1)'}],{duration:270,easing:'cubic-bezier(.22,1,.36,1)'});
+}
 function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p){
  const key=[me?.id||'',accountView?.user?.id||'',auditMode?'audit':'normal',viewState.view,viewState.kind||'',p.id].join('|');
  const all=[...studio.children],serviceNodes=[...profileWorkspace.children].filter(n=>n!==profile),workNodes=all.filter(n=>n!==profileWorkspace&&n!==team),payment=root.querySelector('#paymentLedger');
@@ -1171,10 +1208,17 @@ function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p){
    navCurrent.da89Ready=true;
   }
   active=name;cpRemember={key,tab:name};
-  if(payment){if(name==='payments')panels.get('payments').append(payment);else{paymentHost.append(payment);if(previous==='payments')payment.cpHome?.();}}
-  for(const b of sidebar.querySelectorAll('button[data-sw-tab]'))b.setAttribute('aria-current',b.dataset.swTab===name?'page':'false');
-  for(const [k,pane] of panels)pane.hidden=k!==name;
-  if(user&&previous!==name){da89RememberControls(navCurrent);const pane=panels.get(name);if(typeof pane.animate==='function'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)pane.animate([{opacity:.35,transform:'translate3d(0,18px,0) scale(.965)'},{opacity:1,transform:'translate3d(0,0,0) scale(1)'}],{duration:270,easing:'cubic-bezier(.22,1,.36,1)'});}
+  const curTheme=document.documentElement.dataset.da77Theme||'',nextPane=panels.get(name);
+  const tabSameTheme=nextPane?._da77Theme===curTheme;
+  const applyTabDOM=()=>{
+   if(payment&&(name==='payments'||previous==='payments')){if(name==='payments')panels.get('payments').append(payment);else{paymentHost.append(payment);payment.cpHome?.();}}
+   for(const b of sidebar.querySelectorAll('button[data-sw-tab]'))b.setAttribute('aria-current',b.dataset.swTab===name?'page':'false');
+   for(const [k,pane] of panels)pane.hidden=k!==name;
+  };
+  if(tabSameTheme&&window.da77Contrast?.withSuspended)window.da77Contrast.withSuspended(applyTabDOM);
+  else {applyTabDOM();if(nextPane)nextPane._da77Theme=curTheme;}
+  if(user&&previous!==name){da89RememberControls(navCurrent);r3fAnimatePane(panels.get(name),false);}
+  else if(!user&&navRestoring&&previous!==name){r3fAnimatePane(panels.get(name),true);}
  }
  // Original roles, assignment timestamps, billing edits and progress Save actions remain in their original nodes.
  add('overview','Overview',[overview]);
@@ -2131,9 +2175,32 @@ async function openPaymentOverview(filter='all'){
  }
  const groups=r3ePaymentGroups(t.entries,filter),list=el('div','','sw-list r3e-payment-results');
  root.append(el('p',groups.length+' customers · '+groups.reduce((n,g)=>n+g.entries.length,0)+' matching billing periods','muted'));
- for(const g of groups)list.append(r3ePaymentCard(g,filter,view,label));
+ const firstBatch=groups.slice(0,12),rest=groups.slice(12);
+ const frag=document.createDocumentFragment();
+ for(const g of firstBatch)frag.append(r3ePaymentCard(g,filter,view,label));
+ list.append(frag);
  if(!groups.length)list.append(el('p','No matching billing periods.','muted'));
- root.append(list);$('workspaceContent').scrollTop=0;r3fWarmProjects(view,groups.map(g=>g.p));
+ root.append(list);$('workspaceContent').scrollTop=0;r3fWarmProjects(view,firstBatch.map(g=>g.p));
+ if(rest.length){
+  list.classList.add('r3f-streaming');
+  const frame=navCurrent,actor=me,ctx=accountView,mode=auditMode;
+  let idx=0;
+  const pump=()=>{
+   if(!list.isConnected||navCurrent!==frame||me!==actor||accountView!==ctx||auditMode!==mode){list.classList.remove('r3f-streaming');return;}
+   const chunk=document.createDocumentFragment(),end=Math.min(rest.length,idx+10);
+   for(;idx<end;idx++)chunk.append(r3ePaymentCard(rest[idx],filter,view,label));
+   const appendChunk=()=>list.append(chunk);
+   if(idx<rest.length){
+    if(window.da77Contrast?.withSuspended)window.da77Contrast.withSuspended(appendChunk);else appendChunk();
+    requestAnimationFrame(pump);
+   }else{
+    list.classList.remove('r3f-streaming');
+    appendChunk();
+    window.da77Contrast?.scheduleFull?.();
+   }
+  };
+  requestAnimationFrame(pump);
+ }
 }
 // UI.13 trial: dashboard composition only. Uses existing authorized reads.
 function dashboardTabs(root){const nav=el('nav','','ref-tabs');nav.setAttribute('aria-label','Dashboard shortcuts');for(const [label,fn] of [['Overview',()=>{$('workspaceContent').scrollTop=0;}],['Campaigns',()=>openCampaigns()],['Projects',()=>openProjectSubset('primary')],['Customers',()=>openCustomerIndex()],['Payments',()=>openPaymentOverview()],...(privileged()?[['Team',()=>openTeamIndex()]]:[])]){const b=readButton(label,fn);if(label==='Overview')b.setAttribute('aria-current','page');nav.append(b);}root.append(nav);}

@@ -18,13 +18,19 @@ html body #workspaceContent .r3d-user-card button { width:100%; margin:0!importa
 html body #workspaceContent :is(input:not([type=checkbox]):not([type=radio]),select,textarea) { max-width:100%; min-width:0; }
 html body #workspaceContent :is(.sw-service-editor,.r3d-user-card) :is(select,option,textarea,input:not([type=checkbox])) { background:var(--pv3-surface)!important; color:var(--pv3-ink)!important; -webkit-text-fill-color:currentColor!important; }
 @media(max-width:420px) { html body #workspaceContent .r3d-action-row { grid-template-columns:minmax(0,1fr); } }
+/* R3F: Instant touch feedback & off-screen rendering containment (120Hz budget) */
+html body #workspaceContent :is(button,.sw-list-row,.v2-card,.sw-nav-button,.r3e-payment-card) { touch-action:manipulation; }
+html body #workspaceContent :is(.sw-list-row,.r3e-payment-card,.d-campaign-record,.d-directory) {
+ content-visibility:auto;
+ contain-intrinsic-size:auto 190px;
+}
 @media (prefers-reduced-motion:no-preference) {
  html.mlg-enabled.hv-enabled body #workspaceContent :is(button,.sw-list-row,.v2-card,.sw-nav-button),
- html body #workspaceContent :is(button,.sw-list-row,.v2-card,.sw-nav-button) { transition:transform 250ms var(--r3d-motion),opacity 150ms ease!important; }
+ html body #workspaceContent :is(button,.sw-list-row,.v2-card,.sw-nav-button) { transition:transform 220ms var(--r3d-motion),opacity 140ms ease!important; }
  html.mlg-enabled.hv-enabled body #workspaceContent :is(button,.v2-card):active:not(:disabled),
- html body #workspaceContent :is(button,.v2-card):active:not(:disabled) { transform:scale(.962)!important; }
+ html body #workspaceContent :is(button,.v2-card):active:not(:disabled) { transform:scale(.962)!important; transition-duration:90ms!important; }
  html.mlg-enabled.hv-enabled body #workspaceContent details[open] > :not(summary),
- html body #workspaceContent details[open] > :not(summary) { animation:r3d-card-open 260ms var(--r3d-motion) both; transform-origin:top; }
+ html body #workspaceContent details[open] > :not(summary) { animation:r3d-card-open 240ms var(--r3d-motion) both; transform-origin:top; }
 }
 @keyframes r3d-card-open { from { opacity:0;transform:scaleY(.93) translateY(-6px); } to { opacity:1;transform:none; } }
 @media(prefers-reduced-motion:reduce) { html body #workspaceContent * { animation:none!important; transition:none!important; } }

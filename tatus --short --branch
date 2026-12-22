@@ -1,0 +1,27 @@
+[1mdiff --git a/api/crm.mjs b/api/crm.mjs[m
+[1mindex f2e1227..caf534b 100644[m
+[1m--- a/api/crm.mjs[m
+[1m+++ b/api/crm.mjs[m
+[36m@@ -171,7 +171,7 @@[m [mexport function makeHandler({env=process.env,fetcher=fetch}={}) {[m
+     return reply(200,{result:await db.rpc('daily_entry',{p_hash,p_target:b.targetId??null,p_action:b.op,p_data:b.data})});[m
+    }[m
+    if(me.auditMode===true){[m
+[31m-    const reads={core:['options','list','detail','summary','directory'],campaigns:['list','summary','detail','history'],reports:['list','detail'],leads:['list','detail','history','portal_links']};[m
+[32m+[m[32m    const reads={core:['options','list','detail','summary','directory'],campaigns:['list','summary','detail','history'],reports:['list','detail'],leads:['list','detail','history','portal_links'],payment_planner:['read']};[m
+     const viewReads={profile:['open'],core:['options','list','detail','summary'],campaigns:['list','summary','detail','history'],reports:['list','detail'],leads:['list','detail','history']};[m
+     const read=b.action==='listUsers'||(Object.hasOwn(reads,b.action)&&reads[b.action].includes(b.op))||(b.action==='accountView'&&Object.hasOwn(viewReads,b.module)&&viewReads[b.module].includes(b.op));[m
+     if(!read)return reply(403,{error:'Audit Mode is read-only. Switch to Super Admin Mode to make changes.'});[m
+[1mdiff --git a/crm/crm.js b/crm/crm.js[m
+[1mindex 1ca06a4..b1b7c24 100644[m
+[1m--- a/crm/crm.js[m
+[1m+++ b/crm/crm.js[m
+[36m@@ -81,7 +81,8 @@[m [mconst dashboardReads={[m
+  leads:['list','detail','history','portal_links'],smart_import:['mapping'],[m
+  weekly_reports:['list','detail','history','mapping'],[m
+  monthly_reports:['list','detail','history','mapping'],[m
+[31m- scoreboard:['read'],followup_monitor:['read'],daily_entry:['read'][m
+[32m+[m[32m scoreboard:['read'],followup_monitor:['read'],daily_entry:['read'],[m
+[32m+[m[32m payment_planner:['read'][m
+ };[m
+ function keepDashboardSnapshot(action,body) {[m
+  if(action==='me'||action==='listUsers')return true;[m

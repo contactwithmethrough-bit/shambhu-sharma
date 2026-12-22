@@ -16,7 +16,16 @@ html:root[data-da77-theme="co"] {
  --da77-green:linear-gradient(145deg,#197b5c,#114638);
  --da1592-canvas:radial-gradient(ellipse at 0% 34%,#112951 0%,transparent 60%),radial-gradient(ellipse at 100% 54%,#30143e 0%,transparent 62%),linear-gradient(145deg,#0d1731 0%,#0c0e1e 55%,#1d102b 100%);
  --da1592-cta:linear-gradient(100deg,#773ae9,#2c54db);
- background:var(--da1592-canvas) fixed!important;
+ background:#0d1731!important;
+}
+html:root[data-da77-theme="co"]::before {
+ content:"";
+ position:fixed;
+ inset:0;
+ z-index:-1;
+ pointer-events:none;
+ background:var(--da1592-canvas);
+ transform:translateZ(0);
 }
 html:root[data-da77-theme="co"] body.da1573 {background:transparent!important;color:var(--da74-text)!important;}
 html:root[data-da77-theme="co"] body.da1573 > footer {background:transparent!important}
@@ -145,36 +154,36 @@ html:root[data-da77-theme="co"] body:is(.da1573,#da1596-specificity) #workspaceC
 html:root[data-da77-theme="co"] body:is(.da1573,#da1596-specificity) #workspaceContent #dashboard .da1596-extra[data-da1596-tone=pending]{--da1596-a:#254d93e3;--da1596-b:#183975d9;--da1596-edge:#8294bc88}
 html:root[data-da77-theme="co"] body:is(.da1573,#da1596-specificity) #workspaceContent #dashboard .da1596-extra[data-da1596-tone=leads]{--da1596-a:#252d49e3;--da1596-b:#191d34d9;--da1596-edge:#7888b488}
 html:root[data-da77-theme="co"] body:is(.da1573,#da1596-specificity) #workspaceContent #dashboard :is(.da1573-overview-pair>.da1573-verified,.da1573-overview-pair>.da1573-deadline,.da1573-overview-kpis>.da1573-kpi,.da1594-monitor-grid>button.da1594-monitor-card,.ref-extra-kpis>.da1596-extra){
- background:linear-gradient(145deg,var(--da1596-a),var(--da1596-b))!important;background:linear-gradient(155deg,#ffffff18 0%,#ffffff05 34%,transparent 65%),linear-gradient(145deg,var(--da1596-a),var(--da1596-b))!important;border:1px solid var(--da1596-edge,#ffffff24)!important;
+ background:linear-gradient(155deg,#ffffff18 0%,#ffffff05 34%,transparent 65%),linear-gradient(145deg,var(--da1596-a),var(--da1596-b))!important;border:1px solid var(--da1596-edge,#ffffff24)!important;
  box-shadow:inset 0 1px 0 #ffffff25,0 6px 20px #00000012!important;
- backdrop-filter:blur(14px) saturate(125%);-webkit-backdrop-filter:blur(14px) saturate(125%);
+ backdrop-filter:none;-webkit-backdrop-filter:none;
 }
 html:root[data-da77-theme="co"] body:is(.da1573,#da1596-specificity) #workspaceContent #dashboard .da1596-extra :is(.v2-label,.v2-value,.v2-sub,.v2-icon){color:#fff!important;-webkit-text-fill-color:currentColor!important}
 html:root[data-da77-theme="co"] body:is(.da1573,#da1596-specificity) #workspaceContent #dashboard .da1596-extra[data-da1596-tone=pending] .v2-value{color:#ffdb65!important;-webkit-text-fill-color:currentColor!important}
 html:root[data-da77-theme="co"] body:is(.da1573,#da1596-specificity) #workspaceContent #dashboard :is(.ref-tabs,.ref-segment,details.mlg-trend-details,details.ref-quick){
  background:var(--da1596-neutral)!important;border-color:#ffffff20!important;box-shadow:inset 0 1px 0 #ffffff0b!important;
- backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+ backdrop-filter:none;-webkit-backdrop-filter:none;
 }
 html:root[data-da77-theme="co"] body:is(.da1573,#da1596-specificity) header.da1571-royal .r-dock{
  background:var(--da1596-neutral)!important;border-color:#ffffff20!important;
 }
 html:root[data-da77-theme="co"] body:is(.da1573,#da1596-specificity) header #dockAccountActions{
  background:linear-gradient(145deg,#1c2032f0,#20172df0)!important;border-color:#ffffff25!important;
- backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+ backdrop-filter:none;-webkit-backdrop-filter:none;
 }
 html:root[data-da77-theme="co"] body:is(.da1573,#da1596-specificity) #workspaceContent #dashboard .d-campaign-preview .pf-campaign-row{
  background:#ffffff05!important;border-color:#ffffff20!important;
 }
 html:root[data-da77-theme="co"] body:is(.da1573,#da1596-specificity) #workspaceContent #dashboard .d-campaign-preview .pf-campaign-row>td:nth-child(-n+2) .d-id,
 html:root[data-da77-theme="co"] body:is(.da1573,#da1596-specificity) #workspaceContent .d-ids:has(>.d-id.d-gold)>.d-id:is(.d-gold,.d-silver,.d-neutral){
- --da1596-a:#805424e3;--da1596-b:#5b381cd9;background:linear-gradient(145deg,var(--da1596-a),var(--da1596-b))!important;background:linear-gradient(155deg,#ffffff18 0%,#ffffff05 34%,transparent 65%),linear-gradient(145deg,var(--da1596-a),var(--da1596-b))!important;border-color:#bd934f88!important;
+ --da1596-a:#805424e3;--da1596-b:#5b381cd9;background:linear-gradient(155deg,#ffffff18 0%,#ffffff05 34%,transparent 65%),linear-gradient(145deg,var(--da1596-a),var(--da1596-b))!important;border-color:#bd934f88!important;
 }
 html:root[data-da77-theme="co"] body:is(.da1573,#da1596-specificity) #workspaceContent #dashboard .d-campaign-preview .pf-campaign-row>td:nth-child(3) .d-id{
- --da1596-a:#6143b1e3;--da1596-b:#382970d9;background:linear-gradient(145deg,var(--da1596-a),var(--da1596-b))!important;background:linear-gradient(155deg,#ffffff18 0%,#ffffff05 34%,transparent 65%),linear-gradient(145deg,var(--da1596-a),var(--da1596-b))!important;border-color:#9276d988!important;
+ --da1596-a:#6143b1e3;--da1596-b:#382970d9;background:linear-gradient(155deg,#ffffff18 0%,#ffffff05 34%,transparent 65%),linear-gradient(145deg,var(--da1596-a),var(--da1596-b))!important;border-color:#9276d988!important;
 }
 html:root[data-da77-theme="co"] body:is(.da1573,#da1596-specificity) #workspaceContent :is(.d-mint-details),
 html:root[data-da77-theme="co"] body:is(.da1573,#da1596-specificity) #workspaceContent #dashboard .d-campaign-preview .pf-campaign-row::before{
- --da1596-a:#197b5ce3;--da1596-b:#114638d9;background:linear-gradient(145deg,var(--da1596-a),var(--da1596-b))!important;background:linear-gradient(155deg,#ffffff18 0%,#ffffff05 34%,transparent 65%),linear-gradient(145deg,var(--da1596-a),var(--da1596-b))!important;border-color:#45a78588!important;
+ --da1596-a:#197b5ce3;--da1596-b:#114638d9;background:linear-gradient(155deg,#ffffff18 0%,#ffffff05 34%,transparent 65%),linear-gradient(145deg,var(--da1596-a),var(--da1596-b))!important;border-color:#45a78588!important;
 }
 /* Match the approved Co screenshot for the campaign control CTA and selected segment. */
 html:root[data-da77-theme="co"] body:is(.da1573,#da1596-specificity) #workspaceContent #dashboard .ref-campaign-controls>button{
