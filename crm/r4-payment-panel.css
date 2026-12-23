@@ -925,9 +925,16 @@ html:root {
   --r5-purple-bg: linear-gradient(140deg, #e4d3ff, #f8eeff);
   --r5-purple-edge: #8b5cf6;
   --r5-purple-ink: #1e0f45;
-  --r5-blue-bg: linear-gradient(140deg, #c8e1ff, #eff7ff);
-  --r5-blue-edge: #547ebc;
+  --r5-blue-bg: linear-gradient(140deg, #98c7ff, #d7eaff);
+  --r5-blue-edge: #2462b8;
   --r5-blue-ink: #082247;
+  --r5-emerald-bg: linear-gradient(145deg, #d7f5e8, #b6ebd3);
+  --r5-emerald-edge: #1b876a;
+  --r5-emerald-ink: #062c1e;
+  --r5-red-bg: linear-gradient(145deg, #fee2e2, #fecaca);
+  --r5-red-edge: #dc2626;
+  --r5-red-ink: #7f1d1d;
+  --r5-subtile: rgba(255, 255, 255, 0.72);
 }
 @media (prefers-color-scheme: dark) {
   html:not([data-da77-theme="light"]):not([data-da77-theme="co"]) {
@@ -939,15 +946,22 @@ html:root {
     --r5-gold-bg: linear-gradient(145deg, #6e4b16, #4a310d);
     --r5-gold-edge: #c99438;
     --r5-gold-ink: #fff4d9;
-    --r5-green-bg: linear-gradient(145deg, #0d6647, #08422f);
-    --r5-green-edge: #2ec28b;
-    --r5-green-ink: #ecfff7;
+    --r5-green-bg: linear-gradient(145deg, #125e50, #0c3f37);
+    --r5-green-edge: #36b898;
+    --r5-green-ink: #e8fff9;
     --r5-purple-bg: linear-gradient(145deg, #432b85, #2b1a59);
     --r5-purple-edge: #9b7bf0;
     --r5-purple-ink: #f4f0ff;
     --r5-blue-bg: linear-gradient(145deg, #18498a, #10305e);
     --r5-blue-edge: #5ca2f5;
     --r5-blue-ink: #eef5ff;
+    --r5-emerald-bg: linear-gradient(145deg, #0d6647, #08422f);
+    --r5-emerald-edge: #2ec28b;
+    --r5-emerald-ink: #ecfff7;
+    --r5-red-bg: linear-gradient(145deg, #68182b, #430d1b);
+    --r5-red-edge: #ef4444;
+    --r5-red-ink: #ffe4e9;
+    --r5-subtile: rgba(11, 16, 28, 0.44);
   }
 }
 html:root[data-da77-theme="dark"] {
@@ -959,15 +973,22 @@ html:root[data-da77-theme="dark"] {
   --r5-gold-bg: linear-gradient(145deg, #6e4b16, #4a310d);
   --r5-gold-edge: #c99438;
   --r5-gold-ink: #fff4d9;
-  --r5-green-bg: linear-gradient(145deg, #0d6647, #08422f);
-  --r5-green-edge: #2ec28b;
-  --r5-green-ink: #ecfff7;
+  --r5-green-bg: linear-gradient(145deg, #125e50, #0c3f37);
+  --r5-green-edge: #36b898;
+  --r5-green-ink: #e8fff9;
   --r5-purple-bg: linear-gradient(145deg, #432b85, #2b1a59);
   --r5-purple-edge: #9b7bf0;
   --r5-purple-ink: #f4f0ff;
   --r5-blue-bg: linear-gradient(145deg, #18498a, #10305e);
   --r5-blue-edge: #5ca2f5;
   --r5-blue-ink: #eef5ff;
+  --r5-emerald-bg: linear-gradient(145deg, #0d6647, #08422f);
+  --r5-emerald-edge: #2ec28b;
+  --r5-emerald-ink: #ecfff7;
+  --r5-red-bg: linear-gradient(145deg, #68182b, #430d1b);
+  --r5-red-edge: #ef4444;
+  --r5-red-ink: #ffe4e9;
+  --r5-subtile: rgba(11, 16, 28, 0.44);
 }
 html:root[data-da77-theme="co"] {
   --r5-panel: #191e34;
@@ -975,18 +996,25 @@ html:root[data-da77-theme="co"] {
   --r5-ink: #f7f8ff;
   --r5-muted: #c9cde0;
   --r5-edge: #414b65;
-  --r5-gold-bg: linear-gradient(145deg, rgba(140, 83, 22, 0.89), rgba(98, 64, 28, 0.85));
+  --r5-gold-bg: linear-gradient(155deg, rgba(255,255,255,0.12), transparent 40%), linear-gradient(145deg, rgba(140, 83, 22, 0.90), rgba(98, 64, 28, 0.88));
   --r5-gold-edge: #d9a55c;
   --r5-gold-ink: #fff6df;
-  --r5-green-bg: linear-gradient(145deg, rgba(16, 109, 78, 0.89), rgba(12, 72, 59, 0.85));
-  --r5-green-edge: #41a68b;
-  --r5-green-ink: #ecfff7;
-  --r5-purple-bg: linear-gradient(145deg, rgba(102, 62, 192, 0.89), rgba(55, 33, 115, 0.85));
+  --r5-green-bg: linear-gradient(155deg, rgba(255,255,255,0.12), transparent 40%), linear-gradient(145deg, rgba(20, 114, 102, 0.90), rgba(13, 74, 68, 0.88));
+  --r5-green-edge: #50b6b5;
+  --r5-green-ink: #ebfffb;
+  --r5-purple-bg: linear-gradient(155deg, rgba(255,255,255,0.12), transparent 40%), linear-gradient(145deg, rgba(102, 62, 192, 0.90), rgba(55, 33, 115, 0.88));
   --r5-purple-edge: #9677e2;
   --r5-purple-ink: #f4f0ff;
-  --r5-blue-bg: linear-gradient(145deg, rgba(29, 96, 176, 0.89), rgba(24, 62, 131, 0.85));
+  --r5-blue-bg: linear-gradient(155deg, rgba(255,255,255,0.12), transparent 40%), linear-gradient(145deg, rgba(29, 96, 176, 0.90), rgba(24, 62, 131, 0.88));
   --r5-blue-edge: #72a4e2;
   --r5-blue-ink: #eef5ff;
+  --r5-emerald-bg: linear-gradient(155deg, rgba(255,255,255,0.14), transparent 40%), linear-gradient(145deg, rgba(16, 109, 78, 0.92), rgba(12, 72, 59, 0.90));
+  --r5-emerald-edge: #41a68b;
+  --r5-emerald-ink: #ecfff7;
+  --r5-red-bg: linear-gradient(155deg, rgba(255,255,255,0.10), transparent 40%), linear-gradient(145deg, rgba(135, 30, 56, 0.90), rgba(82, 16, 35, 0.88));
+  --r5-red-edge: #e27893;
+  --r5-red-ink: #ffe4eb;
+  --r5-subtile: rgba(11, 17, 36, 0.44);
 }
 
 /* Reuse native pv2 payment ledger card visuals inside BOTH #paymentLedger and #overviewLedger */
@@ -1074,14 +1102,194 @@ html body #workspaceContent #coreBody .cp-workspace :is(#paymentLedger, #overvie
   }
 }
 
-/* Styled receipt cards inside Customer Payment History */
+/* Categorized Colored Cards inside #paymentLedger & #overviewLedger (beats payment-v2.css flat --cp-panel) */
+html body #workspaceContent #coreBody .cp-workspace :is(#paymentLedger, #overviewLedger).pv2 :is(.dp-group, .r5-receipt-card, .r5-pay-hero)[data-r5-tone="gold"] {
+  background: var(--r5-gold-bg) !important;
+  border: 1px solid var(--r5-gold-edge) !important;
+  color: var(--r5-gold-ink) !important;
+}
+html body #workspaceContent #coreBody .cp-workspace :is(#paymentLedger, #overviewLedger).pv2 :is(.dp-group, .r5-receipt-card, .r5-pay-hero)[data-r5-tone="blue"] {
+  background: var(--r5-blue-bg) !important;
+  border: 1px solid var(--r5-blue-edge) !important;
+  color: var(--r5-blue-ink) !important;
+}
+html body #workspaceContent #coreBody .cp-workspace :is(#paymentLedger, #overviewLedger).pv2 :is(.dp-group, .r5-receipt-card, .r5-pay-hero)[data-r5-tone="green"] {
+  background: var(--r5-green-bg) !important;
+  border: 1px solid var(--r5-green-edge) !important;
+  color: var(--r5-green-ink) !important;
+}
+html body #workspaceContent #coreBody .cp-workspace :is(#paymentLedger, #overviewLedger).pv2 :is(.dp-group, .r5-receipt-card, .r5-pay-hero)[data-r5-tone="purple"] {
+  background: var(--r5-purple-bg) !important;
+  border: 1px solid var(--r5-purple-edge) !important;
+  color: var(--r5-purple-ink) !important;
+}
+html body #workspaceContent #coreBody .cp-workspace :is(#paymentLedger, #overviewLedger).pv2 :is(.dp-group, .r5-receipt-card, .r5-pay-hero)[data-r5-tone="emerald"] {
+  background: var(--r5-emerald-bg) !important;
+  border: 1px solid var(--r5-emerald-edge) !important;
+  color: var(--r5-emerald-ink) !important;
+}
+html body #workspaceContent #coreBody .cp-workspace :is(#paymentLedger, #overviewLedger).pv2 :is(.dp-group, .r5-receipt-card, .r5-pay-hero)[data-r5-tone="red"] {
+  background: var(--r5-red-bg) !important;
+  border: 1.5px solid var(--r5-red-edge) !important;
+  color: var(--r5-red-ink) !important;
+}
+html body #workspaceContent #coreBody .cp-workspace :is(#paymentLedger, #overviewLedger).pv2 [data-r5-tone] :is(h3, h4, strong, span, small, p, summary, .dp-label, .pv2-sub) {
+  color: inherit !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+html body #workspaceContent #coreBody .cp-workspace :is(#paymentLedger, #overviewLedger).pv2 [data-r5-tone] .dp-kpi:not(.dp-paid):not(.dp-due) {
+  background: var(--r5-subtile) !important;
+  border: 1px solid rgba(148, 163, 184, 0.35) !important;
+  color: inherit !important;
+}
+html body #workspaceContent #coreBody .cp-workspace :is(#paymentLedger, #overviewLedger).pv2 .dp-kpi {
+  display: grid !important;
+  gap: 4px !important;
+  padding: 10px 8px !important;
+  text-align: center !important;
+}
+html body #workspaceContent #coreBody .cp-workspace :is(#paymentLedger, #overviewLedger).pv2 .dp-kpi .dp-label {
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  opacity: 0.88;
+}
+html body #workspaceContent #coreBody .cp-workspace :is(#paymentLedger, #overviewLedger).pv2 .dp-kpi strong {
+  font-size: clamp(16px, 4.4vw, 20px) !important;
+  font-weight: 850 !important;
+  line-height: 1.2 !important;
+}
+
+/* Nested compact Key-Value Cells & Receipt Stack Separation (>=12px) */
+html body #workspaceContent #coreBody .cp-workspace :is(#paymentLedger, #overviewLedger).pv2 .pv2-body {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.r5-cat-section {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.r5-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 2px 0;
+}
+.r5-section-title {
+  margin: 0 !important;
+  font-size: 12.5px !important;
+  font-weight: 850 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+  color: var(--cp-muted, var(--r5-muted)) !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+.r5-title-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+}
+html body #workspaceContent #coreBody .cp-workspace :is(#paymentLedger, #overviewLedger).pv2 .r5-card-actions {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  width: 100%;
+}
+html body #workspaceContent #coreBody .cp-workspace :is(#paymentLedger, #overviewLedger).pv2 .r5-card-actions:has(> button:only-child) {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+html body #workspaceContent #coreBody .cp-workspace :is(#paymentLedger, #overviewLedger).pv2 .r5-card-actions button {
+  min-height: 40px !important;
+  padding: 7px 10px !important;
+  margin: 0 !important;
+  border-radius: 10px !important;
+  font-size: 13px !important;
+  font-weight: 750 !important;
+  line-height: 1.2 !important;
+}
+html body #workspaceContent #coreBody .cp-workspace :is(#paymentLedger, #overviewLedger).pv2 .r5-card-actions .sw-primary {
+  background: var(--sw-cta, linear-gradient(100deg, #773ae9, #2c54db)) !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  border-color: transparent !important;
+}
+html body #workspaceContent #coreBody .cp-workspace :is(#paymentLedger, #overviewLedger).pv2 .r5-card-more .pv2-controls {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+}
+.r5-receipts-stack {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.r5-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+.r5-kv-cell {
+  display: grid;
+  gap: 2px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: var(--r5-subtile);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.r5-kv-cell small {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  opacity: 0.82;
+}
+.r5-kv-cell strong {
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.3;
+}
+.r5-card-more {
+  border-top: 1px solid rgba(148, 163, 184, 0.28);
+  padding-top: 6px;
+}
+.r5-card-more > summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 750;
+  padding: 4px 0;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.r5-card-more > summary::-webkit-details-marker { display: none; }
+.r5-card-more > summary::after { content: "▾"; font-size: 12px; }
+.r5-card-more[open] > summary::after { content: "▴"; }
+.r5-card-more-body {
+  display: grid;
+  gap: 9px;
+  padding-top: 8px;
+}
+.r5-bil-chip {
+  font-size: 11px;
+  font-weight: 750;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.42);
+  background: var(--r5-subtile);
+}
 .r5-receipt-card {
   display: grid;
-  gap: 8px;
-  padding: 11px 12px;
-  border-radius: 11px;
-  border: 1px solid var(--cp-edge, var(--r5-edge));
-  background: var(--cp-field, var(--r5-field));
+  gap: 9px;
+  padding: 12px !important;
+  border-radius: 13px !important;
   min-width: 0;
 }
 

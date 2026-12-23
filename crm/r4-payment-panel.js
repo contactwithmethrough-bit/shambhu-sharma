@@ -2089,6 +2089,29 @@
     return openUnifiedAddPayment(custId, ws, preselectServiceId, onDone, { catalog, projectId: project.id });
   }
 
+  const toneForService = (s) => {
+    if (!s) return 'green';
+    if (s.state === 'CLOSED') return 'red';
+    if (/google/i.test(s.instance_label || '')) return 'gold';
+    if (/meta/i.test(s.instance_label || '')) return 'blue';
+    if (s.category === 'MAJOR') return 'purple';
+    return 'green';
+  };
+  const kvGrid = (pairs) => {
+    const g = el('div', '', 'r5-kv-grid');
+    for (const [k, v] of pairs) {
+      const cell = el('div', '', 'r5-kv-cell');
+      cell.append(el('small', k), el('strong', textOrDash(v)));
+      g.append(cell);
+    }
+    return g;
+  };
+  const formatPaymentMode = (d, c) => {
+    const raw = String(d?.payment_method || c?.mode || 'UPI').trim();
+    if (/^legacy/i.test(raw)) return 'Recorded Transfer';
+    return raw.replaceAll('_', ' ');
+  };
+
   // Section 5 — Clean Overview Dashboard (replaces duplicate legacy overview cards)
   function mountR5Overview(overviewHost, project, ws, onDone) {
     if (!overviewHost || !ws) return;
@@ -2129,7 +2152,7 @@
       return;
     }
 
-    // Admin / Super Admin / RM clean Overview using native pv2 & dp-group cards
+    // Admin / Super Admin / RM clean Overview using native pv2 & categorized colored cards
     if (!services.length) return; // keep initial onboarding prompt
     const ledger = el('section', '', 'dp-planner pv2');
     ledger.id = 'overviewLedger';
@@ -2140,7 +2163,7 @@
       ledger.append(el('div', `${ws.pending_legacy_corrections} unresolved historical payment correction(s) require Admin review.`, 'r4c3-note warn'));
     }
 
-    // Honest customer-level receipt vs service allocation reconciliation (zero auto-splitting)
+    // Honest customer-level receipt vs service allocation reconciliation (compact chip, no wall of text)
     const receipts = Array.isArray(ws.receipts) ? ws.receipts : [];
     const custVerified = receipts
       .filter(rx => (rx.canonical?.verification_state || rx.verification_state) === 'VERIFIED')
@@ -2152,12 +2175,16 @@
       .filter(rx => (rx.canonical?.verification_state || rx.verification_state) === 'VERIFIED')
       .reduce((a, rx) => a + Number(rx.balance?.remaining ?? 0), 0);
     if (custUnalloc > 0) {
-      const uBanner = el('article', '', 'cp-card');
-      uBanner.dataset.cpTone = 'gold';
-      uBanner.append(
-        el('strong', `Customer Verified Receipts: ${fmtINR(custVerified)} · Allocated to Services: ${fmtINR(custAllocated)} · Undivided / Unallocated: ${fmtINR(custUnalloc)}`),
-        el('small', 'Customer-level receipts not yet divided to specific services remain counted in Customer Verified Cash without double counting. Open Payments → Divide Payment to assign them.', 'r4c3-sub')
-      );
+      const uBanner = el('section', '', 'dp-group r5-pay-hero');
+      uBanner.dataset.r5Tone = 'gold';
+      const uh = el('div', '', 'pv2-head');
+      const uInfoBtn = btn('ⓘ', () => openModal('Unallocated Customer Receipts', el('div', `Verified Customer Receipts: ${fmtINR(custVerified)} · Allocated to Services: ${fmtINR(custAllocated)} · Unallocated / Undivided: ${fmtINR(custUnalloc)}. Receipts not yet assigned to specific services remain counted in total customer cash without double counting. Open Payments → Divide Payment to assign them.`, 'r4c3-note'), { level: 3 }), 'r5-tip-btn');
+      uInfoBtn.title = 'About unallocated receipts';
+      uh.append(el('h3', `Customer Receipts: ${fmtINR(custVerified)}`), uInfoBtn);
+      uBanner.append(uh, kvGrid([
+        ['Allocated to Services', fmtINR(custAllocated)],
+        ['Unallocated / Undivided', fmtINR(custUnalloc)]
+      ]));
       ledger.append(uBanner);
     }
 
@@ -2174,6 +2201,7 @@
 
       const sumCard = el('section', '', 'dp-group sw-current-payment');
       sumCard.dataset.swScope = catKey;
+      sumCard.dataset.r5Tone = catKey === 'PRIMARY' ? 'emerald' : 'purple';
       const hd = el('div', '', 'pv2-head');
       hd.append(el('h3', catKey === 'PRIMARY' ? `${titlePrefix}${hasMonthly ? ' — MONTH ' + mNo : ''}` : titlePrefix), badge(totOut === 0 ? 'All Paid' : 'Balance Due', totOut === 0 ? 'green' : 'orange'));
       sumCard.append(hd);
@@ -2191,17 +2219,18 @@
       mk('Outstanding', fmtINR(totOut), totOut ? 'dp-due' : '');
       sumCard.append(kg);
 
-      const sActs = el('div', '', 'pv2-controls sw-payment-actions');
+      const sActs = el('div', '', 'pv2-controls r5-card-actions');
       if (r.isAdmin && !r.isAudit) sActs.append(btn('+ Add Payment', () => openUnifiedPaymentEntry(project, onDone), 'pv2-action sw-primary'));
       sActs.append(btn('History', () => openFilteredHistoryModal(ws, project, { kind: catKey }, onDone), 'pv2-action'));
       sumCard.append(sActs);
       ledger.append(sumCard);
 
-      // Individual service cards directly below summary using original CRM dp-group card style
+      // Individual colored service cards directly below summary (Google Gold / Meta Blue / Primary Green / Major Purple)
       const sGrid = el('div', '', 'r4u-grid');
       for (const s of grpSvcs) {
         const sc = el('article', '', `dp-group sw-current-payment ${s.state === 'CLOSED' ? 'is-closed' : ''}`);
         sc.dataset.swScope = s.state === 'CLOSED' ? 'CLOSED' : catKey;
+        sc.dataset.r5Tone = toneForService(s);
         const shd = el('div', '', 'pv2-head');
         shd.append(el('h3', String(s.instance_label || s.short_code).toUpperCase()), svcStateBadge(s));
         sc.append(shd);
@@ -2218,7 +2247,7 @@
         smk('Outstanding', s.waived ? '₹0 (Waived)' : fmtINR(s.remaining), Number(s.remaining || 0) ? 'dp-due' : '');
         sc.append(skg);
 
-        const sa = el('div', '', 'pv2-controls sw-payment-actions');
+        const sa = el('div', '', 'pv2-controls r5-card-actions');
         if (r.isAdmin && !r.isAudit && s.state !== 'CLOSED') {
           sa.append(btn('+ Add Payment', () => openUnifiedPaymentEntry(project, onDone, s.id), 'pv2-action sw-primary'));
         }
@@ -2274,147 +2303,211 @@
           area.append(el('div', `Permanently Closed · ${textOrDash(ws.lifecycle.closure_reason)} (All records & history preserved safely)`, 'r5-closed-banner'));
         }
 
-        // Honest customer-level verified vs service-allocated distinction
+        // Top Customer Payment Summary Hero Card (Gold / Emerald depending on state)
         const custVerified = receipts
           .filter(rx => (rx.canonical?.verification_state || rx.verification_state) === 'VERIFIED')
           .reduce((a, rx) => a + Number(rx.canonical?.canonical_amount ?? rx.canonical_amount ?? 0), 0);
+        const custAllocated = receipts
+          .filter(rx => (rx.canonical?.verification_state || rx.verification_state) === 'VERIFIED')
+          .reduce((a, rx) => a + Number(rx.balance?.allocated ?? 0), 0);
         const custUnalloc = receipts
           .filter(rx => (rx.canonical?.verification_state || rx.verification_state) === 'VERIFIED')
           .reduce((a, rx) => a + Number(rx.balance?.remaining ?? 0), 0);
-        if (custUnalloc > 0) {
-          const uCard = el('article', '', 'dp-group');
-          uCard.append(
-            el('strong', `Customer Verified Receipts: ${fmtINR(custVerified)} · Unallocated / Undivided: ${fmtINR(custUnalloc)}`),
-            el('small', 'Customer-level receipts not yet divided to individual services remain counted in total collections. Use Divide Payment on a receipt below to assign amounts cleanly.', 'pv2-sub')
-          );
-          area.append(uCard);
-        }
+        const custRefunded = refunds.reduce((a, rf) => a + Number(rf.refund_amount || 0), 0);
 
-        // Top customer-level summary & quick actions (Add Payment + Refund Payment)
+        const hero = el('section', '', 'dp-group r5-pay-hero');
+        hero.dataset.r5Tone = custUnalloc > 0 ? 'gold' : 'emerald';
+        const heroHead = el('div', '', 'pv2-head');
+        const tipBtn = btn('ⓘ', () => openModal('Customer Payment Summary', el('div', 'Customer Receipts reflects verified money received from this customer. Unallocated Balance shows money not yet divided across individual services via Divide Payment below — avoiding duplicate service or customer totals.', 'r4c3-note'), { level: 3 }), 'r5-tip-btn');
+        tipBtn.title = 'About customer receipts & allocation';
+        heroHead.append(el('h3', 'Customer Payment Summary'), tipBtn);
+        hero.append(heroHead);
+
+        const heroGrid = el('div', '', 'dp-grid pv2-grid');
+        const mkHero = (l, v, tone = '') => { const c = el('div', '', 'dp-kpi ' + tone); c.append(el('span', l, 'dp-label'), el('strong', v)); heroGrid.append(c); };
+        mkHero('Customer Receipts', fmtINR(custVerified));
+        mkHero('Allocated to Services', fmtINR(custAllocated), custAllocated > 0 ? 'dp-paid' : '');
+        mkHero('Unallocated Balance', fmtINR(custUnalloc), custUnalloc > 0 ? 'dp-due' : '');
+        if (custRefunded > 0) {
+          mkHero('Refunded', fmtINR(custRefunded));
+          mkHero('Net Receipts', fmtINR(Math.max(0, custVerified - custRefunded)), 'dp-paid');
+        }
+        hero.append(heroGrid);
+
         if (r.isAdmin && !r.isAudit) {
-          const topBar = el('div', '', 'pv2-controls');
-          topBar.append(
+          const heroActs = el('div', '', 'pv2-controls r5-card-actions');
+          heroActs.append(
             btn('+ Add Payment', () => openUnifiedPaymentEntry(project, () => refresh(true).then(() => onReloadProject?.())), 'pv2-action sw-primary'),
             btn('Refund Payment', () => openRefundModal(ws, null, () => refresh(true).then(() => onReloadProject?.())), 'pv2-action')
           );
-          area.append(topBar);
+          hero.append(heroActs);
         }
+        area.append(hero);
 
-        const grid = el('div', '', 'r4u-grid');
-        for (const s of services) {
-          const fee = Number(s.fee || s.agreed_amount || 0);
-          const gross = Number(s.gross_collected || 0);
-          const refAmt = Number(s.refunded_amount || 0);
-          const net = Number(s.net_collected || 0);
-          const rem = Number(s.remaining || 0);
-          const dsc = discountText(s.original_service_amount, s.agreed_amount);
-          const payBadge = s.state === 'CLOSED'
-            ? badge('Permanently Closed', 'red')
-            : s.held
-              ? badge('On Hold', 'orange')
-              : fee > 0 && rem === 0
-                ? badge('Paid', 'green')
-                : net > 0
-                  ? badge('Part Paid', 'orange')
-                  : badge('Awaiting Payment', 'sky');
+        // Categorized Service Payment Cards (Primary Services & Major Services)
+        const renderSvcCategory = (catKey, heading) => {
+          const catSvcs = services.filter(s => (s.category || 'PRIMARY') === catKey);
+          if (!catSvcs.length) return;
+          const catWrap = el('section', '', 'r5-cat-section');
+          const catHead = el('div', '', 'r5-section-head');
+          catHead.append(el('h4', heading, 'r5-section-title'), badge(`${catSvcs.length} ${catSvcs.length === 1 ? 'Service' : 'Services'}`, catKey === 'MAJOR' ? 'violet' : 'green'));
+          catWrap.append(catHead);
 
-          const card = el('section', '', 'dp-group sw-current-payment');
-          card.dataset.swScope = s.state === 'CLOSED' ? 'CLOSED' : (s.category || 'PRIMARY');
-          const hd = el('div', '', 'pv2-head');
-          hd.append(el('h3', `${s.instance_label || s.short_code}`), payBadge);
-          card.append(hd);
+          const grid = el('div', '', 'r4u-grid');
+          for (const s of catSvcs) {
+            const fee = Number(s.fee || s.agreed_amount || 0);
+            const gross = Number(s.gross_collected || 0);
+            const refAmt = Number(s.refunded_amount || 0);
+            const net = Number(s.net_collected || 0);
+            const rem = Number(s.remaining || 0);
+            const dsc = discountText(s.original_service_amount, s.agreed_amount);
+            const payBadge = s.state === 'CLOSED'
+              ? badge('Permanently Closed', 'red')
+              : s.held
+                ? badge('On Hold', 'orange')
+                : fee > 0 && rem === 0
+                  ? badge('Paid', 'green')
+                  : net > 0
+                    ? badge('Part Paid', 'orange')
+                    : badge('Awaiting Payment', 'sky');
 
-          const kg = el('div', '', 'dp-grid pv2-grid');
-          const mk = (l, v, tone = '') => { const c = el('div', '', 'dp-kpi ' + tone); c.append(el('span', l, 'dp-label'), el('strong', v)); kg.append(c); };
-          mk(s.billing_type === 'ONE_TIME' ? 'Agreed (One-Time)' : 'Agreed (Monthly)', fmtINR(fee));
-          mk(refAmt > 0 ? 'Net Received' : 'Received', fmtINR(net), 'dp-paid');
-          mk('Outstanding', s.waived ? '₹0 (Waived)' : fmtINR(rem), rem ? 'dp-due' : '');
-          card.append(kg);
+            const card = el('article', '', `dp-group sw-current-payment ${s.state === 'CLOSED' ? 'is-closed' : ''}`);
+            card.dataset.swScope = s.state === 'CLOSED' ? 'CLOSED' : (s.category || 'PRIMARY');
+            card.dataset.r5Tone = toneForService(s);
 
-          const meta = el('div', '', 'sw-pay-dates');
-          const dt = (l, v) => { const d = el('div'); d.append(el('small', l), el('strong', v)); meta.append(d); };
-          dt('Service Amount', dsc.origLabel);
-          dt('Discount', dsc.discLabel);
-          if (refAmt > 0) dt('Gross / Refunded', `${fmtINR(gross)} / ${fmtINR(refAmt)}`);
-          dt('Assigned Dev', s.assigned_dev?.name || 'Unassigned');
-          dt('Campaign Start', fmtDate(s.original_live));
-          dt('Next Payment', s.state === 'CLOSED' ? 'Closed' : s.held ? 'On Hold' : fmtDate(s.next_due_date));
-          card.append(meta);
+            const hd = el('div', '', 'pv2-head');
+            const titleCluster = el('div', '', 'r5-title-cluster');
+            titleCluster.append(el('h3', String(s.instance_label || s.short_code)), el('span', s.billing_type === 'ONE_TIME' ? 'One-Time' : 'Monthly', 'r5-bil-chip'));
+            hd.append(titleCluster, payBadge);
+            card.append(hd);
 
-          const acts = el('div', '', 'pv2-controls sw-payment-actions');
-          if (r.isAdmin && !r.isAudit && s.state !== 'CLOSED') {
-            acts.append(btn('+ Add Payment', () => openUnifiedPaymentEntry(project, () => refresh().then(() => onReloadProject?.()), s.id), 'sw-primary'));
-          }
-          acts.append(btn('History', () => openFilteredHistoryModal(ws, project, { kind: 'SERVICE', serviceId: s.id, label: s.instance_label }, () => refresh().then(() => onReloadProject?.()))));
-          if (r.isAdmin && !r.isAudit) {
-            acts.append(btn('⋮', () => {
-              const menuBox = el('div', '', 'r4u-form');
+            const kg = el('div', '', 'dp-grid pv2-grid');
+            const mk = (l, v, tone = '') => { const c = el('div', '', 'dp-kpi ' + tone); c.append(el('span', l, 'dp-label'), el('strong', v)); kg.append(c); };
+            mk('Agreed', fmtINR(fee));
+            mk(refAmt > 0 ? 'Net Received' : 'Allocated', fmtINR(net), 'dp-paid');
+            mk('Outstanding', s.waived ? '₹0 (Waived)' : fmtINR(rem), rem ? 'dp-due' : '');
+            card.append(kg);
+
+            const acts = el('div', '', 'pv2-controls r5-card-actions');
+            if (r.isAdmin && !r.isAudit && s.state !== 'CLOSED') {
+              acts.append(btn('+ Add Payment', () => openUnifiedPaymentEntry(project, () => refresh().then(() => onReloadProject?.()), s.id), 'pv2-action sw-primary'));
+            }
+            acts.append(btn('History', () => openFilteredHistoryModal(ws, project, { kind: 'SERVICE', serviceId: s.id, label: s.instance_label }, () => refresh().then(() => onReloadProject?.())), 'pv2-action'));
+            card.append(acts);
+
+            const more = document.createElement('details');
+            more.className = 'r5-card-more';
+            more.append(el('summary', 'Service Details & Actions'));
+            const moreBody = el('div', '', 'r5-card-more-body');
+            const kvPairs = [
+              ['Service Amount', dsc.origLabel],
+              ['Discount', dsc.discLabel],
+              ['Assigned Dev', s.assigned_dev?.name || 'Unassigned'],
+              ['Campaign Start', fmtDate(s.original_live)],
+              ['Next Payment', s.state === 'CLOSED' ? 'Closed' : s.held ? 'On Hold' : fmtDate(s.next_due_date)]
+            ];
+            if (refAmt > 0) kvPairs.splice(2, 0, ['Gross / Refunded', `${fmtINR(gross)} / ${fmtINR(refAmt)}`]);
+            moreBody.append(kvGrid(kvPairs));
+
+            if (r.isAdmin && !r.isAudit) {
+              const secActs = el('div', '', 'pv2-controls');
               if (s.state !== 'CLOSED') {
-                menuBox.append(btn('Refund This Service', () => openRefundModal(ws, s.id, () => refresh().then(() => onReloadProject?.()))));
-                menuBox.append(btn('Permanently Close Service', () => openServiceCloseModal(s, project.customer.id, () => refresh().then(() => onReloadProject?.())), 'r4c3-btn danger'));
+                secActs.append(btn('Refund Service', () => openRefundModal(ws, s.id, () => refresh().then(() => onReloadProject?.())), 'pv2-action'));
+                secActs.append(btn('Close Service', () => openServiceCloseModal(s, project.customer.id, () => refresh().then(() => onReloadProject?.())), 'r4c3-btn danger'));
               }
-              menuBox.append(btn('Billing Lifecycle & Promises', () => openServiceLifecycleMenu(s, r, () => refresh().then(() => onReloadProject?.()))));
-              openModal(`${s.instance_label || s.short_code} — Actions`, menuBox);
-            }));
+              secActs.append(btn('Billing Lifecycle & Promises', () => openServiceLifecycleMenu(s, r, () => refresh().then(() => onReloadProject?.())), 'pv2-action'));
+              moreBody.append(secActs);
+            }
+            more.append(moreBody);
+            card.append(more);
+            grid.append(card);
           }
-          card.append(acts);
-          grid.append(card);
-        }
-        area.append(grid);
+          catWrap.append(grid);
+          area.append(catWrap);
+        };
+
+        renderSvcCategory('PRIMARY', 'Primary Services');
+        renderSvcCategory('MAJOR', 'Major Services');
 
         if (receipts.length) {
-          const rec = el('section', '', 'dp-group');
+          const rec = el('section', '', 'dp-group r5-history-wrap');
           const rHead = el('div', '', 'pv2-head');
-          rHead.append(el('h3', 'Customer Payment History'));
+          const rTitle = el('div', '', 'r5-title-cluster');
+          rTitle.append(el('h3', 'Customer Payment History'), badge(`${receipts.length}`, 'sky'));
+          rHead.append(rTitle);
           if (r.isAdmin) rHead.append(btn('Full View', () => openFilteredHistoryModal(ws, project, { kind: 'ALL' }, () => refresh().then(() => onReloadProject?.())), 'r4c3-btn'));
           rec.append(rHead);
 
+          const stack = el('div', '', 'r5-receipts-stack');
           for (const rx of receipts) {
             const c = rx.canonical || rx;
             const d = rx.details || {};
             const b = rx.balance || {};
             const rfAmt = Number(rx.refunded_total || 0);
             const netRx = Math.max(0, Number(c.canonical_amount || 0) - rfAmt);
-            const row = el('article', '', 'r5-receipt-card');
+            const st = String(c.verification_state || '').toUpperCase();
+
+            const row = el('article', '', 'dp-group r5-receipt-card');
+            row.dataset.r5Tone = st === 'VOID' ? 'red' : st === 'VERIFIED' ? 'green' : 'gold';
+
             const top = el('div', '', 'pv2-head');
-            const left = el('div');
+            const headLeft = el('div', '', 'r5-title-cluster');
+            headLeft.append(el('strong', fmtINR(c.canonical_amount)), el('span', `${fmtDate(c.received_date)} · ${formatPaymentMode(d, c)}`, 'pv2-sub'));
+            top.append(headLeft, badge(verLabel(rx), verTone(rx)));
+            row.append(top);
+
             if (r.isAdmin) {
               const splits = (rx.allocations || []).filter(a => !a.is_reversal).map(a => `${a.service_label}: ${fmtINR(a.amount)}`).join(', ');
-              left.append(
-                el('strong', `${fmtINR(c.canonical_amount)} · ${fmtDate(c.received_date)} · ${d.payment_method || c.mode || 'UPI'} · ${textOrDash(rx.account_label || c.destination)}`),
-                el('small', `UTR: ${textOrDash(d.transaction_ref || c.reference)} · GST: ${textOrDash(d.gst_type || c.gst_record).replaceAll('_', ' ')} · Proof: ${d.proof_provider === 'SUPABASE_STORAGE' && d.proof_ref ? 'Attached' : 'None'} · Divided: ${splits || 'None'} · Undivided: ${fmtINR(b.remaining)}${rfAmt > 0 ? ` · Refunded: ${fmtINR(rfAmt)} · Net: ${fmtINR(netRx)}` : ''}`, 'dp-label')
-              );
-            } else {
-              left.append(
-                el('strong', `${fmtINR(c.canonical_amount)} · ${fmtDate(c.received_date)}`),
-                el('small', 'Bank & proof details restricted', 'dp-label')
-              );
-            }
-            top.append(el('strong', fmtINR(c.canonical_amount)), badge(verLabel(rx), verTone(rx)));
-            row.append(top, left);
-            if (r.isAdmin) {
-              const ctr = el('div', '', 'pv2-controls');
-              if (!r.isAudit && c.verification_state !== 'VOID') {
+              row.append(kvGrid([
+                ['Account', textOrDash(rx.account_label || c.destination)],
+                ['Allocated', splits || 'Unallocated'],
+                ['Undivided', fmtINR(b.remaining)],
+                ['GST', textOrDash(d.gst_type || c.gst_record).replaceAll('_', ' ')]
+              ]));
+
+              if (!r.isAudit && c.verification_state !== 'VOID' && (Number(b.remaining || 0) > 0 || Number(b.allocated || 0) > 0)) {
+                const ctr = el('div', '', 'pv2-controls r5-card-actions');
                 if (Number(b.remaining || 0) > 0) ctr.append(btn('Divide Payment', () => openDivideModal(rx, ws, () => refresh(true).then(() => onReloadProject?.())), 'pv2-action sw-primary'));
                 if (Number(b.allocated || 0) > 0) ctr.append(btn('Adjust Split', () => openDivideModal(rx, ws, () => refresh(true).then(() => onReloadProject?.()), { redistribute: true }), 'pv2-action'));
+                row.append(ctr);
+              }
+
+              const rMore = document.createElement('details');
+              rMore.className = 'r5-card-more';
+              rMore.append(el('summary', 'Receipt Details & Actions'));
+              const rBody = el('div', '', 'r5-card-more-body');
+              const extraPairs = [
+                ['UTR / Reference', textOrDash(d.transaction_ref || c.reference)],
+                ['Payment Proof', d.proof_provider === 'SUPABASE_STORAGE' && d.proof_ref ? 'Attached' : 'None']
+              ];
+              if (rfAmt > 0) extraPairs.push(['Refunded', fmtINR(rfAmt)], ['Net Receipt', fmtINR(netRx)]);
+              rBody.append(kvGrid(extraPairs));
+
+              const secCtr = el('div', '', 'pv2-controls');
+              if (d.proof_provider === 'SUPABASE_STORAGE' && d.proof_ref) {
+                secCtr.append(btn('View Proof', () => openPrivateProofModal(d.proof_ref), 'pv2-action'));
+              }
+              if (!r.isAudit && c.verification_state !== 'VOID') {
                 if (d.bank_verified === false) {
-                  ctr.append(btn('Confirm Bank', async () => {
+                  secCtr.append(btn('Confirm Bank', async () => {
                     if (!window.confirm('Confirm bank payment check?')) return;
                     await r5Call('receipt_confirm_bank', { canonical_receipt_id: c.id, idempotency_key: newIdemKey('bank') });
                     invalidateWorkspace(project.customer.id); host.showMessage?.('Bank verification recorded.'); await refresh(true);
                   }, 'pv2-action'));
                 }
-                ctr.append(btn('Edit', () => openReceiptEditModal(rx, () => refresh(true).then(() => onReloadProject?.())), 'pv2-action'));
-                ctr.append(btn('Refund', () => openRefundModal(ws, null, () => refresh(true).then(() => onReloadProject?.()), c.id), 'pv2-action'));
-                ctr.append(btn('Cancel Entry', () => openVoidReceiptModal(c.id, project.customer.id, () => refresh(true).then(() => onReloadProject?.())), 'pv2-action'));
+                secCtr.append(btn('Edit', () => openReceiptEditModal(rx, () => refresh(true).then(() => onReloadProject?.())), 'pv2-action'));
+                secCtr.append(btn('Refund', () => openRefundModal(ws, null, () => refresh(true).then(() => onReloadProject?.()), c.id), 'pv2-action'));
+                secCtr.append(btn('Cancel Entry', () => openVoidReceiptModal(c.id, project.customer.id, () => refresh(true).then(() => onReloadProject?.())), 'r4c3-btn danger'));
               }
-              if (d.proof_provider === 'SUPABASE_STORAGE' && d.proof_ref) {
-                ctr.append(btn('Proof', () => openPrivateProofModal(d.proof_ref), 'pv2-action'));
-              }
-              row.append(ctr);
+              if (secCtr.children.length) rBody.append(secCtr);
+              rMore.append(rBody);
+              row.append(rMore);
+            } else {
+              row.append(kvGrid([['Details', 'Bank & proof details restricted']]));
             }
-            rec.append(row);
+            stack.append(row);
           }
+          rec.append(stack);
           area.append(rec);
         }
 
@@ -3372,7 +3465,8 @@
 
     const coreBody = root?.closest?.('#coreBody') || root;
     const assignTarget = teamHost?.querySelector?.('.r5-assignments-host') || teamHost;
-    const paymentArea = paymentHost?.querySelector?.('.pv2-body') || paymentHost;
+    const ledgerEl = root?.querySelector?.('#paymentLedger') || paymentHost?.querySelector?.('#paymentLedger');
+    let paymentArea = ledgerEl?.querySelector?.('.pv2-body') || paymentHost?.querySelector?.('.pv2-body') || paymentHost;
     if (coreBody?.dataset) coreBody.dataset.r5Busy = 'true';
 
     const showPanelError = (target, label, err, retryFn) => {
@@ -3391,6 +3485,10 @@
         catch (panelErr) { showPanelError(target, label, panelErr, () => loadAll(true)); }
       };
       safeMount(overviewHost, 'Overview', () => mountR5Overview(overviewHost, p, ws, refreshProject));
+      if (ledgerEl && paymentHost?.isConnected && ledgerEl.parentElement !== paymentHost) {
+        paymentHost.replaceChildren(ledgerEl);
+      }
+      paymentArea = ledgerEl?.querySelector?.('.pv2-body') || paymentHost?.querySelector?.('.pv2-body') || paymentHost;
       safeMount(paymentArea, 'Payments', () => {
         if (r.isAdmin || r.isRM) mountUnifiedPayments(paymentArea, p, refreshProject, ws);
       });

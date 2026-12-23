@@ -86,3 +86,21 @@ Applies to **R4C.3.3 and all future CRM development phases**:
 - **R4D:** Backup + controlled demo-data migration (manual review for ambiguous rows, zero auto-splitting), `₹56,580` reconciliation, and retirement of legacy parallel write paths.
 - **Final Acceptance Testing:** Manual role-wise (`SUPER_ADMIN`, `ADMIN`, `RM`, `PRIMARY_DEV`, `MAJOR_DEV`, `Audit Mode`) and mobile/landscape/desktop theme QA.
 - **Production cutover:** Deferred until R4C.3.2–R4D and final manual QA are explicitly approved.
+
+
+## R5.2.1 - Payment UI Visual Categorization
+
+- Baseline: 3d45632 (R5.2).
+- Scope: Overview and Payments UI corrections.
+- Categorized service cards and receipt card styling implemented.
+- Original CRM theme references inspected.
+- Syntax and regression checks passed.
+- R4C2: 12/12 PASS.
+- R4C3: 9/9 PASS.
+- R5: 9/9 PASS.
+- Git diff check: PASS.
+- Edge visual matrix verification: INCOMPLETE.
+- Live mobile and Light/Dark/Co acceptance: PENDING.
+- Loading lifecycle correction: live verification pending.
+- No database migration included in this commit.
+- Rollback baseline: 3d45632.
