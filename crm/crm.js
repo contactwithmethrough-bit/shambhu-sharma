@@ -90,7 +90,7 @@ const dashboardReads={
  weekly_reports:['list','detail','history','mapping'],
  monthly_reports:['list','detail','history','mapping'],
  scoreboard:['read'],followup_monitor:['read'],daily_entry:['read'],
- payment_planner:['read'],payment_correction:['history'],r3d_customer:['source_read','deleted_list'],customer_workspace:['list','read','read_project','my'],r4_foundation:['audit_summary','check_service_access'],r4_payments:['accounts_list','service_detail','package_detail','receipt_detail','customer_ledger','list_overdue','audit_log','correction_history'],r4_payment_views:['overview_summary','customers_billing_list','receipts_list','list_upcoming_renewals','promises_list','service_reminder_read','developer_services_list']
+ payment_planner:['read'],payment_correction:['history'],r3d_customer:['source_read','deleted_list'],customer_workspace:['list','read','read_project','my'],r4_foundation:['audit_summary','check_service_access'],r4_payments:['accounts_list','service_detail','package_detail','receipt_detail','customer_ledger','list_overdue','audit_log','correction_history'],r4_payment_views:['overview_summary','customers_billing_list','receipts_list','list_upcoming_renewals','promises_list','service_reminder_read','developer_services_list'],r5:['customer_workspace','notifications_list','developer_dashboard','rm_dashboard','accounts_public','proof_signed_url']
 };
 function keepDashboardSnapshot(action,body) {
  if(action==='me'||action==='listUsers')return true;
@@ -1828,6 +1828,10 @@ function renderV2Payments(root,p){
  }
  function home(){
   area.replaceChildren();
+  if(!accountView&&(admin||rm)&&window.daR4Panel&&p.customer?.id){
+   area.append(el('div','Loading customer payments…','muted'));
+   return;
+  }
   if(intakeEnabled(p)){intakePanel();if(p.state==='DRAFT')return;}
   else if(admin&&intakeEligible(p)){area.append(el('p','Set up first advance before selecting or activating services.','muted'),act('Start advance-first',()=>run(()=>intakeSave(p,'enroll'))));return;}
   if(modern&&p.state==='DRAFT'){area.append(el('p','Add services and activate the project before recording the advance.','muted'));return;}
@@ -1860,7 +1864,6 @@ function renderV2Payments(root,p){
   }
   if(!scopes.length){area.append(el('p','No payment records yet.','muted'));if(admin&&!modern)area.append(act('Set up first payment',setup));}
   if(privileged()&&!accountView&&correctionAvailable)area.append(act('Payment corrections',correctionHistory));
-  if(!accountView&&(admin||rm)&&window.daR4Panel&&p.customer?.id)window.daR4Panel.mountUnifiedPayments(area,p);
  }
  home();
 }

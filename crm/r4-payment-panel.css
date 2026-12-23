@@ -825,6 +825,8 @@ html:root[data-da77-theme="light"] .r5-closed-banner {
 .r5-track-card { border-left: 4px solid #22c55e; background: var(--pv3-emerald-bg, var(--r4c3-glass)); }
 .r5-assign-card.tone-rose,
 .r5-work-card.tone-rose { border-left: 4px solid #ec4899; background: var(--pv3-orchid-bg, var(--r4c3-glass)); }
+.r5-assign-card.tone-purple,
+.r5-work-card.tone-purple { border-left: 4px solid #8b5cf6; background: var(--pv3-amethyst-bg, var(--r4c3-glass)); }
 .r5-work-card.tone-blue { border-left: 4px solid #3b82f6; background: var(--pv3-sapphire-bg, var(--r4c3-glass)); }
 .r5-work-card.tone-red { border-left: 4px solid #ef4444; background: rgba(185, 28, 28, 0.14); }
 .r5-notes-card { border-left: 4px solid #8b5cf6; background: var(--pv3-amethyst-bg, var(--r4c3-glass)); }

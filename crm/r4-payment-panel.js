@@ -2204,12 +2204,12 @@
   }
 
   // Section 7 & 8 — Unified Payments Tab (zero duplicate forms, zero receiving-account admin clutter)
-  function mountUnifiedPayments(area, project, onReloadProject) {
+  function mountUnifiedPayments(area, project, onReloadProject, preloadedWs = null) {
     if (!host || !area || !project?.customer?.id) return;
     const r = roleInfo(host.getUser());
     if (!r.isAdmin && !r.isRM) return;
 
-    const refresh = () => readWorkspace(project.customer.id, true)
+    const refresh = (forceFetch = true) => (forceFetch || !preloadedWs ? readWorkspace(project.customer.id, true) : Promise.resolve(preloadedWs))
       .then(ws => {
         if (!area.isConnected) return;
         const services = Array.isArray(ws?.services) ? ws.services : [];
@@ -2390,10 +2390,8 @@
           btn('Retry', () => refresh(), 'r4c3-btn primary')
         );
       });
-    return refresh();
-  }
-
-  // Section 10 — Services Dashboard (Existing selected service cards + clean Add or Update Services selector)
+    return refresh(!preloadedWs);
+  } // Existing selected service cards + clean Add or Update Services selector
   function mountR5Services(servicesHost, project, catalog, ws, onDone) {
     const r = roleInfo(host.getUser());
     if (!servicesHost || !Array.isArray(catalog)) return;
@@ -2528,12 +2526,12 @@
   }
 
   // Section 11 & 12 — Assignments Dashboard (Clickable grouped existing cards + Clean Manage Assignments + Handover)
-  function mountUnifiedAssignments(container, project, assignees = [], onDone = null) {
+  function mountUnifiedAssignments(container, project, assignees = [], onDone = null, preloadedWs = null) {
     if (!host || !container || !project?.customer?.id) return;
     const r = roleInfo(host.getUser());
     if (!r.isAdmin && !r.isRM && !r.isDev) return;
 
-    const refresh = () => readWorkspace(project.customer.id, true)
+    const refresh = (forceFetch = true) => (forceFetch || !preloadedWs ? readWorkspace(project.customer.id, true) : Promise.resolve(preloadedWs))
       .then(ws => {
         if (!container.isConnected) return;
         const services = Array.isArray(ws?.services) ? ws.services : [];
@@ -2541,6 +2539,7 @@
 
         // 11.1 & 11.2 Clickable grouped existing assignment cards
         const existingWrap = el('div', '', 'r5-services-stack');
+        const focusControls = new Map();
 
         // Common RM Card (Golden)
         const rmDet = document.createElement('details'); rmDet.className = 'r5-assign-card tone-gold';
@@ -2555,8 +2554,8 @@
         rmDet.append(rmBody);
         existingWrap.append(rmDet);
 
-        // Grouped Developer Cards per Category (Primary Green / Major Rose)
-        for (const [catKey, title, tone] of [['PRIMARY', 'PRIMARY DEVELOPER', 'tone-green'], ['MAJOR', 'MAJOR DEVELOPER', 'tone-rose']]) {
+        // Grouped Developer Cards per Category (Primary Green / Major Purple)
+        for (const [catKey, title, tone] of [['PRIMARY', 'PRIMARY DEVELOPER', 'tone-green'], ['MAJOR', 'MAJOR DEVELOPER', 'tone-purple']]) {
           const catSvcs = services.filter(s => s.category === catKey);
           const byDev = new Map();
           for (const s of catSvcs) {
@@ -2581,18 +2580,26 @@
             for (const s of grp.svcs) {
               const sRow = el('div', '', 'r5-track-row');
               sRow.append(el('strong', `${s.instance_label || s.short_code}`), svcStateBadge(s));
-              if (r.isAdmin && !r.isAudit && s.state !== 'CLOSED' && grp.dev) {
-                sRow.append(btn('Remove Assignment', async () => {
-                  const why = window.prompt(`Remove ${grp.dev.name} from ${s.instance_label}? Enter reason:`);
-                  if (!why || !why.trim()) return;
-                  await r5Call('assignments_save', {
-                    customer_id: project.customer.id, reason: why.trim(),
-                    assignments: [{ r4_service_id: s.id, assignee_id: null }], idempotency_key: newIdemKey('remdev')
-                  });
-                  invalidateWorkspace(project.customer.id);
-                  host.showMessage?.(`Assignment removed for ${s.instance_label}. Service preserved cleanly.`);
-                  await refresh(); if (onDone) await onDone();
+              if (r.isAdmin && !r.isAudit && s.state !== 'CLOSED') {
+                const sActs = el('div', '', 'r4c3-actions');
+                sActs.append(btn(grp.dev ? 'Change Developer' : 'Assign Developer', () => {
+                  const sel = focusControls.get(s.id);
+                  if (sel) { sel.scrollIntoView?.({ behavior: 'smooth', block: 'center' }); sel.focus?.(); }
                 }, 'r4c3-btn'));
+                if (grp.dev) {
+                  sActs.append(btn('Remove Assignment', async () => {
+                    const why = window.prompt(`Remove ${grp.dev.name} from ${s.instance_label}? Enter reason:`);
+                    if (!why || !why.trim()) return;
+                    await r5Call('assignments_save', {
+                      customer_id: project.customer.id, reason: why.trim(),
+                      assignments: [{ r4_service_id: s.id, assignee_id: null }], idempotency_key: newIdemKey('remdev')
+                    });
+                    invalidateWorkspace(project.customer.id);
+                    host.showMessage?.(`Assignment removed for ${s.instance_label}. Service preserved cleanly.`);
+                    await refresh(true); if (onDone) await onDone();
+                  }, 'r4c3-btn'));
+                }
+                sRow.append(sActs);
               }
               body.append(sRow);
             }
@@ -2621,7 +2628,7 @@
           form.append(rmCard);
 
           const rowCtrls = [];
-          for (const [catKey, title, tone] of [['PRIMARY', 'Primary Services', 'tone-green'], ['MAJOR', 'Major Services', 'tone-rose']]) {
+          for (const [catKey, title, tone] of [['PRIMARY', 'Primary Services', 'tone-green'], ['MAJOR', 'Major Services', 'tone-purple']]) {
             const list = services.filter(s => s.category === catKey);
             if (!list.length) continue;
             const card = el('section', '', `r5-assign-card ${tone}`);
@@ -2641,16 +2648,31 @@
               const curId = s.assigned_dev?.assignee_id || '';
               const devSel = makeSelect([['', 'Unassigned'], ...devs.map(d => [d.id, d.name])], curId);
               devSel.disabled = s.state === 'CLOSED';
+              focusControls.set(s.id, devSel);
               const cycleSel = makeSelect([
                 ['CONTINUATION', 'Continue Existing Campaign'],
                 ['FRESH_START', 'Start Fresh Campaign']
               ], s.active_cycle?.cycle_mode || 'CONTINUATION');
               cycleSel.disabled = s.state === 'CLOSED';
-              cycleSel.hidden = catKey !== 'PRIMARY' || !curId;
-              devSel.addEventListener('change', () => { cycleSel.hidden = catKey !== 'PRIMARY' || !devSel.value; updSummary(); });
-              row.append(fieldWrap('Developer', devSel), ...(catKey === 'PRIMARY' ? [fieldWrap('Campaign Handover Option', cycleSel)] : []));
+              const startDateWrap = (() => {
+                const sdInp = document.createElement('input'); sdInp.type = 'date'; sdInp.value = istToday(); sdInp.max = istToday();
+                sdInp.disabled = s.state === 'CLOSED';
+                const w = fieldWrap('Fresh Campaign Start Date', sdInp);
+                w.hidden = catKey !== 'PRIMARY' || !curId || cycleSel.value !== 'FRESH_START';
+                return { wrap: w, inp: sdInp };
+              })();
+              const cycleWrap = fieldWrap('Campaign Handover Option', cycleSel);
+              const syncHandoverVisibility = () => {
+                const showCycle = catKey === 'PRIMARY' && Boolean(devSel.value);
+                cycleWrap.hidden = !showCycle;
+                startDateWrap.wrap.hidden = !showCycle || cycleSel.value !== 'FRESH_START';
+              };
+              syncHandoverVisibility();
+              devSel.addEventListener('change', () => { syncHandoverVisibility(); updSummary(); });
+              cycleSel.addEventListener('change', syncHandoverVisibility);
+              row.append(fieldWrap('Developer', devSel), ...(catKey === 'PRIMARY' ? [cycleWrap, startDateWrap.wrap] : []));
               card.append(row);
-              rowCtrls.push({ service: s, devSel, cycleSel });
+              rowCtrls.push({ service: s, devSel, cycleSel, startDateInp: startDateWrap.inp, syncHandoverVisibility });
             }
 
             if (list.length > 1) {
@@ -2660,7 +2682,7 @@
                 if (!checked.size) { host.showMessage?.('Tick at least one service first.'); return; }
                 if (!bSel.value) { host.showMessage?.('Choose a developer.'); return; }
                 for (const rc of rowCtrls) {
-                  if (checked.has(rc.service.id)) { rc.devSel.value = bSel.value; rc.cycleSel.hidden = rc.service.category !== 'PRIMARY' || !bSel.value; }
+                  if (checked.has(rc.service.id)) { rc.devSel.value = bSel.value; rc.syncHandoverVisibility(); }
                 }
                 form.dataset.r5Dirty = 'true';
                 updSummary();
@@ -2696,14 +2718,15 @@
                 assignments: rowCtrls.filter(x => x.service.state !== 'CLOSED').map(x => ({
                   r4_service_id: x.service.id,
                   assignee_id: x.devSel.value || null,
-                  cycle_mode: x.cycleSel?.value || 'CONTINUATION'
+                  cycle_mode: x.cycleSel?.value || 'CONTINUATION',
+                  start_date: (x.cycleSel?.value === 'FRESH_START' && x.startDateInp?.value) ? x.startDateInp.value : null
                 })),
                 idempotency_key: newIdemKey('asg')
               });
               invalidateWorkspace(project.customer.id);
               form.dataset.r5Dirty = 'false';
               host.showMessage?.('Assignments saved. Previous assignee access updated cleanly.');
-              await refresh(); if (onDone) await onDone();
+              await refresh(true); if (onDone) await onDone();
             } catch (err) { errEl.textContent = err?.message || 'Unable to save assignments.'; saveBtn.disabled = false; }
           });
 
@@ -2724,14 +2747,21 @@
       })
       .catch(err => {
         if (!container.isConnected) return;
-        container.replaceChildren(el('div', err?.message || 'Unable to load service assignments.', 'r4c3-note err'));
+        container.replaceChildren(
+          el('div', err?.message || 'Unable to load service assignments.', 'r4c3-note err'),
+          btn('Retry', () => refresh(true), 'r4c3-btn primary')
+        );
       });
-    return refresh();
+    return refresh(!preloadedWs);
   }
 
   // Sections 13, 14 & 15 — Compact Expandable Work Progress (Project Summary, Primary 5 Stages, Multi-GDrive Player, Website 5 Stages + Design Approval + Links)
   function mountR5WorkProgress(workHost, project, ws, onDone) {
-    if (!workHost || !ws?.services?.length) return;
+    if (!workHost) return;
+    if (!ws?.services?.length) {
+      workHost.replaceChildren(el('div', 'No services configured yet. Add services or record first payment to start work tracking.', 'r4c3-note'));
+      return;
+    }
     const r = roleInfo(host.getUser());
     const canWriteService = s => s.state !== 'CLOSED' && !r.isAudit && (r.isAdmin || (r.isDev && s.assigned_dev?.assignee_id === host.getUser()?.id));
     const canApproveCreativeOrDesign = s => s.state !== 'CLOSED' && !r.isAudit && (r.isAdmin || r.isRM);
@@ -3167,6 +3197,7 @@
     const r = roleInfo(host.getUser());
     if (!r.isDev) return Promise.resolve();
     const wantCat = state?.view === 'major' ? 'MAJOR' : 'PRIMARY';
+    slot.replaceChildren(el('div', 'Loading assigned services…', 'r4c3-sub'));
 
     return r5Call('developer_dashboard', {})
       .then(dash => {
@@ -3205,15 +3236,26 @@
         }
         slot.replaceChildren(wrap);
       })
-      .catch(() => mountDeveloperEligibility(slot));
+      .catch(err => {
+        if (!slot.isConnected) return;
+        slot.replaceChildren(
+          el('div', err?.message || 'Unable to load assigned services.', 'r4c3-note err'),
+          btn('Retry', () => mountRoleServiceDashboard(slot, state), 'r4c3-btn primary')
+        );
+      });
   }
 
   // Section 17 — RM Customer & Service Tracking Dashboard
   function mountRmDashboard(slot) {
     if (!host || !slot) return Promise.resolve();
+    slot.replaceChildren(el('div', 'Loading assigned customers…', 'r4c3-sub'));
     return r5Call('rm_dashboard', {})
       .then(list => {
-        if (!slot.isConnected || !Array.isArray(list) || !list.length) return;
+        if (!slot.isConnected) return;
+        if (!Array.isArray(list) || !list.length) {
+          slot.replaceChildren(el('div', 'No customers are currently assigned to your RM profile.', 'r4c3-empty'));
+          return;
+        }
         const wrap = el('section', '', 'r4c3-section');
         wrap.append(el('h3', `My Assigned Customers (${list.length})`));
         const grid = el('div', '', 'r4c3-grid-2');
@@ -3231,43 +3273,63 @@
         wrap.append(grid);
         slot.replaceChildren(wrap);
       })
-      .catch(() => {});
+      .catch(err => {
+        if (!slot.isConnected) return;
+        slot.replaceChildren(
+          el('div', err?.message || 'Unable to load RM customer tracking.', 'r4c3-note err'),
+          btn('Retry', () => mountRmDashboard(slot), 'r4c3-btn primary')
+        );
+      });
   }
 
   // Complete R5.1 Customer Workspace Orchestrator inside drawDetail
-  function mountR5CustomerWorkspace({ root, p, registry, servicesHost, teamHost, workHost, trackingHost, overviewHost, refreshProject }) {
+  function mountR5CustomerWorkspace({ root, p, registry, servicesHost, teamHost, workHost, trackingHost, paymentHost, overviewHost, refreshProject }) {
     if (!host || !p?.customer?.id) return;
     const r = roleInfo(host.getUser());
     if (!r.isAdmin && !r.isRM && !r.isDev) return;
 
     const coreBody = root?.closest?.('#coreBody') || root;
+    const assignTarget = teamHost?.querySelector?.('.r5-assignments-host') || teamHost;
+    const paymentArea = paymentHost?.querySelector?.('.pv2-body') || paymentHost;
     if (coreBody?.dataset) coreBody.dataset.r5Busy = 'true';
 
-    readWorkspace(p.customer.id).then(ws => {
+    const showPanelError = (target, label, err, retryFn) => {
+      if (!target || !target.isConnected) return;
+      target.replaceChildren(
+        el('div', `${label}: ${err?.message || 'Unable to load section.'}`, 'r4c3-note err'),
+        btn('Retry', () => retryFn(), 'r4c3-btn primary')
+      );
+    };
+
+    const loadAll = (force = false) => readWorkspace(p.customer.id, force).then(ws => {
       if (!ws) return;
-      if (overviewHost?.isConnected) {
-        mountR5Overview(overviewHost, p, ws, refreshProject);
-      }
-      if (servicesHost?.isConnected && registry?.catalog) {
-        mountR5Services(servicesHost, p, registry.catalog, ws, refreshProject);
-      }
-      if (teamHost?.isConnected) {
-        const assignTarget = teamHost.querySelector('.r5-assignments-host') || teamHost;
-        mountUnifiedAssignments(assignTarget, p, registry?.assignees || [], refreshProject);
-      }
-      if (workHost?.isConnected) {
-        mountR5WorkProgress(workHost, p, ws, refreshProject);
-      }
-      if (trackingHost?.isConnected) {
-        mountR5TrackingAndNotes(trackingHost, p, ws, refreshProject);
-      }
+      const safeMount = (target, label, fn) => {
+        if (!target || !target.isConnected) return;
+        try { fn(); }
+        catch (panelErr) { showPanelError(target, label, panelErr, () => loadAll(true)); }
+      };
+      safeMount(overviewHost, 'Overview', () => mountR5Overview(overviewHost, p, ws, refreshProject));
+      safeMount(paymentArea, 'Payments', () => {
+        if (r.isAdmin || r.isRM) mountUnifiedPayments(paymentArea, p, refreshProject, ws);
+      });
+      safeMount(servicesHost, 'Services', () => {
+        if (registry?.catalog) mountR5Services(servicesHost, p, registry.catalog, ws, refreshProject);
+      });
+      safeMount(assignTarget, 'Assignments', () => mountUnifiedAssignments(assignTarget, p, registry?.assignees || [], refreshProject, ws));
+      safeMount(workHost, 'Work progress', () => mountR5WorkProgress(workHost, p, ws, refreshProject));
+      safeMount(trackingHost, 'Tracking & notes', () => mountR5TrackingAndNotes(trackingHost, p, ws, refreshProject));
     }).catch(err => {
       if (overviewHost?.isConnected && err?.message && !String(err.message).includes('Access denied')) {
         overviewHost.prepend(el('div', `Workspace refresh note: ${err.message}`, 'r4c3-note warn'));
       }
+      showPanelError(assignTarget, 'Assignments', err, () => loadAll(true));
+      if (r.isAdmin || r.isRM) showPanelError(paymentArea, 'Payments', err, () => loadAll(true));
+      showPanelError(workHost, 'Work progress', err, () => loadAll(true));
     }).finally(() => {
       if (coreBody?.dataset) coreBody.dataset.r5Busy = 'false';
     });
+
+    return loadAll(false);
   }
 
   window.daR4Panel = Object.freeze({
