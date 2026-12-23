@@ -1,7 +1,18 @@
 # Digital Adbird CRM — Phase R4C.3.3 Original Customer Workspace Integration Checkpoint
 
-- **Baseline Git HEAD:** `dab43ff` (*CRM R4C.3.2 - Unified Payment History In-Place Integration*, deployed `dpl_HiGJnGmLYcQBukFv4Q45xDykY5se`)
-- **Status:** **Implemented locally (uncommitted).** `10/10` targeted local checks PASS. No DB changes, migrations, writes, commits, pushes, or deployments. Waiting for owner approval.
+- **Baseline Git HEAD:** `dab43ff` → **Deployed Commit:** `c13d50e3314312ddaae27b9a64f2fedd8e85810a` (`c13d50e`)
+- **Status:** **Committed, pushed & auto-deployed to Vercel (`dpl_7aAu6UhGRjYBL4dK8zWPzigPxKCX`, `READY`).** Live `?v=r4c33-1` assets verified HTTP `200`. Manual authenticated acceptance testing remains **PENDING**.
+
+## Deployment Evidence
+
+- **Vercel Deployment ID:** `dpl_7aAu6UhGRjYBL4dK8zWPzigPxKCX` (`READY`, `target: production`, `branch: main`)
+- **Deployment URL:** https://shambhu-sharma-krcrm0m8s-digital-adbird.vercel.app
+- **Testing URL:** https://app.digitaladbird.com/crm/index.html
+- **Live Asset Verification (`https://app.digitaladbird.com`):**
+  - `/crm/index.html`: HTTP `200` (`hasTag=true`, `orderOK=true`, `?v=r4c33-1`)
+  - `/crm/r4-payment-panel.js?v=r4c33-1`: HTTP `200` (`45595` bytes)
+  - `/crm/crm.js?v=r4c33-1`: HTTP `200` (`365395` bytes, `cleanNotice=true`)
+  - `/crm/r4-payment-panel.css?v=r4c33-1`: HTTP `200` (`15368` bytes, `themeTokens=true`)
 
 ## 1. Revised Final Architecture (Recorded)
 

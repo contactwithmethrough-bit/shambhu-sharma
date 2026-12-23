@@ -880,6 +880,29 @@
             badge(`Held: ${s.held ? 'YES' : 'NO'}`, s.held ? 'violet' : 'grey')
           );
           card.append(flags);
+          if (!r.isAudit && (!s.original_live && (s.full_first_paid || s.first_live_approved))) {
+            const actRow = el('div', '', 'r4c3-actions');
+            actRow.append(btn('Mark Live', async () => {
+              if (!window.confirm(`Mark ${s.short_code} as Live?`)) return;
+              try {
+                await payCall('service_mark_live', { r4_service_id: s.r4_service_id || s.id, idempotency_key: newIdemKey('live') });
+                host.showMessage?.('Service marked Live.');
+                mountDeveloperEligibility(slot);
+              } catch (e) { host.showMessage?.(e?.message || 'Unable to mark Live.'); }
+            }, 'r4c3-btn primary'));
+            card.append(actRow);
+          } else if (!r.isAudit && s.held && s.resume_authorized) {
+            const actRow = el('div', '', 'r4c3-actions');
+            actRow.append(btn('Resume Live', async () => {
+              if (!window.confirm(`Resume ${s.short_code} as Live?`)) return;
+              try {
+                await payCall('service_resume_live', { r4_service_id: s.r4_service_id || s.id, idempotency_key: newIdemKey('resume') });
+                host.showMessage?.('Service resumed Live.');
+                mountDeveloperEligibility(slot);
+              } catch (e) { host.showMessage?.(e?.message || 'Unable to resume.'); }
+            }, 'r4c3-btn primary'));
+            card.append(actRow);
+          }
           grid.append(card);
         }
         body.replaceChildren(grid);
@@ -890,12 +913,657 @@
       });
   }
 
+  // ---------------------------------------------------------------------------
+  // Unified R4C.4 / R4C.5 Operational Engine (In-Place Inside Existing Screens)
+  // ---------------------------------------------------------------------------
+  function newIdemKey(prefix = 'r4') {
+    const rand = (typeof crypto !== 'undefined' && crypto.randomUUID)
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+    return `${prefix}-${rand}`.slice(0, 120);
+  }
+
+  function fieldWrap(label, control) {
+    const l = el('label', label, 'r4u-field');
+    l.append(control);
+    return l;
+  }
+
+  function verLabel(v) {
+    return v === 'VERIFIED' ? 'Verified Payment' : v === 'PENDING' ? 'Pending Verification' : v === 'VOID' ? 'Cancelled Entry' : textOrDash(v);
+  }
+
+  function makeSelect(options, selected = '') {
+    const s = document.createElement('select');
+    for (const [val, lbl] of options) {
+      const o = el('option', lbl);
+      o.value = val;
+      if (String(val) === String(selected)) o.selected = true;
+      s.append(o);
+    }
+    return s;
+  }
+
+  // Shared single Add Payment + Multi-Service Allocation modal (used by customer & service cards)
+  async function openUnifiedAddPayment(customerId, ledger, preselectServiceId, onDone) {
+    const user = host.getUser();
+    const r = roleInfo(user);
+    if (!r.isAdmin || r.isAudit) {
+      host.showMessage?.('Only Admin or Super Admin may record payments.');
+      return;
+    }
+    let accounts = [];
+    try {
+      const res = await payCall('accounts_list', {});
+      accounts = Array.isArray(res) ? res : (res?.rows || []);
+    } catch { accounts = []; }
+
+    const activeAccounts = accounts.filter(a => a.active !== false);
+    const services = Array.isArray(ledger?.services) ? ledger.services : [];
+
+    const form = document.createElement('form');
+    form.className = 'r4u-form';
+
+    const grid = el('div', '', 'r4u-form-grid');
+    const amountInp = document.createElement('input');
+    amountInp.type = 'number'; amountInp.min = '0.01'; amountInp.step = '0.01'; amountInp.required = true;
+    amountInp.placeholder = '0.00';
+
+    const dateInp = document.createElement('input');
+    dateInp.type = 'date'; dateInp.value = istToday(); dateInp.required = true;
+
+    const modeSel = makeSelect([
+      ['UPI', 'UPI'], ['BANK_TRANSFER', 'Bank transfer'], ['NEFT', 'NEFT'],
+      ['RTGS', 'RTGS'], ['IMPS', 'IMPS'], ['CASH', 'Cash'],
+      ['CHEQUE', 'Cheque'], ['CARD', 'Card'], ['OTHER', 'Other']
+    ], 'UPI');
+
+    const gstSel = makeSelect([
+      ['WITH_GST', 'With GST'], ['WITHOUT_GST', 'Without GST'], ['UNCONFIRMED', 'Not confirmed']
+    ], 'UNCONFIRMED');
+
+    const accOpts = activeAccounts.length
+      ? activeAccounts.map(a => [a.id, `${a.label} (${a.account_type})`])
+      : [['', 'Manual destination (no account saved yet)']];
+    const accSel = makeSelect(accOpts, accOpts[0][0]);
+
+    const destInp = document.createElement('input');
+    destInp.placeholder = 'Receiving destination (if no account selected)';
+    destInp.maxLength = 120;
+
+    const refInp = document.createElement('input');
+    refInp.placeholder = 'UTR / Transaction reference';
+    refInp.maxLength = 200;
+
+    const taxInp = document.createElement('input');
+    taxInp.type = 'number'; taxInp.min = '0'; taxInp.step = '0.01'; taxInp.placeholder = 'Optional taxable amount';
+
+    const gstAmtInp = document.createElement('input');
+    gstAmtInp.type = 'number'; gstAmtInp.min = '0'; gstAmtInp.step = '0.01'; gstAmtInp.placeholder = 'Optional GST amount';
+
+    grid.append(
+      fieldWrap('Amount received (₹)', amountInp),
+      fieldWrap('Payment date', dateInp),
+      fieldWrap('Payment mode', modeSel),
+      fieldWrap('GST treatment', gstSel),
+      fieldWrap('Receiving account', accSel),
+      fieldWrap('Transaction ID / UTR', refInp),
+      fieldWrap('Taxable amount (optional)', taxInp),
+      fieldWrap('GST amount (optional)', gstAmtInp)
+    );
+
+    const proofProvSel = makeSelect([
+      ['', 'No proof attached'],
+      ['SUPABASE_STORAGE', 'Private Storage Key'],
+      ['DRIVE_LINK', 'Google Drive Link (HTTPS)'],
+      ['EXTERNAL_HTTPS', 'External Proof Link (HTTPS)']
+    ], '');
+    const proofRefInp = document.createElement('input');
+    proofRefInp.placeholder = 'Private object key or https:// link';
+    proofRefInp.maxLength = 500;
+    const proofNote = el('div', 'Private proof only — never publicly exposed. Storage keys must not start with "/" or contain "..".', 'r4u-proof-note');
+
+    const remarksInp = document.createElement('textarea');
+    remarksInp.rows = 2; remarksInp.maxLength = 500; remarksInp.placeholder = 'Optional remarks…';
+
+    const errBox = el('div', '', 'r4u-err');
+    const submitBtn = btn('Save for Verification', () => {}, 'r4c3-btn primary');
+    submitBtn.type = 'submit';
+
+    form.append(
+      grid,
+      ...(activeAccounts.length ? [] : [fieldWrap('Receiving destination', destInp)]),
+      fieldWrap('Payment proof provider', proofProvSel),
+      fieldWrap('Payment proof reference', proofRefInp),
+      proofNote,
+      fieldWrap('Remarks', remarksInp),
+      el('div', 'Saved as Pending Verification. Verify after checking the bank statement before allocating across services.', 'r4c3-note'),
+      errBox,
+      submitBtn
+    );
+
+    if (preselectServiceId && services.some(s => s.id === preselectServiceId)) {
+      const target = services.find(s => s.id === preselectServiceId);
+      const rem = Number(target.first_balance?.remaining || 0);
+      if (rem > 0) amountInp.value = String(rem);
+    }
+
+    const idemKey = newIdemKey('rcpt');
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      errBox.textContent = '';
+      const amt = Number(amountInp.value);
+      if (!Number.isFinite(amt) || amt <= 0) { errBox.textContent = 'Enter a valid positive amount.'; return; }
+      const prov = proofProvSel.value;
+      const pref = proofRefInp.value.trim();
+      if (prov && !pref) { errBox.textContent = 'Enter the payment proof reference.'; return; }
+      if (!prov && pref) { errBox.textContent = 'Select a proof provider.'; return; }
+
+      const payload = {
+        customer_id: customerId,
+        amount: amt,
+        received_date: dateInp.value,
+        payment_method: modeSel.value,
+        gst_type: gstSel.value,
+        transaction_ref: refInp.value.trim() || null,
+        notes: remarksInp.value.trim() || null,
+        idempotency_key: idemKey
+      };
+      if (accSel.value) payload.receiving_account_id = accSel.value;
+      else payload.destination = destInp.value.trim() || 'Manual entry';
+      if (taxInp.value !== '' || gstAmtInp.value !== '') {
+        payload.taxable_amount = Number(taxInp.value || 0);
+        payload.gst_amount = Number(gstAmtInp.value || 0);
+      }
+      if (prov && pref) {
+        payload.proof_provider = prov;
+        payload.proof_ref = pref;
+      }
+
+      submitBtn.disabled = true;
+      try {
+        await payCall('receipt_record', payload);
+        document.getElementById('r4c3Dialog')?.close();
+        host.showMessage?.('Payment recorded as Pending Verification.');
+        if (onDone) await onDone();
+      } catch (err) {
+        errBox.textContent = err?.message || 'Unable to save payment.';
+        submitBtn.disabled = false;
+      }
+    });
+
+    openModal('Add Payment', form);
+  }
+
+  // Allocate one verified receipt across one or multiple same-customer services
+  function openAllocateModal(receiptSnap, ledger, onDone) {
+    const user = host.getUser();
+    const r = roleInfo(user);
+    if (!r.isAdmin || r.isAudit) return;
+    const c = receiptSnap?.canonical || {};
+    const avail = Number(receiptSnap?.balance?.remaining || 0);
+    const services = Array.isArray(ledger?.services) ? ledger.services : [];
+
+    const form = document.createElement('form');
+    form.className = 'r4u-form';
+    form.append(el('div', `Receipt amount: ${fmtINR(c.canonical_amount)} · Available to allocate: ${fmtINR(avail)}`, 'r4c3-note'));
+
+    const allocBox = el('div', '', 'r4u-alloc-box');
+    const rows = [];
+    for (const s of services) {
+      const rem = Number(s.first_balance?.remaining || 0);
+      const pid = s.first_balance?.period_id || s.first_period_id || null;
+      if (!pid || rem <= 0) continue;
+      const row = el('div', '', 'r4u-alloc-row');
+      row.append(el('span', `${s.short_code} · ${s.instance_label} (Remaining: ${fmtINR(rem)})`));
+      const inp = document.createElement('input');
+      inp.type = 'number'; inp.min = '0'; inp.step = '0.01'; inp.max = String(Math.min(rem, avail)); inp.value = '0';
+      row.append(inp);
+      allocBox.append(row);
+      rows.push({ serviceId: s.id, periodId: pid, input: inp, rem });
+    }
+    if (!rows.length) {
+      form.append(el('div', 'No open service billing periods available for allocation.', 'r4c3-empty'));
+      return openModal('Allocate Verified Payment', form);
+    }
+
+    const sumEl = el('small', '', 'r4c3-sub');
+    const errEl = el('div', '', 'r4u-err');
+    const reasonInp = document.createElement('input');
+    reasonInp.placeholder = 'Reason for allocation (required)'; reasonInp.required = true; reasonInp.maxLength = 500;
+    const recalc = () => {
+      const total = rows.reduce((s, x) => s + Number(x.input.value || 0), 0);
+      sumEl.textContent = `Total allocating: ${fmtINR(total)} · Remaining credit: ${fmtINR(Math.max(0, avail - total))}`;
+      errEl.textContent = total > avail ? 'Allocation exceeds available verified receipt balance.' : '';
+    };
+    rows.forEach(x => x.input.addEventListener('input', recalc));
+    recalc();
+
+    const submitBtn = btn('Confirm Allocation', () => {}, 'r4c3-btn primary');
+    submitBtn.type = 'submit';
+    const idemKey = newIdemKey('alloc');
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      errEl.textContent = '';
+      const allocations = rows
+        .map(x => ({ r4_service_id: x.serviceId, r4_period_id: x.periodId, amount: Number(x.input.value || 0) }))
+        .filter(a => a.amount > 0);
+      if (!allocations.length) { errEl.textContent = 'Enter at least one allocation amount.'; return; }
+      const tot = allocations.reduce((s, a) => s + a.amount, 0);
+      if (tot > avail) { errEl.textContent = 'Cannot over-allocate receipt balance.'; return; }
+      if (!reasonInp.value.trim()) { errEl.textContent = 'Enter a reason.'; return; }
+      submitBtn.disabled = true;
+      try {
+        await payCall('payment_allocate', {
+          canonical_receipt_id: c.id,
+          allocations,
+          reason: reasonInp.value.trim(),
+          idempotency_key: idemKey
+        });
+        document.getElementById('r4c3Dialog')?.close();
+        host.showMessage?.('Payment allocated across selected services.');
+        if (onDone) await onDone();
+      } catch (err) {
+        errEl.textContent = err?.message || 'Unable to allocate payment.';
+        submitBtn.disabled = false;
+      }
+    });
+
+    allocBox.append(sumEl);
+    form.append(allocBox, fieldWrap('Reason', reasonInp), errEl, submitBtn);
+    openModal('Allocate Verified Payment', form);
+  }
+
+  // Cancel / reject receipt via supported VOID_RECEIPT correction flow
+  function openVoidReceiptModal(receiptId, onDone) {
+    const form = document.createElement('form');
+    form.className = 'r4u-form';
+    const reasonInp = document.createElement('textarea');
+    reasonInp.rows = 3; reasonInp.required = true; reasonInp.maxLength = 500;
+    reasonInp.placeholder = 'Reason for cancelling this payment entry…';
+    const errEl = el('div', '', 'r4u-err');
+    const submitBtn = btn('Submit Cancellation Request', () => {}, 'r4c3-btn primary');
+    submitBtn.type = 'submit';
+    form.append(
+      el('div', 'Creates an audited cancellation request (no record is deleted).', 'r4c3-note warn'),
+      fieldWrap('Reason', reasonInp),
+      errEl,
+      submitBtn
+    );
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!reasonInp.value.trim()) { errEl.textContent = 'Reason is required.'; return; }
+      submitBtn.disabled = true;
+      try {
+        await payCall('correction_request', {
+          canonical_receipt_id: receiptId,
+          operation: 'VOID_RECEIPT',
+          reason: reasonInp.value.trim(),
+          idempotency_key: newIdemKey('void')
+        });
+        document.getElementById('r4c3Dialog')?.close();
+        host.showMessage?.('Cancellation request submitted for confirmation.');
+        if (onDone) await onDone();
+      } catch (err) {
+        errEl.textContent = err?.message || 'Unable to submit cancellation request.';
+        submitBtn.disabled = false;
+      }
+    });
+    openModal('Cancel Payment Entry', form);
+  }
+
+  // Audited Payment Corrections modal (request / confirm / reject + history)
+  async function openUnifiedCorrections(customerId, onDone) {
+    const user = host.getUser();
+    const r = roleInfo(user);
+    if (!r.isAdmin) return;
+    let list = [];
+    try {
+      const res = await payCall('correction_history', { customer_id: customerId });
+      list = Array.isArray(res) ? res : (res?.rows || []);
+    } catch (e) {
+      return openModal('Payment Corrections', el('div', e?.message || 'Unable to load corrections.', 'r4c3-note err'));
+    }
+    const box = el('div', '', 'r4c3-detail-list');
+    if (!list.length) {
+      box.append(el('div', 'No payment correction requests for this customer.', 'r4c3-empty'));
+    } else {
+      for (const c of list) {
+        const card = el('div', '', 'r4c3-card');
+        card.append(
+          el('strong', `${c.operation} · ${c.status}`),
+          el('p', c.reason || '—', 'r4c3-sub')
+        );
+        if (c.status === 'PENDING' && !r.isAudit) {
+          const ctr = el('div', '', 'r4c3-actions');
+          ctr.append(
+            btn('Confirm & Apply', async () => {
+              if (!window.confirm('Confirm applying this audited correction?')) return;
+              try {
+                await payCall('correction_confirm', { correction_id: c.id, confirmed: true, idempotency_key: newIdemKey('cconf') });
+                document.getElementById('r4c3Dialog')?.close();
+                host.showMessage?.('Correction confirmed and applied.');
+                if (onDone) await onDone();
+              } catch (e) { host.showMessage?.(e?.message || 'Unable to confirm correction.'); }
+            }, 'r4c3-btn primary'),
+            btn('Reject', async () => {
+              const why = window.prompt('Rejection reason:');
+              if (!why || !why.trim()) return;
+              try {
+                await payCall('correction_reject', { correction_id: c.id, reason: why.trim(), idempotency_key: newIdemKey('crej') });
+                document.getElementById('r4c3Dialog')?.close();
+                host.showMessage?.('Correction rejected.');
+                if (onDone) await onDone();
+              } catch (e) { host.showMessage?.(e?.message || 'Unable to reject correction.'); }
+            })
+          );
+          card.append(ctr);
+        }
+        box.append(card);
+      }
+    }
+    openModal('Payment Corrections', box);
+  }
+
+  // Receiving accounts modal (Admin/Super Admin)
+  async function openAccountsModal() {
+    const user = host.getUser();
+    const r = roleInfo(user);
+    if (!r.isAdmin) return;
+    let rows = [];
+    try {
+      const res = await payCall('accounts_list', {});
+      rows = Array.isArray(res) ? res : (res?.rows || []);
+    } catch { rows = []; }
+    const box = el('div', '', 'r4u-form');
+    if (!rows.length) box.append(el('div', 'No receiving accounts configured yet.', 'r4c3-empty'));
+    else for (const a of rows) {
+      box.append(el('div', `${a.label} (${a.code}) · ${a.account_type} · ${a.gst_default || 'UNCONFIRMED'} · ${a.active === false ? 'INACTIVE' : 'ACTIVE'}`, 'r4c3-card'));
+    }
+    if (!r.isAudit) {
+      const form = document.createElement('form');
+      form.className = 'r4u-form';
+      const codeInp = document.createElement('input'); codeInp.placeholder = 'e.g. DIGITAL_ADBIRD_BANK'; codeInp.required = true;
+      const lblInp = document.createElement('input'); lblInp.placeholder = 'Display label'; lblInp.required = true;
+      const typeSel = makeSelect([['BANK', 'Bank'], ['UPI', 'UPI'], ['CASH', 'Cash'], ['OTHER', 'Other']], 'BANK');
+      const gstSel = makeSelect([['WITH_GST', 'With GST'], ['WITHOUT_GST', 'Without GST'], ['UNCONFIRMED', 'Unconfirmed']], 'WITH_GST');
+      const errEl = el('div', '', 'r4u-err');
+      const sb = btn('Add Receiving Account', () => {}, 'r4c3-btn primary'); sb.type = 'submit';
+      form.append(fieldWrap('Code', codeInp), fieldWrap('Label', lblInp), fieldWrap('Type', typeSel), fieldWrap('Default GST', gstSel), errEl, sb);
+      form.addEventListener('submit', async e => {
+        e.preventDefault();
+        sb.disabled = true;
+        try {
+          await payCall('account_save', { code: codeInp.value.trim().toUpperCase(), label: lblInp.value.trim(), account_type: typeSel.value, gst_default: gstSel.value, idempotency_key: newIdemKey('acct') });
+          document.getElementById('r4c3Dialog')?.close();
+          host.showMessage?.('Receiving account saved.');
+        } catch (err) { errEl.textContent = err?.message || 'Unable to save account.'; sb.disabled = false; }
+      });
+      box.append(el('h4', 'Add Account'), form);
+    }
+    openModal('Receiving Accounts', box);
+  }
+
+  // Three-dot menu lifecycle operations (promises, fee revision, hold/resume, early-start, installments, history)
+  function openServiceLifecycleMenu(s, r, onDone) {
+    const box = el('div', '', 'r4u-form');
+    box.append(btn('Service Details & History', () => openServiceDetailModal(s.id, r)));
+    if ((r.isAdmin || r.isRM) && !r.isAudit && s.first_balance?.period_id) {
+      box.append(btn('Set Payment Promise Date', () => {
+        const form = document.createElement('form'); form.className = 'r4u-form';
+        const dInp = document.createElement('input'); dInp.type = 'date'; dInp.value = istToday(); dInp.required = true;
+        const kSel = makeSelect([['FIRST_BALANCE', 'First balance'], ['RENEWAL', 'Renewal'], ['INSTALLMENT', 'Installment']], 'FIRST_BALANCE');
+        const whyInp = document.createElement('input'); whyInp.placeholder = 'Reason'; whyInp.required = true;
+        const errEl = el('div', '', 'r4u-err');
+        const sb = btn('Save Promise', () => {}, 'r4c3-btn primary'); sb.type = 'submit';
+        form.append(el('div', 'Changing a promise date does not alter the original billing due date.', 'r4c3-note'), fieldWrap('Promised date', dInp), fieldWrap('Type', kSel), fieldWrap('Reason', whyInp), errEl, sb);
+        form.addEventListener('submit', async e => {
+          e.preventDefault(); sb.disabled = true;
+          try {
+            await payCall('service_promise_set', { r4_service_id: s.id, r4_period_id: s.first_balance.period_id, promise_date: dInp.value, promise_kind: kSel.value, reason: whyInp.value.trim(), idempotency_key: newIdemKey('prm') });
+            document.getElementById('r4c3Dialog')?.close(); host.showMessage?.('Promise date saved.'); if (onDone) await onDone();
+          } catch (err) { errEl.textContent = err?.message || 'Unable to save promise.'; sb.disabled = false; }
+        });
+        openModal(`Promise Date — ${s.short_code}`, form);
+      }));
+    }
+    if (r.isAdmin && !r.isAudit) {
+      if (!s.original_live) {
+        box.append(btn(s.first_live_approved ? 'Revoke Early-Start Exception' : 'Approve Early-Start Exception', async () => {
+          const why = window.prompt('Reason:');
+          if (!why || !why.trim()) return;
+          try {
+            await payCall(s.first_live_approved ? 'service_first_live_revoke' : 'service_first_live_approve', { r4_service_id: s.id, version: s.version || 1, reason: why.trim(), idempotency_key: newIdemKey('liveex') });
+            document.getElementById('r4c3Dialog')?.close(); host.showMessage?.('Early-start setting updated.'); if (onDone) await onDone();
+          } catch (err) { host.showMessage?.(err?.message || 'Unable to update exception.'); }
+        }));
+      }
+      box.append(btn(s.held ? 'Authorize Service Resume' : 'Hold Service', async () => {
+        const why = window.prompt(s.held ? 'Reason to authorize resume:' : 'Confirm ads are paused and enter hold reason:');
+        if (!why || !why.trim()) return;
+        try {
+          await payCall(s.held ? 'service_resume_authorize' : 'service_hold', {
+            r4_service_id: s.id, version: s.version || 1, reason: why.trim(),
+            ...(s.held ? {} : { confirmed_pause: true }), idempotency_key: newIdemKey('hold')
+          });
+          document.getElementById('r4c3Dialog')?.close(); host.showMessage?.(s.held ? 'Resume authorized.' : 'Service placed on hold.'); if (onDone) await onDone();
+        } catch (err) { host.showMessage?.(err?.message || 'Unable to update hold status.'); }
+      }));
+      if (s.billing_type === 'MONTHLY') {
+        box.append(btn('Schedule Future Fee Change', () => {
+          const form = document.createElement('form'); form.className = 'r4u-form';
+          const amtInp = document.createElement('input'); amtInp.type = 'number'; amtInp.min = '0.01'; amtInp.step = '0.01'; amtInp.required = true;
+          const mInp = document.createElement('input'); mInp.type = 'number'; mInp.min = '2'; mInp.step = '1'; mInp.value = '2'; mInp.required = true;
+          const whyInp = document.createElement('input'); whyInp.placeholder = 'Reason'; whyInp.required = true;
+          const errEl = el('div', '', 'r4u-err');
+          const sb = btn('Schedule Fee', () => {}, 'r4c3-btn primary'); sb.type = 'submit';
+          form.append(el('div', 'Frozen current billing periods remain unchanged.', 'r4c3-note'), fieldWrap('New monthly fee (₹)', amtInp), fieldWrap('Effective month #', mInp), fieldWrap('Reason', whyInp), errEl, sb);
+          form.addEventListener('submit', async e => {
+            e.preventDefault(); sb.disabled = true;
+            try {
+              await payCall('service_schedule_fee_change', { r4_service_id: s.id, version: s.version || 1, next_month_amount: Number(amtInp.value), fee_effective_month: Number(mInp.value), reason: whyInp.value.trim(), idempotency_key: newIdemKey('fee') });
+              document.getElementById('r4c3Dialog')?.close(); host.showMessage?.('Future fee change scheduled.'); if (onDone) await onDone();
+            } catch (err) { errEl.textContent = err?.message || 'Unable to schedule fee change.'; sb.disabled = false; }
+          });
+          openModal(`Future Fee — ${s.short_code}`, form);
+        }));
+      }
+      box.append(btn('Receiving Accounts', openAccountsModal));
+    }
+    openModal(`${s.instance_label || s.short_code} — Menu`, box);
+  }
+
+  // Upgrade existing Payments tab in place when R4 service-wise records exist
+  function mountUnifiedPayments(area, project) {
+    if (!host || !area || !project?.customer?.id) return;
+    const user = host.getUser();
+    const r = roleInfo(user);
+    if (!r.isAdmin && !r.isRM) return;
+
+    const slot = el('div', '', 'r4u-unified-slot');
+    area.append(slot);
+
+    const refresh = () => payCall('customer_ledger', { customer_id: project.customer.id })
+      .then(ledger => {
+        if (!slot.isConnected) return;
+        const services = Array.isArray(ledger?.services) ? ledger.services : [];
+        const receipts = Array.isArray(ledger?.receipts) ? ledger.receipts : [];
+        if (!services.length && !receipts.length) {
+          slot.replaceChildren(el('p', 'Service-wise billing upgrade is pending setup. Existing payment cards and history above remain active.', 'muted'));
+          return;
+        }
+        slot.replaceChildren();
+        const grid = el('div', '', 'r4u-grid');
+        for (const s of services) {
+          const fb = s.first_balance || {};
+          const fee = Number(fb.fee || s.agreed_amount || 0);
+          const paid = Number(fb.received || 0);
+          const rem = Number(fb.remaining || 0);
+          const status = s.held ? 'On hold' : fee > 0 && rem === 0 ? 'Paid' : paid > 0 ? 'Part paid' : 'Awaiting payment';
+
+          const card = el('section', '', 'dp-group sw-current-payment');
+          card.dataset.swScope = s.category || 'PRIMARY';
+          const hd = el('div', '', 'pv2-head');
+          hd.append(el('h3', `${s.instance_label || s.short_code}`), badge(status, status === 'Paid' ? 'green' : status === 'Part paid' || status === 'On hold' ? 'orange' : 'sky'));
+          card.append(hd);
+
+          const kg = el('div', '', 'dp-grid pv2-grid');
+          const mk = (l, v, tone = '') => { const c = el('div', '', 'dp-kpi ' + tone); c.append(el('span', l, 'dp-label'), el('strong', v)); kg.append(c); };
+          mk(s.billing_type === 'ONE_TIME' ? 'Project fee' : 'Monthly fee', fmtINR(fee));
+          mk('Verified received', fmtINR(paid), 'dp-paid');
+          mk('Remaining balance', fmtINR(rem), rem ? 'dp-due' : '');
+          card.append(kg);
+
+          const dates = el('div', '', 'sw-pay-dates');
+          const dt = (l, v) => { const d = el('div'); d.append(el('small', l), el('strong', v)); dates.append(d); };
+          dt('Campaign start', fmtDate(s.original_live));
+          dt('Next payment', s.held ? 'On hold' : fmtDate(s.next_due_date));
+          card.append(dates);
+
+          const acts = el('div', '', 'pv2-controls sw-payment-actions');
+          if (r.isAdmin && !r.isAudit) acts.append(btn('+ Add payment', () => openUnifiedAddPayment(project.customer.id, ledger, s.id, refresh), 'sw-primary'));
+          acts.append(btn('History', () => openServiceDetailModal(s.id, r)));
+          acts.append(btn('⋮', () => openServiceLifecycleMenu(s, r, refresh)));
+          card.append(acts);
+          grid.append(card);
+        }
+        slot.append(grid);
+
+        // Integrated Recent Payments & Verification
+        if (r.isAdmin && receipts.length) {
+          const rec = el('section', '', 'dp-group');
+          rec.append(el('h3', 'Recent Payments'));
+          for (const rx of receipts) {
+            const c = rx.canonical || {}, b = rx.balance || {};
+            const row = el('div', '', 'pv2-receipt');
+            const left = el('div');
+            left.append(
+              el('strong', `${fmtINR(c.canonical_amount)} · ${fmtDate(c.received_date)}`),
+              el('small', `Allocated: ${fmtINR(b.allocated)} · Awaiting Allocation: ${fmtINR(b.remaining)}`, 'dp-label')
+            );
+            row.append(left, badge(verLabel(c.verification_state), c.verification_state === 'VERIFIED' ? 'green' : c.verification_state === 'PENDING' ? 'orange' : 'red'));
+            const ctr = el('div', '', 'pv2-controls');
+            if (!r.isAudit && c.verification_state === 'PENDING') {
+              ctr.append(
+                btn('Verify', async () => {
+                  if (!window.confirm('Confirm bank payment check before verifying?')) return;
+                  try {
+                    await payCall('receipt_verify', { canonical_receipt_id: c.id, confirmed: true, idempotency_key: newIdemKey('ver') });
+                    host.showMessage?.('Payment verified.');
+                    await refresh();
+                  } catch (e) { host.showMessage?.(e?.message || 'Unable to verify payment.'); }
+                }, 'sw-primary'),
+                btn('Cancel', () => openVoidReceiptModal(c.id, refresh))
+              );
+            }
+            if (!r.isAudit && c.verification_state === 'VERIFIED' && Number(b.remaining || 0) > 0) {
+              ctr.append(btn('Allocate', () => openAllocateModal(rx, ledger, refresh), 'sw-primary'));
+            }
+            ctr.append(btn('Details', () => openReceiptDetail(c.id)));
+            row.append(ctr);
+            rec.append(row);
+          }
+          slot.append(rec);
+        }
+
+        if (r.isAdmin) {
+          const bar = el('div', '', 'r4c3-actions');
+          if (!r.isAudit) bar.append(btn('+ Add Payment (Multi-Service)', () => openUnifiedAddPayment(project.customer.id, ledger, null, refresh), 'r4c3-btn primary'));
+          bar.append(btn('Payment corrections', () => openUnifiedCorrections(project.customer.id, refresh), 'r4c3-btn'));
+          bar.append(btn('Receiving accounts', openAccountsModal, 'r4c3-btn'));
+          slot.append(bar);
+        }
+      })
+      .catch(() => {
+        if (!slot.isConnected) return;
+        slot.replaceChildren(el('p', 'Service-wise billing upgrade is pending setup. Existing payment cards and history above remain active.', 'muted'));
+      });
+    return refresh();
+  }
+
+  // Service-wise developer assignment mounted inside existing Manage Project Assignments
+  function mountUnifiedAssignments(container, project, assignees = []) {
+    if (!host || !container || !project?.customer?.id) return;
+    const user = host.getUser();
+    const r = roleInfo(user);
+    if (!r.isAdmin || r.isAudit) return;
+
+    const slot = el('div', '', 'r4u-assign-slot');
+    container.append(slot);
+
+    const refresh = () => payCall('customer_ledger', { customer_id: project.customer.id })
+      .then(ledger => {
+        if (!slot.isConnected) return;
+        const services = Array.isArray(ledger?.services) ? ledger.services : [];
+        if (!services.length) {
+          slot.replaceChildren(el('p', 'Service-wise developer assignment is not yet available. Existing assignments remain active.', 'muted'));
+          return;
+        }
+        slot.replaceChildren(el('h4', 'Service-Wise Developer Assignment'));
+        const checked = new Set();
+        const eligibleDevs = assignees.filter(a => ['PRIMARY_DEV', 'MAJOR_DEV'].includes(a.role) && !a.suspended);
+
+        const bulkBar = el('div', '', 'r4u-bulk-bar');
+        const bulkSel = makeSelect(eligibleDevs.map(d => [d.id, `${d.name} (${d.role})`]), eligibleDevs[0]?.id || '');
+        const bulkBtn = btn('Assign selected services', async () => {
+          if (!checked.size) { host.showMessage?.('Select at least one service.'); return; }
+          const dev = eligibleDevs.find(d => d.id === bulkSel.value);
+          if (!dev) return;
+          for (const sid of checked) {
+            try {
+              await payCall('assign_developer', { r4_service_id: sid, role: dev.role, assignee_id: dev.id, idempotency_key: newIdemKey('asg') });
+            } catch (e) { host.showMessage?.(e?.message || 'Unable to assign one or more services.'); return; }
+          }
+          host.showMessage?.(`Assigned ${dev.name} to ${checked.size} service(s).`);
+          await refresh();
+        }, 'r4c3-btn primary');
+        bulkBar.append(fieldWrap('Bulk assign developer', bulkSel), bulkBtn);
+        slot.append(bulkBar);
+
+        for (const s of services) {
+          const row = el('div', '', 'r4u-assign-row');
+          const hd = el('div', '', 'r4u-assign-head');
+          const lbl = el('label', '', 'r4u-check');
+          const cb = document.createElement('input'); cb.type = 'checkbox';
+          cb.addEventListener('change', () => { if (cb.checked) checked.add(s.id); else checked.delete(s.id); });
+          lbl.append(cb, el('span', `${s.instance_label || s.short_code} (${s.category})`));
+          hd.append(lbl, badge(s.state || 'ACTIVE', 'green'));
+          row.append(hd);
+
+          const roleKey = s.category === 'MAJOR' ? 'MAJOR_DEV' : 'PRIMARY_DEV';
+          const roleDevs = assignees.filter(a => a.role === roleKey && !a.suspended);
+          const sel = makeSelect([['', 'Select developer'], ...roleDevs.map(d => [d.id, d.name])], s.developer_id || '');
+          const ctr = el('div', '', 'pv2-controls');
+          ctr.append(sel, btn('Save assignment', async () => {
+            if (!sel.value) { host.showMessage?.('Choose an eligible developer.'); return; }
+            try {
+              await payCall('assign_developer', { r4_service_id: s.id, role: roleKey, assignee_id: sel.value, idempotency_key: newIdemKey('asg') });
+              host.showMessage?.(`${s.short_code} developer updated.`);
+              await refresh();
+            } catch (e) { host.showMessage?.(e?.message || 'Unable to assign developer.'); }
+          }, 'r4c3-btn'));
+          row.append(ctr);
+          slot.append(row);
+        }
+      })
+      .catch(() => {
+        if (!slot.isConnected) return;
+        slot.replaceChildren(el('p', 'Service-wise developer assignment is not yet available. Existing assignments remain active.', 'muted'));
+      });
+    return refresh();
+  }
+
   // Expose only in-place integration hooks (no standalone Payment Management module)
   window.daR4Panel = Object.freeze({
     configure,
     renderInlineSection,
     mountCustomerSection,
     mountDeveloperEligibility,
-    bindTabScroll
+    mountUnifiedPayments,
+    mountUnifiedAssignments,
+    bindTabScroll,
+    openUnifiedAddPayment,
+    openUnifiedCorrections,
+    openAccountsModal
   });
 })();

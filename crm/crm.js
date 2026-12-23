@@ -1520,7 +1520,10 @@ function drawDetail(p,tab=null){const state=navCopy(viewState),base='project:'+s
    const sendOption=assignmentForm.querySelector('select[name=notification_intent] option[value=send]');
    if(sendOption&&me?.assignmentEmailConfigured!==true)sendOption.disabled=true;
   }
-  if(p.state==='OPERATIONAL'&&p.services?.some(s=>s.state==='ACTIVE'))manage.append(el('p','Service-wise developer assignment is not yet available. Existing assignments remain active.','muted'));
+  if(p.state==='OPERATIONAL'&&p.services?.some(s=>s.state==='ACTIVE')){
+   if(!accountView&&window.daR4Panel&&p.customer?.id)window.daR4Panel.mountUnifiedAssignments(manage,p,registry?.assignees||[]);
+   else manage.append(el('p','Service-wise developer assignment is not yet available. Existing assignments remain active.','muted'));
+  }
   team.append(da157.disclosure('Manage Project Assignments',manage));
  }
  studio.append(team);
@@ -1825,7 +1828,7 @@ function renderV2Payments(root,p){
   }
   if(!scopes.length){area.append(el('p','No payment records yet.','muted'));if(admin&&!modern)area.append(act('Set up first payment',setup));}
   if(privileged()&&!accountView&&correctionAvailable)area.append(act('Payment corrections',correctionHistory));
-  if(!accountView&&(admin||rm)&&window.daR4Panel&&p.customer?.id)area.append(el('p','Service-wise billing upgrade is pending setup. Existing payment cards and history above remain active.','muted'));
+  if(!accountView&&(admin||rm)&&window.daR4Panel&&p.customer?.id)window.daR4Panel.mountUnifiedPayments(area,p);
  }
  home();
 }

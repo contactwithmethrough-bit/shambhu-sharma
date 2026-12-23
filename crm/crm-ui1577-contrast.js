@@ -4,6 +4,16 @@
  function read(){try{return localStorage.getItem(key)}catch{return null}}
  const valid=theme=>Object.hasOwn(themes,theme);
  const saved=read();if(valid(saved))root.dataset.da77Theme=saved;
+ function syncStatusBarMeta(t){
+  try{
+   const color=t==='co'?'#0f1d42':t==='dark'?'#000000':'#fafafa';
+   document.querySelectorAll('meta[name="theme-color"]').forEach(m=>{m.setAttribute('content',color);m.removeAttribute('media');});
+   if(!document.querySelector('meta[name="theme-color"]')){
+    const m=document.createElement('meta');m.setAttribute('name','theme-color');m.setAttribute('content',color);document.head?.append(m);
+   }
+  }catch{}
+ }
+ if(valid(saved))syncStatusBarMeta(saved);
  // Set the saved appearance before body paint. Initialize existing contrast and
  // menu handlers only when the document is available.
  function init(){
@@ -12,7 +22,8 @@
  const system=matchMedia('(prefers-color-scheme: dark)');
  function current(){return valid(root.dataset.da77Theme)?root.dataset.da77Theme:system.matches?'dark':'light'}
  function dark(){return current()!=='light'}
- function set(theme){if(valid(theme)){root.dataset.da77Theme=theme;try{localStorage.setItem(key,theme)}catch{}}updateTheme();schedule()}
+ function set(theme){if(valid(theme)){root.dataset.da77Theme=theme;syncStatusBarMeta(theme);try{localStorage.setItem(key,theme)}catch{}}updateTheme();schedule()}
+ syncStatusBarMeta(current());
  let toggle,group;const buttons=[];
  function updateTheme(){if(!toggle)return;for(const [theme,b,check] of buttons){const active=current()===theme;b.setAttribute('aria-pressed',String(active));check.textContent=active?'✓':''}}
  function collapse(){if(!group)return;group.hidden=true;toggle.setAttribute('aria-expanded','false')}
