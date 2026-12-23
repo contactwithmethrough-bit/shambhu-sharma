@@ -7,6 +7,91 @@ const fail = (status, message) => Object.assign(new Error(message), { status });
 const loginId = s => typeof s === 'string' && /^[a-z0-9][a-z0-9._-]{2,63}$/.test(s.trim().toLowerCase()) ? s.trim().toLowerCase() : null;
 const uuid = s => typeof s === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(s);
 const validVersion = n => Number.isSafeInteger(n) && n > 0;
+const validDate = s => typeof s === 'string' && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(s);
+const validMoney = n => typeof n === 'number' && Number.isFinite(n) && n > 0 && n <= 999999999999.99 && Math.round(n * 100) / 100 === n;
+const validReason = s => typeof s === 'string' && s.trim().length > 0 && s.trim().length <= 1000;
+const validProof = (provider, ref) => {
+ if (provider == null && ref == null) return true;
+ if (typeof provider !== 'string' || typeof ref !== 'string' || !ref.trim() || ref.length > 1000) return false;
+ if (provider === 'EXTERNAL_HTTPS' || provider === 'DRIVE_LINK') return /^https:\/\/[^\s]+$/.test(ref.trim());
+ if (provider === 'SUPABASE_STORAGE') return !/^[\\/]/.test(ref.trim()) && !/\s/.test(ref.trim()) && !ref.includes('..') && !ref.includes('://');
+ return false;
+};
+const r4ErrorMap = {
+ FORBIDDEN:[403,'Access denied'],
+ INVALID_INPUT:[400,'Invalid request parameters'],
+ INVALID_ACTION:[400,'Unsupported payment action'],
+ INVALID_ASSIGNEE:[400,'Selected team member is ineligible'],
+ REASON_REQUIRED:[400,'Enter a reason'],
+ CONFIRM_BANK_CHECK:[400,'Confirm bank payment check first'],
+ CONFIRM_CORRECTION:[400,'Confirm the correction explicitly'],
+ CONFIRM_REAL_CAMPAIGN_PAUSE:[400,'Confirm the actual campaign is paused'],
+ R4_SERVICE_NOT_FOUND:[404,'Service not found'],
+ R4_RECEIPT_NOT_FOUND:[404,'Receipt not found'],
+ R4_PERIOD_NOT_FOUND:[404,'Billing period not found'],
+ R4_CROSS_CUSTOMER_ALLOCATION:[403,'Cannot allocate across customers or mismatched services'],
+ R4_SERVICE_NOT_IN_PERIOD:[400,'Service is not part of this billing period'],
+ R4_VERIFIED_RECEIPT_REQUIRED:[403,'Only verified receipts can be allocated'],
+ R4_PENDING_CORRECTION_BLOCKS_ALLOCATION:[409,'Pending correction blocks new allocations on this receipt'],
+ R4_EXCEEDS_RECEIPT_BALANCE:[400,'Allocation exceeds available receipt balance'],
+ R4_EXCEEDS_SERVICE_BALANCE:[400,'Allocation exceeds service balance for this period'],
+ R4_INVALID_REVERSAL:[400,'Invalid allocation reversal'],
+ R4_SERVICE_NOT_ACTIVE:[403,'Service must be active'],
+ R4_FULL_SERVICE_PAYMENT_REQUIRED:[403,'Full first payment or early-Live approval required'],
+ R4_SERVICE_ADVANCE_REQUIRED:[403,'Verified advance required on this service'],
+ R4_VERIFY_SERVICE_ADVANCE_FIRST:[403,'Verify an advance on this service first'],
+ R4_DUPLICATE_LINKED_INTAKE_TX:[409,'Linked intake receipt is already counted canonically'],
+ R4B_INVALID_IDEMPOTENCY_KEY:[400,'Idempotency key must be 8–128 characters'],
+ R4B_IDEMPOTENCY_CONFLICT:[409,'Idempotency key already used with different request details'],
+ R4B_INVALID_PROOF_REF:[400,'Invalid payment proof reference'],
+ R4B_GST_AMOUNT_MISMATCH:[400,'Taxable + GST amount must equal the receipt amount'],
+ R4B_DUPLICATE_TRANSACTION_REF:[409,'Transaction reference already exists on an active receipt'],
+ R4B_PENDING_CORRECTION_BLOCKS_ALLOCATION:[409,'Pending correction blocks new allocations on this receipt'],
+ R4B_CORRECTION_NOT_PENDING:[409,'Correction has already been reviewed'],
+ R4B_CORRECTION_WOULD_INVALIDATE_ACTIVE_SERVICE:[409,'Correction would invalidate an active or live service'],
+ R4B_USE_COORDINATED_SOURCE_CORRECTION:[409,'Use coordinated correction for legacy or intake receipts'],
+ R4B_STALE_VERSION:[409,'Record changed; refresh and retry'],
+ R4B_ACCOUNT_NOT_FOUND:[404,'Receiving account not found or inactive'],
+ R4B_CUSTOMER_NOT_FOUND:[404,'Customer not found'],
+ R4B_PACKAGE_NOT_FOUND:[404,'Billing package not found'],
+ R4B_INVALID_CATALOG_SERVICE:[400,'Invalid catalog service'],
+ R4B_SERVICE_NOT_ACTIVATABLE:[400,'Service cannot be activated in its current state'],
+ R4B_SERVICE_BILLING_REVIEW_REQUIRED:[403,'Resolve service billing details before activation'],
+ R4B_VERIFY_ADVANCE_BEFORE_ACTIVATE:[403,'Verify and allocate an advance before activating'],
+ R4B_INVALID_STATE_TRANSITION:[400,'Invalid service state transition'],
+ R4B_INVALID_AMOUNT:[400,'Enter a valid positive amount'],
+ R4B_INVALID_DATE:[400,'Enter a valid date'],
+ R4B_MONTHLY_ONLY:[400,'Action applies to monthly services only'],
+ R4B_RECURRING_ONLY:[400,'Action applies to recurring packages only'],
+ R4B_ONE_TIME_ONLY:[400,'Action applies to one-time services only'],
+ R4B_CANNOT_MODIFY_FROZEN_PERIOD:[400,'Cannot modify a frozen billing period'],
+ R4B_SEPARATE_PACKAGE_SINGLE_SERVICE:[400,'Separate package allows only one active service'],
+ R4B_BILLING_KIND_MISMATCH:[400,'Service billing type does not match package kind'],
+ R4B_MEMBER_NOT_ACTIVE:[404,'Active package member not found'],
+ R4B_PERIOD_ALREADY_EXISTS:[409,'Billing period already exists'],
+ R4B_CREATE_INITIAL_PERIOD_FIRST:[400,'Create the initial billing period first'],
+ R4B_SERVICE_FEE_REQUIRED:[400,'Positive service fee required'],
+ R4B_NO_BILLABLE_MEMBERS:[400,'No billable services in this package'],
+ R4B_INSTALLMENTS_ALREADY_DEFINED:[409,'Installments already defined for this service period'],
+ R4B_INSTALLMENT_SUM_EXCEEDS_FEE:[400,'Installment total exceeds frozen service fee'],
+ R4B_EXCEEDS_INSTALLMENT_BALANCE:[400,'Allocation exceeds installment milestone balance'],
+ R4B_RECEIVING_ACCOUNT_REQUIRED:[400,'Choose a receiving account or destination'],
+ R4B_RECEIPT_NOT_PENDING:[409,'Receipt is not pending verification'],
+ R4B_RECEIPT_ALREADY_VOID:[409,'Receipt is already void'],
+ R4B_INVALID_SOURCE_TYPE:[400,'Invalid receipt source type'],
+ R4B_INVALID_ROLE:[400,'Invalid developer role'],
+ R4B_FIRST_LIVE_APPROVAL_NOT_AVAILABLE:[400,'Early-Live approval is not available for this service'],
+ R4B_ASSIGNED_DEVELOPER_REQUIRED:[403,'Only the assigned developer can record Live'],
+ R4B_ALREADY_LIVE:[409,'Service is already Live'],
+ R4B_HOLD_NOT_AVAILABLE:[400,'Service hold is not available'],
+ R4B_RESUME_NOT_AVAILABLE:[400,'Service resume authorization is not available'],
+ R4B_VERIFY_RENEWAL_FIRST:[403,'Verify next-month renewal payment before authorizing resume'],
+ R4B_RESUME_AUTHORIZATION_REQUIRED:[403,'Admin resume authorization required before going Live'],
+ R4B_SERVICE_HELD:[400,'Promises are disabled while a service is on hold'],
+ R4B_INVALID_PROMISE_DATE:[400,'Choose a promise date on or after today'],
+ R4B_PERIOD_ALREADY_PAID:[400,'This period is already paid in full'],
+ R4B_ALLOCATION_NOT_FOUND:[404,'Allocation not found on this receipt']
+};
 const progressService = field => ({google:'google ads',meta:'meta ads',website:'website',whatsapp:'whatsapp api',crm:'crm',app:'app development',seo:'seo'})[String(field||'').split('_')[0]];
 const activeProgressService = (p,label) => Array.isArray(p?.services)&&p.services.some(s=>s.state==='ACTIVE'&&String(s.label||'').trim().toLowerCase()===label);
 const password = s => typeof s === 'string' && s.length >= 12 && s.length <= 72 && Buffer.byteLength(s) <= 72;
@@ -46,6 +131,13 @@ function client(c,fetcher) {
    if(data.message==='VERIFY_INTAKE_ADVANCE_FIRST')throw fail(403,'Verify the first advance before adding services or activating.');
    if(data.message==='LINKED_ADVANCE_REQUIRES_COORDINATED_CORRECTION')throw fail(409,'Allocated advance needs a coordinated correction. This is not available yet.');
    if(data.message==='ADVANCE_EXCEEDS_UNALLOCATED')throw fail(400,'Amount exceeds the unallocated verified advance.');
+   if(path.endsWith('/da_crm_r4_foundation')||path.endsWith('/da_crm_r4_payments')||path.endsWith('/da_crm_r4_payment_views')){
+    if(Object.hasOwn(r4ErrorMap,data.message)){const [st,msg]=r4ErrorMap[data.message];throw fail(st,msg);}
+    if(data.code==='42501')throw fail(403,'Access denied');
+    if(data.code==='40001'||data.code==='23505')throw fail(409,'Record changed or duplicate entry detected');
+    if(['22023','22P02','22003','22007','22008','23502','23514'].includes(data.code))throw fail(400,'Invalid payment request details');
+    throw fail(503,'Payment service operation failed');
+   }
    if(data.code==='42501')throw fail(403,'Access denied');
    if(data.message==='INVALID_START_DATE')throw fail(400,'First LIVE date cannot be in the future or before 2000');
    if(data.message==='HISTORICAL_START_REQUIRES_CONFIRMATION')throw fail(400,'Confirm verified uninterrupted past LIVE history');
@@ -194,7 +286,7 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     return reply(200,{result:await db.rpc('daily_entry',{p_hash,p_target:b.targetId??null,p_action:b.op,p_data:b.data})});
    }
    if(me.auditMode===true){
-    const reads={core:['options','list','detail','summary','directory','payment_log'],campaigns:['list','summary','detail','history'],reports:['list','detail'],leads:['list','detail','history','portal_links'],payment_planner:['read'],payment_correction:['history'],customer_workspace:['list','read','read_project'],r3d_customer:['source_read','deleted_list']};
+    const reads={core:['options','list','detail','summary','directory','payment_log'],campaigns:['list','summary','detail','history'],reports:['list','detail'],leads:['list','detail','history','portal_links'],payment_planner:['read'],payment_correction:['history'],customer_workspace:['list','read','read_project'],r3d_customer:['source_read','deleted_list'],r4_foundation:['audit_summary','check_service_access'],r4_payments:['accounts_list','service_detail','package_detail','receipt_detail','customer_ledger','list_overdue','audit_log','correction_history'],r4_payment_views:['overview_summary','customers_billing_list','receipts_list','list_upcoming_renewals','promises_list','service_reminder_read','developer_services_list']};
     const viewReads={profile:['open'],core:['options','list','detail','summary'],campaigns:['list','summary','detail','history'],reports:['list','detail'],leads:['list','detail','history']};
     const read=b.action==='listUsers'||(Object.hasOwn(reads,b.action)&&reads[b.action].includes(b.op))||(b.action==='accountView'&&Object.hasOwn(viewReads,b.module)&&viewReads[b.module].includes(b.op));
     if(!read)return reply(403,{error:'Audit Mode is read-only. Switch to Super Admin Mode to make changes.'});
@@ -239,6 +331,130 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     return reply(200,{result:await db.rpc('reports',{p_hash,p_action:b.op,p_data:b.data})});
    }
    // Payment reminders are preferences only; no outbound provider or scheduling.
+   // R4C.2: Authoritative R4 service-wise payment APIs (service_role RPC boundary only).
+   if(b.action==='r4_foundation'){
+    if(!v2Available||b.targetId!==undefined||b.module!==undefined||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Invalid R4 foundation request'});
+    const d=b.data,admin=me.roles?.some(r=>r==='ADMIN'||r==='SUPER_ADMIN');
+    if(b.op==='audit_summary'){
+     if(!admin)return reply(403,{error:'Access denied'});
+     return reply(200,{result:await db.rpc('r4_foundation',{p_hash,p_action:'audit_summary',p_data:{}})});
+    }
+    if(b.op==='check_service_access'){
+     if(!uuid(d.r4_service_id)||!['admin','rm','primary','major','customer'].includes(d.mode))return reply(400,{error:'Invalid service access check'});
+     return reply(200,{result:await db.rpc('r4_foundation',{p_hash,p_action:'check_service_access',p_data:{r4_service_id:d.r4_service_id,mode:d.mode}})});
+    }
+    return reply(400,{error:'Invalid R4 foundation action'});
+   }
+   if(b.action==='r4_payment_views'){
+    if(!v2Available||b.targetId!==undefined||b.module!==undefined||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Invalid payment view request'});
+    const d=b.data,op=b.op;
+    const admin=me.roles?.some(r=>r==='ADMIN'||r==='SUPER_ADMIN');
+    const rm=me.roles?.includes('RM');
+    const dev=me.roles?.some(r=>r==='PRIMARY_DEV'||r==='MAJOR_DEV');
+    const allowedOps=['overview_summary','customers_billing_list','receipts_list','list_upcoming_renewals','promises_list','service_reminder_read','developer_services_list'];
+    if(!allowedOps.includes(op))return reply(400,{error:'Invalid payment view action'});
+    if(['overview_summary','customers_billing_list','receipts_list'].includes(op)&&!admin)return reply(403,{error:'Access denied'});
+    if(['list_upcoming_renewals','promises_list','service_reminder_read'].includes(op)&&!admin&&!rm)return reply(403,{error:'Access denied'});
+    if(op==='developer_services_list'&&!admin&&!dev)return reply(403,{error:'Access denied'});
+    if(d.limit!==undefined&&(!Number.isInteger(d.limit)||d.limit<1||d.limit>100))return reply(400,{error:'Invalid page limit (1–100)'});
+    if(d.offset!==undefined&&(!Number.isInteger(d.offset)||d.offset<0||d.offset>1000000))return reply(400,{error:'Invalid page offset'});
+    if(d.search!==undefined&&(typeof d.search!=='string'||d.search.length>200))return reply(400,{error:'Invalid search query'});
+    if(d.from_date!==undefined&&d.from_date!==''&&!validDate(d.from_date))return reply(400,{error:'Invalid from_date'});
+    if(d.to_date!==undefined&&d.to_date!==''&&!validDate(d.to_date))return reply(400,{error:'Invalid to_date'});
+    if(d.customer_id!==undefined&&d.customer_id!==''&&!uuid(d.customer_id))return reply(400,{error:'Invalid customer_id'});
+    if(op==='service_reminder_read'&&!uuid(d.r4_service_id))return reply(400,{error:'Invalid r4_service_id'});
+    if(op==='promises_list'&&d.r4_service_id!==undefined&&d.r4_service_id!==''&&!uuid(d.r4_service_id))return reply(400,{error:'Invalid r4_service_id'});
+    if(op==='list_upcoming_renewals'&&d.days_ahead!==undefined&&(!Number.isInteger(d.days_ahead)||d.days_ahead<1||d.days_ahead>180))return reply(400,{error:'Invalid days_ahead (1–180)'});
+    if(op==='customers_billing_list'&&d.status!==undefined&&!['all','paid','partial','unpaid','overdue','pending_verify'].includes(d.status))return reply(400,{error:'Invalid billing status filter'});
+    if(op==='receipts_list'){
+     if(d.verification_state!==undefined&&d.verification_state!==''&&!['PENDING','VERIFIED','VOID'].includes(d.verification_state))return reply(400,{error:'Invalid verification_state'});
+     if(d.source_type!==undefined&&d.source_type!==''&&!['R4_DIRECT','LEGACY_TX','INTAKE_V3'].includes(d.source_type))return reply(400,{error:'Invalid source_type'});
+    }
+    if(op==='promises_list'&&d.status!==undefined&&d.status!==''&&!['ACTIVE','FULFILLED','SUPERSEDED','BROKEN','CANCELLED'].includes(d.status))return reply(400,{error:'Invalid promise status'});
+    return reply(200,{result:await db.rpc('r4_payment_views',{p_hash,p_action:op,p_data:d})});
+   }
+   if(b.action==='r4_payments'){
+    if(!v2Available||b.targetId!==undefined||b.module!==undefined||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Invalid R4 payment request'});
+    const d=b.data,op=b.op;
+    const isSuper=me.roles?.includes('SUPER_ADMIN');
+    const admin=me.roles?.some(r=>r==='ADMIN'||r==='SUPER_ADMIN');
+    const rm=me.roles?.includes('RM');
+    const dev=me.roles?.some(r=>r==='PRIMARY_DEV'||r==='MAJOR_DEV');
+    const customerOnly=me.roles?.includes('CUSTOMER')&&me.roles.every(r=>r==='CUSTOMER');
+    const readOps=['accounts_list','service_detail','package_detail','receipt_detail','customer_ledger','list_overdue','audit_log','correction_history'];
+    const adminWriteOps=['account_save','service_create','service_activate','service_discontinue','service_reactivate','service_schedule_fee_change','package_create','package_add_member','package_remove_member','package_set_renewal_date','period_create_initial','period_create_next','installment_define','receipt_record','receipt_attach_proof','receipt_verify','receipt_register_legacy','payment_allocate','assign_developer','rm_set','service_first_live_approve','service_first_live_revoke','service_hold','service_resume_authorize','correction_request','correction_confirm','correction_reject'];
+    const devWriteOps=['service_mark_live','service_resume_live'];
+    const allOps=[...readOps,...adminWriteOps,...devWriteOps,'service_promise_set'];
+    if(op==='receipt_reject')return reply(400,{error:'Use VOID_RECEIPT via correction_request to reject a pending receipt'});
+    if(!allOps.includes(op))return reply(400,{error:'Unsupported R4 payment action'});
+    const isRead=readOps.includes(op);
+    if(!isRead&&me.auditMode===true)return reply(403,{error:'Audit Mode is read-only'});
+    // Role-based access checks mirroring R4B database rules.
+    if(['accounts_list','receipt_detail','audit_log','correction_history'].includes(op)&&!admin)return reply(403,{error:'Access denied'});
+    if(op==='list_overdue'&&!admin&&!rm)return reply(403,{error:'Access denied'});
+    if(['package_detail','customer_ledger'].includes(op)&&!admin&&!rm&&!customerOnly)return reply(403,{error:'Access denied'});
+    if(op==='service_detail'&&!admin&&!rm&&!dev&&!customerOnly)return reply(403,{error:'Access denied'});
+    if(adminWriteOps.includes(op)&&!admin)return reply(403,{error:'Access denied'});
+    if(devWriteOps.includes(op)&&!dev)return reply(403,{error:'Only assigned developers may perform this action'});
+    if(op==='service_promise_set'&&!admin&&!rm)return reply(403,{error:'Access denied'});
+    if(op==='correction_confirm'&&d.allow_balance_drop===true&&!isSuper)return reply(403,{error:'Super Admin required for balance-drop override'});
+    // Optional idempotency key validation on writes.
+    if(!isRead&&d.idempotency_key!==undefined&&d.idempotency_key!==null&&d.idempotency_key!==''){
+     if(typeof d.idempotency_key!=='string'||d.idempotency_key.trim().length<8||d.idempotency_key.trim().length>128)return reply(400,{error:'Idempotency key must be 8–128 characters'});
+    }
+    // Targeted per-action payload validation.
+    if(['service_detail','service_activate','service_discontinue','service_reactivate','service_schedule_fee_change','service_first_live_approve','service_first_live_revoke','service_mark_live','service_hold','service_resume_authorize','service_resume_live','assign_developer'].includes(op)&&!uuid(d.r4_service_id))return reply(400,{error:'Invalid r4_service_id'});
+    if(['package_detail','package_add_member','package_remove_member','package_set_renewal_date','period_create_initial','period_create_next'].includes(op)&&!uuid(d.package_id))return reply(400,{error:'Invalid package_id'});
+    if(['receipt_detail','receipt_attach_proof','receipt_verify','payment_allocate','correction_request'].includes(op)&&!uuid(d.canonical_receipt_id))return reply(400,{error:'Invalid canonical_receipt_id'});
+    if(['customer_ledger','service_create','package_create','receipt_record','rm_set'].includes(op)&&!uuid(d.customer_id))return reply(400,{error:'Invalid customer_id'});
+    if(['audit_log','correction_history'].includes(op)){
+     if(d.customer_id!==undefined&&d.customer_id!==''&&!uuid(d.customer_id))return reply(400,{error:'Invalid customer_id'});
+     if(d.r4_service_id!==undefined&&d.r4_service_id!==''&&!uuid(d.r4_service_id))return reply(400,{error:'Invalid r4_service_id'});
+     if(d.canonical_receipt_id!==undefined&&d.canonical_receipt_id!==''&&!uuid(d.canonical_receipt_id))return reply(400,{error:'Invalid canonical_receipt_id'});
+    }
+    if(op==='account_save'){
+     if(d.id!==undefined&&d.id!==''&&!uuid(d.id))return reply(400,{error:'Invalid account id'});
+     if((!d.id||d.id==='')&&(typeof d.code!=='string'||!/^[A-Z0-9_]{2,40}$/.test(d.code.trim().toUpperCase())||typeof d.label!=='string'||!d.label.trim()||d.label.length>120))return reply(400,{error:'Invalid account code or label'});
+     if(d.account_type!==undefined&&!['BANK','UPI','CASH','OTHER'].includes(d.account_type))return reply(400,{error:'Invalid account type'});
+     if(d.gst_default!==undefined&&!['WITH_GST','WITHOUT_GST','UNCONFIRMED'].includes(d.gst_default))return reply(400,{error:'Invalid GST default'});
+     if(d.id&&!validVersion(d.version))return reply(400,{error:'Valid account version required'});
+    }
+    if(op==='receipt_record'){
+     if(!validMoney(Number(d.amount))||!validDate(d.received_date))return reply(400,{error:'Check receipt amount and date'});
+     if(!['UPI','BANK_TRANSFER','NEFT','RTGS','IMPS','CASH','CHEQUE','CARD','OTHER'].includes(d.payment_method))return reply(400,{error:'Invalid payment method'});
+     if(d.receiving_account_id!==undefined&&d.receiving_account_id!==''&&!uuid(d.receiving_account_id))return reply(400,{error:'Invalid receiving account'});
+     if((!d.receiving_account_id||d.receiving_account_id==='')&&(typeof d.destination!=='string'||!d.destination.trim()))return reply(400,{error:'Choose a receiving account or destination'});
+     if(d.gst_type!==undefined&&!['WITH_GST','WITHOUT_GST','UNCONFIRMED'].includes(d.gst_type))return reply(400,{error:'Invalid GST type'});
+     if((d.taxable_amount!=null||d.gst_amount!=null)&&(typeof Number(d.taxable_amount)!=='number'||!Number.isFinite(Number(d.taxable_amount))||!Number.isFinite(Number(d.gst_amount))))return reply(400,{error:'Invalid GST breakdown amounts'});
+     if(!validProof(d.proof_provider,d.proof_ref))return reply(400,{error:'Invalid payment proof reference'});
+     if(d.proof_mime!==undefined&&d.proof_mime!==null&&d.proof_mime!==''&&!['image/jpeg','image/png','image/webp','application/pdf'].includes(d.proof_mime))return reply(400,{error:'Invalid proof MIME type'});
+    }
+    if(op==='receipt_attach_proof'){
+     if(!validVersion(d.version)||!validProof(d.proof_provider,d.proof_ref)||!d.proof_provider||!d.proof_ref)return reply(400,{error:'Valid proof reference and version required'});
+    }
+    if(op==='receipt_verify'&&d.confirmed!==true)return reply(400,{error:'Confirm bank payment check first'});
+    if(op==='payment_allocate'){
+     if(!validReason(d.reason)||!Array.isArray(d.allocations)||!d.allocations.length||d.allocations.length>50)return reply(400,{error:'Provide allocation rows and a reason'});
+     for(const row of d.allocations){
+      if(!row||!uuid(row.r4_period_id)||!uuid(row.r4_service_id)||!validMoney(Number(row.amount))||(row.installment_id!==undefined&&row.installment_id!==null&&row.installment_id!==''&&!uuid(row.installment_id)))return reply(400,{error:'Invalid allocation row'});
+     }
+    }
+    if(op==='service_promise_set'){
+     if(!uuid(d.r4_service_id)||!uuid(d.r4_period_id)||!validDate(d.promise_date)||!['FIRST_BALANCE','RENEWAL','INSTALLMENT'].includes(d.promise_kind)||!validReason(d.reason))return reply(400,{error:'Check promise service, period, date, kind and reason'});
+    }
+    if(op==='service_hold'&&(!validVersion(d.version)||!validReason(d.reason)||d.confirmed_pause!==true))return reply(400,{error:'Confirm campaign pause, version and reason'});
+    if(op==='correction_request'){
+     if(!['EDIT_METADATA','EDIT_AMOUNT_DATE','VOID_RECEIPT','REVERSE_ALLOCATION','REALLOCATE'].includes(d.operation)||!validReason(d.reason))return reply(400,{error:'Choose a valid correction operation and enter a reason'});
+    }
+    if(['correction_confirm','correction_reject'].includes(op)){
+     if(!uuid(d.correction_id))return reply(400,{error:'Invalid correction_id'});
+     if(op==='correction_confirm'&&d.confirmed!==true)return reply(400,{error:'Confirm the correction explicitly'});
+     if(op==='correction_reject'&&!validReason(d.reason))return reply(400,{error:'Enter a rejection reason'});
+    }
+    if(op==='receipt_register_legacy'&&(!['LEGACY_TX','INTAKE_V3'].includes(d.source_type)||!uuid(d.source_id)))return reply(400,{error:'Invalid legacy receipt reference'});
+    if(op==='installment_define'&&(!uuid(d.r4_service_id)||!uuid(d.r4_period_id)||!Array.isArray(d.installments)||!d.installments.length||d.installments.length>24))return reply(400,{error:'Invalid installment definition'});
+    return reply(200,{result:await db.rpc('r4_payments',{p_hash,p_action:op,p_data:d})});
+   }
    if(b.action==='payment_planner'){
     if(!me.roles?.some(r=>r==='ADMIN'||r==='SUPER_ADMIN')||b.targetId!==undefined||b.module!==undefined)return reply(403,{error:'Payment settings are restricted to the owner workspace'});
     if(!['read','save'].includes(b.op)||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Invalid payment preference'});

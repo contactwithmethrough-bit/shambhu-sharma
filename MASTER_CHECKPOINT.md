@@ -3,7 +3,7 @@
 - **Repository:** `C:\DigitalAdbird-App\UI1574_Main`
 - **Git Baseline HEAD:** `8e33fe9` (*CRM R4A - Service-Wise Billing Foundation and Payment Integrity*)
 - **Target Staging Database:** `kudegfuoyuvneflouozl` (`digital-adbird-crm-staging`), **PostgreSQL `17.12.0.002`**
-- **Latest Verified Milestone:** **R4B Service-Wise Payment Engine — atomically installed and verified on staging ONLY** (uncommitted locally)
+- **Latest Verified Milestone:** **R4C.2 Read-Only Aggregate RPCs & API Integration — atomically installed and verified on staging ONLY** (uncommitted locally; live HTTP tests & R4C.3 NOT started).
 
 ## Verified Milestone Chain
 
@@ -11,7 +11,8 @@
 | --- | --- | --- | --- |
 | R3E/R3F/UI perf | `392f049` | Committed | Instant navigation & Co/Light/Dark flicker fixes |
 | R4A Foundation | `8e33fe9` / [`20261223010000_r4a_service_billing_foundation.sql`](supabase/migrations/20261223010000_r4a_service_billing_foundation.sql) | Committed & installed on staging | `12` RLS-locked tables, `8` triggers, `44/44` rollback tests; all `9` `prosrc` MD5 hashes unchanged |
-| R4B Payment Engine | uncommitted / [`20261223020000_r4b_service_payment_engine.sql`](supabase/migrations/20261223020000_r4b_service_payment_engine.sql) | **Installed & verified on staging ONLY** | `8` RLS-locked tables, `4` triggers, `10` functions (`da_crm_r4_payments` `service_role`-only), `35/35` staging rollback tests, `10/10` PG `17.12` multi-session concurrency tests, recorded in `schema_migrations` as `20261223020000` |
+| R4B Payment Engine | `10964e0` / [`20261223020000_r4b_service_payment_engine.sql`](supabase/migrations/20261223020000_r4b_service_payment_engine.sql) | Committed & installed on staging ONLY | `8` RLS-locked tables, `4` triggers, `10` functions (`da_crm_r4_payments` `service_role`-only), `35/35` staging rollback tests, `10/10` PG `17.12` multi-session concurrency tests, recorded in `schema_migrations` as `20261223020000` |
+| R4C.2 API Integration | uncommitted / [`api/crm.mjs`](api/crm.mjs) & [`20261223030000_r4c2_read_aggregates.sql`](supabase/migrations/20261223030000_r4c2_read_aggregates.sql) | **Installed & verified on staging ONLY (uncommitted)** | `SHA-256: CE3988E7B560D3D41B9B7B06BA2B7E5A6F134FB093F52BA7390AB9FF630D9ED3`; `36/36` staging rollback SQL tests PASS, `12/12` mocked API tests PASS, atomically installed as `20261223030000` (`da_crm_r4_payment_views` `service_role`-only); live HTTP tests & R4C.3 pending |
 
 ## Current Verified Staging Snapshot (`kudegfuoyuvneflouozl`)
 
@@ -25,7 +26,7 @@
 
 ## Migration History Drift Note
 
-`supabase_migrations.schema_migrations` now contains `4` entries (`20261207155607`, `20261208151752`, `20261209185728`, `20261223020000`). Pre-existing migrations including R4A (`20261223010000`) were applied directly without `schema_migrations` entries; **do NOT run `supabase db push`**.
+`supabase_migrations.schema_migrations` now contains `5` entries (`20261207155607`, `20261208151752`, `20261209185728`, `20261223020000`, `20261223030000`). Pre-existing migrations including R4A (`20261223010000`) were applied directly without `schema_migrations` entries; **do NOT run `supabase db push`**.
 
 ## Uncommitted Files in This Milestone
 
