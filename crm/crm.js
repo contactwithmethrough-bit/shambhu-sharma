@@ -305,7 +305,7 @@ const da88ReadOps={
  weekly_reports:['list','detail','history'],
  monthly_reports:['list','detail','history'],
  scoreboard:['read'],followup_monitor:['read'],daily_entry:['read'],payment_planner:['read'],payment_correction:['history'],r3d_customer:['source_read','deleted_list'],customer_workspace:['list','read','read_project','my'],
- r5:['customer_workspace','notifications_list']
+ r5:['customer_workspace','notifications_list','developer_dashboard','rm_dashboard','accounts_public']
 };
 function da88Delete(key){const old=da88Ram.get(key);if(old){da88Bytes-=old.bytes;da88Ram.delete(key)}}
 function da88Clear(){da88Generation++;r3fClearWarm();da88Ram.clear();da88Bytes=0}
@@ -373,6 +373,7 @@ function da89Save(){
  if(f)da89Views.delete(f);
  if(!f||!me||!f.da89Ready||f.da89Bad||!da89CoreKey(f.key)||$('core').hidden)return;
  const root=$('coreBody');
+ if(root.dataset.r5Busy==='true')return;
  // Never reuse unfinished screens, sensitive forms or unsubmitted edits.
  if(root.querySelector('.crm-placeholder,.r3f-streaming,input[type=password],input[type=file]')||root.getElementsByTagName('*').length>3500)return;
  for(const control of root.querySelectorAll('input,textarea,select')){
@@ -734,7 +735,7 @@ const accountReads={core:['options','list','detail','summary'],campaigns:['list'
 async function api(action,body={},signal){
  const ctx=accountView;
  if(auditMode&&action!=='logout'&&action!=='me'&&action!=='listUsers'){
-  const permitted={...accountReads,payment_planner:['read'],core:[...accountReads.core,'directory','payment_log'],leads:[...accountReads.leads,'portal_links'],customer_workspace:['list','read','read_project'],smart_import:[],r4_foundation:['audit_summary','check_service_access'],r4_payments:['accounts_list','service_detail','package_detail','receipt_detail','customer_ledger','list_overdue','audit_log','correction_history'],r4_payment_views:['overview_summary','customers_billing_list','receipts_list','list_upcoming_renewals','promises_list','service_reminder_read','developer_services_list'],r5:['customer_workspace','notifications_list','proof_signed_url']};
+  const permitted={...accountReads,payment_planner:['read'],core:[...accountReads.core,'directory','payment_log'],leads:[...accountReads.leads,'portal_links'],customer_workspace:['list','read','read_project'],smart_import:[],r4_foundation:['audit_summary','check_service_access'],r4_payments:['accounts_list','service_detail','package_detail','receipt_detail','customer_ledger','list_overdue','audit_log','correction_history'],r4_payment_views:['overview_summary','customers_billing_list','receipts_list','list_upcoming_renewals','promises_list','service_reminder_read','developer_services_list'],r5:['customer_workspace','notifications_list','developer_dashboard','rm_dashboard','accounts_public','proof_signed_url']};
   if(!Object.hasOwn(permitted,action)||!permitted[action].includes(body.op))throw Error('Audit Mode is read-only.');
  }
  if(!ctx||action==='logout')return rawApi(action,body,signal);
@@ -1231,11 +1232,16 @@ async function drawList(loadOptions=false){
  if(editable()&&privileged()&&state.view==='payment')toolbar.append(readButton('Deleted',()=>r3dDeleted(navBack)),button('New customer / project',()=>drawIntake()));
  if(state.view==='payment'){toolbar.classList.add('sw-list-toolbar');toolbar.querySelector('input')?.setAttribute('placeholder','Search customer, business, mobile or ID');}
  root.append(toolbar);
- // Non-financial developer eligibility inside existing Primary / Major Project work screens
+ // R5.1 Role-Scoped Service & RM Dashboards inside Primary/Major Developer & RM lists
  if(!accountView&&window.daR4Panel&&(state.view==='primary'||state.view==='major')&&me?.roles?.some(r=>r==='PRIMARY_DEV'||r==='MAJOR_DEV')){
   const devElig=el('div','','r4c3-dev-elig');
   root.append(devElig);
-  void window.daR4Panel.mountDeveloperEligibility(devElig);
+  void window.daR4Panel.mountRoleServiceDashboard?.(devElig,state,rows);
+ }
+ if(!accountView&&window.daR4Panel&&state.view==='rm'&&me?.roles?.includes('RM')){
+  const rmDash=el('div','','r5-rm-dash');
+  root.append(rmDash);
+  void window.daR4Panel.mountRmDashboard?.(rmDash,state,rows);
  }
  registry=options;r3eRegistryScope=r3eScopeKey();
  if(!rows.length)root.append(el('p','No projects match this view.','muted'));
@@ -1294,15 +1300,15 @@ const identityFields=p=>[['name','Customer name',p?.customer.display_name,{requi
 function drawIntake(){const state=navCopy(viewState);navEnter('intake',async()=>{viewState=navCopy(state);registry=await core('options');show('core');drawIntake();});const root=$('coreBody');replaceTableContent(root,el('h1','New customer'),button('Back',drawList));form(root,identityFields(null),'Create customer',async d=>{const useIntake=registry?.advanceFirstAvailable===true&&!accountView&&privileged();const p=useIntake?(await api('intake_v3',{op:'create',data:d})).result:await core('create',{...d,...(registry?.paymentV2Available?{lifecycle:true}:{})});drawDetail(p,useIntake?'payments':'overview');msg(useIntake?'Customer created. Add the first advance.':'Customer created. Add services, activate, then record advance.');});}
 async function openDetail(id,loadOptions=false,tab=null){
  const state=navCopy(viewState),base='project:'+state.view+':'+(state.kind||'')+':'+id;
- tab=tab||(navCurrent?.key?.startsWith(base+':tab:')?navCurrent.key.slice((base+':tab:').length):'overview');
- const key=tab==='overview'?base:base+':tab:'+tab;
+ tab=tab||(cpRemember.tab&&navCurrent?.key===base?cpRemember.tab:'overview');
+ const key=base;
  const refreshPosition=navCurrent?.key===key&&!navRestoring?workspacePosition():null;
  const signal=readNavigation?.signal;
  // No empty shell, scroll reset or history push while the destination read is pending.
  const [detail,options]=await r3fPrepare(sig=>Promise.all([r3fReadProject(state.view,id,sig),loadOptions?core('options',{},sig):null]));
  signal?.throwIfAborted();
  if(detail?.id!==id)throw Error('Project unavailable. Refresh to retry.');
- navEnter(key,()=>{viewState=navCopy(state);return openDetail(id,true,tab);});
+ navEnter(key,()=>{viewState=navCopy(state);return openDetail(id,true,cpRemember.tab||tab);});
  const frame=navCurrent;show('core');if(options){registry=options;r3eRegistryScope=r3eScopeKey();}
  drawDetail(detail,tab);
  if(!refreshPosition&&!navRestoring)scheduleRouteEntry(frame);
@@ -1417,11 +1423,6 @@ function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p){
  if(p.state==='OPERATIONAL')quick('Work progress','work',swProgressSummary(p,workNodes.some(n=>n.dataset.swProgressType==='primary'),workNodes.some(n=>n.dataset.swProgressType==='major')),'Open work');
  const main=el('div','','sw-dashboard-grid'),left=el('div','','sw-main-stack');
  if(payment){paymentHost.append(payment);left.append(paymentHost);}else left.append(metrics);
- if(payment&&Array.isArray(p.periods)){const recent=el('article','','cp-card sw-recent'),head=el('div','','cp-card-head');head.append(el('h3','Recent payments'));if(payment.cpHistory){const b=el('button','History');b.type='button';b.onclick=payment.cpHistory;head.append(b);}recent.append(head);
-  const entries=p.periods.flatMap(period=>(period.receipts||[]).map(t=>({t,period}))).filter(x=>x.t.verification_state!=='VOID').sort((a,b)=>String(b.t.received_date||'').localeCompare(String(a.t.received_date||''))).slice(0,3);
-  for(const {t,period} of entries){const line=el('div','','sw-recent-row'),info=el('div');info.append(el('strong',money(t.amount)),el('small',period.scope+' · '+(period.kind==='RECURRING'?'Month '+period.month:'One-time')+' · '+dpLabel(t.received_date)));line.append(info,ui15Badge(t.verification_state,t.verification_state==='VERIFIED'?'green':'orange'));recent.append(line);}
-  if(!entries.length)recent.append(el('p',intakeEnabled(p)&&p.intake_v3.receipts?.length?'Advance receipts are shown above.':'No payments recorded.','muted'));left.append(recent);
- }
  main.append(left,grid);overview.append(main);
  if(p.state==='DRAFT')overview.append(el('p',intakeEnabled(p)?(intakeVerified(p)?'Next: save services, then activate and allocate advance.':'Next: add and verify the first advance.'):'Draft project: open Payments to set up advance-first if eligible.','muted'));
  for(const [name,title] of titles){const b=el('button',title,'sw-nav-button');b.type='button';b.dataset.swTab=name;b.setAttribute('aria-current',name==='overview'?'page':'false');b.onclick=()=>run(()=>select(name,true),b);sidebar.append(b);}
@@ -1487,7 +1488,7 @@ function renderIntakeServices(editor,p){
  },save);};
  if(p.state==='DRAFT'&&active.length)editor.append(button('Activate project & allocate advance',async()=>{if(!confirm('Activate the saved services and create their billing periods?'))return;await core('sync',{id:p.id,view:viewState.view,version:p.version});await openDetail(p.id,false,'payments');msg('Services activated. Allocate the verified advance.');}));
 }
-function drawDetail(p,tab=null){const state=navCopy(viewState),base='project:'+state.view+':'+(state.kind||'')+':'+p.id;tab=tab||(navCurrent?.key?.startsWith(base+':tab:')?navCurrent.key.slice((base+':tab:').length):'overview');const route=tab==='overview'?base:base+':tab:'+tab;navEnter(route,()=>{viewState=navCopy(state);return openDetail(p.id,true,tab);});const root=$('coreBody');const header=el('div','','r3e-project-tools');
+function drawDetail(p,tab=null){const state=navCopy(viewState),base='project:'+state.view+':'+(state.kind||'')+':'+p.id;tab=tab||'overview';navEnter(base,()=>{viewState=navCopy(state);return openDetail(p.id,true,cpRemember.tab||tab);});const root=$('coreBody');const header=el('div','','r3e-project-tools');
  const list=readButton('',async()=>{const i=navStack.findLastIndex(f=>/^(list:|pay:|payment-overview$)/.test(f.key));if(i>=0)return restoreNavFrame(navStack[i],navStack.slice(0,i));return drawList();});
  const refresh=readButton('',()=>openDetail(p.id,false));refresh.dataset.refresh='true';refresh.dataset.r3eRefresh='true';
  for(const [b,label,icon] of [[list,'Back to list','r3e-list'],[refresh,'Refresh project','r3e-refresh']]){b.className='r3e-icon-button';b.setAttribute('aria-label',label);b.title=label;b.append(uiIcon(icon,'r3e-tool-icon'));}
@@ -1529,14 +1530,17 @@ function drawDetail(p,tab=null){const state=navCopy(viewState),base='project:'+s
   }
   profileWorkspace.append(editor);
  }
- const team=da157.panel('Project Assignments','neutral',da157.grid('d-team',prismTeam(p).map(member=>{
-  const a=member.assignment;
-  return da157.teamCard({...member,details:[
-   da157.metric('Assigned at (IST)',stamp(a?.assigned_at)),da157.metric('Total days',a?.days),
-   da157.metric('Account status',ui15AccountBadge(a?.state))
-  ]});
- })));
- if(editable()&&privileged()&&(!pv2Enabled(p)||!accountView)){
+ const useR5Panel=!accountView&&window.daR4Panel&&p.customer?.id;
+ const team=useR5Panel
+  ?da157.panel('Assignments','neutral',[el('div','Loading service-wise assignments…','r5-assignments-host muted')])
+  :da157.panel('Project Assignments','neutral',da157.grid('d-team',prismTeam(p).map(member=>{
+   const a=member.assignment;
+   return da157.teamCard({...member,details:[
+    da157.metric('Assigned at (IST)',stamp(a?.assigned_at)),da157.metric('Total days',a?.days),
+    da157.metric('Account status',ui15AccountBadge(a?.state))
+   ]});
+  })));
+ if(!useR5Panel&&editable()&&privileged()&&(!pv2Enabled(p)||!accountView)){
   const manage=el('div','','d-assignment-forms');
   if(pv2Enabled(p)&&!['PRIMARY','MAJOR'].some(scope=>pv2HasAdvance(p,scope)))manage.append(el('p','Verify a positive advance before assigning your team.','muted'));
   for(const [role] of projectRoles){
@@ -1551,10 +1555,6 @@ function drawDetail(p,tab=null){const state=navCopy(viewState),base='project:'+s
    assignmentForm.classList.add('d-form');
    const sendOption=assignmentForm.querySelector('select[name=notification_intent] option[value=send]');
    if(sendOption&&me?.assignmentEmailConfigured!==true)sendOption.disabled=true;
-  }
-  if(p.state==='OPERATIONAL'&&p.services?.some(s=>s.state==='ACTIVE')){
-   if(!accountView&&window.daR4Panel&&p.customer?.id)window.daR4Panel.mountUnifiedAssignments(manage,p,registry?.assignees||[]);
-   else manage.append(el('p','Service-wise developer assignment is not yet available. Existing assignments remain active.','muted'));
   }
   team.append(da157.disclosure('Manage Project Assignments',manage));
  }
@@ -3223,6 +3223,8 @@ if(window.daR4Panel){
   showCore:()=>show('core'),
   getCoreBody:()=>$('coreBody'),
   showMessage:text=>msg(text),
+  clearReadCaches:()=>{da88Clear();da89Clear();dashboardRevision++;},
+  openProjectById:id=>openDetail(id,true,'overview'),
   openPaymentHistory:search=>{viewState={view:'payment',label:'Payment History',kind:null,offset:0,search:search||''};void drawList(true);}
  });
 }

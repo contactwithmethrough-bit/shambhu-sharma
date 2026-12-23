@@ -319,7 +319,7 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     return reply(200,{result:await db.rpc('daily_entry',{p_hash,p_target:b.targetId??null,p_action:b.op,p_data:b.data})});
    }
    if(me.auditMode===true){
-    const reads={core:['options','list','detail','summary','directory','payment_log'],campaigns:['list','summary','detail','history'],reports:['list','detail'],leads:['list','detail','history','portal_links'],payment_planner:['read'],payment_correction:['history'],customer_workspace:['list','read','read_project'],r3d_customer:['source_read','deleted_list'],r4_foundation:['audit_summary','check_service_access'],r4_payments:['accounts_list','service_detail','package_detail','receipt_detail','customer_ledger','list_overdue','audit_log','correction_history'],r4_payment_views:['overview_summary','customers_billing_list','receipts_list','list_upcoming_renewals','promises_list','service_reminder_read','developer_services_list'],r5:['customer_workspace','notifications_list','proof_signed_url']};
+    const reads={core:['options','list','detail','summary','directory','payment_log'],campaigns:['list','summary','detail','history'],reports:['list','detail'],leads:['list','detail','history','portal_links'],payment_planner:['read'],payment_correction:['history'],customer_workspace:['list','read','read_project'],r3d_customer:['source_read','deleted_list'],r4_foundation:['audit_summary','check_service_access'],r4_payments:['accounts_list','service_detail','package_detail','receipt_detail','customer_ledger','list_overdue','audit_log','correction_history'],r4_payment_views:['overview_summary','customers_billing_list','receipts_list','list_upcoming_renewals','promises_list','service_reminder_read','developer_services_list'],r5:['customer_workspace','notifications_list','developer_dashboard','rm_dashboard','accounts_public','proof_signed_url']};
     const viewReads={profile:['open'],core:['options','list','detail','summary'],campaigns:['list','summary','detail','history'],reports:['list','detail'],leads:['list','detail','history']};
     const read=b.action==='listUsers'||(Object.hasOwn(reads,b.action)&&reads[b.action].includes(b.op))||(b.action==='accountView'&&Object.hasOwn(viewReads,b.module)&&viewReads[b.module].includes(b.op));
     if(!read)return reply(403,{error:'Audit Mode is read-only. Switch to Super Admin Mode to make changes.'});
@@ -493,9 +493,9 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     const d=b.data,op=b.op,admin=me.roles?.some(r=>r==='ADMIN'||r==='SUPER_ADMIN');
     const staff=admin||me.roles?.some(r=>['RM','PRIMARY_DEV','MAJOR_DEV'].includes(r));
     if(!staff)return reply(403,{error:'Access denied'});
-    const r5ReadOps=['customer_workspace','notifications_list','proof_signed_url'];
-    const r5AdminWriteOps=['first_payment_save','services_sync','payment_save','payment_divide','receipt_confirm_bank','receipt_edit','receipt_cancel','refund_save','service_close','assignments_save','creative_approve'];
-    const r5StaffWriteOps=['creative_save','creative_delete','major_work_save','campaign_cycle_select','note_add','note_edit','notifications_mark_read','proof_upload'];
+    const r5ReadOps=['customer_workspace','notifications_list','developer_dashboard','rm_dashboard','accounts_public','proof_signed_url'];
+    const r5AdminWriteOps=['first_payment_save','services_sync','payment_save','payment_divide','payment_redistribute','receipt_confirm_bank','receipt_edit','receipt_cancel','refund_save','service_close','assignments_save'];
+    const r5StaffWriteOps=['primary_work_save','creative_save','creative_edit','creative_approve','creative_delete','major_work_save','campaign_cycle_select','note_add','note_edit','notifications_mark_read','proof_upload'];
     if(!r5ReadOps.includes(op)&&!r5AdminWriteOps.includes(op)&&!r5StaffWriteOps.includes(op))return reply(400,{error:'Unsupported R5 operation'});
     if(!r5ReadOps.includes(op)&&me.auditMode===true)return reply(403,{error:'Audit Mode is read-only'});
     if(r5AdminWriteOps.includes(op)&&!admin)return reply(403,{error:'Only Admin or Super Admin may perform this operation'});
@@ -516,13 +516,15 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
      if(!validProof('SUPABASE_STORAGE',d.proof_ref))return reply(400,{error:'Invalid private storage key'});
      return reply(200,{result:{url:await db.signPrivateObject('r5-payment-proofs',d.proof_ref.trim(),120)}});
     }
+    if(op==='accounts_public'&&!admin)return reply(403,{error:'Only Admin or Super Admin may view receiving accounts'});
+    if(op==='creative_approve'&&!admin&&!me.roles?.includes('RM'))return reply(403,{error:'Only Admin or RM may approve creatives'});
     if(op==='customer_workspace'&&!uuid(d.customer_id))return reply(400,{error:'Invalid customer_id'});
     if(['first_payment_save','payment_save'].includes(op)){
      if(!uuid(d.customer_id)||!validMoney(d.amount)||!validDate(d.received_date))return reply(400,{error:'Enter valid customer, positive amount and payment date'});
      if(!validProof(d.proof_provider,d.proof_ref))return reply(400,{error:'Invalid payment proof reference'});
     }
-    if(op==='payment_divide'&&(!uuid(d.canonical_receipt_id)||!Array.isArray(d.allocations)||!d.allocations.length))return reply(400,{error:'Select a receipt and service split amounts'});
-    if(op==='refund_save'&&(!uuid(d.customer_id)||!validMoney(d.refund_amount)||!validReason(d.reason)||!['CONTINUE','ON_HOLD','PERMANENTLY_CLOSED'].includes(d.post_status)))return reply(400,{error:'Enter valid refund details, reason, and post-refund status'});
+    if(['payment_divide','payment_redistribute'].includes(op)&&(!uuid(d.canonical_receipt_id)||!Array.isArray(d.allocations)||!d.allocations.length))return reply(400,{error:'Select a receipt and service split amounts'});
+    if(op==='refund_save'&&(!uuid(d.customer_id)||!validMoney(d.refund_amount)||!validReason(d.reason)||!['CONTINUE','ON_HOLD','PERMANENTLY_CLOSED'].includes(d.post_status)||(d.post_status==='PERMANENTLY_CLOSED'&&d.operational_stop_confirmed!==true)||!validProof(d.refund_proof_provider,d.refund_proof_ref)))return reply(400,{error:'Enter valid refund details, reason, proof, and post-refund confirmation'});
     if(op==='service_close'&&(!uuid(d.r4_service_id)||!validReason(d.reason)||d.operational_stop_confirmed!==true))return reply(400,{error:'Confirm operational stop and enter closure reason'});
     if(op==='note_add'&&(!uuid(d.customer_id)||typeof d.note_text!=='string'||!d.note_text.trim()||d.note_text.length>3000||!validProof(d.attachment_provider,d.attachment_ref)))return reply(400,{error:'Enter note text (max 3000 chars) and valid attachment'});
     if(op==='creative_save'&&(!uuid(d.r4_service_id)||typeof d.gdrive_url!=='string'||!/^https:\/\/[^\s]+$/.test(d.gdrive_url.trim())))return reply(400,{error:'Enter a valid HTTPS Google Drive link'});

@@ -224,8 +224,8 @@ await test('r5_modal_stack_video_stop_and_pricing_edge_cases', async () => {
       creatives: [{ id: 'c1', title: 'Launch Reel', gdrive_url: 'https://drive.google.com/file/d/abc123def456/view', gdrive_file_id: 'abc123def456', approval_status: 'PENDING' }]
     }]
   });
-  const playBtn = workHost.querySelectorAll('button').find(b => b.textContent.includes('Play Preview'));
-  assert.ok(playBtn, 'Play Preview button must render');
+  const playBtn = workHost.querySelectorAll('button').find(b => b.textContent.includes('Watch Video'));
+  assert.ok(playBtn, 'Watch Video button must render');
   playBtn.click();
   const dlg = created.get('r5NestedDialog');
   assert.ok(dlg && dlg.open, 'Level 4 Creative Player dialog must open');
@@ -236,8 +236,117 @@ await test('r5_modal_stack_video_stop_and_pricing_edge_cases', async () => {
   assert.equal(frame.src, 'about:blank', 'Closing video modal must immediately clear iframe src');
 
   // Verify null/missing service amount renders "Not Set" and zero fake 0% discount
-  assert.ok(r4Js.includes("return { origLabel: 'Not Set', discLabel: 'Not Set' }"));
+  assert.ok(r4Js.includes("origLabel: 'Not Set', discLabel: 'Not Set', aboveOriginal: false"));
+  assert.ok(r4Js.includes("aboveOriginal: true"));
   assert.ok(r4Js.includes("s.state === 'CLOSED'"));
+});
+
+await test('r51_complete_api_actions_and_role_permissions', async () => {
+  const seen = [];
+  const DEV_USER = { id: 'dev1', roles: ['PRIMARY_DEV'], auditMode: false };
+  const RM_USER = { id: 'rm1', roles: ['RM'], auditMode: false };
+  const ADMIN_USER = { id: 'ad1', roles: ['SUPER_ADMIN'], auditMode: false };
+
+  // Developer can read developer_dashboard & edit primary work/creatives, CANNOT read payments/accounts or approve creatives
+  const hDev = makeHandler({ env, fetcher: makeMockFetcher({ user: DEV_USER, onRpc: p => seen.push(p) }) });
+  assert.equal((await hDev(mockReq({ action: 'r5', op: 'developer_dashboard', data: {} }))).status, 200);
+  assert.equal((await hDev(mockReq({ action: 'r5', op: 'primary_work_save', data: { customer_id: CUST_ID, r4_service_id: SVC_ID, requirement_collected: true, work_status: 'LIVE' } }))).status, 200);
+  assert.equal((await hDev(mockReq({ action: 'r5', op: 'creative_edit', data: { creative_id: CUST_ID, title: 'Edited Title', gdrive_url: 'https://drive.google.com/file/d/abc123def456/view' } }))).status, 200);
+  assert.equal((await hDev(mockReq({ action: 'r5', op: 'creative_approve', data: { creative_id: CUST_ID, decision: 'APPROVED' } }))).status, 403);
+  assert.equal((await hDev(mockReq({ action: 'r5', op: 'accounts_public', data: {} }))).status, 403);
+  assert.equal((await hDev(mockReq({ action: 'r5', op: 'payment_redistribute', data: { customer_id: CUST_ID, allocations: [{ r4_service_id: SVC_ID, amount: 100 }] } }))).status, 403);
+
+  // RM can read rm_dashboard & approve creative, CANNOT redistribute or save refund
+  const hRm = makeHandler({ env, fetcher: makeMockFetcher({ user: RM_USER, onRpc: p => seen.push(p) }) });
+  assert.equal((await hRm(mockReq({ action: 'r5', op: 'rm_dashboard', data: {} }))).status, 200);
+  assert.equal((await hRm(mockReq({ action: 'r5', op: 'creative_approve', data: { creative_id: CUST_ID, decision: 'APPROVED', note: 'Looks good' } }))).status, 200);
+  assert.equal((await hRm(mockReq({ action: 'r5', op: 'payment_redistribute', data: { customer_id: CUST_ID, allocations: [{ r4_service_id: SVC_ID, amount: 100 }] } }))).status, 403);
+
+  // Admin can adjust split (payment_redistribute) & refund with proof metadata; invalid refund post_status rejected
+  const hAdmin = makeHandler({ env, fetcher: makeMockFetcher({ user: ADMIN_USER, onRpc: p => seen.push(p) }) });
+  assert.equal((await hAdmin(mockReq({ action: 'r5', op: 'accounts_public', data: {} }))).status, 200);
+  assert.equal((await hAdmin(mockReq({ action: 'r5', op: 'payment_redistribute', data: { customer_id: CUST_ID, canonical_receipt_id: RCPT_ID, allocations: [{ r4_service_id: SVC_ID, amount: 3000 }], note: 'Adjust split' } }))).status, 200);
+  assert.equal((await hAdmin(mockReq({ action: 'r5', op: 'refund_save', data: { customer_id: CUST_ID, r4_service_id: SVC_ID, refund_amount: 1000, refund_date: '2026-12-24', refund_account_id: CUST_ID, refund_scope: 'COMPLETE_CUSTOMER', post_status: 'PERMANENTLY_CLOSED', waive_remaining_due: true, reason: 'Cancelled', operational_stop_confirmed: true, refund_proof_provider: 'SUPABASE_STORAGE', refund_proof_ref: 'cust/ref.png', refund_proof_mime: 'image/png' } }))).status, 200);
+  assert.equal((await hAdmin(mockReq({ action: 'r5', op: 'refund_save', data: { customer_id: CUST_ID, r4_service_id: SVC_ID, refund_amount: 1000, refund_date: '2026-12-24', post_status: 'PERMANENTLY_CLOSED', reason: 'No confirm', operational_stop_confirmed: false } }))).status, 400);
+  assert.ok(seen.some(p => p.p_action === 'payment_redistribute'));
+});
+
+await test('r51_ui_overview_assignments_work_notes_and_dev_isolation', async () => {
+  const r4Js = fs.readFileSync('crm/r4-payment-panel.js', 'utf8');
+  const crmJs = fs.readFileSync('crm/crm.js', 'utf8');
+  const r4Css = fs.readFileSync('crm/r4-payment-panel.css', 'utf8');
+
+  // Ensure duplicate sw-recent removed & Overview/Services/Assignments/Work/Notes CSS + markup wired
+  assert.ok(!crmJs.includes('Recent payments') || !crmJs.includes("className==='cp-card sw-recent'"), 'Duplicate Recent payments block must not appear in Customer Overview');
+  assert.ok(crmJs.includes('r5-assignments-host') && !crmJs.includes("da157.details('Manage Project Assignments'"), 'Legacy Manage Project Assignments dropdowns must be replaced');
+  assert.ok(crmJs.includes('mountRoleServiceDashboard') && crmJs.includes('mountRmDashboard'), 'Role-specific service dashboards must be wired');
+  assert.ok(r4Js.includes("' — MONTH '"), 'Overview must format PRIMARY — MONTH N heading');
+  assert.ok(r4Js.includes('Design Approval (Design Only)') && r4Js.includes('isWeb'), 'Website stage must explicitly label Design Approval');
+  assert.ok(r4Js.includes("'Developer Notes'") && r4Js.includes("'RM Notes'") && r4Css.includes('.r5-note-box.tone-purple') && r4Css.includes('.r5-note-box.tone-gold'));
+  assert.ok(r4Js.includes('Continue Existing Campaign') && r4Js.includes('Start Fresh Campaign'));
+
+  // Execute Developer Dashboard render in mock DOM and confirm ZERO ₹ / receipt / UTR / account leaks
+  const makeNode = (tag) => {
+    const node = {
+      tagName: String(tag).toUpperCase(), children: [], className: '', textContent: '', value: '', isConnected: true,
+      classList: { add() {}, remove() {} }, dataset: {}, style: {},
+      append(...a) { for (const x of a) if (x && typeof x === 'object') this.children.push(x); },
+      prepend(...a) { for (const x of a) if (x && typeof x === 'object') this.children.unshift(x); },
+      replaceChildren(...a) { this.children = a.filter(x => x && typeof x === 'object'); },
+      setAttribute() {}, addEventListener() {}, remove() {},
+      querySelectorAll() { return []; }, querySelector() { return null; }
+    };
+    return node;
+  };
+  const collectText = (n) => {
+    if (!n || typeof n !== 'object') return '';
+    return [n.textContent || '', ...(n.children || []).map(collectText)].join(' ');
+  };
+  const devRoot = makeNode('div');
+  const sb = {
+    window: { history: { pushState() {} } }, history: { pushState() {} },
+    document: { body: makeNode('body'), createElement: makeNode, createElementNS: () => makeNode('svg'), getElementById: () => null, querySelector: () => null },
+    Intl, Date, Number, Array, Object, Promise, Math, String, Boolean, Error, console
+  };
+  vm.runInNewContext(r4Js, sb, { filename: 'crm/r4-payment-panel.js' });
+  sb.window.daR4Panel.configure({
+    api: async () => ({
+      result: {
+        role: 'PRIMARY_DEV',
+        audit_mode: false,
+        services: [{
+          r4_service_id: SVC_ID, short_code: 'SV-1001', project_id: CUST_ID, project_code: 'DA-1002',
+          customer_name: 'Demo Client', business_name: 'Demo Shop', instance_label: 'Meta Ads',
+          category: 'PRIMARY', state: 'CLOSED', rm_name: 'Rahul RM', work_stage: 'CLOSED', running_days: 5,
+          advance_verified: true, full_first_paid: false, first_live_approved: false
+        }],
+        closed_notices: [{ id: 'n1', title: 'Service Permanently Closed', body: 'Meta Ads closed. Work stopped.' }]
+      }
+    }),
+    getUser: () => ({ id: 'dev1', roles: ['PRIMARY_DEV'], auditMode: false }),
+    showMessage: () => {}
+  });
+  await sb.window.daR4Panel.mountRoleServiceDashboard(devRoot, { view: 'primary' });
+  const rendered = collectText(devRoot);
+  assert.ok(rendered.includes('Demo Shop') && rendered.includes('Meta Ads') && rendered.includes('Permanently Closed'));
+  assert.ok(!/₹|UTR|Razorpay|Current Account|6000|8000|agreed_amount/i.test(rendered), 'Developer dashboard must expose ZERO financial values or bank details');
+
+  // Verify Overview renders PRIMARY — MONTH N + individual service cards at runtime
+  const ovRoot = makeNode('div');
+  sb.window.daR4Panel.configure({
+    api: async () => ({ result: {} }),
+    getUser: () => ({ id: 'ad1', roles: ['SUPER_ADMIN'], auditMode: false }),
+    showMessage: () => {}
+  });
+  sb.window.daR4Panel.mountR5Overview(ovRoot, { id: 'p1', customer: { id: CUST_ID } }, {
+    customer_id: CUST_ID,
+    services: [
+      { id: 's1', short_code: 'SV-1', instance_label: 'Meta Ads', category: 'PRIMARY', billing_type: 'MONTHLY', state: 'ACTIVE', current_month_number: 1, agreed_amount: 6000, verified_paid: 3000, remaining_due: 3000 },
+      { id: 's2', short_code: 'SV-2', instance_label: 'Website', category: 'MAJOR', billing_type: 'ONE_TIME', state: 'ACTIVE', agreed_amount: 15000, verified_paid: 0, remaining_due: 15000 }
+    ]
+  });
+  const ovTxt = collectText(ovRoot);
+  assert.ok(ovTxt.includes('PRIMARY — MONTH 1') && ovTxt.includes('META ADS') && ovTxt.includes('MAJOR SERVICES'), 'Overview runtime must show PRIMARY — MONTH 1, individual cards and MAJOR SERVICES');
 });
 
 console.log(`\nRESULT: ${passed}/${passed} R5 checks passed, 0 failed`);

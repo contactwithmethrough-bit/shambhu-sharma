@@ -1,12 +1,12 @@
 # Digital Adbird CRM — Master Checkpoint
 
 - **Repository:** `C:\DigitalAdbird-App\UI1574_Main`
-- **Git Baseline HEAD:** `cd07d23` (*CRM R4D - Complete Install, Guard Fix, Package & Push*)
-- **Pre-R5 Recoverable Backup:** `C:\DigitalAdbird-App\R5_PRE_BACKUP_cd07d23.zip`
+- **Git Baseline HEAD:** `ce7acdb` (*on top of `03eccf6`, recovered cleanly from pre-R5 `cd07d23`*)
+- **Pre-R5 Recoverable Backup:** `C:\DigitalAdbird-App\R5_PRE_BACKUP_cd07d23.zip` (plus pre-R5.1 backup `C:\DigitalAdbird-App\R51_PRE_BACKUP_cur.zip`)
 - **Target Staging Database:** `kudegfuoyuvneflouozl` (`digital-adbird-crm-staging`), **PostgreSQL `17.12.0.002`**
 - **Approved R4C.1 Preview Backup:** `C:\DigitalAdbird-App\R4C_HANDOVER_20261223_144045`
 - **Architecture Decision:** **"Single existing Payment History module. Original CRM design retained. R4/R5 features integrated in place. No separate Payment Management module."**
-- **Latest Verified Milestone:** **R5 UNIFIED CUSTOMER WORKSPACE, REFUNDS, HANDOVER & NAVIGATION INSTALLED ON STAGING (`kudegfuoyuvneflouozl`)!** Executed atomically; recorded as `20261224010000` (`r5_unified_operations`, SHA-256 `1151AECCCCD4928995C1E56BCB4E0198AF6063500A55A02510EE8975607519BE`) in `supabase_migrations.schema_migrations`. `da_crm_r5_operations` restricted strictly to `service_role` (`anon=false`, `auth=false`). Canonical cash verified (`₹76,580.00`), email dispatch `false`. Automated checks: R5 staging rollback suite `PASS` (`0` SQL errors), `r4c2_api_test.mjs` `12/12 PASS`, `r4c3_check.mjs` `9/9 PASS`, `r5_checks.mjs` `7/7 PASS`. Manual live panel-wise & mobile/Capacitor QA remains **PENDING**. See [`PHASE_R5_COMPLETE_CHECKPOINT.md`](PHASE_R5_COMPLETE_CHECKPOINT.md).
+- **Latest Verified Milestone:** **R5.1 COMPLETE UNIFIED WORKSPACE, PAYMENTS, REFUNDS, HANDOVER, WORK PROGRESS, NOTES & NAVIGATION READY FOR COMMIT & LIVE DEPLOY!** Additive migration `20261224020000` (`r51_complete_operations`, SHA-256 `E35BBEF12092A29E7F77B5DD02CC650BA5D1BB32701D1717D90563950C50B1EC`) atomically installed and recorded in `supabase_migrations.schema_migrations` on staging `kudegfuoyuvneflouozl`. `da_crm_r5_operations` restricted strictly to `service_role` (`anon=false`, `auth=false`). Canonical verified cash remains **`₹56,580.00`** (`10` receipts, `0` refunds, `email_dispatch=false`). Automated suites: staging rollback `PASS` (`0` SQL errors), `r4c2_api_test.mjs` `12/12 PASS`, `r4c3_check.mjs` `9/9 PASS`, `r5_checks.mjs` `9/9 PASS`. Manual live role & mobile/Capacitor QA remains **PENDING**. See [`PHASE_R5_COMPLETE_CHECKPOINT.md`](PHASE_R5_COMPLETE_CHECKPOINT.md) and [`PHASE_R5_COMPLETION_AUDIT.md`](PHASE_R5_COMPLETION_AUDIT.md).
 
 ## Verified Milestone Chain
 
