@@ -93,7 +93,28 @@
 - `schema_migrations`: `20261207155607`, `20261208151752`, `20261209185728`, `20261223020000`, **`20261223030000` (`r4c2_read_aggregates`)**
 - Zero synthetic rows persisted: `r4_services=0`, `r4_receipts=0`, `r4_allocs=0`, `r4_accounts=0`, `synth_profiles=0`.
 
+### Staging Deployment & Live HTTP Verification (`328f10b`)
+- **Existing Vercel Deployment Reused (no manual deploy run):**
+  - Deployment ID: `dpl_5NCUb8GnrHt1eyREcWZNJWckMMiC` (`READY`, `api/crm` `25.21KB` in `icn1`)
+  - URL: `https://shambhu-sharma-bfhjhjas4-digital-adbird.vercel.app`
+  - Aliases: `https://app.digitaladbird.com`, `https://shambhu-sharma-ecru.vercel.app`, `https://shambhu-sharma-git-main-digital-adbird.vercel.app`
+  - Verified Git commit: `328f10bd99a2f61eb20a1eeec72ed9738ea6a7fb` (`main`)
+  - Note: Vercel environment label is `production` on the `shambhu-sharma` staging CRM project; required `sensitive` env var names present (`CRM_SUPABASE_URL`, `CRM_SUPABASE_SERVICE_ROLE_KEY`, `CRM_SUPABASE_ANON_KEY`, `CRM_ORIGIN`). Values are write-only/encrypted and were not exposed.
+- **Live HTTP Probes on `https://app.digitaladbird.com/api/crm` (`9/9 PASS`):**
+  - `GET /api/crm` → `405 {"error":"Method not allowed"}`
+  - Wrong `Origin` (`POST`) → `403 {"error":"Origin denied"}`
+  - Unauthenticated `me`, `r4_payment_views:overview_summary`, `r4_payments:accounts_list` → `401 {"error":"Login required"}`
+  - Invalid 43-char cookie on `r4_payment_views:overview_summary` & `me` → `401 {"error":"Login required"}`
+  - Malformed cookie on `r4_payments:customer_ledger` → `401 {"error":"Login required"}`
+  - Non-JSON `Content-Type` → `415 {"error":"JSON required"}`
+- **Authenticated Live HTTP Tests (`BLOCKED — NOT EXECUTED`):**
+  - Staging DB check (counts only, zero PII/hashes read): `active_sessions_total = 1` (`SUPER_ADMIN: 1`). Plaintext session cookies for `SUPER_ADMIN`, `RM`, `PRIMARY_DEV`/`MAJOR_DEV`, `CUSTOMER`, and `auditMode=true` are **not** available locally, and creating permanent test users/sessions is forbidden.
+  - Blocked checks: authenticated `overview_summary`, all 7 aggregate actions over HTTP, RM isolation & redaction over HTTP, Developer isolation over HTTP, Customer rejection over HTTP, audit-mode write rejection over HTTP, post-auth target spoofing over HTTP.
+- **Live Staging Baseline Confirmed (Read-Only):**
+  - `canonical_verified_cash = ₹56,580.00`, `email_dispatch_enabled = false`, `r4_receipts = 0`, `r4_services = 0`.
+
 ### Pending / Not Executed (Requires Explicit Approval)
-- Live HTTP end-to-end API tests against deployed Vercel route & staging RPCs (**NOT executed**).
+- Authenticated live HTTP end-to-end tests once owner/test session cookies are provided (**BLOCKED**).
 - Frontend Option C integration (R4C.3 — **NOT started**).
-- Existing R4A/R4B migrations untouched; no `supabase db push`, no migration history repair, no storage bucket creation, no email/WhatsApp dispatch, no commit/push/deploy.
+- Checkpoint edits above are **uncommitted** (awaiting approval before commit/push).
+- Existing R4A/R4B migrations untouched; no `supabase db push`, no migration history repair, no storage bucket creation, no email/WhatsApp dispatch, no manual deploy.

@@ -3,7 +3,7 @@
 - **Repository:** `C:\DigitalAdbird-App\UI1574_Main`
 - **Git Baseline HEAD:** `8e33fe9` (*CRM R4A - Service-Wise Billing Foundation and Payment Integrity*)
 - **Target Staging Database:** `kudegfuoyuvneflouozl` (`digital-adbird-crm-staging`), **PostgreSQL `17.12.0.002`**
-- **Latest Verified Milestone:** **R4C.2 Read-Only Aggregate RPCs & API Integration — atomically installed and verified on staging ONLY** (uncommitted locally; live HTTP tests & R4C.3 NOT started).
+- **Latest Verified Milestone:** **R4C.2 Read-Only Aggregate RPCs & API Integration — installed on staging (`20261223030000`), committed/pushed at `328f10b`, and auto-deployed to Vercel `dpl_5NCUb8GnrHt1eyREcWZNJWckMMiC`** (pre-auth live HTTP probes `9/9 PASS`; authenticated live HTTP probes blocked pending owner/test session cookies; R4C.3 NOT started).
 
 ## Verified Milestone Chain
 
@@ -12,7 +12,7 @@
 | R3E/R3F/UI perf | `392f049` | Committed | Instant navigation & Co/Light/Dark flicker fixes |
 | R4A Foundation | `8e33fe9` / [`20261223010000_r4a_service_billing_foundation.sql`](supabase/migrations/20261223010000_r4a_service_billing_foundation.sql) | Committed & installed on staging | `12` RLS-locked tables, `8` triggers, `44/44` rollback tests; all `9` `prosrc` MD5 hashes unchanged |
 | R4B Payment Engine | `10964e0` / [`20261223020000_r4b_service_payment_engine.sql`](supabase/migrations/20261223020000_r4b_service_payment_engine.sql) | Committed & installed on staging ONLY | `8` RLS-locked tables, `4` triggers, `10` functions (`da_crm_r4_payments` `service_role`-only), `35/35` staging rollback tests, `10/10` PG `17.12` multi-session concurrency tests, recorded in `schema_migrations` as `20261223020000` |
-| R4C.2 API Integration | uncommitted / [`api/crm.mjs`](api/crm.mjs) & [`20261223030000_r4c2_read_aggregates.sql`](supabase/migrations/20261223030000_r4c2_read_aggregates.sql) | **Installed & verified on staging ONLY (uncommitted)** | `SHA-256: CE3988E7B560D3D41B9B7B06BA2B7E5A6F134FB093F52BA7390AB9FF630D9ED3`; `36/36` staging rollback SQL tests PASS, `12/12` mocked API tests PASS, atomically installed as `20261223030000` (`da_crm_r4_payment_views` `service_role`-only); live HTTP tests & R4C.3 pending |
+| R4C.2 API Integration | `328f10b` / [`api/crm.mjs`](api/crm.mjs) & [`20261223030000_r4c2_read_aggregates.sql`](supabase/migrations/20261223030000_r4c2_read_aggregates.sql) | **Committed, pushed, installed on staging & deployed (`dpl_5NCUb8GnrHt1eyREcWZNJWckMMiC`)** | `SHA-256: CE3988E7B560D3D41B9B7B06BA2B7E5A6F134FB093F52BA7390AB9FF630D9ED3`; `36/36` staging rollback SQL tests PASS, `12/12` mocked API tests PASS, `9/9` live pre-auth HTTP probes PASS on `https://app.digitaladbird.com/api/crm`; authenticated live HTTP tests blocked (no plaintext test session cookies) |
 
 ## Current Verified Staging Snapshot (`kudegfuoyuvneflouozl`)
 
