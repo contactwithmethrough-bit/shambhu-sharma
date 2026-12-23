@@ -557,13 +557,26 @@ html body #workspaceContent #coreBody .sw-service-choice input:disabled{opacity:
  #coreBody .sw-service-check{grid-column:1/-1}
 }
 
-/* R5.2.3 - Remove redundant customer workspace outer card */
-html body #workspaceContent #coreBody:has(.cp-workspace.sw-workspace),
-html body #workspaceContent #coreBody:has(.cp-workspace .sw-workspace),
-html body #workspaceContent #coreBody:has(.sw-workspace .cp-workspace) {
-    background: transparent !important;
-    border-color: transparent !important;
+
+/* R5.2.4 - Transparent customer workspace outer shell */
+html:root body #workspaceContent#workspaceContent
+#coreBody#coreBody:has(.cp-workspace.sw-workspace) {
+    background: none !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
     box-shadow: none !important;
     backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    padding: 0 !important;
+}
+
+html:root body #workspaceContent#workspaceContent
+#coreBody#coreBody:has(.cp-workspace.sw-workspace)
+> .cp-workspace.sw-workspace {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
     padding: 0 !important;
 }
