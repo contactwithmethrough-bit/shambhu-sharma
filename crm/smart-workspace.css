@@ -556,3 +556,14 @@ html body #workspaceContent #coreBody .sw-service-choice input:disabled{opacity:
  html body #workspaceContent #coreBody .sw-service-choice{grid-template-columns:repeat(2,minmax(0,1fr))}
  #coreBody .sw-service-check{grid-column:1/-1}
 }
+
+/* R5.2.3 - Remove redundant customer workspace outer card */
+html body #workspaceContent #coreBody:has(.cp-workspace.sw-workspace),
+html body #workspaceContent #coreBody:has(.cp-workspace .sw-workspace),
+html body #workspaceContent #coreBody:has(.sw-workspace .cp-workspace) {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    padding: 0 !important;
+}

@@ -22,11 +22,11 @@ const crmIdx = deferScripts.findIndex(s => /\/crm\.js(\?|$)/.test(s));
 assert.ok(r4Idx !== -1 && crmIdx !== -1 && r4Idx < crmIdx, `Load order bug: ${r4Idx} < ${crmIdx}`);
 console.log('PASS: script_defer_order_r4_before_crm', `(${r4Idx} < ${crmIdx})`);
 
-// 3. Cache-busting version tags (?v=r522-1)
-for (const tag of ['r4-payment-panel.js?v=r522-1', 'crm.js?v=r522-1', 'r4-payment-panel.css?v=r522-1', 'smart-workspace.css?v=r522-1', 'crm-ui1577-contrast.js?v=r4d-1']) {
+// 3. Cache-busting version tags (?v=r523-1)
+for (const tag of ['r4-payment-panel.js?v=r523-1', 'crm.js?v=r523-1', 'r4-payment-panel.css?v=r523-1', 'smart-workspace.css?v=r523-1', 'crm-ui1577-contrast.js?v=r4d-1']) {
   assert.ok(html.includes(tag), 'Missing cache tag: ' + tag);
 }
-console.log('PASS: cache_version_tags_r522_1');
+console.log('PASS: cache_version_tags_r523_1');
 
 // 4. Single Payment History & no standalone Payment Management module
 assert.ok(!crmJs.includes("readButton('Payment Management'"), 'No standalone Payment Management nav allowed');
