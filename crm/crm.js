@@ -714,7 +714,7 @@ const accountReads={core:['options','list','detail','summary'],campaigns:['list'
 async function api(action,body={},signal){
  const ctx=accountView;
  if(auditMode&&action!=='logout'&&action!=='me'&&action!=='listUsers'){
-  const permitted={...accountReads,payment_planner:['read'],core:[...accountReads.core,'directory','payment_log'],leads:[...accountReads.leads,'portal_links'],customer_workspace:['list','read','read_project'],smart_import:[]};
+  const permitted={...accountReads,payment_planner:['read'],core:[...accountReads.core,'directory','payment_log'],leads:[...accountReads.leads,'portal_links'],customer_workspace:['list','read','read_project'],smart_import:[],r4_foundation:['audit_summary','check_service_access'],r4_payments:['accounts_list','service_detail','package_detail','receipt_detail','customer_ledger','list_overdue','audit_log','correction_history'],r4_payment_views:['overview_summary','customers_billing_list','receipts_list','list_upcoming_renewals','promises_list','service_reminder_read','developer_services_list']};
   if(!Object.hasOwn(permitted,action)||!permitted[action].includes(body.op))throw Error('Audit Mode is read-only.');
  }
  if(!ctx||action==='logout')return rawApi(action,body,signal);
@@ -3174,3 +3174,13 @@ function da90InstallPull(){
  window.addEventListener('resize',()=>cancel(true),{passive:true});
 }
 da90InstallPull();
+if(window.daR4Panel){
+ window.daR4Panel.configure({
+  api,
+  getUser:()=>me?{...me,auditMode:auditMode===true}:null,
+  enterRoute:(key,restore)=>navEnter(key,restore),
+  showCore:()=>show('core'),
+  getCoreBody:()=>$('coreBody'),
+  showMessage:text=>msg(text)
+ });
+}
