@@ -1211,49 +1211,14 @@ async function drawList(loadOptions=false){
  if(editable()&&privileged()&&state.view==='payment')toolbar.append(readButton('Deleted',()=>r3dDeleted(navBack)),button('New customer / project',()=>drawIntake()));
  if(state.view==='payment'){toolbar.classList.add('sw-list-toolbar');toolbar.querySelector('input')?.setAttribute('placeholder','Search customer, business, mobile or ID');}
  root.append(toolbar);
- // In-place upgraded tabs inside existing Payment History (default remains original Payment History table)
- let phTabStrip=null,phInlineSlot=null,phOrigWrap=null;
- const setPhTab=activeKey=>{
-  if(!phTabStrip||!phInlineSlot||!phOrigWrap)return;
-  for(const tb of phTabStrip.querySelectorAll('button[data-ph-tab]')){
-   const isActive=tb.dataset.phTab===activeKey;
-   if(isActive){tb.setAttribute('aria-current','page');if(typeof tb.scrollIntoView==='function')tb.scrollIntoView({inline:'center',block:'nearest'});}
-   else tb.removeAttribute('aria-current');
-  }
-  const isDefault=activeKey==='history';
-  phOrigWrap.hidden=!isDefault;
-  phInlineSlot.hidden=isDefault;
-  if(!isDefault)void window.daR4Panel?.renderInlineSection(phInlineSlot,activeKey);
- };
- if(state.view==='payment'&&!accountView&&window.daR4Panel&&(privileged()||me?.roles?.includes('RM'))){
-  const phTabs=privileged()
-   ?[['history','Payment History'],['billing','Customer Billing'],['overdue','Outstanding'],['renewals','Renewals'],['promises','Payment Promises']]
-   :[['history','Payment History'],['overdue','Outstanding'],['renewals','Renewals'],['promises','Payment Promises']];
-  phTabStrip=el('div','','r4c3-tabs');
-  phTabStrip.setAttribute('role','navigation');
-  phTabStrip.setAttribute('aria-label','Payment History sections');
-  for(const [k,label] of phTabs){
-   const tb=button(label,()=>setPhTab(k));
-   tb.className='r4c3-tab';
-   tb.dataset.phTab=k;
-   if(k==='history')tb.setAttribute('aria-current','page');
-   phTabStrip.append(tb);
-  }
-  window.daR4Panel.bindTabScroll?.(phTabStrip);
-  phInlineSlot=el('div','','r4c3-ph-inline');
-  phInlineSlot.hidden=true;
-  phOrigWrap=el('div','','r4c3-ph-orig');
-  root.append(phTabStrip,phInlineSlot,phOrigWrap);
- }
  // Non-financial developer eligibility inside existing Primary / Major Project work screens
  if(!accountView&&window.daR4Panel&&(state.view==='primary'||state.view==='major')&&me?.roles?.some(r=>r==='PRIMARY_DEV'||r==='MAJOR_DEV')){
   const devElig=el('div','','r4c3-dev-elig');
   root.append(devElig);
   void window.daR4Panel.mountDeveloperEligibility(devElig);
  }
- const listHost=phOrigWrap||root;
  registry=options;r3eRegistryScope=r3eScopeKey();
- if(!rows.length)listHost.append(el('p','No projects match this view.','muted'));
+ if(!rows.length)root.append(el('p','No projects match this view.','muted'));
  else if(state.view==='payment'){
   const list=el('div','','sw-list'),jobs=[],filters=el('div','','sw-r3-filters'),status=el('p','Loading payment summaries…','muted');
   const filterOptions=[['all','All'],['partial','Partial'],['paid','Paid'],['overdue','Overdue'],['held','On Hold'],['promise','Promise'],['corrections','Corrections'],['noServices','No Services']];
@@ -1284,7 +1249,7 @@ async function drawList(loadOptions=false){
    const open=navAnchor(r3fProjectButton(readButton('View Details →',()=>openDetail(p.id)),state.view,p.id),'payment-customer:'+p.id);open.classList.add('sw-open');
    card.append(identity,summary,open);list.append(card);const job={id:p.id,card,summary,model:swListPaymentData(p)};swPaintListPayment(job,p);jobs.push(job);
   }
-  listHost.append(filters,status,list);
+  root.append(filters,status,list);
   for(const f of filters.children)f.disabled=f.dataset.filter==='corrections'&&(!privileged()||accountView||auditMode||registry?.paymentCorrectionAvailable!==true);
   await applyFilter(activeFilter);
   if(!valid())return;
@@ -1303,7 +1268,7 @@ async function drawList(loadOptions=false){
  const page=el('div','','actions');
  if(state.offset>0)page.append(readButton('Previous',async()=>{viewState.offset=Math.max(0,viewState.offset-50);await drawList();}));
  if(rows.length===50)page.append(readButton('Next',async()=>{viewState.offset+=50;await drawList();}));
- page.append(el('span','Page '+(state.offset/50+1),'muted'));listHost.append(page);r3fWarmProjects(state.view,rows);
+ page.append(el('span','Page '+(state.offset/50+1),'muted'));root.append(page);r3fWarmProjects(state.view,rows);
 }
 const identityFields=p=>[['name','Customer name',p?.customer.display_name,{required:true,max:120}],['business','Business',p?.customer.business_name,{max:240}],['mobile','Mobile',p?.customer.mobile,{max:40}],['email','Email',p?.customer.email,{type:'email',max:254}],['address','Address',p?.customer.address,{max:1000}],['partner','Partner name & ID',p?.legacy_partner_label,{max:240}],['billing','Monthly & One Time (display)',p?.billing_type_display,{max:120}]];
 function drawIntake(){const state=navCopy(viewState);navEnter('intake',async()=>{viewState=navCopy(state);registry=await core('options');show('core');drawIntake();});const root=$('coreBody');replaceTableContent(root,el('h1','New customer'),button('Back',drawList));form(root,identityFields(null),'Create customer',async d=>{const useIntake=registry?.advanceFirstAvailable===true&&!accountView&&privileged();const p=useIntake?(await api('intake_v3',{op:'create',data:d})).result:await core('create',{...d,...(registry?.paymentV2Available?{lifecycle:true}:{})});drawDetail(p,useIntake?'payments':'overview');msg(useIntake?'Customer created. Add the first advance.':'Customer created. Add services, activate, then record advance.');});}
@@ -1555,6 +1520,7 @@ function drawDetail(p,tab=null){const state=navCopy(viewState),base='project:'+s
    const sendOption=assignmentForm.querySelector('select[name=notification_intent] option[value=send]');
    if(sendOption&&me?.assignmentEmailConfigured!==true)sendOption.disabled=true;
   }
+  if(p.state==='OPERATIONAL'&&p.services?.some(s=>s.state==='ACTIVE'))manage.append(el('p','Service-wise developer assignment is not yet available. Existing assignments remain active.','muted'));
   team.append(da157.disclosure('Manage Project Assignments',manage));
  }
  studio.append(team);
@@ -1569,7 +1535,7 @@ function drawDetail(p,tab=null){const state=navCopy(viewState),base='project:'+s
   }
  }
  if(Array.isArray(p.periods))renderV2Payments(root,p);
- cpRemember={key:[me?.id||'',accountView?.user?.id||'',auditMode?'audit':'normal',viewState.view,viewState.kind||'',p.id].join('|'),tab};compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p);root.querySelectorAll(':scope > .r4c3-mount').forEach(n=>n.remove());if(!accountView&&window.daR4Panel&&p.customer?.id){const r4Slot=el('div','','r4c3-mount');root.append(r4Slot);window.daR4Panel.mountCustomerSection(r4Slot,p,proj=>{viewState={view:'payment',label:'Payment History',kind:null,offset:0,search:proj?.customer?.display_name||proj?.customer?.business_name||''};void drawList(true);});}if(navCurrent){navCurrent.da90ReadGeneration=da90Generation;navCurrent.da89Ready=true;da89RememberControls(navCurrent);}}
+ cpRemember={key:[me?.id||'',accountView?.user?.id||'',auditMode?'audit':'normal',viewState.view,viewState.kind||'',p.id].join('|'),tab};compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p);if(navCurrent){navCurrent.da90ReadGeneration=da90Generation;navCurrent.da89Ready=true;da89RememberControls(navCurrent);}}
 const primaryFields=[['google_status','Google Ads Work Progress','google_status_at'],['google_video_url','Google Ads Video Drive Link'],['google_approval','Google Creative Approval','google_approval_at'],['meta_status','Meta Ads Work Progress','meta_status_at'],['meta_video_url','Meta Ads Video Drive Link'],['meta_approval','Meta Creative Approval','meta_approval_at'],['developer_note','Extra Notes — Developer Section','developer_note_at'],['rm_note','Extra Notes — RM Section','rm_note_at'],['campaign_start_date','Campaign Starting Date'],['leads_sheet_url','Customer Leads Sheet'],['report_sheet_url','Customer Report Sheet'],['weeks_completed','Weeks Completed','weeks_updated_at'],['months_completed','Months Completed','months_updated_at']];
 const majorFields=[['website_status','Website Progress','website_status_at'],['whatsapp_status','WhatsApp API Progress','whatsapp_status_at'],['crm_status','CRM Progress','crm_status_at'],['app_status','App Development Progress','app_status_at'],['seo_status','SEO Progress','seo_status_at'],['website_url','Website URL']];
 function renderFields(parent,p,values,defs,type){
@@ -1859,6 +1825,7 @@ function renderV2Payments(root,p){
   }
   if(!scopes.length){area.append(el('p','No payment records yet.','muted'));if(admin&&!modern)area.append(act('Set up first payment',setup));}
   if(privileged()&&!accountView&&correctionAvailable)area.append(act('Payment corrections',correctionHistory));
+  if(!accountView&&(admin||rm)&&window.daR4Panel&&p.customer?.id)area.append(el('p','Service-wise billing upgrade is pending setup. Existing payment cards and history above remain active.','muted'));
  }
  home();
 }

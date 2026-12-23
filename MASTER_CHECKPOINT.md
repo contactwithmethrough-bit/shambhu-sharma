@@ -1,11 +1,11 @@
 # Digital Adbird CRM — Master Checkpoint
 
 - **Repository:** `C:\DigitalAdbird-App\UI1574_Main`
-- **Git Baseline HEAD:** `b3156bd` (*CRM R4C.3.1 - Fix Payment Dashboard Initialization and Customer Billing Mount*)
+- **Git Baseline HEAD:** `dab43ff` (*CRM R4C.3.2 - Unified Payment History In-Place Integration*)
 - **Target Staging Database:** `kudegfuoyuvneflouozl` (`digital-adbird-crm-staging`), **PostgreSQL `17.12.0.002`**
 - **Approved R4C.1 Preview Backup:** `C:\DigitalAdbird-App\R4C_HANDOVER_20261223_144045`
 - **Architecture Decision:** **"Single existing Payment History module. Original CRM design retained. R4 features integrated in place. No separate Payment Management module."**
-- **Latest Verified Milestone:** **R4C.3.2 in-place integration fix completed locally (uncommitted) on top of deployed `b3156bd` (`dpl_HjH7NS7ZFKzJ2FP1LXwJzyxCASQd`).** Original `Payment History` screen retained as default with compact in-place tabs (`Payment History`, `Customer Billing`, `Outstanding`, `Renewals`, `Payment Promises`); `Customer Details` routes to `Open Payment History`; `PRIMARY_DEV`/`MAJOR_DEV` eligibility mounted in existing `Primary/Major Project` screens; `daR4Panel.open` removed (`9/9` checks PASS). Commit/deploy & manual live QA pending.
+- **Latest Verified Milestone:** **R4C.3.3 implemented locally (uncommitted) on top of deployed `dab43ff` (`dpl_HiGJnGmLYcQBukFv4Q45xDykY5se`).** Top-level duplicate tabs removed from `Payment History`; separately appended `Service-Wise Billing` card removed from outside `Payments`; original green `Primary Month 1` / `Major` cards & `Manage Project Assignments` preserved with compact pending-setup/R4C.5 notes; global theme CSS tokens enforced; `?v=r4c33-1` cache tags bumped (`10/10` checks PASS). Commit/deploy & manual live QA pending.
 
 ## Verified Milestone Chain
 
@@ -17,8 +17,9 @@
 | R4C.2 API Integration | `328f10b` / [`api/crm.mjs`](api/crm.mjs) & [`20261223030000_r4c2_read_aggregates.sql`](supabase/migrations/20261223030000_r4c2_read_aggregates.sql) | Committed, pushed, installed on staging & deployed (`dpl_5NCUb8GnrHt1eyREcWZNJWckMMiC`) | `SHA-256: CE3988E7B560D3D41B9B7B06BA2B7E5A6F134FB093F52BA7390AB9FF630D9ED3`; `36/36` staging rollback SQL tests PASS, `12/12` mocked API tests PASS, `9/9` live pre-auth HTTP probes PASS on `https://app.digitaladbird.com/api/crm`; authenticated live HTTP tests pending |
 | R4C.3 Read-Only Payment UI | `b3156bd` (R4C.3.1 hotfix over `ccbd70a`) / [`crm/index.html`](crm/index.html), [`crm/crm.js`](crm/crm.js), [`crm/r4-payment-panel.js`](crm/r4-payment-panel.js), [`tests/r4c3_check.mjs`](tests/r4c3_check.mjs) | **Committed, pushed & deployed (`dpl_HjH7NS7ZFKzJ2FP1LXwJzyxCASQd`, `READY`)** | Fixed `defer` order (`5 < 6`), `r4Slot` mount survival & dedupe after `compactProjectWorkspace`, `?v=r4c31-1` cache tags, and non-misleading legacy empty state; `8/8` local checks PASS; live asset probes HTTP `200` PASS; manual live testing pending |
 
-| R4C.3.2 Existing UI Upgrade | [`PHASE_R4C32_UNIFIED_UI_CHECKPOINT.md`](PHASE_R4C32_UNIFIED_UI_CHECKPOINT.md) / [`crm/crm.js`](crm/crm.js), [`crm/index.html`](crm/index.html), [`crm/r4-payment-panel.js`](crm/r4-payment-panel.js), [`crm/r4-payment-panel.css`](crm/r4-payment-panel.css), [`tests/r4c3_check.mjs`](tests/r4c3_check.mjs) | **Local (uncommitted) — `9/9` checks PASS** | Removed standalone `Payment Management` nav; retained original `Payment History` & CRM design; plain-English labels, removed source filters, swipe/drag tabs, compact mobile `Refresh`, `?v=r4c32-1` |
-| R4 Unified Plan | [`PHASE_R4_UNIFIED_PAYMENT_CHECKPOINT.md`](PHASE_R4_UNIFIED_PAYMENT_CHECKPOINT.md) | **Approved (in-place upgrade)** | Single existing `Payment History` module backed by R4A/R4B; sequence `R4C.3.2 → R4C.4 → R4C.5 → R4D → Final QA` |
+| R4C.3.2 Existing UI Upgrade | `dab43ff` / [`PHASE_R4C32_UNIFIED_UI_CHECKPOINT.md`](PHASE_R4C32_UNIFIED_UI_CHECKPOINT.md) / [`crm/crm.js`](crm/crm.js), [`crm/index.html`](crm/index.html), [`crm/r4-payment-panel.js`](crm/r4-payment-panel.js), [`crm/r4-payment-panel.css`](crm/r4-payment-panel.css), [`tests/r4c3_check.mjs`](tests/r4c3_check.mjs) | **Committed, pushed & deployed (`dpl_HiGJnGmLYcQBukFv4Q45xDykY5se`, `READY`)** | Removed standalone `Payment Management` nav & `daR4Panel.open`; retained original `Payment History` with in-place tabs; `Customer Details` → `Open Payment History`; `Primary/Major Project` developer eligibility; `?v=r4c32-1` live HTTP `200` PASS; manual QA **PENDING** |
+| R4C.3.3 Customer Workspace | [`PHASE_R4C33_CUSTOMER_WORKSPACE_CHECKPOINT.md`](PHASE_R4C33_CUSTOMER_WORKSPACE_CHECKPOINT.md) / [`crm/crm.js`](crm/crm.js), [`crm/index.html`](crm/index.html), [`crm/r4-payment-panel.css`](crm/r4-payment-panel.css), [`tests/r4c3_check.mjs`](tests/r4c3_check.mjs) | **Local (uncommitted) — `10/10` checks PASS** | Restored simple `Payment History` (no duplicate top-level tabs); removed `.r4c3-mount` outside `Payments`; preserved original `sw-current-payment` cards & `Manage Project Assignments`; `?v=r4c33-1`; global theme preservation tokens |
+| R4 Unified Plan | [`PHASE_R4_UNIFIED_PAYMENT_CHECKPOINT.md`](PHASE_R4_UNIFIED_PAYMENT_CHECKPOINT.md) | **Approved (4-screen final architecture)** | `Payment Overview` (business summary) · `Payment History` (original list/search/filters) · `Customer Payments` (all customer billing/payment ops) · `Customer Assignments` (service-wise dev assignment) |
 
 ## Current Verified Staging Snapshot (`kudegfuoyuvneflouozl`)
 
@@ -39,6 +40,25 @@
 - [`supabase/migrations/20261223020000_r4b_service_payment_engine.sql`](supabase/migrations/20261223020000_r4b_service_payment_engine.sql) (untouched tested SQL)
 - [`PHASE_R4B_PAYMENT_ENGINE_CHECKPOINT.md`](PHASE_R4B_PAYMENT_ENGINE_CHECKPOINT.md) (updated with atomic staging install & verification)
 - [`MASTER_CHECKPOINT.md`](MASTER_CHECKPOINT.md) (this file)
+
+## Mandatory Global Theme Preservation Rule (Permanent CRM Design Requirement)
+
+Applies to **R4C.3.3 and all future CRM development phases**:
+- **Light Theme:** Black primary text.
+- **Dark Theme:** White primary text.
+- **Co Theme:** Existing theme-based text colours.
+- Preserve original card colours, saturation, brightness, lightness, gradients, opacity, borders, shadows, and glassmorphism.
+- Reuse existing theme variables (`--da74-panel`, `--da74-soft`, `--da74-edge`, `--da74-text`, `--da74-muted`, `--da1592-cta`), CSS tokens, and approved component styles.
+- Do not introduce hardcoded colours that override theme behaviour.
+- Maintain readable contrast for text, icons, buttons, badges, dropdowns, tables, and input fields in sunlight and low screen brightness across desktop, mobile, and landscape layouts.
+- Preserve existing semantic status colours; do not redesign existing cards merely to introduce new functionality.
+
+## Revised Final Architecture
+
+- **`Payment Overview`:** Business-wide financial summary.
+- **`Payment History`:** Original customer list, search, and filters.
+- **`Customer Payments`:** All customer-specific billing and payment operations (reusing original green `Primary Month 1` / `Major` cards, `Add Payment`, `History`, `⋮` menu).
+- **`Customer Assignments`:** Service-wise developer assignment (individual & bulk per service inside existing `Manage Project Assignments`, planned in R4C.5).
 
 ## Remaining Scope (Revised — Awaiting Owner Approval)
 

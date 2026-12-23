@@ -1,15 +1,16 @@
-/* CRM R4C.3 — Central Payment Management & Service-Wise Billing (Read-Only Option C)
- * Derived from approved R4C.1 High Visibility Glassmorphism preview.
- * Strictly scoped to .r4c3-* selectors; zero impact on existing CRM modules.
+/* CRM R4C.3.3 — Unified Payment & Service Eligibility Styles
+ * Mandatory Global Theme Preservation Rule:
+ *   Light Theme: Black primary text | Dark Theme: White primary text | Co Theme: Existing theme-based text colours.
+ *   Reuses existing CRM theme variables (--da74-panel, --da74-soft, --da74-edge, --da74-text, --da74-muted).
  */
 
 .r4c3-root,
 .r4c3-section {
-  --r4c3-glass: linear-gradient(155deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.03) 42%, transparent 100%), var(--da74-panel, #191e34);
-  --r4c3-soft: var(--da74-soft, #151b31);
+  --r4c3-glass: linear-gradient(155deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.03) 42%, transparent 100%), var(--da74-panel, transparent);
+  --r4c3-soft: var(--da74-soft, transparent);
   --r4c3-edge: var(--da74-edge, rgba(177, 194, 255, 0.32));
-  --r4c3-ink: var(--da74-text, #f7f8ff);
-  --r4c3-muted: var(--da74-muted, #c9cde0);
+  --r4c3-ink: var(--da74-text, inherit);
+  --r4c3-muted: var(--da74-muted, inherit);
   --r4c3-cta: var(--da1592-cta, linear-gradient(100deg, #773ae9, #2c54db));
   --r4c3-green-bg: linear-gradient(145deg, #106d4ee3, #0c483bd9);
   --r4c3-green-edge: #41a68b99;

@@ -1,8 +1,19 @@
 # Digital Adbird CRM — Phase R4C.3.2 Existing Payment System Upgrade Checkpoint
 
 - **Architecture Decision:** **"Single existing Payment History module. Original CRM design retained. R4 features integrated in place. No separate Payment Management module."**
-- **Baseline Git HEAD:** `b3156bdfac3efcfd6cd2b2f0b585cf65d3642909` (`b3156bd`, R4C.3.1 deployed)
-- **Status:** **Implemented locally (uncommitted), including in-place integration fix.** `9/9` targeted local checks PASS (actual navigation paths & inline rendering verified). No DB changes, migrations, commits, pushes, or deployments. Waiting for owner approval before commit/push/deploy.
+- **Baseline Git HEAD:** `b3156bd` → **Deployed Commit:** `dab43ff8224e0e9172a4f78d524ee7b867a75678` (`dab43ff`)
+- **Status:** **Committed, pushed & auto-deployed to Vercel (`dpl_HiGJnGmLYcQBukFv4Q45xDykY5se`, `READY`).** Live `?v=r4c32-1` assets verified HTTP `200`. Manual authenticated acceptance testing remains **PENDING**.
+
+## Deployment Evidence
+
+- **Vercel Deployment ID:** `dpl_HiGJnGmLYcQBukFv4Q45xDykY5se` (`READY`, `target: production`, `branch: main`)
+- **Deployment URL:** https://shambhu-sharma-8gm2rno9k-digital-adbird.vercel.app
+- **Testing URL:** https://app.digitaladbird.com/crm/index.html
+- **Live Asset Verification (`https://app.digitaladbird.com`):**
+  - `/crm/index.html`: HTTP `200` (`hasTag=true`, `orderOK=true`, `?v=r4c32-1`)
+  - `/crm/r4-payment-panel.js?v=r4c32-1`: HTTP `200` (`45595` bytes, `noOpen=true`)
+  - `/crm/crm.js?v=r4c32-1`: HTTP `200` (`367192` bytes, `hasInPlace=true`)
+  - `/crm/r4-payment-panel.css?v=r4c32-1`: HTTP `200` (`15260` bytes)
 
 ## 1. Removed Standalone Navigation Entry Points
 

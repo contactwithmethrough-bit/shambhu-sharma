@@ -1,4 +1,4 @@
-// Reproducible R4C.3 / R4C.3.1 / R4C.3.2 syntax, load-order, nav-removal, labels & mount checks.
+// Reproducible R4C.3.3 original customer workspace, theme-preservation & no-duplication checks.
 // Zero credentials, zero real customer data, zero network calls.
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -22,22 +22,28 @@ assert.ok(r4Idx < crmIdx, `Load order bug: r4-payment-panel.js (${r4Idx}) must e
 console.log('PASS: script_defer_order_r4_before_crm', `(${r4Idx} < ${crmIdx})`);
 
 // 3. Cache-busting version tags for reliable browser & Capacitor WebView refresh
-assert.ok(html.includes('./r4-payment-panel.js?v=r4c32-1'), 'Missing bumped r4-payment-panel.js version');
-assert.ok(html.includes('./r4-payment-panel.css?v=r4c32-1'), 'Missing bumped r4-payment-panel.css version');
-assert.ok(html.includes('./crm.js?v=r4c32-1'), 'Missing bumped crm.js version');
+assert.ok(html.includes('./r4-payment-panel.js?v=r4c33-1'), 'Missing bumped r4-payment-panel.js version');
+assert.ok(html.includes('./r4-payment-panel.css?v=r4c33-1'), 'Missing bumped r4-payment-panel.css version');
+assert.ok(html.includes('./crm.js?v=r4c33-1'), 'Missing bumped crm.js version');
 console.log('PASS: cache_version_tags_bumped');
 
-// 4. Mount survival after compactProjectWorkspace (studio.replaceChildren) & no duplicate mount
+// 4. Original Payment History restored (no top-level duplicate tabs), no separately appended card outside Payments
+const drawListStart = crmJs.indexOf('async function drawList(');
+const drawListEnd = crmJs.indexOf('const identityFields=', drawListStart);
+const drawListBody = crmJs.slice(drawListStart, drawListEnd);
+assert.ok(!drawListBody.includes('phTabStrip'), 'Top-level tabs must be removed from Payment History');
+assert.ok(!drawListBody.includes('Customer Billing'), 'Customer Billing tab must not appear in Payment History');
+assert.ok(!drawListBody.includes('Payment Promises'), 'Payment Promises tab must not appear in Payment History');
+assert.ok(drawListBody.includes("['all','All'],['partial','Partial'],['paid','Paid']"), 'Original Payment History filters must be retained');
+
 const drawStart = crmJs.indexOf('function drawDetail(');
 const drawEnd = crmJs.indexOf('const primaryFields=', drawStart);
 const drawBody = crmJs.slice(drawStart, drawEnd);
-const compactIdx = drawBody.indexOf('compactProjectWorkspace(');
-const cleanupIdx = drawBody.indexOf("querySelectorAll(':scope > .r4c3-mount').forEach");
-const mountIdx = drawBody.indexOf('window.daR4Panel.mountCustomerSection(');
-assert.ok(compactIdx !== -1 && mountIdx !== -1, 'Missing compactProjectWorkspace or mountCustomerSection in drawDetail');
-assert.ok(cleanupIdx > compactIdx && cleanupIdx < mountIdx, 'Duplicate-mount cleanup must run after compactProjectWorkspace and before mountCustomerSection');
-assert.ok(mountIdx > compactIdx, 'Mount survival bug: mountCustomerSection must execute AFTER compactProjectWorkspace');
-console.log('PASS: mount_survives_workspace_reconstruction_and_dedupes');
+assert.ok(!drawBody.includes('r4c3-mount'), 'No separately appended Service-Wise Billing card may exist outside Payments');
+assert.ok(!drawBody.includes('mountCustomerSection('), 'Customer Details must not append a duplicate billing card');
+assert.ok(drawBody.includes('Service-wise developer assignment is not yet available. Existing assignments remain active.'), 'Existing Manage Project Assignments must include plain-English note');
+assert.ok(!drawBody.includes('R4C.5') && !crmJs.includes('pending setup (R4C.'), 'No phase labels may appear in user-facing notices');
+console.log('PASS: original_history_restored_and_no_duplicate_card');
 
 // 5. Host configure call & Audit Mode read whitelist
 const cfgMatch = crmJs.match(/window\.daR4Panel\.configure\(\{([\s\S]*?)\}\);/);
@@ -147,10 +153,18 @@ sandbox.window.daR4Panel.configure({
 await sandbox.window.daR4Panel.mountDeveloperEligibility(devSlot);
 assert.ok(allText(devSlot).includes('Existing project work access remains unchanged'), 'Developer empty state must not imply changed permissions');
 
-// Verify crm.js wires all in-place integration paths
-assert.ok(crmJs.includes("['history','Payment History'],['billing','Customer Billing'],['overdue','Outstanding'],['renewals','Renewals'],['promises','Payment Promises']"), 'Missing in-place Payment History tabs in crm.js');
+// Verify crm.js retains original Payments cards, inline pending note, and dev eligibility (no standalone open())
+assert.ok(crmJs.includes('sw-current-payment'), 'Original green Primary/Major payment cards must be retained');
+assert.ok(crmJs.includes('Service-wise billing upgrade is pending setup.'), 'Existing Payments workspace must show honest pending-setup note');
 assert.ok(crmJs.includes('mountDeveloperEligibility(devElig)'), 'Missing developer eligibility mount in existing Primary/Major Project screens');
 assert.ok(!crmJs.includes('daR4Panel?.open(') && !crmJs.includes('daR4Panel.open('), 'No standalone Payment Management open() calls may remain in crm.js');
-console.log('PASS: runtime_inplace_history_customer_and_dev_eligibility');
+console.log('PASS: runtime_original_workspace_and_dev_eligibility');
 
-console.log('\nRESULT: 9/9 R4C.3.2 checks passed, 0 failed');
+// 9. Global Theme Preservation Rule check in r4-payment-panel.css
+const r4Css = fs.readFileSync('crm/r4-payment-panel.css', 'utf8');
+assert.ok(r4Css.includes('var(--da74-text, inherit)'), 'Must reuse CRM theme primary text token');
+assert.ok(r4Css.includes('var(--da74-panel, transparent)'), 'Must reuse CRM theme panel token');
+assert.ok(r4Css.includes('Mandatory Global Theme Preservation Rule'), 'Missing global theme preservation header');
+console.log('PASS: global_theme_preservation_tokens');
+
+console.log('\nRESULT: 10/10 R4C.3.3 checks passed, 0 failed');
