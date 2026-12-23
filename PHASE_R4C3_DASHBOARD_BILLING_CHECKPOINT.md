@@ -1,8 +1,8 @@
 # Digital Adbird CRM — Phase R4C.3 Central Payment Dashboard & Customer Service-Wise Billing Checkpoint
 
-- **Baseline Commit:** `954ef63` (*CRM R4C.2/R4C.3 - Record staging deploy and add read-only R4 payment UI*)
+- **Baseline Commit:** `954ef63` → **Deployed Commit:** `ccbd70abee7c8305c64b8dbce0bd24e1d468dedd` (`ccbd70a`)
 - **Branch:** `main`
-- **Status:** **Implemented locally (read-only Option C UI complete; uncommitted changes in `crm/crm.js` + checkpoints; NOT committed, pushed, or deployed; R4C.4 NOT started).**
+- **Status:** **Committed, pushed & auto-deployed to Vercel (`dpl_CNjtatuAvzYV9gt4oL2PCQkYWfYf`, `READY`). Live CSS/JS assets verified HTTP `200`. Manual authenticated panel-wise testing pending. R4C.4 NOT started.**
 - **Approved R4C.1 Preview Backup Path:** `C:\DigitalAdbird-App\R4C_HANDOVER_20261223_144045`
 - **Staging Database:** `kudegfuoyuvneflouozl` (unchanged; canonical verified cash baseline `₹56,580`; `email_dispatch_enabled = false`)
 
@@ -71,10 +71,29 @@ After commit/push/deploy of R4C.3, test manually using authorized CRM logins (do
 4. **Mobile (`360px`–`430px`) & Themes:**
    - Check `Co Theme`, `Dark`, and `Light` for contrast, no horizontal overflow, no overlapping badges, and readable table-to-card layouts.
 
-## 6. Pending Limitations & Changed Files
+## 6. Deployment Evidence, Pending Limitations & Changed Files
 
-- **Limitations:** Authenticated live HTTP & UI panel-wise verification pending manual testing after deploy; R4 write workflows (record/verify/allocate/corrections) intentionally deferred to R4C.4; R4 tables currently have `0` rows on staging until R4C.4/R4D.
-- **Uncommitted Changes in This Turn:**
+- **Vercel Auto-Deployment (reused, no manual deploy):**
+  - Deployment ID: `dpl_CNjtatuAvzYV9gt4oL2PCQkYWfYf` (`READY`)
+  - URL: `https://shambhu-sharma-cqh05cthl-digital-adbird.vercel.app`
+  - Live CRM Alias: `https://app.digitaladbird.com` (also `https://shambhu-sharma-ecru.vercel.app`)
+  - Deployed Git SHA: `ccbd70abee7c8305c64b8dbce0bd24e1d468dedd` (`main`)
+  - Live Asset Probes: `/crm/index.html` (`200`, `hasR4=true`), `/crm/r4-payment-panel.css?v=r4c3-1` (`200`, `14575` bytes), `/crm/r4-payment-panel.js?v=r4c3-1` (`200`, `39696` bytes)
+- **Limitations:** Authenticated live HTTP & UI panel-wise verification pending manual testing; R4 write workflows (record/verify/allocate/corrections) intentionally deferred to R4C.4; R4 tables currently have `0` rows on staging until R4C.4/R4D.
+- **Committed in `ccbd70a`:**
   - [`crm/crm.js`](crm/crm.js) (`window.daR4Panel.configure(...)` + Audit Mode R4 read whitelist)
-  - [`PHASE_R4C3_DASHBOARD_BILLING_CHECKPOINT.md`](PHASE_R4C3_DASHBOARD_BILLING_CHECKPOINT.md) (new)
-  - [`MASTER_CHECKPOINT.md`](MASTER_CHECKPOINT.md) (updated)
+  - [`tests/r4c3_check.mjs`](tests/r4c3_check.mjs) (sanitized static integration checks)
+  - [`PHASE_R4C3_DASHBOARD_BILLING_CHECKPOINT.md`](PHASE_R4C3_DASHBOARD_BILLING_CHECKPOINT.md)
+  - [`MASTER_CHECKPOINT.md`](MASTER_CHECKPOINT.md)
+- **Uncommitted (post-deployment checkpoint updates + R4C.3.1 Visibility Hotfix):** `MASTER_CHECKPOINT.md`, `PHASE_R4C3_DASHBOARD_BILLING_CHECKPOINT.md`, `crm/index.html`, `crm/crm.js`, `crm/r4-payment-panel.js`, `tests/r4c3_check.mjs`.
+
+## 7. R4C.3.1 Visibility Hotfix (Local, Uncommitted)
+
+- **Defects Fixed:**
+  1. **Script load order (`crm/index.html`):** Moved `r4-payment-panel.js` before `crm.js` (`defer` index `5 < 6`) so `window.daR4Panel` exists when `crm.js` runs `daR4Panel.configure(...)`.
+  2. **Mount destruction (`crm/crm.js`):** Removed premature `studio.append(r4Slot)` before `compactProjectWorkspace(...)` (which runs `studio.replaceChildren(shell)`). Mounted `r4Slot` inside `root` strictly **after** `compactProjectWorkspace(...)` with `:scope > .r4c3-mount` deduplication.
+  3. **Cache tags (`crm/index.html`):** Bumped `r4-payment-panel.css`, `r4-payment-panel.js`, and `crm.js` to `?v=r4c31-1`.
+  4. **Misleading `₹0` empty state (`crm/r4-payment-panel.js`):** When `!services.length && !receipts.length`, `renderLedgerView` now skips `₹0` KPIs and renders a clear notice that R4 service-wise billing activation is pending while legacy records remain intact.
+- **Test Results (`node tests/r4c3_check.mjs`):** **`8/8 PASS, 0 FAIL`** (syntax, `defer` order `5 < 6`, cache tags, mount survival & dedupe, `configure` hooks & Audit Mode whitelist, role visibility & no hardcoded cash, zero write ops, runtime VM `open()` & non-misleading empty legacy state).
+- **Remaining Legacy-to-R4 Activation Requirements:** All 7 existing staging customers (including `Mukesh Patel — DA-1002`) currently have `0` rows in `crm.r4_*`. Populating them requires an approved R4D legacy-to-R4 backfill (zero auto-splitting) or new R4 creation workflows (R4C.4 / R4C.5).
+- **Manual Live Testing Instructions (after R4C.3.1 deploy):** Hard-refresh (`Ctrl+Shift+R`) `https://app.digitaladbird.com/crm/index.html`, open `Payment Management` (Super Admin/Admin sees 6 tabs, RM sees 3 assigned tabs, Dev sees `Assigned Services` boolean flags only, Audit Mode read-only), and open `DA-1002` to confirm `Service-Wise Billing (R4 Read-Only)` renders inline below the workspace with the pending-activation notice (no misleading `₹0` dues, no duplicate mount on refresh/navigation).

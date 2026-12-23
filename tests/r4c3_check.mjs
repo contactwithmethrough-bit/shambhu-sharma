@@ -1,36 +1,62 @@
+// Reproducible R4C.3 / R4C.3.1 syntax, load-order, mount-survival, and behavior checks.
+// Zero credentials, zero real customer data, zero network calls.
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 
-for (const f of ['crm/crm.js', 'crm/r4-payment-panel.js']) {
-  const src = fs.readFileSync(f, 'utf8');
-  new vm.Script(src, { filename: f });
-  console.log('SYNTAX_OK:', f);
-}
-
+// 1. JavaScript syntax checks
 const crmJs = fs.readFileSync('crm/crm.js', 'utf8');
 const r4Js = fs.readFileSync('crm/r4-payment-panel.js', 'utf8');
 const html = fs.readFileSync('crm/index.html', 'utf8');
+new vm.Script(crmJs, { filename: 'crm/crm.js' });
+new vm.Script(r4Js, { filename: 'crm/r4-payment-panel.js' });
+console.log('PASS: syntax_crm_js_and_r4_panel_js');
 
+// 2. Actual <script ... defer> execution order in crm/index.html
+const deferScripts = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*\bdefer\b[^>]*>/gi)].map(m => m[1]);
+const r4Idx = deferScripts.findIndex(s => s.includes('r4-payment-panel.js'));
+const crmIdx = deferScripts.findIndex(s => /\/crm\.js(\?|$)/.test(s));
+assert.ok(r4Idx !== -1, 'r4-payment-panel.js missing defer tag');
+assert.ok(crmIdx !== -1, 'crm.js missing defer tag');
+assert.ok(r4Idx < crmIdx, `Load order bug: r4-payment-panel.js (${r4Idx}) must execute BEFORE crm.js (${crmIdx})`);
+console.log('PASS: script_defer_order_r4_before_crm', `(${r4Idx} < ${crmIdx})`);
+
+// 3. Cache-busting version tags for reliable browser & Capacitor WebView refresh
+assert.ok(html.includes('./r4-payment-panel.js?v=r4c31-1'), 'Missing bumped r4-payment-panel.js version');
+assert.ok(html.includes('./r4-payment-panel.css?v=r4c31-1'), 'Missing bumped r4-payment-panel.css version');
+assert.ok(html.includes('./crm.js?v=r4c31-1'), 'Missing bumped crm.js version');
+console.log('PASS: cache_version_tags_bumped');
+
+// 4. Mount survival after compactProjectWorkspace (studio.replaceChildren) & no duplicate mount
+const drawStart = crmJs.indexOf('function drawDetail(');
+const drawEnd = crmJs.indexOf('const primaryFields=', drawStart);
+const drawBody = crmJs.slice(drawStart, drawEnd);
+const compactIdx = drawBody.indexOf('compactProjectWorkspace(');
+const cleanupIdx = drawBody.indexOf("querySelectorAll(':scope > .r4c3-mount').forEach");
+const mountIdx = drawBody.indexOf('window.daR4Panel.mountCustomerSection(');
+assert.ok(compactIdx !== -1 && mountIdx !== -1, 'Missing compactProjectWorkspace or mountCustomerSection in drawDetail');
+assert.ok(cleanupIdx > compactIdx && cleanupIdx < mountIdx, 'Duplicate-mount cleanup must run after compactProjectWorkspace and before mountCustomerSection');
+assert.ok(mountIdx > compactIdx, 'Mount survival bug: mountCustomerSection must execute AFTER compactProjectWorkspace');
+console.log('PASS: mount_survives_workspace_reconstruction_and_dedupes');
+
+// 5. Host configure call & Audit Mode read whitelist
 const cfgMatch = crmJs.match(/window\.daR4Panel\.configure\(\{([\s\S]*?)\}\);/);
 assert.ok(cfgMatch, 'Missing daR4Panel.configure call');
 for (const k of ['api', 'getUser', 'enterRoute', 'showCore', 'getCoreBody', 'showMessage']) {
   assert.ok(new RegExp('\\b' + k + '\\b').test(cfgMatch[1]), 'Missing configure key: ' + k);
 }
-console.log('OK: daR4Panel.configure has all 6 host hooks');
-
-assert.ok(html.includes('./r4-payment-panel.css'), 'Missing CSS include');
-assert.ok(html.includes('./r4-payment-panel.js'), 'Missing JS include');
-console.log('OK: crm/index.html loads R4C.3 CSS & JS');
-
 for (const ns of ['r4_foundation:', 'r4_payments:', 'r4_payment_views:']) {
   assert.ok(crmJs.includes(ns), 'Missing Audit Mode read whitelist for ' + ns);
 }
-console.log('OK: Audit Mode frontend whitelist allows R4 reads');
+console.log('PASS: configure_hooks_and_audit_mode_whitelist');
 
+// 6. Role visibility restrictions & no customer portal
+assert.ok(crmJs.includes("menu.append(readButton('Payment Management',()=>window.daR4Panel?.open()))"), 'Missing Payment Management menu entry');
+assert.ok(!/roles\.includes\(['"]CUSTOMER['"]\)/.test(r4Js), 'Customer portal must remain deferred');
 assert.ok(!/56580|56,580/.test(r4Js), 'Hardcoded cash found in r4-payment-panel.js');
-console.log('OK: zero hardcoded staging cash values');
+console.log('PASS: role_visibility_and_no_hardcoded_cash');
 
+// 7. Zero write actions in read-only UI
 const writeOps = [
   'account_save', 'service_create', 'service_activate', 'service_discontinue',
   'service_reactivate', 'service_schedule_fee_change', 'package_create',
@@ -45,9 +71,53 @@ const writeOps = [
 for (const op of writeOps) {
   assert.ok(!r4Js.includes("'" + op + "'"), 'Unexpected write op in R4C.3 UI: ' + op);
 }
-console.log('OK: zero write ops in R4C.3 read-only UI');
+console.log('PASS: zero_write_ops_in_r4_ui');
 
-assert.ok(!/roles\.includes\(['"]CUSTOMER['"]\)/.test(r4Js), 'Customer portal should remain deferred');
-console.log('OK: customer payment portal remains deferred');
+// 8. Runtime simulation: execute r4-payment-panel.js in mock DOM, configure, open(), & test empty legacy customer
+class FakeEl {
+  constructor(tag) {
+    this.tagName = tag; this.className = ''; this.textContent = '';
+    this.children = []; this.dataset = {}; this.attrs = {}; this.isConnected = true;
+  }
+  append(...nodes) { this.children.push(...nodes); }
+  replaceChildren(...nodes) { this.children = nodes; }
+  setAttribute(k, v) { this.attrs[k] = v; }
+  addEventListener() {}
+}
+const allText = n => typeof n === 'string' ? n : (n?.textContent || '') + (n?.children || []).map(allText).join(' ');
+const coreBody = new FakeEl('div');
+const slot = new FakeEl('div');
+let enteredRoute = null;
+let showedCore = false;
+const sandbox = {
+  window: {},
+  document: { createElement: t => new FakeEl(t), createElementNS: (_, t) => new FakeEl(t), getElementById: () => null },
+  Intl, Date, Number, Array, Object, Promise, Math, String, Boolean, Error, console
+};
+vm.runInNewContext(r4Js, sandbox, { filename: 'crm/r4-payment-panel.js' });
+assert.ok(sandbox.window.daR4Panel, 'window.daR4Panel must exist immediately after script runs');
+sandbox.window.daR4Panel.configure({
+  api: async (ns, body) => {
+    if (ns === 'r4_payment_views' && body.op === 'overview_summary') return { result: { period_collection: {}, current_balances: {}, pending_verification: {}, unallocated_verified: {}, collection_trend: [] } };
+    if (ns === 'r4_foundation' && body.op === 'audit_summary') return { result: {} };
+    if (ns === 'r4_payments' && body.op === 'customer_ledger') return { result: { services: [], packages: [], receipts: [] } };
+    return { result: {} };
+  },
+  getUser: () => ({ id: 'u1', roles: ['SUPER_ADMIN'], auditMode: false }),
+  enterRoute: key => { enteredRoute = key; },
+  showCore: () => { showedCore = true; },
+  getCoreBody: () => coreBody,
+  showMessage: () => {}
+});
+await sandbox.window.daR4Panel.open('overview');
+assert.equal(enteredRoute, 'r4-overview', 'open() must navigate to r4-overview when host is configured');
+assert.equal(showedCore, true, 'open() must invoke showCore');
 
-console.log('ALL_R4C3_CHECKS_PASS: 6/6');
+sandbox.window.daR4Panel.mountCustomerSection(slot, { customer: { id: 'c1', display_name: 'Synth Legacy', business_name: 'Synth Biz' } });
+await new Promise(r => setImmediate(r));
+const rendered = allText(slot);
+assert.ok(rendered.includes('activation is pending'), 'Empty legacy customer must show pending-activation notice');
+assert.ok(!rendered.includes('First Balance Due'), 'Must NOT render misleading ₹0 balance KPIs for unactivated legacy customer');
+console.log('PASS: runtime_configure_open_and_empty_legacy_state');
+
+console.log('\nRESULT: 8/8 R4C.3.1 checks passed, 0 failed');

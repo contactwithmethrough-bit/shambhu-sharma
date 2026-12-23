@@ -583,6 +583,14 @@
     const packages = Array.isArray(ledger.packages) ? ledger.packages : [];
     const receipts = Array.isArray(ledger.receipts) ? ledger.receipts : [];
 
+    // Do NOT show misleading ₹0 balances for existing legacy customers not yet activated in R4.
+    if (!services.length && !receipts.length) {
+      wrap.append(
+        el('div', 'R4 Service-Wise Billing activation is pending for this customer. Existing legacy services, assignments, and payment history remain intact above. No zero balance or paid status is implied.', 'r4c3-note warn')
+      );
+      return wrap;
+    }
+
     // Summary KPIs from canonical R4 data only
     const totalFee = services.reduce((s, x) => s + Number(x.first_balance?.fee || x.agreed_amount || 0), 0);
     const totalRcvd = services.reduce((s, x) => s + Number(x.first_balance?.received || 0), 0);

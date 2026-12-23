@@ -1,10 +1,10 @@
 # Digital Adbird CRM — Master Checkpoint
 
 - **Repository:** `C:\DigitalAdbird-App\UI1574_Main`
-- **Git Baseline HEAD:** `954ef63` (*CRM R4C.2/R4C.3 - Record staging deploy and add read-only R4 payment UI*)
+- **Git Baseline HEAD:** `ccbd70a` (*CRM R4C.3 - Complete Payment Dashboard and Customer Billing Integration*)
 - **Target Staging Database:** `kudegfuoyuvneflouozl` (`digital-adbird-crm-staging`), **PostgreSQL `17.12.0.002`**
 - **Approved R4C.1 Preview Backup:** `C:\DigitalAdbird-App\R4C_HANDOVER_20261223_144045`
-- **Latest Verified Milestone:** **R4C.3 Read-Only Dashboard & Customer Service-Wise Billing — local integration completed (uncommitted `crm/crm.js` host wiring + Audit Mode read whitelist; NOT committed/deployed; authenticated live panel-wise tests pending).**
+- **Latest Verified Milestone:** **R4C.3.1 Visibility Hotfix implemented locally (uncommitted) on top of deployed `ccbd70a` (`dpl_CNjtatuAvzYV9gt4oL2PCQkYWfYf`).** Fixes `defer` load order (`r4-payment-panel.js` before `crm.js`), `compactProjectWorkspace` DOM wipe of `r4Slot`, cache tags (`?v=r4c31-1`), and non-misleading legacy pending-activation empty state (`8/8` checks PASS). Commit/push/deploy & manual live testing pending.
 
 ## Verified Milestone Chain
 
@@ -14,7 +14,7 @@
 | R4A Foundation | `8e33fe9` / [`20261223010000_r4a_service_billing_foundation.sql`](supabase/migrations/20261223010000_r4a_service_billing_foundation.sql) | Committed & installed on staging | `12` RLS-locked tables, `8` triggers, `44/44` rollback tests; all `9` `prosrc` MD5 hashes unchanged |
 | R4B Payment Engine | `10964e0` / [`20261223020000_r4b_service_payment_engine.sql`](supabase/migrations/20261223020000_r4b_service_payment_engine.sql) | Committed & installed on staging ONLY | `8` RLS-locked tables, `4` triggers, `10` functions (`da_crm_r4_payments` `service_role`-only), `35/35` staging rollback tests, `10/10` PG `17.12` multi-session concurrency tests, recorded in `schema_migrations` as `20261223020000` |
 | R4C.2 API Integration | `328f10b` / [`api/crm.mjs`](api/crm.mjs) & [`20261223030000_r4c2_read_aggregates.sql`](supabase/migrations/20261223030000_r4c2_read_aggregates.sql) | Committed, pushed, installed on staging & deployed (`dpl_5NCUb8GnrHt1eyREcWZNJWckMMiC`) | `SHA-256: CE3988E7B560D3D41B9B7B06BA2B7E5A6F134FB093F52BA7390AB9FF630D9ED3`; `36/36` staging rollback SQL tests PASS, `12/12` mocked API tests PASS, `9/9` live pre-auth HTTP probes PASS on `https://app.digitaladbird.com/api/crm`; authenticated live HTTP tests pending |
-| R4C.3 Read-Only Payment UI | `954ef63` + uncommitted wiring / [`crm/r4-payment-panel.js`](crm/r4-payment-panel.js), [`crm/r4-payment-panel.css`](crm/r4-payment-panel.css), [`crm/crm.js`](crm/crm.js) | **Local integration complete (uncommitted; NOT deployed)** | `daR4Panel.configure(...)` wired + Audit Mode R4 read whitelist added; syntax + `6/6` focused static integration checks PASS; manual authenticated panel-wise tests pending |
+| R4C.3 Read-Only Payment UI | `ccbd70a` + uncommitted R4C.3.1 hotfix / [`crm/index.html`](crm/index.html), [`crm/crm.js`](crm/crm.js), [`crm/r4-payment-panel.js`](crm/r4-payment-panel.js), [`tests/r4c3_check.mjs`](tests/r4c3_check.mjs) | **R4C.3 deployed (`dpl_CNjtatuAvzYV9gt4oL2PCQkYWfYf`); R4C.3.1 hotfix local (uncommitted)** | Fixed `defer` order (`5 < 6`), `r4Slot` mount survival & dedupe after `compactProjectWorkspace`, `?v=r4c31-1` cache tags, and non-misleading legacy empty state; `8/8` reproducible checks PASS; manual live testing pending |
 
 ## Current Verified Staging Snapshot (`kudegfuoyuvneflouozl`)
 

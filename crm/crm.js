@@ -1473,7 +1473,6 @@ function drawDetail(p,tab=null){const state=navCopy(viewState),base='project:'+s
  if(!accountView&&(privileged()||me.roles.includes('RM')))profile.append(readButton('Customer login & leads mode',()=>swOpenCustomerSettings({project_id:p.id},()=>openDetail(p.id,true,'customer'))));
  if(!accountView&&p.state==='OPERATIONAL')profile.append(readButton('Lead management source',()=>r3dSource(p)));
  profileWorkspace.append(profile,da157.panel('Assigned Services','mint',serviceTable));
- if(!accountView&&window.daR4Panel&&p.customer?.id){const r4Slot=el('div','','r4c3-mount');studio.append(r4Slot);window.daR4Panel.mountCustomerSection(r4Slot,p);}
  table(serviceTable,['Service','Category','Billing','Agreed amount','State'],p.services.map(s=>[
   s.label,s.category==='PRIMARY'?el('span',s.category,'d-primary-service'):s.category,s.billing_type,money(s.agreed_amount),
   s.state==='ACTIVE'?ui15Badge(s.state,'green'):s.state
@@ -1530,7 +1529,7 @@ function drawDetail(p,tab=null){const state=navCopy(viewState),base='project:'+s
   }
  }
  if(Array.isArray(p.periods))renderV2Payments(root,p);
- cpRemember={key:[me?.id||'',accountView?.user?.id||'',auditMode?'audit':'normal',viewState.view,viewState.kind||'',p.id].join('|'),tab};compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p);if(navCurrent){navCurrent.da90ReadGeneration=da90Generation;navCurrent.da89Ready=true;da89RememberControls(navCurrent);}}
+ cpRemember={key:[me?.id||'',accountView?.user?.id||'',auditMode?'audit':'normal',viewState.view,viewState.kind||'',p.id].join('|'),tab};compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p);root.querySelectorAll(':scope > .r4c3-mount').forEach(n=>n.remove());if(!accountView&&window.daR4Panel&&p.customer?.id){const r4Slot=el('div','','r4c3-mount');root.append(r4Slot);window.daR4Panel.mountCustomerSection(r4Slot,p);}if(navCurrent){navCurrent.da90ReadGeneration=da90Generation;navCurrent.da89Ready=true;da89RememberControls(navCurrent);}}
 const primaryFields=[['google_status','Google Ads Work Progress','google_status_at'],['google_video_url','Google Ads Video Drive Link'],['google_approval','Google Creative Approval','google_approval_at'],['meta_status','Meta Ads Work Progress','meta_status_at'],['meta_video_url','Meta Ads Video Drive Link'],['meta_approval','Meta Creative Approval','meta_approval_at'],['developer_note','Extra Notes — Developer Section','developer_note_at'],['rm_note','Extra Notes — RM Section','rm_note_at'],['campaign_start_date','Campaign Starting Date'],['leads_sheet_url','Customer Leads Sheet'],['report_sheet_url','Customer Report Sheet'],['weeks_completed','Weeks Completed','weeks_updated_at'],['months_completed','Months Completed','months_updated_at']];
 const majorFields=[['website_status','Website Progress','website_status_at'],['whatsapp_status','WhatsApp API Progress','whatsapp_status_at'],['crm_status','CRM Progress','crm_status_at'],['app_status','App Development Progress','app_status_at'],['seo_status','SEO Progress','seo_status_at'],['website_url','Website URL']];
 function renderFields(parent,p,values,defs,type){
