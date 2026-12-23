@@ -1085,13 +1085,24 @@
     const fileInp = document.createElement('input');
     fileInp.type = 'file';
     fileInp.accept = 'image/*,application/pdf';
+    fileInp.className = 'r5-file-hidden';
     const preview = el('div', '', 'r5-proof-preview');
     preview.hidden = true;
+    const pickBar = el('div', '', 'r5-proof-bar');
+    const pickBtn = btn('Choose Screenshot / File', () => fileInp.click(), 'r4c3-btn');
+    const pickHint = el('small', 'No file chosen (JPG, PNG, WebP, PDF <= 3 MB)', 'r4c3-sub');
+    pickBar.append(pickBtn, pickHint);
+
     let selectedFile = null;
     const renderPreview = () => {
       preview.replaceChildren();
       selectedFile = fileInp.files?.[0] || null;
-      if (!selectedFile) { preview.hidden = true; return; }
+      if (!selectedFile) {
+        preview.hidden = true;
+        pickHint.textContent = 'No file chosen (JPG, PNG, WebP, PDF <= 3 MB)';
+        return;
+      }
+      pickHint.textContent = selectedFile.name;
       preview.hidden = false;
       if (selectedFile.type?.startsWith('image/')) {
         const img = document.createElement('img');
@@ -1106,12 +1117,13 @@
         fileInp.value = '';
         selectedFile = null;
         preview.hidden = true;
+        pickHint.textContent = 'No file chosen (JPG, PNG, WebP, PDF <= 3 MB)';
         preview.replaceChildren();
       }, 'r4c3-btn');
       preview.append(meta, remBtn);
     };
     fileInp.addEventListener('change', renderPreview);
-    wrap.append(fieldWrap(labelText, fileInp), preview);
+    wrap.append(el('span', labelText, 'r4u-proof-note'), pickBar, fileInp, preview);
     return {
       node: wrap,
       hasFile: () => !!selectedFile,
@@ -1151,6 +1163,10 @@
     wsCache.delete(customerId);
     host?.clearReadCaches?.();
   }
+  function clearCustomerCache(customerId = null) {
+    if (customerId) wsCache.delete(customerId);
+    else wsCache.clear();
+  }
 
   // Shared R5 unified Add Payment / Add First Payment + Divide Payment + Private Proof Upload
   async function openUnifiedAddPayment(customerId, ledger, preselectServiceId, onDone, opts = {}) {
@@ -1182,11 +1198,9 @@
     const firstSvcRows = [];
     if (isFirstPayment) {
       const svcWrap = el('div', '', 'r5-first-svc-box');
-      const comboSel = makeSelect([['MONTHLY', 'Monthly Services'], ['ONE_TIME', 'One-Time Services'], ['BOTH', 'Both (Monthly & One-Time)']], 'BOTH');
-      const comboPreview = el('small', 'Each service still controls its own Monthly or One-Time billing.', 'r4c3-sub');
-      svcWrap.append(el('h4', 'Add First Payment — Select Services'), fieldWrap('Billing Combination', comboSel), comboPreview);
+      svcWrap.append(el('h4', 'Add First Payment — Select Services'), el('small', 'Each selected service uses its own Monthly or One-Time billing configuration.', 'r4c3-sub'));
 
-      for (const [groupCat, grpCls, grpLabel] of [['PRIMARY', 'tone-green', 'PRIMARY SERVICES — 4 Services'], ['MAJOR', 'tone-rose', 'MAJOR SERVICES — 5 Services']]) {
+      for (const [groupCat, grpCls, grpLabel] of [['PRIMARY', 'tone-green', 'PRIMARY SERVICES — 4 Services'], ['MAJOR', 'tone-purple', 'MAJOR SERVICES — 5 Services']]) {
         const items = catalog.filter(c => (c.category || 'PRIMARY') === groupCat);
         if (!items.length) continue;
         const grpBox = el('div', '', 'r5-cat-box ' + grpCls);
@@ -1228,12 +1242,6 @@
         }
         svcWrap.append(grpBox);
       }
-      comboSel.addEventListener('change', () => {
-        for (const rRow of firstSvcRows) {
-          if (comboSel.value === 'MONTHLY') rRow.billSel.value = 'MONTHLY';
-          else if (comboSel.value === 'ONE_TIME') rRow.billSel.value = 'ONE_TIME';
-        }
-      });
       form.append(svcWrap);
     }
 
@@ -2121,14 +2129,36 @@
       return;
     }
 
-    // Admin / Super Admin / RM clean overview
+    // Admin / Super Admin / RM clean Overview using native pv2 & dp-group cards
     if (!services.length) return; // keep initial onboarding prompt
-    const stack = el('div', '', 'r5-overview-stack');
+    const ledger = el('section', '', 'dp-planner pv2');
+    ledger.id = 'overviewLedger';
     if (ws.lifecycle?.lifecycle_state === 'CLOSED') {
-      stack.append(el('div', `Permanently Closed · ${textOrDash(ws.lifecycle.closure_reason)}`, 'r5-closed-banner'));
+      ledger.append(el('div', `Permanently Closed · ${textOrDash(ws.lifecycle.closure_reason)}`, 'r5-closed-banner'));
     }
     if (r.isAdmin && Number(ws.pending_legacy_corrections || 0) > 0) {
-      stack.append(el('div', `${ws.pending_legacy_corrections} unresolved historical payment correction(s) require Admin review.`, 'r4c3-note warn'));
+      ledger.append(el('div', `${ws.pending_legacy_corrections} unresolved historical payment correction(s) require Admin review.`, 'r4c3-note warn'));
+    }
+
+    // Honest customer-level receipt vs service allocation reconciliation (zero auto-splitting)
+    const receipts = Array.isArray(ws.receipts) ? ws.receipts : [];
+    const custVerified = receipts
+      .filter(rx => (rx.canonical?.verification_state || rx.verification_state) === 'VERIFIED')
+      .reduce((a, rx) => a + Number(rx.canonical?.canonical_amount ?? rx.canonical_amount ?? 0), 0);
+    const custAllocated = receipts
+      .filter(rx => (rx.canonical?.verification_state || rx.verification_state) === 'VERIFIED')
+      .reduce((a, rx) => a + Number(rx.balance?.allocated ?? 0), 0);
+    const custUnalloc = receipts
+      .filter(rx => (rx.canonical?.verification_state || rx.verification_state) === 'VERIFIED')
+      .reduce((a, rx) => a + Number(rx.balance?.remaining ?? 0), 0);
+    if (custUnalloc > 0) {
+      const uBanner = el('article', '', 'cp-card');
+      uBanner.dataset.cpTone = 'gold';
+      uBanner.append(
+        el('strong', `Customer Verified Receipts: ${fmtINR(custVerified)} · Allocated to Services: ${fmtINR(custAllocated)} · Undivided / Unallocated: ${fmtINR(custUnalloc)}`),
+        el('small', 'Customer-level receipts not yet divided to specific services remain counted in Customer Verified Cash without double counting. Open Payments → Divide Payment to assign them.', 'r4c3-sub')
+      );
+      ledger.append(uBanner);
     }
 
     const renderGroupSummary = (catKey, titlePrefix) => {
@@ -2142,7 +2172,8 @@
       const mNo = grpSvcs[0]?.current_month || 1;
       const hasMonthly = grpSvcs.some(s => s.billing_type === 'MONTHLY');
 
-      const sumCard = el('section', '', `r5-ov-card ${catKey === 'PRIMARY' ? 'tone-green' : 'tone-rose'}`);
+      const sumCard = el('section', '', 'dp-group sw-current-payment');
+      sumCard.dataset.swScope = catKey;
       const hd = el('div', '', 'pv2-head');
       hd.append(el('h3', catKey === 'PRIMARY' ? `${titlePrefix}${hasMonthly ? ' — MONTH ' + mNo : ''}` : titlePrefix), badge(totOut === 0 ? 'All Paid' : 'Balance Due', totOut === 0 ? 'green' : 'orange'));
       sumCard.append(hd);
@@ -2160,13 +2191,13 @@
       mk('Outstanding', fmtINR(totOut), totOut ? 'dp-due' : '');
       sumCard.append(kg);
 
-      const sActs = el('div', '', 'r4c3-actions');
-      if (r.isAdmin && !r.isAudit) sActs.append(btn('+ Add Payment', () => openUnifiedPaymentEntry(project, onDone), 'r4c3-btn primary'));
-      sActs.append(btn('History', () => openFilteredHistoryModal(ws, project, { kind: catKey }, onDone), 'r4c3-btn'));
+      const sActs = el('div', '', 'pv2-controls sw-payment-actions');
+      if (r.isAdmin && !r.isAudit) sActs.append(btn('+ Add Payment', () => openUnifiedPaymentEntry(project, onDone), 'pv2-action sw-primary'));
+      sActs.append(btn('History', () => openFilteredHistoryModal(ws, project, { kind: catKey }, onDone), 'pv2-action'));
       sumCard.append(sActs);
-      stack.append(sumCard);
+      ledger.append(sumCard);
 
-      // Individual service cards directly below summary
+      // Individual service cards directly below summary using original CRM dp-group card style
       const sGrid = el('div', '', 'r4u-grid');
       for (const s of grpSvcs) {
         const sc = el('article', '', `dp-group sw-current-payment ${s.state === 'CLOSED' ? 'is-closed' : ''}`);
@@ -2187,20 +2218,20 @@
         smk('Outstanding', s.waived ? '₹0 (Waived)' : fmtINR(s.remaining), Number(s.remaining || 0) ? 'dp-due' : '');
         sc.append(skg);
 
-        const sa = el('div', '', 'r4c3-actions');
+        const sa = el('div', '', 'pv2-controls sw-payment-actions');
         if (r.isAdmin && !r.isAudit && s.state !== 'CLOSED') {
-          sa.append(btn('+ Add Payment', () => openUnifiedPaymentEntry(project, onDone, s.id), 'r4c3-btn primary'));
+          sa.append(btn('+ Add Payment', () => openUnifiedPaymentEntry(project, onDone, s.id), 'pv2-action sw-primary'));
         }
-        sa.append(btn('History', () => openFilteredHistoryModal(ws, project, { kind: 'SERVICE', serviceId: s.id, label: s.instance_label }, onDone), 'r4c3-btn'));
+        sa.append(btn('History', () => openFilteredHistoryModal(ws, project, { kind: 'SERVICE', serviceId: s.id, label: s.instance_label }, onDone), 'pv2-action'));
         sc.append(sa);
         sGrid.append(sc);
       }
-      stack.append(sGrid);
+      ledger.append(sGrid);
     };
 
     renderGroupSummary('PRIMARY', 'PRIMARY');
     renderGroupSummary('MAJOR', 'MAJOR SERVICES');
-    overviewHost.replaceChildren(stack);
+    overviewHost.replaceChildren(ledger);
   }
 
   // Section 7 & 8 — Unified Payments Tab (zero duplicate forms, zero receiving-account admin clutter)
@@ -2243,12 +2274,28 @@
           area.append(el('div', `Permanently Closed · ${textOrDash(ws.lifecycle.closure_reason)} (All records & history preserved safely)`, 'r5-closed-banner'));
         }
 
+        // Honest customer-level verified vs service-allocated distinction
+        const custVerified = receipts
+          .filter(rx => (rx.canonical?.verification_state || rx.verification_state) === 'VERIFIED')
+          .reduce((a, rx) => a + Number(rx.canonical?.canonical_amount ?? rx.canonical_amount ?? 0), 0);
+        const custUnalloc = receipts
+          .filter(rx => (rx.canonical?.verification_state || rx.verification_state) === 'VERIFIED')
+          .reduce((a, rx) => a + Number(rx.balance?.remaining ?? 0), 0);
+        if (custUnalloc > 0) {
+          const uCard = el('article', '', 'dp-group');
+          uCard.append(
+            el('strong', `Customer Verified Receipts: ${fmtINR(custVerified)} · Unallocated / Undivided: ${fmtINR(custUnalloc)}`),
+            el('small', 'Customer-level receipts not yet divided to individual services remain counted in total collections. Use Divide Payment on a receipt below to assign amounts cleanly.', 'pv2-sub')
+          );
+          area.append(uCard);
+        }
+
         // Top customer-level summary & quick actions (Add Payment + Refund Payment)
         if (r.isAdmin && !r.isAudit) {
-          const topBar = el('div', '', 'r4c3-actions');
+          const topBar = el('div', '', 'pv2-controls');
           topBar.append(
-            btn('+ Add Payment', () => openUnifiedPaymentEntry(project, () => refresh().then(() => onReloadProject?.())), 'r4c3-btn primary'),
-            btn('Refund Payment', () => openRefundModal(ws, null, () => refresh().then(() => onReloadProject?.())), 'r4c3-btn')
+            btn('+ Add Payment', () => openUnifiedPaymentEntry(project, () => refresh(true).then(() => onReloadProject?.())), 'pv2-action sw-primary'),
+            btn('Refund Payment', () => openRefundModal(ws, null, () => refresh(true).then(() => onReloadProject?.())), 'pv2-action')
           );
           area.append(topBar);
         }
@@ -2328,13 +2375,14 @@
             const b = rx.balance || {};
             const rfAmt = Number(rx.refunded_total || 0);
             const netRx = Math.max(0, Number(c.canonical_amount || 0) - rfAmt);
-            const row = el('div', '', 'pv2-receipt');
+            const row = el('article', '', 'r5-receipt-card');
+            const top = el('div', '', 'pv2-head');
             const left = el('div');
             if (r.isAdmin) {
               const splits = (rx.allocations || []).filter(a => !a.is_reversal).map(a => `${a.service_label}: ${fmtINR(a.amount)}`).join(', ');
               left.append(
                 el('strong', `${fmtINR(c.canonical_amount)} · ${fmtDate(c.received_date)} · ${d.payment_method || c.mode || 'UPI'} · ${textOrDash(rx.account_label || c.destination)}`),
-                el('small', `UTR: ${textOrDash(d.transaction_ref || c.reference)} · GST: ${textOrDash(d.gst_type || c.gst_record).replaceAll('_', ' ')} · Divided: ${splits || 'None'} · Undivided: ${fmtINR(b.remaining)}${rfAmt > 0 ? ` · Refunded: ${fmtINR(rfAmt)} · Net: ${fmtINR(netRx)}` : ''}`, 'dp-label')
+                el('small', `UTR: ${textOrDash(d.transaction_ref || c.reference)} · GST: ${textOrDash(d.gst_type || c.gst_record).replaceAll('_', ' ')} · Proof: ${d.proof_provider === 'SUPABASE_STORAGE' && d.proof_ref ? 'Attached' : 'None'} · Divided: ${splits || 'None'} · Undivided: ${fmtINR(b.remaining)}${rfAmt > 0 ? ` · Refunded: ${fmtINR(rfAmt)} · Net: ${fmtINR(netRx)}` : ''}`, 'dp-label')
               );
             } else {
               left.append(
@@ -2342,25 +2390,26 @@
                 el('small', 'Bank & proof details restricted', 'dp-label')
               );
             }
-            row.append(left, badge(verLabel(rx), verTone(rx)));
+            top.append(el('strong', fmtINR(c.canonical_amount)), badge(verLabel(rx), verTone(rx)));
+            row.append(top, left);
             if (r.isAdmin) {
               const ctr = el('div', '', 'pv2-controls');
               if (!r.isAudit && c.verification_state !== 'VOID') {
-                if (Number(b.remaining || 0) > 0) ctr.append(btn('Divide Payment', () => openDivideModal(rx, ws, () => refresh().then(() => onReloadProject?.())), 'sw-primary'));
-                if (Number(b.allocated || 0) > 0) ctr.append(btn('Adjust Split', () => openDivideModal(rx, ws, () => refresh().then(() => onReloadProject?.()), { redistribute: true })));
+                if (Number(b.remaining || 0) > 0) ctr.append(btn('Divide Payment', () => openDivideModal(rx, ws, () => refresh(true).then(() => onReloadProject?.())), 'pv2-action sw-primary'));
+                if (Number(b.allocated || 0) > 0) ctr.append(btn('Adjust Split', () => openDivideModal(rx, ws, () => refresh(true).then(() => onReloadProject?.()), { redistribute: true }), 'pv2-action'));
                 if (d.bank_verified === false) {
                   ctr.append(btn('Confirm Bank', async () => {
                     if (!window.confirm('Confirm bank payment check?')) return;
                     await r5Call('receipt_confirm_bank', { canonical_receipt_id: c.id, idempotency_key: newIdemKey('bank') });
-                    invalidateWorkspace(project.customer.id); host.showMessage?.('Bank verification recorded.'); await refresh();
-                  }));
+                    invalidateWorkspace(project.customer.id); host.showMessage?.('Bank verification recorded.'); await refresh(true);
+                  }, 'pv2-action'));
                 }
-                ctr.append(btn('Edit', () => openReceiptEditModal(rx, () => refresh().then(() => onReloadProject?.()))));
-                ctr.append(btn('Refund', () => openRefundModal(ws, null, () => refresh().then(() => onReloadProject?.()), c.id)));
-                ctr.append(btn('Cancel Entry', () => openVoidReceiptModal(c.id, project.customer.id, () => refresh().then(() => onReloadProject?.()))));
+                ctr.append(btn('Edit', () => openReceiptEditModal(rx, () => refresh(true).then(() => onReloadProject?.())), 'pv2-action'));
+                ctr.append(btn('Refund', () => openRefundModal(ws, null, () => refresh(true).then(() => onReloadProject?.()), c.id), 'pv2-action'));
+                ctr.append(btn('Cancel Entry', () => openVoidReceiptModal(c.id, project.customer.id, () => refresh(true).then(() => onReloadProject?.())), 'pv2-action'));
               }
               if (d.proof_provider === 'SUPABASE_STORAGE' && d.proof_ref) {
-                ctr.append(btn('Proof', () => openPrivateProofModal(d.proof_ref)));
+                ctr.append(btn('Proof', () => openPrivateProofModal(d.proof_ref), 'pv2-action'));
               }
               row.append(ctr);
             }
@@ -2399,22 +2448,23 @@
     const existing = Array.isArray(ws?.services) ? ws.services : [];
     const wrap = el('div', '', 'r5-services-stack');
 
-    // 10.1 Existing selected service cards grouped Primary Green & Major Purple
-    for (const [grpCat, title, tone] of [['PRIMARY', 'Primary Services', 'tone-green'], ['MAJOR', 'Major Services', 'tone-rose']]) {
+    // 10.1 Existing selected service cards grouped Primary Green & Major Purple using native CRM cp-card styling
+    for (const [grpCat, title, tone, cpTone] of [['PRIMARY', 'Primary Services', 'tone-green', 'mint'], ['MAJOR', 'Major Services', 'tone-purple', 'rose']]) {
       const grpList = existing.filter(s => s.category === grpCat);
       if (!grpList.length) continue;
       wrap.append(el('h4', title, 'r5-group-lbl'));
       const gGrid = el('div', '', 'r4u-grid');
       for (const s of grpList) {
         const dsc = discountText(s.original_service_amount, s.agreed_amount);
-        const card = el('section', '', `r5-assign-card ${s.state === 'CLOSED' ? 'tone-red' : tone}`);
-        const hd = el('div', '', 'pv2-head');
+        const card = el('article', '', `cp-card r5-assign-card ${s.state === 'CLOSED' ? 'tone-red' : tone}`);
+        card.dataset.cpTone = cpTone;
+        const hd = el('div', '', 'cp-card-head');
         hd.append(el('h3', s.instance_label || s.short_code), svcStateBadge(s));
         card.append(hd);
         card.append(
-          el('div', `Billing Type: ${s.billing_type === 'ONE_TIME' ? 'One-Time' : 'Monthly'}`, 'r4c3-sub'),
-          el('div', `Service Amount: ${dsc.origLabel} · Agreed Amount: ${fmtINR(s.agreed_amount)}`, 'r4c3-sub'),
-          el('div', `Discount: ${dsc.discLabel}`, 'r4c3-sub')
+          el('div', `Billing Type: ${s.billing_type === 'ONE_TIME' ? 'One-Time' : 'Monthly'}`, 'cp-row'),
+          el('div', `Service Amount: ${dsc.origLabel} · Agreed: ${fmtINR(s.agreed_amount)}`, 'cp-row'),
+          el('div', `Discount: ${dsc.discLabel}`, 'cp-row')
         );
         gGrid.append(card);
       }
@@ -2438,7 +2488,7 @@
       const form = trackDirty(document.createElement('form'));
       form.className = 'r4u-form';
       const picks = [];
-      for (const [grp, gLabel, gCls] of [['PRIMARY', 'PRIMARY SERVICES — 4 Services', 'tone-green'], ['MAJOR', 'MAJOR SERVICES — 5 Services', 'tone-rose']]) {
+      for (const [grp, gLabel, gCls] of [['PRIMARY', 'PRIMARY SERVICES — 4 Services', 'tone-green'], ['MAJOR', 'MAJOR SERVICES — 5 Services', 'tone-purple']]) {
         const catList = catalog.filter(c => (c.category || 'PRIMARY') === grp);
         if (!catList.length) continue;
         const gCard = el('div', '', 'r5-cat-box ' + gCls);
@@ -2755,107 +2805,117 @@
     return refresh(!preloadedWs);
   }
 
-  // Sections 13, 14 & 15 — Compact Expandable Work Progress (Project Summary, Primary 5 Stages, Multi-GDrive Player, Website 5 Stages + Design Approval + Links)
+  // Sections 14 & 15 — Restore & Extend Original Work Progress Architecture (zero replacement of existing controls/state)
+  function isServiceLiveTruth(s, project) {
+    if (!s) return false;
+    if (s.state === 'CLOSED') return false;
+    if (s.original_live || s.primary_work_stage === 'Campaign Live') return true;
+    if ((s.campaign_metrics || []).some(c => c.status === 'LIVE')) return true;
+    const lbl = s.instance_label || '';
+    if (/google/i.test(lbl) && /LIVE/i.test(project?.primary?.google_status || '')) return true;
+    if (/meta/i.test(lbl) && /LIVE/i.test(project?.primary?.meta_status || '')) return true;
+    return false;
+  }
+  function serviceStartDateTruth(s, project) {
+    if (!s) return null;
+    if (s.original_live) return s.original_live;
+    const liveMc = (s.campaign_metrics || []).find(c => c.first_live_at);
+    if (liveMc?.first_live_at) return String(liveMc.first_live_at).slice(0, 10);
+    if (s.active_cycle?.start_date) return s.active_cycle.start_date;
+    if (isServiceLiveTruth(s, project) && project?.primary?.campaign_start_date) return project.primary.campaign_start_date;
+    return null;
+  }
+
   function mountR5WorkProgress(workHost, project, ws, onDone) {
     if (!workHost) return;
-    if (!ws?.services?.length) {
-      workHost.replaceChildren(el('div', 'No services configured yet. Add services or record first payment to start work tracking.', 'r4c3-note'));
+    for (const stale of workHost.querySelectorAll('.r5-work-ext')) stale.remove();
+
+    const svcs = Array.isArray(ws?.services) ? ws.services : [];
+    if (!svcs.length) {
+      if (!workHost.children.length) {
+        workHost.append(el('div', 'No services configured yet. Existing project controls appear once operational.', 'r4c3-note r5-work-ext'));
+      }
       return;
     }
+
     const r = roleInfo(host.getUser());
     const canWriteService = s => s.state !== 'CLOSED' && !r.isAudit && (r.isAdmin || (r.isDev && s.assigned_dev?.assignee_id === host.getUser()?.id));
     const canApproveCreativeOrDesign = s => s.state !== 'CLOSED' && !r.isAudit && (r.isAdmin || r.isRM);
-    const PRIMARY_STAGES = ['Requirement Collected', 'Video / Creative Ready', 'Creative Approval', 'Campaign Setup', 'Campaign Live'];
 
-    const wrap = el('div', '', 'r5-work-stack');
-
-    // 13.3 Project Summary card
-    const primList = ws.services.filter(s => s.category === 'PRIMARY');
-    const liveCnt = primList.filter(s => s.original_live || s.primary_work_stage === 'Campaign Live').length;
-    const sumCard = el('section', '', 'r4c3-card');
+    // 14.1 Authoritative Project Summary Card (uses actual campaign + primary_progress + r4 state; zero fabricated defaults)
+    const primList = svcs.filter(s => s.category === 'PRIMARY');
+    const liveCnt = primList.filter(s => isServiceLiveTruth(s, project)).length;
+    const sumCard = el('article', '', 'cp-card r5-work-ext');
+    sumCard.dataset.cpTone = 'blue';
     sumCard.append(
       el('h3', `Project Summary · ${textOrDash(ws.project_code || project?.short_code)}`),
-      el('small', `Primary Services: ${primList.length} · Live: ${liveCnt} · In Progress: ${Math.max(0, primList.length - liveCnt)} · Major Services: ${ws.services.length - primList.length}`, 'r4c3-sub')
+      el('small', `Primary Services: ${primList.length} · Live: ${liveCnt} · In Progress: ${Math.max(0, primList.length - liveCnt)} · Major Services: ${svcs.length - primList.length}`, 'r4c3-sub')
     );
-    wrap.append(sumCard);
+    workHost.prepend(sumCard);
 
-    for (const s of ws.services) {
+    // Index existing crm.js platform cards so we extend IN PLACE rather than deleting original controls!
+    const findOriginalGroupCard = (svc) => {
+      const lbl = String(svc.instance_label || '').toLowerCase();
+      const cards = [...workHost.querySelectorAll('.d-group, .cp-card, fieldset')];
+      if (lbl.includes('google')) return cards.find(c => /Google Ads Workspace/i.test(c.textContent || ''));
+      if (lbl.includes('meta')) return cards.find(c => /Meta Ads Workspace/i.test(c.textContent || ''));
+      const prefix = lbl.split(' ')[0];
+      return cards.find(c => new RegExp(`${prefix}.*Workspace`, 'i').test(c.textContent || ''));
+    };
+
+    for (const s of svcs) {
+      const liveNow = isServiceLiveTruth(s, project);
+      const liveStart = serviceStartDateTruth(s, project);
       const isGoogle = /google/i.test(s.instance_label || '');
       const isMeta = /meta/i.test(s.instance_label || '');
-      const card = document.createElement('details');
-      card.className = `r5-work-card ${s.state === 'CLOSED' ? 'tone-red' : isGoogle ? 'tone-gold' : isMeta ? 'tone-blue' : 'tone-rose'}`;
-      if (ws.services.length === 1) card.open = true;
+      const tone = s.state === 'CLOSED' ? 'tone-red' : isGoogle ? 'tone-gold' : isMeta ? 'tone-blue' : s.category === 'MAJOR' ? 'tone-purple' : 'tone-green';
 
+      const ext = document.createElement('details');
+      ext.className = `r5-work-card r5-work-ext ${tone}`;
       const sum = document.createElement('summary'); sum.className = 'r5-svc-sum';
-      const curStage = s.category === 'PRIMARY'
-        ? (s.primary_work_stage || (s.original_live ? 'Campaign Live' : 'Requirement Collected'))
-        : (s.major_work?.work_stage || 'Requirement Collected');
+      const statusLabel = s.state === 'CLOSED'
+        ? 'Permanently Closed'
+        : s.category === 'PRIMARY'
+          ? (liveNow ? 'LIVE' : textOrDash(s.primary_work_stage || (isGoogle ? project?.primary?.google_status : isMeta ? project?.primary?.meta_status : '') || 'In Progress'))
+          : textOrDash(s.major_work?.work_stage || 'In Progress');
       sum.append(
-        el('span', `${s.instance_label || s.short_code} · Dev: ${s.assigned_dev?.name || 'Unassigned'} · ${curStage}`, 'r5-svc-name'),
-        svcStateBadge(s),
+        el('span', `${s.instance_label || s.short_code} · Dev: ${s.assigned_dev?.name || 'Unassigned'} · ${statusLabel}`, 'r5-svc-name'),
+        liveNow ? badge('LIVE', 'green') : svcStateBadge(s),
         el('span', '▾', 'r5-svc-arrow')
       );
-      card.append(sum);
+      ext.append(sum);
 
       const body = el('div', '', 'r5-svc-body');
       if (s.state === 'CLOSED') {
-        body.append(el('div', `Service Permanently Closed (${textOrDash(s.closure_reason)}). Work updates and future reports are stopped.`, 'r4c3-note err'));
+        body.append(el('div', `Service Permanently Closed (${textOrDash(s.closure_reason)}). Active work updates stopped.`, 'r4c3-note err'));
       }
 
       if (s.category === 'PRIMARY') {
         const cyc = s.active_cycle;
-        const cRow = el('div', '', 'r5-cycle-row r4u-form');
-        cRow.append(el('strong', `Campaign Mode: ${cyc?.cycle_mode === 'FRESH_START' ? 'Fresh Campaign Start' : 'Continuing Existing Campaign'} · Original Start: ${fmtDate(s.original_live)} · Cycle Running Days: ${cyc?.running_days ?? calcDaysFrom(s.original_live)}`));
-        if (canWriteService(s)) {
-          const freshForm = el('div', '', 'r4c3-actions');
-          const startInp = document.createElement('input'); startInp.type = 'date'; startInp.value = istToday(); startInp.max = istToday();
-          freshForm.append(
-            btn('Continue Existing Campaign', async () => {
-              await r5Call('campaign_cycle_select', { r4_service_id: s.id, cycle_mode: 'CONTINUATION', idempotency_key: newIdemKey('cyc') });
-              invalidateWorkspace(ws.customer_id); host.showMessage?.('Campaign set to Continue Existing (original dates preserved).'); if (onDone) await onDone();
-            }, cyc?.cycle_mode !== 'FRESH_START' ? 'r4c3-btn primary' : 'r4c3-btn'),
-            startInp,
-            btn('Start Fresh Campaign', async () => {
-              await r5Call('campaign_cycle_select', { r4_service_id: s.id, cycle_mode: 'FRESH_START', start_date: startInp.value || istToday(), idempotency_key: newIdemKey('cyc') });
-              invalidateWorkspace(ws.customer_id); host.showMessage?.('Started fresh campaign tracking cycle cleanly.'); if (onDone) await onDone();
-            }, cyc?.cycle_mode === 'FRESH_START' ? 'r4c3-btn primary' : 'r4c3-btn')
-          );
-          cRow.append(freshForm);
-        }
-        body.append(cRow);
-
-        // Work Progress Stage selector
-        if (canWriteService(s)) {
-          const stForm = trackDirty(document.createElement('form')); stForm.className = 'r5-inline-form';
-          const stSel = makeSelect(PRIMARY_STAGES.map(x => [x, x]), curStage);
-          const sb = btn('Save Stage', () => {}, 'r4c3-btn primary'); sb.type = 'submit';
-          stForm.append(fieldWrap('Work Progress Stage', stSel), sb);
-          stForm.addEventListener('submit', async e => {
-            e.preventDefault(); sb.disabled = true;
-            try {
-              await r5Call('primary_work_save', { r4_service_id: s.id, work_stage: stSel.value, idempotency_key: newIdemKey('pws') });
-              invalidateWorkspace(ws.customer_id); stForm.dataset.r5Dirty = 'false'; host.showMessage?.('Work progress saved.'); if (onDone) await onDone();
-            } catch (err) { host.showMessage?.(err?.message || 'Unable to update stage.'); sb.disabled = false; }
-          });
-          body.append(stForm);
-        }
-
-        // Campaign Info & Weekly/Monthly Performance Reports
         const camps = s.campaign_metrics || [];
+        const infoRow = el('div', '', 'r5-cycle-row');
+        infoRow.append(
+          el('strong', `Status: ${statusLabel} · First Live: ${liveStart ? fmtDate(liveStart) : 'Not Started'} · Handover Mode: ${cyc?.cycle_mode === 'FRESH_START' ? 'Fresh Campaign Start' : 'Continue Existing Campaign'} · Running Days: ${liveStart ? (cyc?.running_days ?? calcDaysFrom(liveStart)) : 0}`)
+        );
+        body.append(infoRow);
+
         if (camps.length) {
           const mcCard = el('div', '', 'r4c3-note');
           mcCard.append(el('h4', 'Campaign Information & Performance'));
           for (const mc of camps) {
-            mcCard.append(el('div', `${mc.name} · ${mc.status} · Daily Budget: ${fmtINR(mc.daily_budget)} · First Live: ${fmtDate(mc.first_live_at)}`, 'r4c3-sub'));
+            mcCard.append(el('div', `${mc.name} (${mc.platform}) · ${mc.status} · Daily Budget: ${fmtINR(mc.daily_budget)} · First Live: ${mc.first_live_at ? fmtDate(String(mc.first_live_at).slice(0, 10)) : 'Not Live'}`, 'r4c3-sub'));
             for (const wr of mc.weekly_reports || []) {
               mcCard.append(el('small', `Weekly (${fmtDate(wr.week_start)}): Leads ${textOrDash(wr.metrics?.leads)} · Conversions ${textOrDash(wr.metrics?.conversions)}`, 'r4c3-sub'));
+            }
+            for (const mr of mc.monthly_reports || []) {
+              mcCard.append(el('small', `Monthly (${mr.reporting_month}): Leads ${textOrDash(mr.metrics?.leads)} · Conversions ${textOrDash(mr.metrics?.conversions)}`, 'r4c3-sub'));
             }
           }
           body.append(mcCard);
         }
       }
 
-      // 14. Multi-link Google Drive Creatives & Videos (Watch Video + Edit Link + Creative History + Approval)
+      // 14.2 Multi-link Google Drive Creatives & Videos (Watch Video + Edit Link + Creative History + Approval)
       const crList = s.creatives || [];
       const crBox = el('div', '', 'r5-creatives-box');
       crBox.append(el('h4', `Videos & Creatives (${crList.length})`));
@@ -2994,22 +3054,23 @@
         body.append(wh);
       }
 
-      card.append(body);
-      wrap.append(card);
+      ext.append(body);
+      const origCard = findOriginalGroupCard(s);
+      if (origCard) origCard.append(ext);
+      else workHost.append(ext);
     }
-
-    workHost.replaceChildren(wrap);
   }
 
-  // Sections 16 & 20 — Compact Green Project Tracking + Purple Developer Notes / Golden RM Notes
+  // Sections 16 — Restore & Extend Green Project Tracking + Purple Developer Notes / Golden RM Notes
   function mountR5TrackingAndNotes(trackingHost, project, ws, onDone) {
     if (!trackingHost || !ws) return;
     const r = roleInfo(host.getUser());
     const services = Array.isArray(ws.services) ? ws.services : [];
     const notes = Array.isArray(ws.notes) ? ws.notes : [];
+    for (const stale of trackingHost.querySelectorAll('.r5-track-ext')) stale.remove();
 
-    // 20. Compact Green Project Tracking Card
-    const trackCard = el('section', '', 'r5-track-card');
+    // 16A. Compact Green Project Tracking Card (honest start date from real campaign/service state)
+    const trackCard = el('section', '', 'r5-track-card r5-track-ext');
     const th = el('div', '', 'pv2-head');
     const tipBtn = btn('ⓘ', () => openModal('Campaign Running Formula', el('div', 'Running Days = Whole IST days elapsed since Campaign Starting Date (or Fresh Campaign Start Date). Weeks Completed = floor(Days / 7). Months Completed = floor(Days / 30). Historical start dates and cycles are never overwritten.', 'r4c3-note'), { level: 3 }), 'r5-tip-btn');
     tipBtn.title = 'View calculation rules';
@@ -3020,11 +3081,11 @@
       trackCard.append(el('small', 'No active services tracked yet.', 'r4c3-sub'));
     } else {
       for (const s of services) {
-        const startIso = s.active_cycle?.start_date || s.original_live;
+        const startIso = serviceStartDateTruth(s, project);
         const days = startIso ? (s.active_cycle?.running_days ?? calcDaysFrom(startIso)) : 0;
         const weeks = Math.floor(days / 7);
         const months = Math.floor(days / 30);
-        const statusTag = s.state === 'CLOSED' ? 'CLOSED' : startIso ? 'LIVE' : 'NOT STARTED';
+        const statusTag = s.state === 'CLOSED' ? 'CLOSED' : isServiceLiveTruth(s, project) ? 'LIVE' : 'NOT STARTED';
         const row = el('div', '', 'r5-track-row');
         if (s.category === 'PRIMARY') {
           row.append(
@@ -3051,8 +3112,8 @@
       }
     }
 
-    // 16. Purple Project Notes & Coordination Outer Card -> Purple Developer Notes + Golden RM Notes
-    const noteOuter = el('section', '', 'r5-notes-card');
+    // 16B. Purple Project Notes & Coordination Outer Card -> Purple Developer Notes + Golden RM Notes
+    const noteOuter = el('section', '', 'r5-notes-card r5-track-ext');
     const nh = el('div', '', 'pv2-head');
     nh.append(el('h3', 'Project Notes & Coordination'), btn(`All Notes History (${notes.length})`, () => openAllNotesModal(ws, project, 'ALL', onDone), 'r4c3-btn'));
     noteOuter.append(nh);
@@ -3121,8 +3182,29 @@
     );
     noteOuter.append(splitGrid);
 
-    trackingHost.replaceChildren(el('div', '', 'r5-track-notes-slot'));
-    trackingHost.firstChild.append(trackCard, noteOuter);
+    const origTrack = trackingHost.querySelector('[data-cp-group="tracking"]');
+    const origNotes = trackingHost.querySelector('[data-cp-group="notes"]');
+    if (origTrack) {
+      const preservedLinks = [...origTrack.querySelectorAll('.sw-progress-row')].filter(r => /Sheet/i.test(r.textContent || ''));
+      const tBody = origTrack.querySelector('.d-groupbody') || origTrack;
+      if (origTrack.querySelector('.d-groupbody')) th.querySelector('h3')?.remove();
+      tBody.replaceChildren(...preservedLinks, ...trackCard.children);
+      tBody.classList.add('r5-track-ext-host');
+    }
+    if (origNotes) {
+      const nBody = origNotes.querySelector('.d-groupbody') || origNotes;
+      if (origNotes.querySelector('.d-groupbody')) nh.querySelector('h3')?.remove();
+      nBody.replaceChildren(...noteOuter.children);
+    }
+    if (!origTrack && !origNotes) {
+      const extSlot = el('div', '', 'r5-track-notes-slot r5-track-ext');
+      extSlot.append(trackCard, noteOuter);
+      trackingHost.append(extSlot);
+    } else if (!origTrack) {
+      trackingHost.prepend(trackCard);
+    } else if (!origNotes) {
+      trackingHost.append(noteOuter);
+    }
   }
 
   function openAllNotesModal(ws, project, initialFilter = 'ALL', onDone = null) {
@@ -3334,6 +3416,7 @@
 
   window.daR4Panel = Object.freeze({
     configure,
+    clearCustomerCache,
     renderInlineSection,
     mountCustomerSection,
     mountDeveloperEligibility,

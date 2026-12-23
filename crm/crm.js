@@ -1490,7 +1490,7 @@ function renderIntakeServices(editor,p){
 }
 function drawDetail(p,tab=null){const state=navCopy(viewState),base='project:'+state.view+':'+(state.kind||'')+':'+p.id;tab=tab||'overview';navEnter(base,()=>{viewState=navCopy(state);return openDetail(p.id,true,cpRemember.tab||tab);});const root=$('coreBody');const header=el('div','','r3e-project-tools');
  const list=readButton('',async()=>{const i=navStack.findLastIndex(f=>/^(list:|pay:|payment-overview$)/.test(f.key));if(i>=0)return restoreNavFrame(navStack[i],navStack.slice(0,i));return drawList();});
- const refresh=readButton('',()=>openDetail(p.id,false));refresh.dataset.refresh='true';refresh.dataset.r3eRefresh='true';
+ const refresh=readButton('',()=>{da88Clear();da89Clear();window.daR4Panel?.clearCustomerCache?.(p.customer?.id);return openDetail(p.id,false);});refresh.dataset.refresh='true';refresh.dataset.r3eRefresh='true';
  for(const [b,label,icon] of [[list,'Back to list','r3e-list'],[refresh,'Refresh project','r3e-refresh']]){b.className='r3e-icon-button';b.setAttribute('aria-label',label);b.title=label;b.append(uiIcon(icon,'r3e-tool-icon'));}
  header.append(list,el('p',p.short_code||p.project_code,'eyebrow'),refresh);
  replaceTableContent(root,header,daPearlFrost.heading('customer',p.customer.display_name,p.customer.business_name),el('p',p.state+swLiveSuffix(p),'muted'));
@@ -1502,14 +1502,16 @@ function drawDetail(p,tab=null){const state=navCopy(viewState),base='project:'+s
   da157.identities(p.customer.display_name,p.customer.business_name),
   da157.grid('d-fields',[['Partner name & ID',p.legacy_partner_label],['Mobile',p.customer.mobile],['Email',p.customer.email],['Address',p.customer.address],['Monthly & One Time',p.billing_type_display]].map(([label,value])=>da157.metric(label,value)))
  ]);
+ const cActs=el('div','','actions d-actions');
  if(editable()&&privileged()){
   const editor=el('div','');
   form(editor,identityFields(p),'Save details',d=>change(p,'edit',d));
-  profile.append(da157.disclosure('Edit customer & billing display',editor));if(viewState.view==='payment'&&!accountView)profile.append(button('Delete customer',()=>r3dDelete(p.customer,drawList)));
+  profile.append(da157.disclosure('Edit customer & billing display',editor));if(viewState.view==='payment'&&!accountView)cActs.append(button('Delete customer',()=>r3dDelete(p.customer,drawList)));
  }
  const serviceTable=el('div','','d-service-table');
- if(!accountView&&(privileged()||me.roles.includes('RM')))profile.append(readButton('Customer login & leads mode',()=>swOpenCustomerSettings({project_id:p.id},()=>openDetail(p.id,true,'customer'))));
- if(!accountView&&p.state==='OPERATIONAL')profile.append(readButton('Lead management source',()=>r3dSource(p)));
+ if(!accountView&&(privileged()||me.roles.includes('RM')))cActs.append(readButton('Customer login & leads mode',()=>swOpenCustomerSettings({project_id:p.id},()=>openDetail(p.id,true,'customer'))));
+ if(!accountView&&p.state==='OPERATIONAL')cActs.append(readButton('Lead management source',()=>r3dSource(p)));
+ if(cActs.childElementCount)profile.append(cActs);
  profileWorkspace.append(profile,da157.panel('Assigned Services','mint',serviceTable));
  table(serviceTable,['Service','Category','Billing','Agreed amount','State'],p.services.map(s=>[
   s.label,s.category==='PRIMARY'?el('span',s.category,'d-primary-service'):s.category,s.billing_type,money(s.agreed_amount),
