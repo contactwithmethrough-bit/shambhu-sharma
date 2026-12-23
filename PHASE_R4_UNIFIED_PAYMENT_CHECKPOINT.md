@@ -4,7 +4,7 @@
 - **Target Staging Database:** `kudegfuoyuvneflouozl` (`digital-adbird-crm-staging`), PostgreSQL `17.12.0.002`
 - **Status:** **PLANNING ONLY — Awaiting explicit owner approval before implementation.** No code, DB, migration, commit, push, or deployment changes made.
 - **Owner Final Decision:** **"Single existing Payment History module. Original CRM design retained. R4 features integrated in place. No separate Payment Management module."** Because all existing customer/payment records are demo/test data, Digital Adbird CRM will upgrade the original existing `Payment History` and payment workflow in place on top of the authoritative R4A/R4B engine rather than maintaining parallel legacy/R4 systems or a separate `Payment Management` module.
-- **R4C.3.3 Status:** **Committed, pushed (`c13d50e`) & deployed (`dpl_7aAu6UhGRjYBL4dK8zWPzigPxKCX`, `READY`)** — see [`PHASE_R4C33_CUSTOMER_WORKSPACE_CHECKPOINT.md`](PHASE_R4C33_CUSTOMER_WORKSPACE_CHECKPOINT.md) (`10/10` checks PASS, live `?v=r4c33-1` verified HTTP `200`). Final 4-screen architecture: `Payment Overview` (business summary) · `Payment History` (original list/search/filters) · `Customer Payments` (all customer billing/payment ops) · `Customer Assignments` (service-wise dev assignment). Manual authenticated acceptance testing remains **PENDING**.
+- **R4D Migration Status:** **PERMANENTLY INSTALLED & RECONCILED ON STAGING** (`kudegfuoyuvneflouozl`, recorded as `20261223040000`, actor `25480057-1ac9-4d7f-b4be-a350904720ee`: `Accounts=4`, `RM=5`, `Services=10` / `SV-1083 NEEDS_REVIEW=1`, `Packages=7`, `Periods=8`, `Verified=10 / ₹56,580`, `Allocations=5 / ₹22,500`, `Unallocated=₹34,080`, `Dev assignments=3`, `email_dispatch=false`). Manual live CRM panel-wise testing remains **PENDING**.
 
 ---
 
