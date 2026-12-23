@@ -1371,7 +1371,7 @@ function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p){
   const curTheme=document.documentElement.dataset.da77Theme||'',nextPane=panels.get(name);
   const tabSameTheme=nextPane?._da77Theme===curTheme;
   const applyTabDOM=()=>{
-   if(payment&&(name==='payments'||previous==='payments')){if(name==='payments')panels.get('payments').append(payment);else{paymentHost.append(payment);payment.cpHome?.();}}
+   if(payment&&(name==='payments'||previous==='payments')){if(name==='payments')panels.get('payments').append(payment);else{paymentHost.append(payment);if(accountView||!window.daR4Panel?.mountR5CustomerWorkspace||!p.customer?.id)payment.cpHome?.();}}
    for(const b of sidebar.querySelectorAll('button[data-sw-tab]'))b.setAttribute('aria-current',b.dataset.swTab===name?'page':'false');
    for(const [k,pane] of panels)pane.hidden=k!==name;
   };

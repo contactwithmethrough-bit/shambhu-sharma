@@ -3477,11 +3477,11 @@
       );
     };
 
-    const loadAll = (force = false) => readWorkspace(p.customer.id, force).then(ws => {
+    const loadAll = (force = false) => readWorkspace(p.customer.id, force).then(async ws => {
       if (!ws) return;
-      const safeMount = (target, label, fn) => {
+      const safeMount = async (target, label, fn) => {
         if (!target || !target.isConnected) return;
-        try { fn(); }
+        try { await fn(); }
         catch (panelErr) { showPanelError(target, label, panelErr, () => loadAll(true)); }
       };
       safeMount(overviewHost, 'Overview', () => mountR5Overview(overviewHost, p, ws, refreshProject));
@@ -3489,13 +3489,13 @@
         paymentHost.replaceChildren(ledgerEl);
       }
       paymentArea = ledgerEl?.querySelector?.('.pv2-body') || paymentHost?.querySelector?.('.pv2-body') || paymentHost;
-      safeMount(paymentArea, 'Payments', () => {
-        if (r.isAdmin || r.isRM) mountUnifiedPayments(paymentArea, p, refreshProject, ws);
+      await safeMount(paymentArea, 'Payments', () => {
+        if (r.isAdmin || r.isRM) return mountUnifiedPayments(paymentArea, p, refreshProject, ws);
       });
       safeMount(servicesHost, 'Services', () => {
         if (registry?.catalog) mountR5Services(servicesHost, p, registry.catalog, ws, refreshProject);
       });
-      safeMount(assignTarget, 'Assignments', () => mountUnifiedAssignments(assignTarget, p, registry?.assignees || [], refreshProject, ws));
+      await safeMount(assignTarget, 'Assignments', () => mountUnifiedAssignments(assignTarget, p, registry?.assignees || [], refreshProject, ws));
       safeMount(workHost, 'Work progress', () => mountR5WorkProgress(workHost, p, ws, refreshProject));
       safeMount(trackingHost, 'Tracking & notes', () => mountR5TrackingAndNotes(trackingHost, p, ws, refreshProject));
     }).catch(err => {
