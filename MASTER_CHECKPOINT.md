@@ -1,11 +1,12 @@
 # Digital Adbird CRM — Master Checkpoint
 
 - **Repository:** `C:\DigitalAdbird-App\UI1574_Main`
-- **Git Baseline HEAD:** `8cea31f` (*CRM R4D - Unified Service-Wise Payment and Assignment System*)
+- **Git Baseline HEAD:** `cd07d23` (*CRM R4D - Complete Install, Guard Fix, Package & Push*)
+- **Pre-R5 Recoverable Backup:** `C:\DigitalAdbird-App\R5_PRE_BACKUP_cd07d23.zip`
 - **Target Staging Database:** `kudegfuoyuvneflouozl` (`digital-adbird-crm-staging`), **PostgreSQL `17.12.0.002`**
 - **Approved R4C.1 Preview Backup:** `C:\DigitalAdbird-App\R4C_HANDOVER_20261223_144045`
-- **Architecture Decision:** **"Single existing Payment History module. Original CRM design retained. R4 features integrated in place. No separate Payment Management module."**
-- **Latest Verified Milestone:** **R4D PERMANENTLY INSTALLED & RECONCILED ON STAGING (`kudegfuoyuvneflouozl`)!** Executed atomically with explicit `SUPER_ADMIN` actor `25480057-1ac9-4d7f-b4be-a350904720ee`; recorded as `20261223040000` (`r4d_demo_data_migration`) in `supabase_migrations.schema_migrations`. Verified state: `r4_accounts=4`, `r4_customer_rm=5`, `r4_services=10` (`NEEDS_REVIEW=1` `SV-1083`), `r4_packages=7`, `r4_periods=8`, `r4_verified_receipts=10` (`₹56,580.00`), `r4_allocations=5` (`₹22,500.00`), `r4_unallocated=₹34,080.00` (`5` receipts), `r4_dev_assignments=3`, `new_guard_md5=fa19f9fc7d0eea4cdb7d90620f5b0f92`, `email_dispatch=false`. `9/9` R4D UI checks + `12/12` API tests PASS. Live manual panel-wise testing remains **PENDING**. See [`PHASE_R4_COMPLETE_CHECKPOINT.md`](PHASE_R4_COMPLETE_CHECKPOINT.md).
+- **Architecture Decision:** **"Single existing Payment History module. Original CRM design retained. R4/R5 features integrated in place. No separate Payment Management module."**
+- **Latest Verified Milestone:** **R5 UNIFIED CUSTOMER WORKSPACE, REFUNDS, HANDOVER & NAVIGATION INSTALLED ON STAGING (`kudegfuoyuvneflouozl`)!** Executed atomically; recorded as `20261224010000` (`r5_unified_operations`, SHA-256 `1151AECCCCD4928995C1E56BCB4E0198AF6063500A55A02510EE8975607519BE`) in `supabase_migrations.schema_migrations`. `da_crm_r5_operations` restricted strictly to `service_role` (`anon=false`, `auth=false`). Canonical cash verified (`₹76,580.00`), email dispatch `false`. Automated checks: R5 staging rollback suite `PASS` (`0` SQL errors), `r4c2_api_test.mjs` `12/12 PASS`, `r4c3_check.mjs` `9/9 PASS`, `r5_checks.mjs` `7/7 PASS`. Manual live panel-wise & mobile/Capacitor QA remains **PENDING**. See [`PHASE_R5_COMPLETE_CHECKPOINT.md`](PHASE_R5_COMPLETE_CHECKPOINT.md).
 
 ## Verified Milestone Chain
 

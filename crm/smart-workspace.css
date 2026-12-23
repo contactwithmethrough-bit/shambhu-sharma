@@ -521,12 +521,12 @@ html body #workspaceContent #coreBody .sw-r3-filters button{margin:0!important;m
 html body #workspaceContent #coreBody .sw-r3-filters button[aria-pressed=true]{background:var(--pv3-cta-bg)!important;color:var(--pv3-cta-ink)!important}
 #coreBody .sw-inline-content{min-width:0;max-width:100%}
 html body #workspaceContent #coreBody .sw-workspace .sw-shell{display:block!important}
-html body #workspaceContent #coreBody .sw-sidebar{position:static!important;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-bottom:12px}
+html body #workspaceContent #coreBody .sw-sidebar{position:static!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
 html body #workspaceContent #coreBody .sw-sidebar .sw-nav-button[aria-current=page]{outline:2px solid var(--pv3-focus);outline-offset:-2px}
-html body #workspaceContent #coreBody .sw-sidebar .sw-nav-button[data-sw-tab=tracking]{color:var(--pv3-amethyst-ink)!important}
+html body #workspaceContent #coreBody .sw-sidebar .sw-nav-button[data-sw-tab=tracking]{grid-column:1/-1;color:var(--pv3-amethyst-ink)!important}
 #coreBody .sw-workspace .pv2-menu button:disabled{opacity:.60;cursor:not-allowed}
 @media(max-width:1000px){html body #workspaceContent #coreBody .sw-list{grid-template-columns:minmax(0,1fr)}html body #workspaceContent #coreBody .sw-sidebar{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:380px){html body #workspaceContent #coreBody .sw-sidebar{grid-template-columns:repeat(2,minmax(0,1fr))}}
+html body #workspaceContent #coreBody .sw-workspace .sw-current-payment[data-sw-scope=CLOSED]{border:2px solid #dc2626!important;background:linear-gradient(145deg,rgba(185,28,28,0.16),rgba(127,29,29,0.22))!important}
 
 /* R3B: contrast + compact advance-first controls; theme follows actual input surface. */
 html body #workspaceContent #coreBody .sw-sidebar .sw-nav-button[data-sw-tab=overview]{

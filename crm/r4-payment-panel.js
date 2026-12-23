@@ -69,26 +69,127 @@
     return wrap;
   }
 
-  function openModal(title, contentNode) {
-    let dlg = document.getElementById('r4c3Dialog');
+  const modalStack = [];
+  function stopMediaIn(root) {
+    if (!root) return;
+    for (const f of root.querySelectorAll('iframe[data-r5-video], iframe')) {
+      try { f.src = 'about:blank'; } catch {}
+    }
+    for (const v of root.querySelectorAll('video, audio')) {
+      try { v.pause(); v.removeAttribute('src'); v.load(); } catch {}
+    }
+  }
+  function hasDirtyInside(root) {
+    if (!root) return null;
+    return root.querySelector('form[data-r5-dirty="true"]');
+  }
+  function confirmDiscardOrSave(dirtyForm, onProceed) {
+    if (!dirtyForm || !dirtyForm.isConnected) return onProceed();
+    const box = el('div', '', 'r4u-form');
+    box.append(el('p', 'You have unsaved changes. Save before closing, discard them, or continue editing?', 'r4c3-note warn'));
+    const row = el('div', '', 'r4c3-actions');
+    const closePrompt = () => {
+      const top = modalStack.at(-1);
+      if (top?.isPrompt) closeTopModal(true);
+    };
+    row.append(
+      btn('Save', () => {
+        closePrompt();
+        try { dirtyForm.requestSubmit(); } catch {}
+      }, 'r4c3-btn primary'),
+      btn('Discard', () => {
+        dirtyForm.dataset.r5Dirty = 'false';
+        closePrompt();
+        onProceed();
+      }, 'r4c3-btn danger'),
+      btn('Continue Editing', () => closePrompt(), 'r4c3-btn')
+    );
+    box.append(row);
+    openModal('Unsaved Changes', box, { level: 4, isPrompt: true });
+  }
+  function closeTopModal(force = false) {
+    const top = modalStack.at(-1);
+    if (!top) return false;
+    const dirty = !force && !top.isPrompt ? hasDirtyInside(top.dlg) : null;
+    if (dirty) {
+      confirmDiscardOrSave(dirty, () => closeTopModal(true));
+      return true;
+    }
+    modalStack.pop();
+    stopMediaIn(top.dlg);
+    try { top.dlg.close(); } catch {}
+    return true;
+  }
+  function openModal(title, contentNode, opts = {}) {
+    const isNested = opts.level === 4 || modalStack.length > 0;
+    const id = isNested ? 'r5NestedDialog' : 'r4c3Dialog';
+    let dlg = document.getElementById(id);
     if (!dlg) {
       dlg = document.createElement('dialog');
-      dlg.id = 'r4c3Dialog';
-      dlg.className = 'r4c3-dialog';
+      dlg.id = id;
+      dlg.className = 'r4c3-dialog' + (isNested ? ' r5-nested-dialog' : '');
       const head = el('div', '', 'r4c3-dialog-head');
       const h = el('h3', '', '');
-      h.id = 'r4c3DialogTitle';
-      const close = btn('✕', () => dlg.close(), 'r4c3-btn');
+      h.id = id + 'Title';
+      const close = btn('✕', () => closeTopModal(false), 'r4c3-btn');
       close.setAttribute('aria-label', 'Close');
       head.append(h, close);
       const body = el('div', '', 'r4c3-dialog-body');
-      body.id = 'r4c3DialogBody';
+      body.id = id + 'Body';
       dlg.append(head, body);
+      dlg.addEventListener('cancel', e => {
+        e.preventDefault();
+        closeTopModal(false);
+      });
       document.body.append(dlg);
     }
-    document.getElementById('r4c3DialogTitle').textContent = title;
-    document.getElementById('r4c3DialogBody').replaceChildren(contentNode);
+    document.getElementById(id + 'Title').textContent = title;
+    document.getElementById(id + 'Body').replaceChildren(contentNode);
+    const entry = { dlg, isPrompt: !!opts.isPrompt, level: isNested ? 4 : 3 };
+    if (!modalStack.some(x => x.dlg === dlg)) {
+      modalStack.push(entry);
+      try { history.pushState({ daR5Modal: entry.level }, ''); } catch {}
+    } else {
+      const idx = modalStack.findIndex(x => x.dlg === dlg);
+      if (idx >= 0) modalStack[idx] = entry;
+    }
     if (!dlg.open) dlg.showModal();
+    return dlg;
+  }
+  function trackDirty(form) {
+    if (!form) return form;
+    form.dataset.r5Dirty = 'false';
+    const mark = () => { form.dataset.r5Dirty = 'true'; };
+    form.addEventListener('input', mark);
+    form.addEventListener('change', mark);
+    form.addEventListener('submit', () => { form.dataset.r5Dirty = 'false'; });
+    return form;
+  }
+  function handleBack() {
+    if (modalStack.length) {
+      closeTopModal(false);
+      return true;
+    }
+    const dirtyPageForm = document.querySelector('#coreBody form[data-r5-dirty="true"]');
+    if (dirtyPageForm) {
+      confirmDiscardOrSave(dirtyPageForm, () => history.back());
+      return true;
+    }
+    return false;
+  }
+  function handlePopstate(event) {
+    if (modalStack.length) {
+      closeTopModal(false);
+      return true;
+    }
+    return false;
+  }
+  function confirmLeaveDirty() {
+    const dirty = document.querySelector('#coreBody form[data-r5-dirty="true"]');
+    if (!dirty) return true;
+    const ok = window.confirm('You have unsaved changes. Leave without saving?');
+    if (ok) dirty.dataset.r5Dirty = 'false';
+    return ok;
   }
 
   function drawChart(points, label) {
@@ -158,6 +259,7 @@
   const viewsCall = (op, data = {}, signal) => host.api('r4_payment_views', { op, data }, signal).then(x => x.result);
   const payCall = (op, data = {}, signal) => host.api('r4_payments', { op, data }, signal).then(x => x.result);
   const foundCall = (op, data = {}, signal) => host.api('r4_foundation', { op, data }, signal).then(x => x.result);
+  const r5Call = (op, data = {}, signal) => host.api('r5', { op, data }, signal).then(x => x.result);
 
   // Attach horizontal mouse-drag scrolling (desktop) without accidental text selection
   function bindTabScroll(strip) {
@@ -914,25 +1016,44 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Unified R4C.4 / R4C.5 Operational Engine (In-Place Inside Existing Screens)
+  // R5 Unified Customer Workspace Engine (In-Place Inside Existing Screens)
   // ---------------------------------------------------------------------------
-  function newIdemKey(prefix = 'r4') {
+  const wsCache = new Map();
+  const WEBSITE_STAGES = ['Requirement Collected', 'Website Design', 'Development', 'Testing', 'Final Delivery'];
+  const DESIGN_APPROVALS = [['PENDING', 'Pending'], ['APPROVED', 'Approved'], ['CHANGES_REQUIRED', 'Changes Required']];
+
+  function newIdemKey(prefix = 'r5') {
     const rand = (typeof crypto !== 'undefined' && crypto.randomUUID)
       ? crypto.randomUUID()
       : `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
     return `${prefix}-${rand}`.slice(0, 120);
   }
-
   function fieldWrap(label, control) {
     const l = el('label', label, 'r4u-field');
     l.append(control);
     return l;
   }
-
-  function verLabel(v) {
-    return v === 'VERIFIED' ? 'Verified Payment' : v === 'PENDING' ? 'Pending Verification' : v === 'VOID' ? 'Cancelled Entry' : textOrDash(v);
+  function verLabel(r) {
+    const c = r?.canonical || r || {};
+    const d = r?.details || {};
+    const st = c.verification_state;
+    if (st === 'VOID') return 'Cancelled Entry';
+    if (st === 'PENDING') return 'Pending Verification';
+    return d.bank_verified === false ? 'Recorded (Awaiting Bank Check)' : 'Bank Verified';
   }
-
+  function verTone(r) {
+    const c = r?.canonical || r || {};
+    const d = r?.details || {};
+    if (c.verification_state === 'VOID') return 'grey';
+    if (c.verification_state === 'PENDING') return 'orange';
+    return d.bank_verified === false ? 'sky' : 'green';
+  }
+  function svcStateBadge(s) {
+    if (s.state === 'CLOSED') return badge('Permanently Closed', 'red');
+    if (s.held || s.state === 'PAUSED') return badge('On Hold', 'orange');
+    if (s.state === 'NEEDS_REVIEW') return badge('Needs Review', 'orange');
+    return badge('Active', 'green');
+  }
   function makeSelect(options, selected = '') {
     const s = document.createElement('select');
     for (const [val, lbl] of options) {
@@ -943,9 +1064,56 @@
     }
     return s;
   }
+  function calcDaysFrom(iso) {
+    if (!iso) return 0;
+    const d1 = new Date(String(iso).slice(0, 10) + 'T00:00:00Z');
+    const d2 = new Date(istToday() + 'T00:00:00Z');
+    return Math.max(0, Math.floor((d2 - d1) / 86400000));
+  }
+  function discountText(origAmt, agreedAmt) {
+    if (origAmt === null || origAmt === undefined || origAmt === '') return { origLabel: 'Not Set', discLabel: 'Not Set' };
+    const orig = Number(origAmt), agr = Number(agreedAmt || 0);
+    if (!Number.isFinite(orig) || orig <= 0) return { origLabel: 'Not Set', discLabel: 'Not Set' };
+    const diff = orig - agr;
+    if (diff <= 0) return { origLabel: fmtINR(orig), discLabel: 'None' };
+    const pct = Math.round((diff / orig) * 10000) / 100;
+    return { origLabel: fmtINR(orig), discLabel: `${fmtINR(diff)} (${pct}%)` };
+  }
+  function extractDriveId(url) {
+    const u = String(url || '').trim();
+    const m = /drive\.google\.com\/file\/d\/([A-Za-z0-9_-]{10,})/.exec(u) || /[?&]id=([A-Za-z0-9_-]{10,})/.exec(u);
+    return m ? m[1] : null;
+  }
+  async function uploadProofFile(customerId, file) {
+    if (!file) return null;
+    if (file.size > 3 * 1024 * 1024) throw Error('Proof file must be under 3 MB.');
+    const mime = file.type || (file.name?.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
+    if (!['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(mime)) {
+      throw Error('Upload JPG, PNG, WebP, or PDF proof only.');
+    }
+    const b64 = await new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result || ''));
+      fr.onerror = () => reject(Error('Unable to read selected file.'));
+      fr.readAsDataURL(file);
+    });
+    return r5Call('proof_upload', { customer_id: customerId, mime, content_base64: b64 });
+  }
+  async function readWorkspace(customerId, force = false) {
+    if (!force && wsCache.has(customerId)) return wsCache.get(customerId);
+    const p = r5Call('customer_workspace', { customer_id: customerId }).catch(err => {
+      wsCache.delete(customerId);
+      throw err;
+    });
+    wsCache.set(customerId, p);
+    return p;
+  }
+  function invalidateWorkspace(customerId) {
+    wsCache.delete(customerId);
+  }
 
-  // Shared single Add Payment + Multi-Service Allocation modal (used by customer & service cards)
-  async function openUnifiedAddPayment(customerId, ledger, preselectServiceId, onDone) {
+  // Shared R5 unified Add Payment / Add First Payment + Divide Payment + Private Proof Upload
+  async function openUnifiedAddPayment(customerId, ledger, preselectServiceId, onDone, opts = {}) {
     const user = host.getUser();
     const r = roleInfo(user);
     if (!r.isAdmin || r.isAudit) {
@@ -959,10 +1127,52 @@
     } catch { accounts = []; }
 
     const activeAccounts = accounts.filter(a => a.active !== false);
-    const services = Array.isArray(ledger?.services) ? ledger.services : [];
+    const services = Array.isArray(ledger?.services) ? ledger.services.filter(s => s.state !== 'CLOSED') : [];
+    const catalog = Array.isArray(opts.catalog) ? opts.catalog : [];
+    const isFirstPayment = services.length === 0 && catalog.length > 0;
 
-    const form = document.createElement('form');
+    const form = trackDirty(document.createElement('form'));
     form.className = 'r4u-form';
+
+    // 1. Optional First Payment service selector (Primary + Major)
+    const firstSvcRows = [];
+    if (isFirstPayment) {
+      const svcWrap = el('div', '', 'r5-first-svc-box');
+      svcWrap.append(el('h4', 'Select Services for Onboarding (Primary & Major)'));
+      for (const groupCat of ['PRIMARY', 'MAJOR']) {
+        const items = catalog.filter(c => (c.category || 'PRIMARY') === groupCat);
+        if (!items.length) continue;
+        svcWrap.append(el('div', groupCat === 'PRIMARY' ? 'Primary Services' : 'Major Services', 'r5-group-lbl'));
+        for (const cat of items) {
+          const row = el('div', '', 'r5-svc-pick');
+          const chkLbl = el('label', '', 'r5-check-row');
+          const cb = document.createElement('input'); cb.type = 'checkbox';
+          chkLbl.append(cb, el('span', cat.label));
+          const billSel = makeSelect(groupCat === 'MAJOR' ? [['ONE_TIME', 'One-Time'], ['MONTHLY', 'Monthly']] : [['MONTHLY', 'Monthly'], ['ONE_TIME', 'One-Time']], groupCat === 'MAJOR' ? 'ONE_TIME' : 'MONTHLY');
+          const origInp = document.createElement('input'); origInp.type = 'number'; origInp.min = '0'; origInp.step = '0.01'; origInp.placeholder = 'Optional (Not Set)';
+          const agrInp = document.createElement('input'); agrInp.type = 'number'; agrInp.min = '0.01'; agrInp.step = '0.01'; agrInp.placeholder = 'Agreed Fee (₹)';
+          const discLbl = el('small', 'Discount: Not Set', 'r4c3-sub');
+          const cfg = el('div', '', 'r5-svc-pick-cfg');
+          cfg.hidden = true;
+          const recalcDisc = () => {
+            const d = discountText(origInp.value, agrInp.value);
+            discLbl.textContent = `Service Amount: ${d.origLabel} · Discount: ${d.discLabel}`;
+          };
+          origInp.addEventListener('input', recalcDisc);
+          agrInp.addEventListener('input', recalcDisc);
+          cb.addEventListener('change', () => {
+            cfg.hidden = !cb.checked;
+            agrInp.required = cb.checked;
+            syncDivideRows();
+          });
+          cfg.append(fieldWrap('Billing', billSel), fieldWrap('Service Amount (Optional)', origInp), fieldWrap('Agreed Fee (₹)', agrInp), discLbl);
+          row.append(chkLbl, cfg);
+          svcWrap.append(row);
+          firstSvcRows.push({ cat, cb, billSel, origInp, agrInp });
+        }
+      }
+      form.append(svcWrap);
+    }
 
     const grid = el('div', '', 'r4u-form-grid');
     const amountInp = document.createElement('input');
@@ -984,22 +1194,18 @@
 
     const accOpts = activeAccounts.length
       ? activeAccounts.map(a => [a.id, `${a.label} (${a.account_type})`])
-      : [['', 'Manual destination (no account saved yet)']];
+      : [['', 'Manual destination']];
     const accSel = makeSelect(accOpts, accOpts[0][0]);
 
     const destInp = document.createElement('input');
-    destInp.placeholder = 'Receiving destination (if no account selected)';
-    destInp.maxLength = 120;
+    destInp.placeholder = 'Receiving destination'; destInp.maxLength = 120;
 
     const refInp = document.createElement('input');
-    refInp.placeholder = 'UTR / Transaction reference';
-    refInp.maxLength = 200;
+    refInp.placeholder = 'UTR / Transaction reference'; refInp.maxLength = 200;
 
-    const taxInp = document.createElement('input');
-    taxInp.type = 'number'; taxInp.min = '0'; taxInp.step = '0.01'; taxInp.placeholder = 'Optional taxable amount';
-
-    const gstAmtInp = document.createElement('input');
-    gstAmtInp.type = 'number'; gstAmtInp.min = '0'; gstAmtInp.step = '0.01'; gstAmtInp.placeholder = 'Optional GST amount';
+    const bankCheckWrap = el('label', '', 'sw-bank-check');
+    const bankCheck = document.createElement('input'); bankCheck.type = 'checkbox'; bankCheck.checked = false;
+    bankCheckWrap.append(bankCheck, el('span', 'Bank statement verified right now (leave unchecked if not yet checked in bank)'));
 
     grid.append(
       fieldWrap('Amount received (₹)', amountInp),
@@ -1007,84 +1213,128 @@
       fieldWrap('Payment mode', modeSel),
       fieldWrap('GST treatment', gstSel),
       fieldWrap('Receiving account', accSel),
-      fieldWrap('Transaction ID / UTR', refInp),
-      fieldWrap('Taxable amount (optional)', taxInp),
-      fieldWrap('GST amount (optional)', gstAmtInp)
+      fieldWrap('Transaction ID / UTR', refInp)
     );
 
-    const proofProvSel = makeSelect([
-      ['', 'No proof attached'],
-      ['SUPABASE_STORAGE', 'Private Storage Key'],
-      ['DRIVE_LINK', 'Google Drive Link (HTTPS)'],
-      ['EXTERNAL_HTTPS', 'External Proof Link (HTTPS)']
-    ], '');
-    const proofRefInp = document.createElement('input');
-    proofRefInp.placeholder = 'Private object key or https:// link';
-    proofRefInp.maxLength = 500;
-    const proofNote = el('div', 'Private proof only — never publicly exposed. Storage keys must not start with "/" or contain "..".', 'r4u-proof-note');
+    // Phone / Gallery / File private proof upload
+    const fileInp = document.createElement('input');
+    fileInp.type = 'file';
+    fileInp.accept = 'image/*,application/pdf';
+    const fileNote = el('small', 'Upload screenshot/receipt from gallery, camera, or PDF (max 3 MB, stored privately).', 'r4u-proof-note');
+
+    // Inline Divide Payment section across active customer services
+    const divBox = el('div', '', 'r4u-alloc-box');
+    const divInputs = [];
+    function syncDivideRows() {
+      divBox.replaceChildren(el('h4', 'Divide Payment Across Services (Optional — updates balances immediately)'));
+      divInputs.length = 0;
+      const targets = isFirstPayment
+        ? firstSvcRows.filter(x => x.cb.checked).map(x => ({ key: x.cat.id, isCatalog: true, label: x.cat.label, rem: Number(x.agrInp.value || 0) }))
+        : services.map(s => ({ key: s.id, isCatalog: false, label: `${s.instance_label || s.short_code} (Due: ${fmtINR(s.remaining ?? s.first_balance?.remaining ?? 0)})`, rem: Number(s.remaining ?? s.first_balance?.remaining ?? 0) }));
+      if (!targets.length) {
+        divBox.append(el('small', 'Select services or leave blank to keep as Unassigned Customer Credit for later Divide Payment.', 'r4c3-sub'));
+        return;
+      }
+      for (const t of targets) {
+        const row = el('div', '', 'r4u-alloc-row');
+        row.append(el('span', t.label));
+        const inp = document.createElement('input');
+        inp.type = 'number'; inp.min = '0'; inp.step = '0.01';
+        inp.value = preselectServiceId && t.key === preselectServiceId && amountInp.value ? amountInp.value : '0';
+        row.append(inp);
+        divBox.append(row);
+        divInputs.push({ key: t.key, isCatalog: t.isCatalog, inp });
+      }
+    }
 
     const remarksInp = document.createElement('textarea');
     remarksInp.rows = 2; remarksInp.maxLength = 500; remarksInp.placeholder = 'Optional remarks…';
-
     const errBox = el('div', '', 'r4u-err');
-    const submitBtn = btn('Save for Verification', () => {}, 'r4c3-btn primary');
+    const submitBtn = btn(isFirstPayment ? 'Save First Payment & Services' : 'Save Payment', () => {}, 'r4c3-btn primary');
     submitBtn.type = 'submit';
 
     form.append(
       grid,
       ...(activeAccounts.length ? [] : [fieldWrap('Receiving destination', destInp)]),
-      fieldWrap('Payment proof provider', proofProvSel),
-      fieldWrap('Payment proof reference', proofRefInp),
-      proofNote,
+      bankCheckWrap,
+      fieldWrap('Attach Payment Proof (Gallery / Camera / PDF)', fileInp),
+      fileNote,
+      divBox,
       fieldWrap('Remarks', remarksInp),
-      el('div', 'Saved as Pending Verification. Verify after checking the bank statement before allocating across services.', 'r4c3-note'),
+      el('div', 'Balances and service status update immediately upon save. Bank check remains accurately labeled until confirmed.', 'r4c3-note'),
       errBox,
       submitBtn
     );
 
     if (preselectServiceId && services.some(s => s.id === preselectServiceId)) {
       const target = services.find(s => s.id === preselectServiceId);
-      const rem = Number(target.first_balance?.remaining || 0);
+      const rem = Number(target.remaining ?? target.first_balance?.remaining ?? 0);
       if (rem > 0) amountInp.value = String(rem);
     }
+    syncDivideRows();
+    if (!isFirstPayment && preselectServiceId) {
+      amountInp.addEventListener('input', () => {
+        if (divInputs.length === 1) divInputs[0].inp.value = amountInp.value || '0';
+      });
+    }
 
-    const idemKey = newIdemKey('rcpt');
+    const idemKey = newIdemKey('r5pay');
     form.addEventListener('submit', async e => {
       e.preventDefault();
       errBox.textContent = '';
       const amt = Number(amountInp.value);
       if (!Number.isFinite(amt) || amt <= 0) { errBox.textContent = 'Enter a valid positive amount.'; return; }
-      const prov = proofProvSel.value;
-      const pref = proofRefInp.value.trim();
-      if (prov && !pref) { errBox.textContent = 'Enter the payment proof reference.'; return; }
-      if (!prov && pref) { errBox.textContent = 'Select a proof provider.'; return; }
 
-      const payload = {
-        customer_id: customerId,
-        amount: amt,
-        received_date: dateInp.value,
-        payment_method: modeSel.value,
-        gst_type: gstSel.value,
-        transaction_ref: refInp.value.trim() || null,
-        notes: remarksInp.value.trim() || null,
-        idempotency_key: idemKey
-      };
-      if (accSel.value) payload.receiving_account_id = accSel.value;
-      else payload.destination = destInp.value.trim() || 'Manual entry';
-      if (taxInp.value !== '' || gstAmtInp.value !== '') {
-        payload.taxable_amount = Number(taxInp.value || 0);
-        payload.gst_amount = Number(gstAmtInp.value || 0);
+      const svcPayload = isFirstPayment
+        ? firstSvcRows.filter(x => x.cb.checked).map(x => ({
+            catalog_service_id: x.cat.id,
+            instance_label: x.cat.label,
+            billing_type: x.billSel.value,
+            original_service_amount: x.origInp.value !== '' ? Number(x.origInp.value) : null,
+            agreed_amount: Number(x.agrInp.value)
+          }))
+        : [];
+      if (isFirstPayment && !svcPayload.length) { errBox.textContent = 'Tick at least one service to onboard.'; return; }
+      if (svcPayload.some(x => !Number.isFinite(x.agreed_amount) || x.agreed_amount <= 0)) {
+        errBox.textContent = 'Enter a positive Agreed Fee for each selected service.'; return;
       }
-      if (prov && pref) {
-        payload.proof_provider = prov;
-        payload.proof_ref = pref;
-      }
+
+      const allocations = divInputs
+        .map(x => x.isCatalog
+          ? { catalog_service_id: x.key, amount: Number(x.inp.value || 0) }
+          : { r4_service_id: x.key, amount: Number(x.inp.value || 0) })
+        .filter(a => a.amount > 0);
+      const allocSum = allocations.reduce((s, a) => s + a.amount, 0);
+      if (allocSum > amt + 0.001) { errBox.textContent = 'Divided service total cannot exceed payment amount.'; return; }
 
       submitBtn.disabled = true;
       try {
-        await payCall('receipt_record', payload);
-        document.getElementById('r4c3Dialog')?.close();
-        host.showMessage?.('Payment recorded as Pending Verification.');
+        let proofMeta = {};
+        if (fileInp.files?.[0]) proofMeta = await uploadProofFile(customerId, fileInp.files[0]);
+
+        const payload = {
+          customer_id: customerId,
+          project_id: opts.projectId || null,
+          amount: amt,
+          received_date: dateInp.value,
+          payment_method: modeSel.value,
+          gst_type: gstSel.value,
+          transaction_ref: refInp.value.trim() || null,
+          notes: remarksInp.value.trim() || null,
+          bank_verified: !!bankCheck.checked,
+          ...proofMeta,
+          ...(svcPayload.length ? { services: svcPayload } : {}),
+          ...(allocations.length ? { allocations } : {}),
+          idempotency_key: idemKey
+        };
+        if (accSel.value) payload.receiving_account_id = accSel.value;
+        else payload.destination = destInp.value.trim() || 'Manual entry';
+
+        await r5Call(isFirstPayment ? 'first_payment_save' : 'payment_save', payload);
+        invalidateWorkspace(customerId);
+        form.dataset.r5Dirty = 'false';
+        closeTopModal(true);
+        host.showMessage?.('Payment saved and balances updated.');
         if (onDone) await onDone();
       } catch (err) {
         errBox.textContent = err?.message || 'Unable to save payment.';
@@ -1092,100 +1342,100 @@
       }
     });
 
-    openModal('Add Payment', form);
+    openModal(isFirstPayment ? 'Add First Payment' : 'Add Payment', form);
   }
 
-  // Allocate one verified receipt across one or multiple same-customer services
-  function openAllocateModal(receiptSnap, ledger, onDone) {
+  // Divide unallocated credit across one or multiple same-customer services
+  function openDivideModal(receiptSnap, ledger, onDone) {
     const user = host.getUser();
     const r = roleInfo(user);
     if (!r.isAdmin || r.isAudit) return;
     const c = receiptSnap?.canonical || {};
     const avail = Number(receiptSnap?.balance?.remaining || 0);
-    const services = Array.isArray(ledger?.services) ? ledger.services : [];
+    const services = Array.isArray(ledger?.services) ? ledger.services.filter(s => s.state !== 'CLOSED') : [];
 
-    const form = document.createElement('form');
+    const form = trackDirty(document.createElement('form'));
     form.className = 'r4u-form';
-    form.append(el('div', `Receipt amount: ${fmtINR(c.canonical_amount)} · Available to allocate: ${fmtINR(avail)}`, 'r4c3-note'));
+    form.append(el('div', `Receipt: ${fmtINR(c.canonical_amount)} · Available to divide: ${fmtINR(avail)}`, 'r4c3-note'));
 
     const allocBox = el('div', '', 'r4u-alloc-box');
     const rows = [];
     for (const s of services) {
-      const rem = Number(s.first_balance?.remaining || 0);
-      const pid = s.first_balance?.period_id || s.first_period_id || null;
-      if (!pid || rem <= 0) continue;
+      const rem = Number(s.remaining ?? s.first_balance?.remaining ?? 0);
+      if (rem <= 0) continue;
       const row = el('div', '', 'r4u-alloc-row');
       row.append(el('span', `${s.short_code} · ${s.instance_label} (Remaining: ${fmtINR(rem)})`));
       const inp = document.createElement('input');
       inp.type = 'number'; inp.min = '0'; inp.step = '0.01'; inp.max = String(Math.min(rem, avail)); inp.value = '0';
       row.append(inp);
       allocBox.append(row);
-      rows.push({ serviceId: s.id, periodId: pid, input: inp, rem });
+      rows.push({ serviceId: s.id, input: inp, rem });
     }
     if (!rows.length) {
-      form.append(el('div', 'No open service billing periods available for allocation.', 'r4c3-empty'));
-      return openModal('Allocate Verified Payment', form);
+      form.append(el('div', 'No open service balances available to divide.', 'r4c3-empty'));
+      return openModal('Divide Payment', form);
     }
 
     const sumEl = el('small', '', 'r4c3-sub');
     const errEl = el('div', '', 'r4u-err');
     const reasonInp = document.createElement('input');
-    reasonInp.placeholder = 'Reason for allocation (required)'; reasonInp.required = true; reasonInp.maxLength = 500;
+    reasonInp.placeholder = 'Reason (optional)'; reasonInp.maxLength = 500;
     const recalc = () => {
       const total = rows.reduce((s, x) => s + Number(x.input.value || 0), 0);
-      sumEl.textContent = `Total allocating: ${fmtINR(total)} · Remaining credit: ${fmtINR(Math.max(0, avail - total))}`;
-      errEl.textContent = total > avail ? 'Allocation exceeds available verified receipt balance.' : '';
+      sumEl.textContent = `Dividing: ${fmtINR(total)} · Remaining credit: ${fmtINR(Math.max(0, avail - total))}`;
+      errEl.textContent = total > avail + 0.001 ? 'Split exceeds available receipt credit.' : '';
     };
     rows.forEach(x => x.input.addEventListener('input', recalc));
     recalc();
 
-    const submitBtn = btn('Confirm Allocation', () => {}, 'r4c3-btn primary');
+    const submitBtn = btn('Divide Payment', () => {}, 'r4c3-btn primary');
     submitBtn.type = 'submit';
-    const idemKey = newIdemKey('alloc');
+    const idemKey = newIdemKey('div');
     form.addEventListener('submit', async e => {
       e.preventDefault();
       errEl.textContent = '';
       const allocations = rows
-        .map(x => ({ r4_service_id: x.serviceId, r4_period_id: x.periodId, amount: Number(x.input.value || 0) }))
+        .map(x => ({ r4_service_id: x.serviceId, amount: Number(x.input.value || 0) }))
         .filter(a => a.amount > 0);
-      if (!allocations.length) { errEl.textContent = 'Enter at least one allocation amount.'; return; }
+      if (!allocations.length) { errEl.textContent = 'Enter at least one service amount.'; return; }
       const tot = allocations.reduce((s, a) => s + a.amount, 0);
-      if (tot > avail) { errEl.textContent = 'Cannot over-allocate receipt balance.'; return; }
-      if (!reasonInp.value.trim()) { errEl.textContent = 'Enter a reason.'; return; }
+      if (tot > avail + 0.001) { errEl.textContent = 'Cannot over-divide receipt credit.'; return; }
       submitBtn.disabled = true;
       try {
-        await payCall('payment_allocate', {
+        await r5Call('payment_divide', {
           canonical_receipt_id: c.id,
           allocations,
-          reason: reasonInp.value.trim(),
+          reason: reasonInp.value.trim() || 'Divided payment across services',
           idempotency_key: idemKey
         });
-        document.getElementById('r4c3Dialog')?.close();
-        host.showMessage?.('Payment allocated across selected services.');
+        invalidateWorkspace(c.customer_id);
+        form.dataset.r5Dirty = 'false';
+        closeTopModal(true);
+        host.showMessage?.('Payment divided across selected services.');
         if (onDone) await onDone();
       } catch (err) {
-        errEl.textContent = err?.message || 'Unable to allocate payment.';
+        errEl.textContent = err?.message || 'Unable to divide payment.';
         submitBtn.disabled = false;
       }
     });
 
     allocBox.append(sumEl);
-    form.append(allocBox, fieldWrap('Reason', reasonInp), errEl, submitBtn);
-    openModal('Allocate Verified Payment', form);
+    form.append(allocBox, fieldWrap('Note', reasonInp), errEl, submitBtn);
+    openModal('Divide Payment', form);
   }
 
-  // Cancel / reject receipt via supported VOID_RECEIPT correction flow
-  function openVoidReceiptModal(receiptId, onDone) {
-    const form = document.createElement('form');
+  // Cancel Entry (audit-safe reversal of allocations + VOID)
+  function openVoidReceiptModal(receiptId, customerId, onDone) {
+    const form = trackDirty(document.createElement('form'));
     form.className = 'r4u-form';
     const reasonInp = document.createElement('textarea');
     reasonInp.rows = 3; reasonInp.required = true; reasonInp.maxLength = 500;
     reasonInp.placeholder = 'Reason for cancelling this payment entry…';
     const errEl = el('div', '', 'r4u-err');
-    const submitBtn = btn('Submit Cancellation Request', () => {}, 'r4c3-btn primary');
+    const submitBtn = btn('Cancel Payment Entry', () => {}, 'r4c3-btn danger');
     submitBtn.type = 'submit';
     form.append(
-      el('div', 'Creates an audited cancellation request (no record is deleted).', 'r4c3-note warn'),
+      el('div', 'Reverses allocations cleanly and marks the entry Cancelled (full audit history preserved).', 'r4c3-note warn'),
       fieldWrap('Reason', reasonInp),
       errEl,
       submitBtn
@@ -1195,21 +1445,60 @@
       if (!reasonInp.value.trim()) { errEl.textContent = 'Reason is required.'; return; }
       submitBtn.disabled = true;
       try {
-        await payCall('correction_request', {
+        await r5Call('receipt_cancel', {
           canonical_receipt_id: receiptId,
-          operation: 'VOID_RECEIPT',
           reason: reasonInp.value.trim(),
-          idempotency_key: newIdemKey('void')
+          idempotency_key: newIdemKey('cancel')
         });
-        document.getElementById('r4c3Dialog')?.close();
-        host.showMessage?.('Cancellation request submitted for confirmation.');
+        if (customerId) invalidateWorkspace(customerId);
+        form.dataset.r5Dirty = 'false';
+        closeTopModal(true);
+        host.showMessage?.('Payment entry cancelled.');
         if (onDone) await onDone();
       } catch (err) {
-        errEl.textContent = err?.message || 'Unable to submit cancellation request.';
+        errEl.textContent = err?.message || 'Unable to cancel payment entry.';
         submitBtn.disabled = false;
       }
     });
     openModal('Cancel Payment Entry', form);
+  }
+
+  // Edit Payment modal
+  function openReceiptEditModal(rx, onDone) {
+    const c = rx.canonical || {}, d = rx.details || {};
+    const form = trackDirty(document.createElement('form'));
+    form.className = 'r4u-form';
+    const amtInp = document.createElement('input'); amtInp.type = 'number'; amtInp.min = '0.01'; amtInp.step = '0.01'; amtInp.required = true; amtInp.value = String(c.canonical_amount || '');
+    const modeSel = makeSelect([['UPI', 'UPI'], ['BANK_TRANSFER', 'Bank transfer'], ['NEFT', 'NEFT'], ['RTGS', 'RTGS'], ['IMPS', 'IMPS'], ['CASH', 'Cash'], ['CHEQUE', 'Cheque'], ['CARD', 'Card'], ['OTHER', 'Other']], d.payment_method || 'UPI');
+    const gstSel = makeSelect([['WITH_GST', 'With GST'], ['WITHOUT_GST', 'Without GST'], ['UNCONFIRMED', 'Not confirmed']], d.gst_type || 'UNCONFIRMED');
+    const refInp = document.createElement('input'); refInp.value = d.transaction_ref || c.reference || ''; refInp.maxLength = 200;
+    const notesInp = document.createElement('input'); notesInp.value = d.notes || ''; notesInp.maxLength = 500;
+    const reasonInp = document.createElement('input'); reasonInp.required = true; reasonInp.placeholder = 'Reason for edit'; reasonInp.maxLength = 500;
+    const errEl = el('div', '', 'r4u-err');
+    const sb = btn('Save Changes', () => {}, 'r4c3-btn primary'); sb.type = 'submit';
+    form.append(
+      fieldWrap('Amount (₹)', amtInp), fieldWrap('Payment mode', modeSel), fieldWrap('GST', gstSel),
+      fieldWrap('Transaction Ref / UTR', refInp), fieldWrap('Notes', notesInp), fieldWrap('Reason', reasonInp),
+      errEl, sb
+    );
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      sb.disabled = true; errEl.textContent = '';
+      try {
+        await r5Call('receipt_edit', {
+          canonical_receipt_id: c.id, amount: Number(amtInp.value),
+          payment_method: modeSel.value, gst_type: gstSel.value,
+          transaction_ref: refInp.value.trim() || null, notes: notesInp.value.trim() || null,
+          reason: reasonInp.value.trim(), idempotency_key: newIdemKey('redit')
+        });
+        invalidateWorkspace(c.customer_id);
+        form.dataset.r5Dirty = 'false';
+        closeTopModal(true);
+        host.showMessage?.('Payment entry updated.');
+        if (onDone) await onDone();
+      } catch (err) { errEl.textContent = err?.message || 'Unable to edit payment.'; sb.disabled = false; }
+    });
+    openModal('Edit Payment Entry', form);
   }
 
   // Audited Payment Corrections modal (request / confirm / reject + history)
@@ -1373,187 +1662,906 @@
     openModal(`${s.instance_label || s.short_code} — Menu`, box);
   }
 
-  // Upgrade existing Payments tab in place when R4 service-wise records exist
-  function mountUnifiedPayments(area, project) {
+  // Private payment proof preview (Level 4 modal, Admin/Super Admin only)
+  async function openPrivateProofModal(proofRef) {
+    try {
+      const res = await r5Call('proof_signed_url', { proof_ref: proofRef });
+      const wrap = el('div', '', 'r4u-form');
+      if (/\.pdf$/i.test(proofRef)) {
+        const a = el('a', 'Open Private PDF Proof', 'r4c3-btn primary');
+        a.href = res.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        wrap.append(el('p', 'Temporary 120-second signed link:', 'r4c3-sub'), a);
+      } else {
+        const img = document.createElement('img');
+        img.src = res.url; img.alt = 'Private payment proof'; img.className = 'r5-proof-img';
+        wrap.append(img);
+      }
+      openModal('Private Payment Proof', wrap, { level: 4 });
+    } catch (e) { host.showMessage?.(e?.message || 'Unable to load payment proof.'); }
+  }
+
+  // Refund modal: Partial / Complete Service / Complete Customer + Continue / On Hold / Permanently Closed
+  function openRefundModal(ws, preselectServiceId, onDone) {
+    const custId = ws.customer_id;
+    const services = Array.isArray(ws.services) ? ws.services : [];
+    const totalGross = (ws.receipts || []).filter(x => x.canonical?.verification_state === 'VERIFIED').reduce((s, x) => s + Number(x.canonical.canonical_amount || 0), 0);
+    const totalPrevRefund = (ws.refunds || []).reduce((s, x) => s + Number(x.refund_amount || 0), 0);
+    const maxCustRefund = Math.max(0, totalGross - totalPrevRefund);
+
+    const form = trackDirty(document.createElement('form'));
+    form.className = 'r4u-form';
+    const scopeSel = makeSelect([
+      ['PARTIAL', 'Partial Refund (Service / Balance)'],
+      ['COMPLETE_SERVICE', 'Complete Service Refund'],
+      ['COMPLETE_CUSTOMER', 'Complete Customer Settlement Refund']
+    ], preselectServiceId ? 'PARTIAL' : 'COMPLETE_CUSTOMER');
+    const svcOpts = [['', 'Customer-wide / Unassigned Cash'], ...services.map(s => [s.id, `${s.instance_label || s.short_code} (Net Paid: ${fmtINR(s.net_collected)})`])];
+    const svcSel = makeSelect(svcOpts, preselectServiceId || '');
+    const amtInp = document.createElement('input'); amtInp.type = 'number'; amtInp.min = '0.01'; amtInp.step = '0.01'; amtInp.required = true;
+    const dateInp = document.createElement('input'); dateInp.type = 'date'; dateInp.value = istToday(); dateInp.required = true;
+    const modeSel = makeSelect([['BANK_TRANSFER', 'Bank transfer'], ['UPI', 'UPI'], ['NEFT', 'NEFT'], ['CASH', 'Cash'], ['OTHER', 'Other']], 'BANK_TRANSFER');
+    const refInp = document.createElement('input'); refInp.placeholder = 'Refund UTR / Reference'; refInp.maxLength = 200;
+    const postSel = makeSelect([
+      ['CONTINUE', 'Continue Service Active'],
+      ['ON_HOLD', 'Place On Hold'],
+      ['PERMANENTLY_CLOSED', 'Permanently Closed (Stop Work & Billing)']
+    ], 'CONTINUE');
+    const waiveWrap = el('label', '', 'sw-bank-check');
+    const waiveCb = document.createElement('input'); waiveCb.type = 'checkbox';
+    waiveWrap.append(waiveCb, el('span', 'Waive remaining due after refund'));
+    const stopWrap = el('label', '', 'sw-bank-check');
+    const stopCb = document.createElement('input'); stopCb.type = 'checkbox';
+    stopWrap.append(stopCb, el('span', 'Confirm live ads, recurring billing, active tasks & reminders must stop permanently'));
+    stopWrap.hidden = true;
+    const reasonInp = document.createElement('textarea'); reasonInp.rows = 2; reasonInp.required = true; reasonInp.maxLength = 500; reasonInp.placeholder = 'Refund & settlement reason…';
+
+    const summaryEl = el('div', `Customer Gross Cash: ${fmtINR(totalGross)} · Already Refunded: ${fmtINR(totalPrevRefund)} · Refundable Limit: ${fmtINR(maxCustRefund)}`, 'r4c3-note');
+    const syncScope = () => {
+      const targetSvc = services.find(s => s.id === svcSel.value);
+      if (scopeSel.value === 'COMPLETE_SERVICE' && targetSvc) amtInp.value = String(Number(targetSvc.net_collected || 0));
+      else if (scopeSel.value === 'COMPLETE_CUSTOMER') { svcSel.value = ''; amtInp.value = String(maxCustRefund); }
+      stopWrap.hidden = postSel.value !== 'PERMANENTLY_CLOSED';
+      if (postSel.value === 'PERMANENTLY_CLOSED') waiveCb.checked = true;
+    };
+    scopeSel.addEventListener('change', syncScope);
+    svcSel.addEventListener('change', syncScope);
+    postSel.addEventListener('change', syncScope);
+    syncScope();
+
+    const errEl = el('div', '', 'r4u-err');
+    const sb = btn('Record Refund', () => {}, 'r4c3-btn primary'); sb.type = 'submit';
+    form.append(summaryEl, fieldWrap('Refund Scope', scopeSel), fieldWrap('Target Service', svcSel), fieldWrap('Refund Amount (₹)', amtInp), fieldWrap('Refund Date', dateInp), fieldWrap('Mode', modeSel), fieldWrap('Refund Reference', refInp), fieldWrap('Post-Refund Status', postSel), waiveWrap, stopWrap, fieldWrap('Reason', reasonInp), errEl, sb);
+    form.addEventListener('submit', async e => {
+      e.preventDefault(); errEl.textContent = '';
+      if (postSel.value === 'PERMANENTLY_CLOSED' && !stopCb.checked) {
+        errEl.textContent = 'Confirm permanent operational stop before closing.'; return;
+      }
+      sb.disabled = true;
+      try {
+        await r5Call('refund_save', {
+          customer_id: custId, r4_service_id: svcSel.value || null, refund_scope: scopeSel.value,
+          refund_amount: Number(amtInp.value), refund_date: dateInp.value, refund_mode: modeSel.value,
+          refund_reference: refInp.value.trim() || null, reason: reasonInp.value.trim(),
+          post_status: postSel.value, waive_remaining_due: !!waiveCb.checked,
+          operational_stop_confirmed: !!stopCb.checked, idempotency_key: newIdemKey('refund')
+        });
+        invalidateWorkspace(custId);
+        form.dataset.r5Dirty = 'false';
+        closeTopModal(true);
+        host.showMessage?.('Refund recorded cleanly.');
+        if (onDone) await onDone();
+      } catch (err) { errEl.textContent = err?.message || 'Unable to record refund.'; sb.disabled = false; }
+    });
+    openModal('Refund Payment', form);
+  }
+
+  // Permanent Service Closure modal (stops active work, billing, reminders & waives due if ticked)
+  function openServiceCloseModal(s, custId, onDone) {
+    const form = trackDirty(document.createElement('form'));
+    form.className = 'r4u-form';
+    const waiveWrap = el('label', '', 'sw-bank-check');
+    const waiveCb = document.createElement('input'); waiveCb.type = 'checkbox'; waiveCb.checked = true;
+    waiveWrap.append(waiveCb, el('span', 'Waive remaining balance on permanently closed service'));
+    const stopWrap = el('label', '', 'sw-bank-check');
+    const stopCb = document.createElement('input'); stopCb.type = 'checkbox'; stopCb.required = true;
+    stopWrap.append(stopCb, el('span', 'Confirm: Active work, live campaigns, recurring billing, reporting & reminders will stop. Customer & history stay intact.'));
+    const reasonInp = document.createElement('textarea'); reasonInp.rows = 2; reasonInp.required = true; reasonInp.placeholder = 'Closure reason…';
+    const errEl = el('div', '', 'r4u-err');
+    const sb = btn('Confirm Permanent Closure', () => {}, 'r4c3-btn danger'); sb.type = 'submit';
+    form.append(el('div', `Permanently closing ${s.instance_label || s.short_code}. Red Permanently Closed status will be visible to RM & Developer.`, 'r4c3-note warn'), waiveWrap, stopWrap, fieldWrap('Closure Reason', reasonInp), errEl, sb);
+    form.addEventListener('submit', async e => {
+      e.preventDefault(); errEl.textContent = ''; sb.disabled = true;
+      try {
+        await r5Call('service_close', {
+          r4_service_id: s.id, waive_remaining_due: !!waiveCb.checked,
+          operational_stop_confirmed: !!stopCb.checked, reason: reasonInp.value.trim(),
+          idempotency_key: newIdemKey('close')
+        });
+        invalidateWorkspace(custId);
+        form.dataset.r5Dirty = 'false';
+        closeTopModal(true);
+        host.showMessage?.(`${s.instance_label || s.short_code} permanently closed.`);
+        if (onDone) await onDone();
+      } catch (err) { errEl.textContent = err?.message || 'Unable to close service.'; sb.disabled = false; }
+    });
+    openModal(`Permanently Close — ${s.instance_label || s.short_code}`, form, { level: 4 });
+  }
+
+  // In-CRM Google Drive Video / Creative Player Modal (Level 4, stops playback cleanly on close)
+  function openGDrivePlayerModal(creative) {
+    const fileId = creative.gdrive_file_id || extractDriveId(creative.gdrive_url);
+    const wrap = el('div', '', 'r5-player-wrap');
+    wrap.append(el('div', creative.title || 'Creative Preview', 'r4c3-svc-title'));
+    if (fileId) {
+      const iframe = document.createElement('iframe');
+      iframe.dataset.r5Video = 'true';
+      iframe.src = `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/preview`;
+      iframe.allow = 'autoplay; fullscreen';
+      iframe.allowFullscreen = true;
+      iframe.title = creative.title || 'Google Drive preview';
+      iframe.className = 'r5-gdrive-frame';
+      wrap.append(iframe);
+    } else {
+      wrap.append(el('div', 'Inline preview unavailable for this Drive URL format. Open directly below.', 'r4c3-note'));
+    }
+    const bar = el('div', '', 'r4c3-actions');
+    const ext = el('a', 'Open in Google Drive', 'r4c3-btn primary');
+    ext.href = creative.gdrive_url; ext.target = '_blank'; ext.rel = 'noopener noreferrer';
+    bar.append(ext, btn('Close Player', () => closeTopModal(true), 'r4c3-btn'));
+    wrap.append(bar);
+    openModal('Creative Player', wrap, { level: 4 });
+  }
+
+  // Notification Bell + In-App Drawer (strictly internal; zero external WhatsApp/email dispatch)
+  function renderNotificationBell(slot) {
+    if (!host || !slot) return;
+    const bell = el('button', '🔔', 'r5-bell-btn');
+    bell.type = 'button'; bell.title = 'In-app Notifications';
+    const badgeEl = el('span', '', 'r5-bell-count'); badgeEl.hidden = true;
+    bell.append(badgeEl);
+    slot.replaceChildren(bell);
+
+    const refreshCount = async () => {
+      try {
+        const list = await r5Call('notifications_list', {});
+        const unread = Array.isArray(list) ? list.filter(x => !x.read_at).length : 0;
+        badgeEl.textContent = String(unread);
+        badgeEl.hidden = unread === 0;
+        return list || [];
+      } catch { return []; }
+    };
+    void refreshCount();
+    bell.onclick = async () => {
+      const list = await refreshCount();
+      const box = el('div', '', 'r4u-form');
+      if (!list.length) {
+        box.append(el('div', 'No in-app notifications yet.', 'r4c3-empty'));
+      } else {
+        box.append(btn('Mark all read', async () => {
+          await r5Call('notifications_mark_read', {});
+          await refreshCount();
+          closeTopModal(true);
+          host.showMessage?.('Notifications marked read.');
+        }, 'r4c3-btn primary'));
+        for (const n of list) {
+          const item = el('div', '', 'r5-notif-item' + (n.read_at ? '' : ' unread'));
+          item.append(el('strong', n.title), el('p', n.body), el('small', fmtStamp(n.created_at), 'r4c3-sub'));
+          box.append(item);
+        }
+      }
+      openModal('In-App Notifications', box);
+    };
+  }
+
+  // Header & fallback unified payment launcher (shared across Customer Header + Payments Tab)
+  async function openUnifiedPaymentEntry(project, onDone) {
+    const custId = project?.customer?.id;
+    if (!host || !custId) return;
+    const r = roleInfo(host.getUser());
+    if (!r.isAdmin || r.isAudit) return host.showMessage?.('Only Admin or Super Admin may record payments.');
+    let ws = null;
+    try { ws = await readWorkspace(custId, true); } catch { ws = { services: [] }; }
+    let catalog = [];
+    try { const opt = await host.api('core', { op: 'options', data: {} }); catalog = opt?.result?.catalog || []; } catch {}
+    return openUnifiedAddPayment(custId, ws, null, onDone, { catalog, projectId: project.id });
+  }
+
+  // Upgrade existing Payments tab in place with single unified R5 view (zero duplicate forms/ledgers)
+  function mountUnifiedPayments(area, project, onReloadProject) {
     if (!host || !area || !project?.customer?.id) return;
-    const user = host.getUser();
-    const r = roleInfo(user);
+    const r = roleInfo(host.getUser());
     if (!r.isAdmin && !r.isRM) return;
 
-    const slot = el('div', '', 'r4u-unified-slot');
-    area.append(slot);
-
-    const refresh = () => payCall('customer_ledger', { customer_id: project.customer.id })
-      .then(ledger => {
-        if (!slot.isConnected) return;
-        const services = Array.isArray(ledger?.services) ? ledger.services : [];
-        const receipts = Array.isArray(ledger?.receipts) ? ledger.receipts : [];
+    const refresh = () => readWorkspace(project.customer.id, true)
+      .then(ws => {
+        if (!area.isConnected) return;
+        const services = Array.isArray(ws?.services) ? ws.services : [];
+        const receipts = Array.isArray(ws?.receipts) ? ws.receipts : [];
+        const refunds = Array.isArray(ws?.refunds) ? ws.refunds : [];
         if (!services.length && !receipts.length) {
-          slot.replaceChildren(el('p', 'Service-wise billing upgrade is pending setup. Existing payment cards and history above remain active.', 'muted'));
+          if (r.isAdmin && !r.isAudit) {
+            const firstWrap = el('div', '', 'r5-first-onboard');
+            firstWrap.append(
+              el('p', 'No R5 services onboarded yet. Use Add First Payment to select Primary/Major services and update balances immediately.', 'r4c3-note'),
+              btn('+ Add First Payment', () => openUnifiedPaymentEntry(project, () => refresh().then(() => onReloadProject?.())), 'r4c3-btn primary')
+            );
+            area.querySelector('.r5-first-onboard')?.remove();
+            area.prepend(firstWrap);
+          }
           return;
         }
-        slot.replaceChildren();
+
+        // Replace duplicated legacy/R4 panels cleanly with the single unified Payments view
+        area.replaceChildren();
+        if (ws.lifecycle?.lifecycle_state === 'CLOSED') {
+          area.append(el('div', `Permanently Closed · ${textOrDash(ws.lifecycle.closure_reason)} (Customer history & records retained cleanly)`, 'r5-closed-banner'));
+        }
+
         const grid = el('div', '', 'r4u-grid');
         for (const s of services) {
-          const fb = s.first_balance || {};
-          const fee = Number(fb.fee || s.agreed_amount || 0);
-          const paid = Number(fb.received || 0);
-          const rem = Number(fb.remaining || 0);
-          const status = s.held ? 'On hold' : fee > 0 && rem === 0 ? 'Paid' : paid > 0 ? 'Part paid' : 'Awaiting payment';
+          const fee = Number(s.fee || s.agreed_amount || 0);
+          const gross = Number(s.gross_collected || 0);
+          const refAmt = Number(s.refunded_amount || 0);
+          const net = Number(s.net_collected || 0);
+          const rem = Number(s.remaining || 0);
+          const dsc = discountText(s.original_service_amount, s.agreed_amount);
+          const payBadge = s.state === 'CLOSED'
+            ? badge('Permanently Closed', 'red')
+            : s.held
+              ? badge('On Hold', 'orange')
+              : fee > 0 && rem === 0
+                ? badge('Paid', 'green')
+                : net > 0
+                  ? badge('Part Paid', 'orange')
+                  : badge('Awaiting Payment', 'sky');
 
           const card = el('section', '', 'dp-group sw-current-payment');
-          card.dataset.swScope = s.category || 'PRIMARY';
+          card.dataset.swScope = s.state === 'CLOSED' ? 'CLOSED' : (s.category || 'PRIMARY');
           const hd = el('div', '', 'pv2-head');
-          hd.append(el('h3', `${s.instance_label || s.short_code}`), badge(status, status === 'Paid' ? 'green' : status === 'Part paid' || status === 'On hold' ? 'orange' : 'sky'));
+          hd.append(el('h3', `${s.instance_label || s.short_code}`), payBadge);
           card.append(hd);
 
           const kg = el('div', '', 'dp-grid pv2-grid');
           const mk = (l, v, tone = '') => { const c = el('div', '', 'dp-kpi ' + tone); c.append(el('span', l, 'dp-label'), el('strong', v)); kg.append(c); };
-          mk(s.billing_type === 'ONE_TIME' ? 'Project fee' : 'Monthly fee', fmtINR(fee));
-          mk('Verified received', fmtINR(paid), 'dp-paid');
-          mk('Remaining balance', fmtINR(rem), rem ? 'dp-due' : '');
+          mk(s.billing_type === 'ONE_TIME' ? 'Agreed Fee' : 'Monthly Fee', fmtINR(fee));
+          mk('Net Collected', fmtINR(net), 'dp-paid');
+          mk('Remaining Due', s.waived ? '₹0 (Waived)' : fmtINR(rem), rem ? 'dp-due' : '');
           card.append(kg);
 
-          const dates = el('div', '', 'sw-pay-dates');
-          const dt = (l, v) => { const d = el('div'); d.append(el('small', l), el('strong', v)); dates.append(d); };
-          dt('Campaign start', fmtDate(s.original_live));
-          dt('Next payment', s.held ? 'On hold' : fmtDate(s.next_due_date));
-          card.append(dates);
+          const meta = el('div', '', 'sw-pay-dates');
+          const dt = (l, v) => { const d = el('div'); d.append(el('small', l), el('strong', v)); meta.append(d); };
+          dt('Service Amount', dsc.origLabel);
+          dt('Discount', dsc.discLabel);
+          dt('Gross / Refunded', `${fmtINR(gross)} / ${fmtINR(refAmt)}`);
+          dt('Assigned Dev', s.assigned_dev?.name || 'Unassigned');
+          dt('Campaign Start', fmtDate(s.original_live));
+          dt('Next Payment', s.state === 'CLOSED' ? 'Closed' : s.held ? 'On Hold' : fmtDate(s.next_due_date));
+          card.append(meta);
 
           const acts = el('div', '', 'pv2-controls sw-payment-actions');
-          if (r.isAdmin && !r.isAudit) acts.append(btn('+ Add payment', () => openUnifiedAddPayment(project.customer.id, ledger, s.id, refresh), 'sw-primary'));
+          if (r.isAdmin && !r.isAudit && s.state !== 'CLOSED') {
+            acts.append(btn('+ Add payment', () => openUnifiedAddPayment(project.customer.id, ws, s.id, () => refresh().then(() => onReloadProject?.())), 'sw-primary'));
+          }
           acts.append(btn('History', () => openServiceDetailModal(s.id, r)));
-          acts.append(btn('⋮', () => openServiceLifecycleMenu(s, r, refresh)));
+          if (r.isAdmin && !r.isAudit) {
+            acts.append(btn('⋮', () => {
+              const menuBox = el('div', '', 'r4u-form');
+              if (s.state !== 'CLOSED') {
+                menuBox.append(btn('Refund This Service', () => openRefundModal(ws, s.id, () => refresh().then(() => onReloadProject?.()))));
+                menuBox.append(btn('Permanently Close Service', () => openServiceCloseModal(s, project.customer.id, () => refresh().then(() => onReloadProject?.())), 'r4c3-btn danger'));
+              }
+              menuBox.append(btn('Billing Lifecycle & Promises', () => openServiceLifecycleMenu(s, r, () => refresh().then(() => onReloadProject?.()))));
+              openModal(`${s.instance_label || s.short_code} — Actions`, menuBox);
+            }));
+          }
           card.append(acts);
           grid.append(card);
         }
-        slot.append(grid);
+        area.append(grid);
 
-        // Integrated Recent Payments & Verification
-        if (r.isAdmin && receipts.length) {
+        if (receipts.length) {
           const rec = el('section', '', 'dp-group');
-          rec.append(el('h3', 'Recent Payments'));
+          rec.append(el('h3', 'Customer Payments & Receipts'));
           for (const rx of receipts) {
-            const c = rx.canonical || {}, b = rx.balance || {};
+            const c = rx.canonical || rx;
+            const d = rx.details || {};
+            const b = rx.balance || {};
             const row = el('div', '', 'pv2-receipt');
             const left = el('div');
-            left.append(
-              el('strong', `${fmtINR(c.canonical_amount)} · ${fmtDate(c.received_date)}`),
-              el('small', `Allocated: ${fmtINR(b.allocated)} · Awaiting Allocation: ${fmtINR(b.remaining)}`, 'dp-label')
-            );
-            row.append(left, badge(verLabel(c.verification_state), c.verification_state === 'VERIFIED' ? 'green' : c.verification_state === 'PENDING' ? 'orange' : 'red'));
-            const ctr = el('div', '', 'pv2-controls');
-            if (!r.isAudit && c.verification_state === 'PENDING') {
-              ctr.append(
-                btn('Verify', async () => {
-                  if (!window.confirm('Confirm bank payment check before verifying?')) return;
-                  try {
-                    await payCall('receipt_verify', { canonical_receipt_id: c.id, confirmed: true, idempotency_key: newIdemKey('ver') });
-                    host.showMessage?.('Payment verified.');
-                    await refresh();
-                  } catch (e) { host.showMessage?.(e?.message || 'Unable to verify payment.'); }
-                }, 'sw-primary'),
-                btn('Cancel', () => openVoidReceiptModal(c.id, refresh))
+            if (r.isAdmin) {
+              const splits = (rx.allocations || []).filter(a => !a.is_reversal).map(a => `${a.service_label}: ${fmtINR(a.amount)}`).join(', ');
+              left.append(
+                el('strong', `${fmtINR(c.canonical_amount)} · ${fmtDate(c.received_date)} · ${d.payment_method || c.mode || 'UPI'}`),
+                el('small', `${splits ? 'Divided → ' + splits : 'Divided: ₹0'} · Credit Available: ${fmtINR(b.remaining)}`, 'dp-label')
+              );
+            } else {
+              left.append(
+                el('strong', `${fmtINR(c.canonical_amount)} · ${fmtDate(c.received_date)}`),
+                el('small', 'Receipt proof & bank reference restricted', 'dp-label')
               );
             }
-            if (!r.isAudit && c.verification_state === 'VERIFIED' && Number(b.remaining || 0) > 0) {
-              ctr.append(btn('Allocate', () => openAllocateModal(rx, ledger, refresh), 'sw-primary'));
+            row.append(left, badge(verLabel(rx), verTone(rx)));
+            if (r.isAdmin) {
+              const ctr = el('div', '', 'pv2-controls');
+              if (!r.isAudit && c.verification_state !== 'VOID') {
+                if (Number(b.remaining || 0) > 0) ctr.append(btn('Divide Payment', () => openDivideModal(rx, ws, () => refresh().then(() => onReloadProject?.())), 'sw-primary'));
+                if (d.bank_verified === false) {
+                  ctr.append(btn('Confirm Bank', async () => {
+                    if (!window.confirm('Confirm you verified this transaction in the bank statement?')) return;
+                    await r5Call('receipt_confirm_bank', { canonical_receipt_id: c.id, idempotency_key: newIdemKey('bank') });
+                    invalidateWorkspace(project.customer.id);
+                    host.showMessage?.('Bank verification recorded.');
+                    await refresh();
+                  }));
+                }
+                ctr.append(btn('Edit', () => openReceiptEditModal(rx, () => refresh().then(() => onReloadProject?.()))));
+                ctr.append(btn('Cancel Entry', () => openVoidReceiptModal(c.id, project.customer.id, () => refresh().then(() => onReloadProject?.()))));
+              }
+              if (d.proof_provider === 'SUPABASE_STORAGE' && d.proof_ref) {
+                ctr.append(btn('Proof', () => openPrivateProofModal(d.proof_ref)));
+              }
+              row.append(ctr);
             }
-            ctr.append(btn('Details', () => openReceiptDetail(c.id)));
-            row.append(ctr);
             rec.append(row);
           }
-          slot.append(rec);
+          area.append(rec);
         }
 
-        if (r.isAdmin) {
+        if (refunds.length) {
+          const rbox = el('section', '', 'dp-group');
+          rbox.append(el('h3', 'Refund & Settlement Ledger'));
+          for (const rf of refunds) {
+            const line = el('div', '', 'pv2-receipt');
+            line.append(
+              el('div', `${fmtINR(rf.refund_amount)} (${rf.refund_scope}) · ${fmtDate(rf.refund_date)} · Post-Status: ${rf.post_status}`),
+              badge(rf.post_status === 'PERMANENTLY_CLOSED' ? 'Permanently Closed' : rf.post_status, rf.post_status === 'PERMANENTLY_CLOSED' ? 'red' : 'orange')
+            );
+            rbox.append(line);
+          }
+          area.append(rbox);
+        }
+
+        if (r.isAdmin && !r.isAudit) {
           const bar = el('div', '', 'r4c3-actions');
-          if (!r.isAudit) bar.append(btn('+ Add Payment (Multi-Service)', () => openUnifiedAddPayment(project.customer.id, ledger, null, refresh), 'r4c3-btn primary'));
-          bar.append(btn('Payment corrections', () => openUnifiedCorrections(project.customer.id, refresh), 'r4c3-btn'));
-          bar.append(btn('Receiving accounts', openAccountsModal, 'r4c3-btn'));
-          slot.append(bar);
+          bar.append(
+            btn('+ Add Payment', () => openUnifiedPaymentEntry(project, () => refresh().then(() => onReloadProject?.())), 'r4c3-btn primary'),
+            btn('Refund Payment', () => openRefundModal(ws, null, () => refresh().then(() => onReloadProject?.())), 'r4c3-btn'),
+            btn('Receiving Accounts', openAccountsModal, 'r4c3-btn')
+          );
+          area.append(bar);
         }
       })
-      .catch(() => {
-        if (!slot.isConnected) return;
-        slot.replaceChildren(el('p', 'Service-wise billing upgrade is pending setup. Existing payment cards and history above remain active.', 'muted'));
-      });
+      .catch(() => { /* fallback cleanly preserves existing view if RPC absent */ });
     return refresh();
   }
 
-  // Service-wise developer assignment mounted inside existing Manage Project Assignments
-  function mountUnifiedAssignments(container, project, assignees = []) {
-    if (!host || !container || !project?.customer?.id) return;
-    const user = host.getUser();
-    const r = roleInfo(user);
+  // Unified R5 Services Tab (Primary vs Major separated, uniform left checkboxes, single Save Services)
+  function mountR5Services(servicesHost, project, catalog, ws, onDone) {
+    const r = roleInfo(host.getUser());
+    if (!servicesHost || !Array.isArray(catalog)) return;
     if (!r.isAdmin || r.isAudit) return;
 
-    const slot = el('div', '', 'r4u-assign-slot');
-    container.append(slot);
+    const existing = Array.isArray(ws?.services) ? ws.services : [];
+    if (!existing.length && !project?.services?.length) return;
 
-    const refresh = () => payCall('customer_ledger', { customer_id: project.customer.id })
-      .then(ledger => {
-        if (!slot.isConnected) return;
-        const services = Array.isArray(ledger?.services) ? ledger.services : [];
+    const wrap = el('section', '', 'cp-card r5-services-card');
+    wrap.append(el('h3', 'Service-Wise Configuration (Primary & Major)'));
+    const form = trackDirty(document.createElement('form'));
+    form.className = 'r4u-form';
+
+    const picks = [];
+    for (const grp of ['PRIMARY', 'MAJOR']) {
+      const catList = catalog.filter(c => (c.category || 'PRIMARY') === grp);
+      if (!catList.length) continue;
+      wrap.append(el('h4', grp === 'PRIMARY' ? 'Primary Services' : 'Major Services', 'r5-group-lbl'));
+      const list = el('div', '', 'r5-svc-list');
+      for (const c of catList) {
+        const match = existing.find(s => s.catalog_service_id === c.id && s.state !== 'CLOSED') || existing.find(s => s.catalog_service_id === c.id);
+        const det = document.createElement('details'); det.className = 'r5-svc-item';
+        if (match) det.open = true;
+        const sum = document.createElement('summary'); sum.className = 'r5-svc-sum';
+        const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!match && match.state !== 'CLOSED';
+        cb.disabled = match?.state === 'CLOSED';
+        cb.addEventListener('click', e => e.stopPropagation());
+        const lbl = el('span', c.label, 'r5-svc-name');
+        const st = match ? svcStateBadge(match) : badge('Not Selected', 'grey');
+        const arrow = el('span', '▾', 'r5-svc-arrow');
+        sum.append(cb, lbl, st, arrow);
+
+        const body = el('div', '', 'r5-svc-body');
+        const billSel = makeSelect(grp === 'MAJOR' ? [['ONE_TIME', 'One-Time'], ['MONTHLY', 'Monthly']] : [['MONTHLY', 'Monthly'], ['ONE_TIME', 'One-Time']], match?.billing_type || (grp === 'MAJOR' ? 'ONE_TIME' : 'MONTHLY'));
+        const origInp = document.createElement('input'); origInp.type = 'number'; origInp.min = '0'; origInp.step = '0.01'; origInp.placeholder = 'Not Set';
+        if (match?.original_service_amount != null) origInp.value = String(match.original_service_amount);
+        const agrInp = document.createElement('input'); agrInp.type = 'number'; agrInp.min = '0.01'; agrInp.step = '0.01'; agrInp.placeholder = 'Agreed Fee (₹)';
+        if (match?.agreed_amount != null) agrInp.value = String(match.agreed_amount);
+        const dscNote = el('small', '', 'r4c3-sub');
+        const updDsc = () => {
+          const d = discountText(origInp.value, agrInp.value);
+          dscNote.textContent = `Service Amount: ${d.origLabel} · Discount: ${d.discLabel}`;
+        };
+        origInp.addEventListener('input', updDsc); agrInp.addEventListener('input', updDsc); updDsc();
+        body.append(fieldWrap('Billing', billSel), fieldWrap('Service Amount (Optional)', origInp), fieldWrap('Agreed Fee (₹)', agrInp), dscNote);
+        det.append(sum, body);
+        list.append(det);
+        picks.push({ c, match, cb, billSel, origInp, agrInp });
+      }
+      form.append(el('h4', grp === 'PRIMARY' ? 'Primary Services' : 'Major Services', 'r5-group-lbl'), list);
+    }
+
+    const reasonInp = document.createElement('input'); reasonInp.placeholder = 'Reason for service update (optional)'; reasonInp.maxLength = 500;
+    const errEl = el('div', '', 'r4u-err');
+    const saveBtn = btn('Save Services', () => {}, 'r4c3-btn primary'); saveBtn.type = 'submit';
+    form.append(fieldWrap('Change Note', reasonInp), errEl, el('div', '', 'r4c3-actions'));
+    form.lastChild.append(saveBtn);
+
+    form.addEventListener('submit', async e => {
+      e.preventDefault(); errEl.textContent = '';
+      const activePicks = picks.filter(x => x.cb.checked && x.match?.state !== 'CLOSED');
+      if (!activePicks.length) { errEl.textContent = 'Select at least one service.'; return; }
+      const servicesPayload = [];
+      for (const x of activePicks) {
+        const agr = Number(x.agrInp.value);
+        if (!Number.isFinite(agr) || agr <= 0) { errEl.textContent = `Enter a positive fee for ${x.c.label}.`; return; }
+        servicesPayload.push({
+          r4_service_id: x.match?.id || null,
+          catalog_service_id: x.c.id,
+          instance_label: x.c.label,
+          billing_type: x.billSel.value,
+          original_service_amount: x.origInp.value !== '' ? Number(x.origInp.value) : null,
+          agreed_amount: agr
+        });
+      }
+      saveBtn.disabled = true;
+      try {
+        await r5Call('services_sync', {
+          customer_id: project.customer.id, project_id: project.id,
+          services: servicesPayload, reason: reasonInp.value.trim() || 'Services updated',
+          idempotency_key: newIdemKey('svcs')
+        });
+        invalidateWorkspace(project.customer.id);
+        form.dataset.r5Dirty = 'false';
+        host.showMessage?.('Services saved.');
+        if (onDone) await onDone();
+      } catch (err) { errEl.textContent = err?.message || 'Unable to save services.'; saveBtn.disabled = false; }
+    });
+
+    wrap.append(form);
+    servicesHost.replaceChildren(wrap);
+  }
+
+  // Unified Assignments Section: RM -> Primary Services -> Major Services -> Summary -> Save Assignments -> History
+  function mountUnifiedAssignments(container, project, assignees = [], onDone = null) {
+    if (!host || !container || !project?.customer?.id) return;
+    const r = roleInfo(host.getUser());
+    if (!r.isAdmin && !r.isRM) return;
+
+    const refresh = () => readWorkspace(project.customer.id, true)
+      .then(ws => {
+        if (!container.isConnected) return;
+        const services = Array.isArray(ws?.services) ? ws.services : [];
         if (!services.length) {
-          slot.replaceChildren(el('p', 'Service-wise developer assignment is not yet available. Existing assignments remain active.', 'muted'));
+          container.replaceChildren(el('p', 'Save at least one service first to configure service-wise assignments.', 'muted'));
           return;
         }
-        slot.replaceChildren(el('h4', 'Service-Wise Developer Assignment'));
+        container.replaceChildren();
+        const form = trackDirty(document.createElement('form'));
+        form.className = 'r4u-form';
+
+        // 1. Relationship Manager (Gold Card)
+        const rmCard = el('section', '', 'r5-assign-card tone-gold');
+        rmCard.append(el('h4', 'Relationship Manager (Customer-Wide)'));
+        const rmOpts = [['', 'Unassigned'], ...assignees.filter(a => a.role === 'RM').map(a => [a.id, a.name])];
+        const rmSel = makeSelect(rmOpts, ws.common_rm?.rm_user_id || '');
+        rmSel.disabled = !r.isAdmin || r.isAudit;
+        rmCard.append(fieldWrap('Assigned RM', rmSel));
+        form.append(rmCard);
+
+        // Bulk assignment helper bar for Admin
         const checked = new Set();
-        const eligibleDevs = assignees.filter(a => ['PRIMARY_DEV', 'MAJOR_DEV'].includes(a.role) && !a.suspended);
+        const rowCtrls = [];
+        if (r.isAdmin && !r.isAudit) {
+          const bulk = el('div', '', 'r4u-bulk-bar');
+          const devOpts = assignees.filter(a => ['PRIMARY_DEV', 'MAJOR_DEV'].includes(a.role) && !a.suspended).map(d => [d.id, `${d.name} (${d.role})`]);
+          const bulkSel = makeSelect([['', 'Select eligible developer'], ...devOpts], '');
+          const applyBulk = btn('Apply to ticked services', () => {
+            if (!checked.size) { host.showMessage?.('Tick at least one service.'); return; }
+            if (!bulkSel.value) { host.showMessage?.('Choose a developer.'); return; }
+            let applied = 0;
+            for (const x of rowCtrls) {
+              if (!checked.has(x.service.id)) continue;
+              if ([...x.devSel.options].some(o => o.value === bulkSel.value)) {
+                x.devSel.value = bulkSel.value; applied++;
+                form.dataset.r5Dirty = 'true';
+              }
+            }
+            host.showMessage?.(`Selected developer staged on ${applied} matching service(s). Click Save Assignments to apply.`);
+          }, 'r4c3-btn');
+          bulk.append(fieldWrap('Bulk Assign Developer', bulkSel), applyBulk);
+          form.append(bulk);
+        }
 
-        const bulkBar = el('div', '', 'r4u-bulk-bar');
-        const bulkSel = makeSelect(eligibleDevs.map(d => [d.id, `${d.name} (${d.role})`]), eligibleDevs[0]?.id || '');
-        const bulkBtn = btn('Assign selected services', async () => {
-          if (!checked.size) { host.showMessage?.('Select at least one service.'); return; }
-          const dev = eligibleDevs.find(d => d.id === bulkSel.value);
-          if (!dev) return;
-          for (const sid of checked) {
-            try {
-              await payCall('assign_developer', { r4_service_id: sid, role: dev.role, assignee_id: dev.id, idempotency_key: newIdemKey('asg') });
-            } catch (e) { host.showMessage?.(e?.message || 'Unable to assign one or more services.'); return; }
+        // 2. Primary Services (Green Card) & 3. Major Services (Rose Card)
+        for (const [catKey, title, tone] of [['PRIMARY', 'Primary Services — Developers', 'tone-green'], ['MAJOR', 'Major Services — Developers', 'tone-rose']]) {
+          const list = services.filter(s => s.category === catKey);
+          if (!list.length) continue;
+          const card = el('section', '', 'r5-assign-card ' + tone);
+          card.append(el('h4', title));
+          const roleKey = catKey === 'MAJOR' ? 'MAJOR_DEV' : 'PRIMARY_DEV';
+          const devs = assignees.filter(a => a.role === roleKey && !a.suspended);
+
+          for (const s of list) {
+            const row = el('div', '', 'r4u-assign-row');
+            const hd = el('div', '', 'r4u-assign-head');
+            const lbl = el('label', '', 'r5-check-row');
+            const cb = document.createElement('input'); cb.type = 'checkbox'; cb.disabled = s.state === 'CLOSED' || !r.isAdmin || r.isAudit;
+            cb.addEventListener('change', () => { if (cb.checked) checked.add(s.id); else checked.delete(s.id); });
+            lbl.append(cb, el('span', `${s.instance_label || s.short_code}`));
+            hd.append(lbl, svcStateBadge(s));
+            row.append(hd);
+
+            const curId = s.assigned_dev?.assignee_id || '';
+            const devSel = makeSelect([['', 'Remove / Unassigned'], ...devs.map(d => [d.id, d.name])], curId);
+            devSel.disabled = s.state === 'CLOSED' || !r.isAdmin || r.isAudit;
+            const cycleSel = makeSelect([
+              ['CONTINUATION', 'Continue Existing Campaign'],
+              ['FRESH_START', 'Start Fresh Campaign']
+            ], s.active_cycle?.cycle_mode || 'CONTINUATION');
+            cycleSel.disabled = s.state === 'CLOSED' || !r.isAdmin || r.isAudit;
+            cycleSel.hidden = !curId;
+            devSel.addEventListener('change', () => { cycleSel.hidden = !devSel.value; });
+
+            const metaLine = s.assigned_dev
+              ? el('small', `Assigned: ${fmtStamp(s.assigned_dev.assigned_at)} · ${s.assigned_dev.days} days · ${s.assigned_dev.account_state}`, 'r4c3-sub')
+              : el('small', 'No developer assigned', 'r4c3-sub');
+            row.append(metaLine, fieldWrap('Assigned Developer', devSel), fieldWrap('Campaign Continuity', cycleSel));
+            card.append(row);
+            rowCtrls.push({ service: s, devSel, cycleSel, prevDev: curId });
           }
-          host.showMessage?.(`Assigned ${dev.name} to ${checked.size} service(s).`);
-          await refresh();
-        }, 'r4c3-btn primary');
-        bulkBar.append(fieldWrap('Bulk assign developer', bulkSel), bulkBtn);
-        slot.append(bulkBar);
+          form.append(card);
+        }
 
-        for (const s of services) {
-          const row = el('div', '', 'r4u-assign-row');
-          const hd = el('div', '', 'r4u-assign-head');
-          const lbl = el('label', '', 'r4u-check');
-          const cb = document.createElement('input'); cb.type = 'checkbox';
-          cb.addEventListener('change', () => { if (cb.checked) checked.add(s.id); else checked.delete(s.id); });
-          lbl.append(cb, el('span', `${s.instance_label || s.short_code} (${s.category})`));
-          hd.append(lbl, badge(s.state || 'ACTIVE', 'green'));
-          row.append(hd);
+        // 4. Assignment Summary + Reason + Single Save Assignments CTA
+        const sumCard = el('div', '', 'r4c3-note');
+        sumCard.textContent = `Summary: ${services.filter(s => s.assigned_dev?.assignee_id).length} of ${services.length} services assigned · Reassignment revokes prior developer access immediately while keeping all creatives, start dates & notes.`;
+        form.append(sumCard);
 
-          const roleKey = s.category === 'MAJOR' ? 'MAJOR_DEV' : 'PRIMARY_DEV';
-          const roleDevs = assignees.filter(a => a.role === roleKey && !a.suspended);
-          const sel = makeSelect([['', 'Select developer'], ...roleDevs.map(d => [d.id, d.name])], s.developer_id || '');
-          const ctr = el('div', '', 'pv2-controls');
-          ctr.append(sel, btn('Save assignment', async () => {
-            if (!sel.value) { host.showMessage?.('Choose an eligible developer.'); return; }
+        if (r.isAdmin && !r.isAudit) {
+          const reasonInp = document.createElement('input'); reasonInp.placeholder = 'Assignment / handover reason'; reasonInp.maxLength = 500;
+          const errEl = el('div', '', 'r4u-err');
+          const saveBtn = btn('Save Assignments', () => {}, 'r4c3-btn primary'); saveBtn.type = 'submit';
+          form.append(fieldWrap('Handover Note', reasonInp), errEl, el('div', '', 'r4c3-actions'));
+          form.lastChild.append(saveBtn);
+          form.addEventListener('submit', async e => {
+            e.preventDefault(); errEl.textContent = ''; saveBtn.disabled = true;
             try {
-              await payCall('assign_developer', { r4_service_id: s.id, role: roleKey, assignee_id: sel.value, idempotency_key: newIdemKey('asg') });
-              host.showMessage?.(`${s.short_code} developer updated.`);
+              const payload = {
+                customer_id: project.customer.id,
+                rm_user_id: rmSel.value || null,
+                reason: reasonInp.value.trim() || 'Service-wise assignments saved',
+                assignments: rowCtrls.filter(x => x.service.state !== 'CLOSED').map(x => ({
+                  r4_service_id: x.service.id,
+                  assignee_id: x.devSel.value || null,
+                  cycle_mode: x.cycleSel.value
+                })),
+                idempotency_key: newIdemKey('asgall')
+              };
+              await r5Call('assignments_save', payload);
+              invalidateWorkspace(project.customer.id);
+              form.dataset.r5Dirty = 'false';
+              host.showMessage?.('Assignments saved. Old developer access updated cleanly.');
               await refresh();
-            } catch (e) { host.showMessage?.(e?.message || 'Unable to assign developer.'); }
-          }, 'r4c3-btn'));
-          row.append(ctr);
-          slot.append(row);
+              if (onDone) await onDone();
+            } catch (err) { errEl.textContent = err?.message || 'Unable to save assignments.'; saveBtn.disabled = false; }
+          });
+        }
+
+        container.append(form);
+
+        // 5. Collapsible Assignment History
+        const hist = ws.assignment_history || [];
+        if (hist.length) {
+          const det = document.createElement('details'); det.className = 'r5-svc-item';
+          det.append(el('summary', `Assignment History (${hist.length})`, 'r5-svc-sum'));
+          const hlist = el('div', '', 'r5-svc-body');
+          for (const h of hist) {
+            hlist.append(el('div', `${h.service_label} · ${h.assignee_name} (${h.role}) · ${fmtStamp(h.assigned_at)}${h.ended_at ? ' → Ended: ' + fmtStamp(h.ended_at) + (h.end_reason ? ' (' + h.end_reason + ')' : '') : ' (Current)'}`, 'r4c3-sub'));
+          }
+          det.append(hlist);
+          container.append(det);
         }
       })
-      .catch(() => {
-        if (!slot.isConnected) return;
-        slot.replaceChildren(el('p', 'Service-wise developer assignment is not yet available. Existing assignments remain active.', 'muted'));
-      });
+      .catch(() => { /* fallback cleanly preserves existing view if RPC unavailable */ });
     return refresh();
   }
 
-  // Expose only in-place integration hooks (no standalone Payment Management module)
+  // Unified R5 Work Progress (Google Ads Gold, Meta Ads Blue, Multi-GDrive Videos, Website 5 Stages + Design Approval + Links)
+  function mountR5WorkProgress(workHost, project, ws, onDone) {
+    if (!workHost || !ws?.services?.length) return;
+    const r = roleInfo(host.getUser());
+    const canWriteService = s => s.state !== 'CLOSED' && !r.isAudit && (r.isAdmin || (r.isDev && s.assigned_dev?.assignee_id === host.getUser()?.id));
+
+    const wrap = el('div', '', 'r5-work-stack');
+    for (const s of ws.services) {
+      const isGoogle = /google/i.test(s.instance_label || '');
+      const isMeta = /meta/i.test(s.instance_label || '');
+      const card = el('section', '', `r5-work-card ${s.state === 'CLOSED' ? 'tone-red' : isGoogle ? 'tone-gold' : isMeta ? 'tone-blue' : 'tone-rose'}`);
+      const hd = el('div', '', 'pv2-head');
+      hd.append(el('h3', `${s.instance_label || s.short_code}`), svcStateBadge(s));
+      card.append(hd);
+
+      if (s.state === 'CLOSED') {
+        card.append(el('div', `Service Permanently Closed (${textOrDash(s.closure_reason)}). Active work updates and reporting are stopped.`, 'r4c3-note err'));
+      }
+
+      // Developer Continuity Selector (Continue Existing Campaign vs Start Fresh Campaign without altering historical start date)
+      if (s.category === 'PRIMARY') {
+        const cyc = s.active_cycle;
+        const cRow = el('div', '', 'r5-cycle-row');
+        cRow.append(el('small', `Current Campaign Mode: ${cyc?.cycle_mode === 'FRESH_START' ? 'Fresh Campaign Start' : 'Continuing Existing Campaign'} · Original Start: ${fmtDate(s.original_live)}`));
+        if (canWriteService(s)) {
+          const btns = el('div', '', 'r4c3-actions');
+          btns.append(
+            btn('Continue Existing Campaign', async () => {
+              await r5Call('campaign_cycle_select', { r4_service_id: s.id, cycle_mode: 'CONTINUATION', idempotency_key: newIdemKey('cyc') });
+              invalidateWorkspace(ws.customer_id);
+              host.showMessage?.('Campaign mode set to Continue Existing.');
+              if (onDone) await onDone();
+            }, cyc?.cycle_mode !== 'FRESH_START' ? 'r4c3-btn primary' : 'r4c3-btn'),
+            btn('Start Fresh Campaign', async () => {
+              await r5Call('campaign_cycle_select', { r4_service_id: s.id, cycle_mode: 'FRESH_START', idempotency_key: newIdemKey('cyc') });
+              invalidateWorkspace(ws.customer_id);
+              host.showMessage?.('Started fresh campaign tracking cycle (historical dates preserved).');
+              if (onDone) await onDone();
+            }, cyc?.cycle_mode === 'FRESH_START' ? 'r4c3-btn primary' : 'r4c3-btn')
+          );
+          cRow.append(btns);
+        }
+        card.append(cRow);
+      }
+
+      // Multi-link Google Drive Creatives & Videos + Player Modal
+      const crList = s.creatives || [];
+      const crBox = el('div', '', 'r5-creatives-box');
+      crBox.append(el('h4', `Creatives & Drive Links (${crList.length})`));
+      if (!crList.length) crBox.append(el('small', 'No creative links uploaded yet.', 'r4c3-sub'));
+      for (const cr of crList) {
+        const line = el('div', '', 'r5-creative-row');
+        line.append(
+          el('strong', cr.title),
+          badge(cr.approval_status === 'APPROVED' ? 'Approved' : cr.approval_status === 'CHANGES_REQUIRED' ? 'Changes Required' : 'Pending', cr.approval_status === 'APPROVED' ? 'green' : cr.approval_status === 'CHANGES_REQUIRED' ? 'orange' : 'sky')
+        );
+        const acts = el('div', '', 'r4c3-actions');
+        acts.append(btn('▶ Play Preview', () => openGDrivePlayerModal(cr), 'r4c3-btn primary'));
+        if (r.isAdmin && !r.isAudit && s.state !== 'CLOSED') {
+          acts.append(
+            btn('Approve', async () => { await r5Call('creative_approve', { creative_id: cr.id, approval_status: 'APPROVED', idempotency_key: newIdemKey('ca') }); invalidateWorkspace(ws.customer_id); if (onDone) await onDone(); }),
+            btn('Changes Required', async () => { await r5Call('creative_approve', { creative_id: cr.id, approval_status: 'CHANGES_REQUIRED', idempotency_key: newIdemKey('cc') }); invalidateWorkspace(ws.customer_id); if (onDone) await onDone(); })
+          );
+        }
+        line.append(acts);
+        crBox.append(line);
+      }
+      if (canWriteService(s)) {
+        const addCr = trackDirty(document.createElement('form'));
+        addCr.className = 'r5-inline-form';
+        const tInp = document.createElement('input'); tInp.placeholder = 'Video / Creative Title'; tInp.required = true; tInp.maxLength = 120;
+        const uInp = document.createElement('input'); uInp.type = 'url'; uInp.placeholder = 'https://drive.google.com/...'; uInp.required = true;
+        const sb = btn('+ Add Link', () => {}, 'r4c3-btn'); sb.type = 'submit';
+        addCr.append(tInp, uInp, sb);
+        addCr.addEventListener('submit', async e => {
+          e.preventDefault(); sb.disabled = true;
+          try {
+            await r5Call('creative_save', { r4_service_id: s.id, title: tInp.value.trim(), gdrive_url: uInp.value.trim(), idempotency_key: newIdemKey('cr') });
+            invalidateWorkspace(ws.customer_id);
+            addCr.dataset.r5Dirty = 'false';
+            host.showMessage?.('Creative link added.');
+            if (onDone) await onDone();
+          } catch (err) { host.showMessage?.(err?.message || 'Enter a valid HTTPS Google Drive link.'); sb.disabled = false; }
+        });
+        crBox.append(addCr);
+      }
+      card.append(crBox);
+
+      // Major Services & Website Stages + Design Approval + URL History
+      if (s.category === 'MAJOR') {
+        const mw = s.major_work || {};
+        const isWeb = /website/i.test(s.instance_label || '');
+        const majBox = el('div', '', 'r5-major-box');
+        majBox.append(
+          el('div', `Current Stage: ${textOrDash(mw.work_stage)} · Design Approval: ${mw.design_approval || 'PENDING'}`)
+        );
+        if (mw.staging_url || mw.live_url) {
+          majBox.append(el('small', `Staging: ${textOrDash(mw.staging_url)} · Live: ${textOrDash(mw.live_url)}`, 'r4c3-sub'));
+        }
+        if (canWriteService(s)) {
+          const mf = trackDirty(document.createElement('form')); mf.className = 'r4u-form';
+          const stageCtrl = isWeb
+            ? makeSelect(WEBSITE_STAGES.map(st => [st, st]), mw.work_stage || WEBSITE_STAGES[0])
+            : (() => { const i = document.createElement('input'); i.value = mw.work_stage || ''; i.placeholder = 'Work stage / milestone'; return i; })();
+          const appSel = makeSelect(DESIGN_APPROVALS.filter(([k]) => r.isAdmin || k !== 'APPROVED'), mw.design_approval || 'PENDING');
+          const stgUrl = document.createElement('input'); stgUrl.type = 'url'; stgUrl.placeholder = 'https://staging...';
+          const liveUrl = document.createElement('input'); liveUrl.type = 'url'; liveUrl.placeholder = 'https://live...';
+          const sb = btn('Save Major Progress', () => {}, 'r4c3-btn primary'); sb.type = 'submit';
+          mf.append(fieldWrap('Work Stage', stageCtrl), fieldWrap('Design Approval', appSel), fieldWrap('Add Staging URL', stgUrl), fieldWrap('Add Live URL', liveUrl), sb);
+          mf.addEventListener('submit', async e => {
+            e.preventDefault(); sb.disabled = true;
+            try {
+              await r5Call('major_work_save', {
+                r4_service_id: s.id, work_stage: stageCtrl.value, design_approval: appSel.value,
+                staging_url: stgUrl.value.trim() || null, live_url: liveUrl.value.trim() || null,
+                idempotency_key: newIdemKey('maj')
+              });
+              invalidateWorkspace(ws.customer_id);
+              mf.dataset.r5Dirty = 'false';
+              host.showMessage?.('Major project progress updated.');
+              if (onDone) await onDone();
+            } catch (err) { host.showMessage?.(err?.message || 'Unable to save progress.'); sb.disabled = false; }
+          });
+          majBox.append(mf);
+        }
+        const links = s.website_links || [];
+        if (links.length) {
+          const hist = document.createElement('details');
+          hist.append(el('summary', `URL History (${links.length})`));
+          for (const lk of links) hist.append(el('div', `${lk.link_kind}: ${lk.url} (${lk.added_by} · ${fmtStamp(lk.created_at)})`, 'r4c3-sub'));
+          majBox.append(hist);
+        }
+        card.append(majBox);
+      }
+
+      wrap.append(card);
+    }
+
+    const r5Slot = workHost.querySelector('.r5-work-services') || el('div', '', 'r5-work-services');
+    r5Slot.replaceChildren(wrap);
+    if (!r5Slot.isConnected) workHost.prepend(r5Slot);
+  }
+
+  // Unified R5 Tracking (Green compact + Formula Tooltip) & Purple Project Notes + Coordination Modal
+  function mountR5TrackingAndNotes(trackingHost, project, ws, onDone) {
+    if (!trackingHost || !ws) return;
+    const r = roleInfo(host.getUser());
+    const services = Array.isArray(ws.services) ? ws.services : [];
+    const notes = Array.isArray(ws.notes) ? ws.notes : [];
+
+    // 1. Compact Green Project Tracking Card
+    const trackCard = el('section', '', 'r5-track-card');
+    const th = el('div', '', 'pv2-head');
+    const tipBtn = btn('?', () => openModal('Running Time Formula', el('div', 'Running Days = Whole IST days elapsed since Campaign Start Date (or Cycle Start for Fresh Start). Weeks = floor(Days / 7). Months = floor(Days / 30). Permanently closed services stop counting on closure date.', 'r4c3-note'), { level: 3 }), 'r5-tip-btn');
+    tipBtn.title = 'How running days, weeks, and months are calculated';
+    th.append(el('h3', 'Project Tracking'), tipBtn);
+    trackCard.append(th);
+
+    if (!services.length) {
+      trackCard.append(el('small', 'No active services tracked yet.', 'r4c3-sub'));
+    } else {
+      for (const s of services) {
+        const startIso = s.active_cycle?.start_date || s.original_live;
+        const days = s.active_cycle?.running_days ?? calcDaysFrom(startIso);
+        const weeks = Math.floor(days / 7);
+        const months = Math.floor(days / 30);
+        const row = el('div', '', 'r5-track-row');
+        row.append(el('strong', `${s.instance_label || s.short_code}`), el('span', `Start: ${fmtDate(startIso)} · ${days} Days · ${weeks} Wks · ${months} Mos`));
+        trackCard.append(row);
+        if (s.cycle_history?.length) {
+          const hist = document.createElement('details');
+          hist.append(el('summary', `Cycle History (${s.cycle_history.length})`));
+          for (const ch of s.cycle_history) {
+            hist.append(el('div', `#${ch.cycle_no} ${ch.cycle_mode} · ${fmtDate(ch.start_date)} → ${ch.end_date ? fmtDate(ch.end_date) : 'Active'} · ${ch.running_days}d · ${ch.developer_name || '—'}`, 'r4c3-sub'));
+          }
+          trackCard.append(hist);
+        }
+      }
+    }
+
+    // 2. Compact Purple Project Notes & Coordination Card
+    const noteCard = el('section', '', 'r5-notes-card');
+    const nh = el('div', '', 'pv2-head');
+    nh.append(el('h3', 'Project Notes & Coordination'));
+    const latestDev = notes.find(n => n.note_channel === 'DEVELOPER');
+    const latestRm = notes.find(n => n.note_channel === 'RM');
+    const allBtn = btn(`All Notes History (${notes.length})`, () => openAllNotesModal(ws, onDone), 'r4c3-btn');
+    nh.append(allBtn);
+    noteCard.append(nh);
+
+    const previewGrid = el('div', '', 'r5-notes-preview');
+    previewGrid.append(
+      el('div', `Latest Developer Note: ${latestDev ? latestDev.note_text : 'None yet'}`, 'r5-note-snippet'),
+      el('div', `Latest RM Note: ${latestRm ? latestRm.note_text : 'None yet'}`, 'r5-note-snippet')
+    );
+    noteCard.append(previewGrid);
+
+    const activeWritableSvcs = services.filter(s => s.state !== 'CLOSED' && (r.isAdmin || r.isRM || s.assigned_dev?.assignee_id === host.getUser()?.id));
+    if (!r.isAudit && (r.isAdmin || r.isRM || activeWritableSvcs.length)) {
+      const nForm = trackDirty(document.createElement('form')); nForm.className = 'r4u-form';
+      const svcSel = makeSelect([['', 'Customer-Wide Note'], ...services.filter(s => s.state !== 'CLOSED').map(s => [s.id, s.instance_label])], services[0]?.id || '');
+      const txtInp = document.createElement('textarea'); txtInp.rows = 2; txtInp.required = true; txtInp.maxLength = 3000; txtInp.placeholder = 'Add coordination note…';
+      const sb = btn('+ Add Note', () => {}, 'r4c3-btn primary'); sb.type = 'submit';
+      nForm.append(fieldWrap('Service', svcSel), fieldWrap('Note', txtInp), sb);
+      nForm.addEventListener('submit', async e => {
+        e.preventDefault(); sb.disabled = true;
+        try {
+          await r5Call('note_add', {
+            customer_id: ws.customer_id, r4_service_id: svcSel.value || null,
+            note_text: txtInp.value.trim(), idempotency_key: newIdemKey('note')
+          });
+          invalidateWorkspace(ws.customer_id);
+          nForm.dataset.r5Dirty = 'false';
+          host.showMessage?.('Note added & team notified.');
+          if (onDone) await onDone();
+        } catch (err) { host.showMessage?.(err?.message || 'Unable to save note.'); sb.disabled = false; }
+      });
+      noteCard.append(nForm);
+    }
+
+    const slot = trackingHost.querySelector('.r5-track-notes-slot') || el('div', '', 'r5-track-notes-slot');
+    slot.replaceChildren(trackCard, noteCard);
+    if (!slot.isConnected) trackingHost.prepend(slot);
+  }
+
+  function openAllNotesModal(ws, onDone) {
+    const notes = Array.isArray(ws.notes) ? ws.notes : [];
+    const box = el('div', '', 'r4u-form');
+    const search = document.createElement('input'); search.type = 'search'; search.placeholder = 'Search notes by text or staff…';
+    const chanSel = makeSelect([['', 'All Channels'], ['DEVELOPER', 'Developer'], ['RM', 'RM'], ['ADMIN', 'Admin']], '');
+    const listEl = el('div', '', 'r5-notes-list');
+    const render = () => {
+      const q = search.value.trim().toLowerCase(), ch = chanSel.value;
+      const filtered = notes.filter(n => (!ch || n.note_channel === ch) && (!q || `${n.note_text} ${n.author_name} ${n.service_label || ''}`.toLowerCase().includes(q)));
+      listEl.replaceChildren();
+      if (!filtered.length) return listEl.append(el('div', 'No matching notes.', 'r4c3-empty'));
+      for (const n of filtered) {
+        const card = el('div', '', 'r4c3-card');
+        card.append(
+          el('strong', `${n.author_name} (${n.note_channel})${n.service_label ? ' · ' + n.service_label : ''}`),
+          el('p', n.note_text),
+          el('small', `${fmtStamp(n.updated_at || n.created_at)} · Version ${n.version}`, 'r4c3-sub')
+        );
+        if (n.revisions?.length > 1) {
+          const rev = document.createElement('details');
+          rev.append(el('summary', `Edit History (${n.revisions.length})`));
+          for (const rv of n.revisions) rev.append(el('div', `v${rv.version}: ${rv.note_text} (${rv.edited_by})`, 'r4c3-sub'));
+          card.append(rev);
+        }
+        listEl.append(card);
+      }
+    };
+    search.addEventListener('input', render);
+    chanSel.addEventListener('change', render);
+    render();
+    box.append(fieldWrap('Search', search), fieldWrap('Channel', chanSel), listEl);
+    openModal('All Notes History', box, { level: 3 });
+  }
+
+  // Unified R5 Customer Workspace orchestrator inside drawDetail
+  function mountR5CustomerWorkspace({ p, registry, servicesHost, teamHost, workHost, trackingHost, overviewHost, refreshProject }) {
+    if (!host || !p?.customer?.id) return;
+    const r = roleInfo(host.getUser());
+    if (!r.isAdmin && !r.isRM && !r.isDev) return;
+
+    readWorkspace(p.customer.id).then(ws => {
+      if (!ws) return;
+      if (ws.lifecycle?.lifecycle_state === 'CLOSED' && overviewHost?.isConnected) {
+        overviewHost.querySelector('.r5-closed-banner')?.remove();
+        overviewHost.prepend(el('div', `Permanently Closed Customer · ${textOrDash(ws.lifecycle.closure_reason)}`, 'r5-closed-banner'));
+      }
+      if (servicesHost?.isConnected && registry?.catalog) {
+        mountR5Services(servicesHost, p, registry.catalog, ws, refreshProject);
+      }
+      if (teamHost?.isConnected && ws.services?.length) {
+        const manageSlot = teamHost.querySelector('.r4u-assign-slot') || teamHost;
+        mountUnifiedAssignments(manageSlot, p, registry?.assignees || [], refreshProject);
+      }
+      if (workHost?.isConnected) {
+        mountR5WorkProgress(workHost, p, ws, refreshProject);
+      }
+      if (trackingHost?.isConnected) {
+        mountR5TrackingAndNotes(trackingHost, p, ws, refreshProject);
+      }
+    }).catch(() => { /* safe fallback if R5 records absent yet */ });
+  }
+
+  // Expose strictly in-place R5 + R4 integration hooks (zero standalone module)
   window.daR4Panel = Object.freeze({
     configure,
     renderInlineSection,
@@ -1561,9 +2569,18 @@
     mountDeveloperEligibility,
     mountUnifiedPayments,
     mountUnifiedAssignments,
+    mountR5Services,
+    mountR5WorkProgress,
+    mountR5TrackingAndNotes,
+    mountR5CustomerWorkspace,
+    renderNotificationBell,
+    openUnifiedPaymentEntry,
     bindTabScroll,
     openUnifiedAddPayment,
     openUnifiedCorrections,
-    openAccountsModal
+    openAccountsModal,
+    handleBack,
+    handlePopstate,
+    confirmLeaveDirty
   });
 })();

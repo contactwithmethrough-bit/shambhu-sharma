@@ -90,7 +90,16 @@ const r4ErrorMap = {
  R4B_SERVICE_HELD:[400,'Promises are disabled while a service is on hold'],
  R4B_INVALID_PROMISE_DATE:[400,'Choose a promise date on or after today'],
  R4B_PERIOD_ALREADY_PAID:[400,'This period is already paid in full'],
- R4B_ALLOCATION_NOT_FOUND:[404,'Allocation not found on this receipt']
+ R4B_ALLOCATION_NOT_FOUND:[404,'Allocation not found on this receipt'],
+ R5_REFUND_EXCEEDS_CASH:[400,'Cumulative refund cannot exceed refundable verified cash'],
+ R5_SERVICE_REFUND_EXCEEDS_PAID:[400,'Service refund cannot exceed net collected amount for that service'],
+ R5_REFUND_ALLOCATION_MISMATCH:[400,'Service refund split must equal total refund amount'],
+ R5_OPERATIONAL_STOP_CONFIRM_REQUIRED:[400,'Confirm all active campaigns, work, and billing must be stopped before permanent closure'],
+ R5_NO_REFUNDABLE_CASH:[400,'No refundable verified payment found for this customer'],
+ R5_CANNOT_CANCEL_REFUNDED_RECEIPT:[409,'Receipts with recorded refunds cannot be cancelled'],
+ R5_SERVICE_PERMANENTLY_CLOSED:[403,'This service is permanently closed; active updates are blocked'],
+ R5_INVALID_DESIGN_APPROVAL:[400,'Design approval must be Pending, Approved, or Changes Required'],
+ UNKNOWN_ACTION:[400,'Unsupported R5 operation']
 };
 const progressService = field => ({google:'google ads',meta:'meta ads',website:'website',whatsapp:'whatsapp api',crm:'crm',app:'app development',seo:'seo'})[String(field||'').split('_')[0]];
 const activeProgressService = (p,label) => Array.isArray(p?.services)&&p.services.some(s=>s.state==='ACTIVE'&&String(s.label||'').trim().toLowerCase()===label);
@@ -131,7 +140,7 @@ function client(c,fetcher) {
    if(data.message==='VERIFY_INTAKE_ADVANCE_FIRST')throw fail(403,'Verify the first advance before adding services or activating.');
    if(data.message==='LINKED_ADVANCE_REQUIRES_COORDINATED_CORRECTION')throw fail(409,'Allocated advance needs a coordinated correction. This is not available yet.');
    if(data.message==='ADVANCE_EXCEEDS_UNALLOCATED')throw fail(400,'Amount exceeds the unallocated verified advance.');
-   if(path.endsWith('/da_crm_r4_foundation')||path.endsWith('/da_crm_r4_payments')||path.endsWith('/da_crm_r4_payment_views')){
+   if(path.endsWith('/da_crm_r4_foundation')||path.endsWith('/da_crm_r4_payments')||path.endsWith('/da_crm_r4_payment_views')||path.endsWith('/da_crm_r5_operations')){
     if(Object.hasOwn(r4ErrorMap,data.message)){const [st,msg]=r4ErrorMap[data.message];throw fail(st,msg);}
     if(data.code==='42501')throw fail(403,'Access denied');
     if(data.code==='40001'||data.code==='23505')throw fail(409,'Record changed or duplicate entry detected');
@@ -152,7 +161,28 @@ function client(c,fetcher) {
   }
   return data;
  }
- return {rpc:(name,body)=>call('/rest/v1/rpc/da_crm_'+name,body),signIn:(email,password)=>call('/auth/v1/token?grant_type=password',{email,password},false),create:(email,password)=>call('/auth/v1/admin/users',{email,password,email_confirm:true}),setPassword:(id,password)=>call('/auth/v1/admin/users/'+id,{password},true,'PUT')};
+ return {
+  rpc:(name,body)=>call('/rest/v1/rpc/da_crm_'+name,body),
+  signIn:(email,password)=>call('/auth/v1/token?grant_type=password',{email,password},false),
+  create:(email,password)=>call('/auth/v1/admin/users',{email,password,email_confirm:true}),
+  setPassword:(id,password)=>call('/auth/v1/admin/users/'+id,{password},true,'PUT'),
+  async ensurePrivateBucket(bucket){
+   const res=await fetcher(c.base+'/storage/v1/bucket',{method:'POST',headers:{apikey:c.service,Authorization:`Bearer ${c.service}`,'Content-Type':'application/json'},body:JSON.stringify({id:bucket,name:bucket,public:false}),signal:AbortSignal.timeout(10000)});
+   if(!res.ok&&res.status!==409){let d={};try{d=await res.json();}catch{}if(!String(d?.message||'').toLowerCase().includes('already exists'))throw fail(503,'Private proof storage unavailable');}
+  },
+  async uploadPrivateObject(bucket,key,bytes,mime){
+   await this.ensurePrivateBucket(bucket);
+   const res=await fetcher(c.base+'/storage/v1/object/'+bucket+'/'+key.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{apikey:c.service,Authorization:`Bearer ${c.service}`,'Content-Type':mime,'x-upsert':'false'},body:bytes,signal:AbortSignal.timeout(15000)});
+   if(!res.ok)throw fail(503,'Unable to store private payment proof');
+  },
+  async signPrivateObject(bucket,key,expiresIn=120){
+   const res=await fetcher(c.base+'/storage/v1/object/sign/'+bucket+'/'+key.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{apikey:c.service,Authorization:`Bearer ${c.service}`,'Content-Type':'application/json'},body:JSON.stringify({expiresIn}),signal:AbortSignal.timeout(10000)});
+   let data={};try{data=await res.json();}catch{}
+   if(!res.ok||typeof data?.signedURL!=='string')throw fail(404,'Proof file not available');
+   const path=data.signedURL.startsWith('/')?data.signedURL:'/'+data.signedURL;
+   return c.base+(path.startsWith('/storage/v1')?path:'/storage/v1'+path);
+  }
+ };
 }
 export function makeHandler({env=process.env,fetcher=fetch}={}) {
  return async req=>{
@@ -166,11 +196,14 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
    const companyAlias=c.origin==='https://shambhu-sharma-ecru.vercel.app'&&requestOrigin==='https://app.digitaladbird.com';
    if(req.headers.get('origin')!==requestOrigin||(requestOrigin!==c.origin&&!companyAlias))return reply(403,{error:'Origin denied'});
    if(!req.headers.get('content-type')?.startsWith('application/json'))return reply(415,{error:'JSON required'});
-   if(Number(req.headers.get('content-length')||0)>131072)return reply(413,{error:'Request too large'});
-   const raw=await req.text();if(Buffer.byteLength(raw)>131072)return reply(413,{error:'Request too large'});
+   if(Number(req.headers.get('content-length')||0)>4194304)return reply(413,{error:'Request too large'});
+   const raw=await req.text();if(Buffer.byteLength(raw)>4194304)return reply(413,{error:'Request too large'});
    let b;try{b=JSON.parse(raw);}catch{return reply(400,{error:'Invalid JSON'});}
    if(!b||typeof b!=='object'||Array.isArray(b))return reply(400,{error:'Invalid request'});
-   if(Buffer.byteLength(raw)>8192 && !((b.action==='leads'&&b.op==='bulk_add')||(b.action==='smart_import'&&['mapping','import','backfill'].includes(b.op))||(b.action==='accountView'&&((b.module==='smart_import'&&['mapping','import','backfill'].includes(b.op))||(b.module==='leads'&&b.op==='bulk_add')))))return reply(413,{error:'Request too large'});
+   const isBulkImport=(b.action==='leads'&&b.op==='bulk_add')||(b.action==='smart_import'&&['mapping','import','backfill'].includes(b.op))||(b.action==='accountView'&&((b.module==='smart_import'&&['mapping','import','backfill'].includes(b.op))||(b.module==='leads'&&b.op==='bulk_add')));
+   const isR5Upload=b.action==='r5'&&b.op==='proof_upload';
+   const maxBytes=isR5Upload?4194304:isBulkImport?131072:b.action==='r5'?32768:8192;
+   if(Buffer.byteLength(raw)>maxBytes)return reply(413,{error:'Request too large'});
    const db=client(c,fetcher);
    const v2Available=c.base==='https://kudegfuoyuvneflouozl.supabase.co';
    // UI configuration hint only. Database gates remain authoritative.
@@ -286,7 +319,7 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     return reply(200,{result:await db.rpc('daily_entry',{p_hash,p_target:b.targetId??null,p_action:b.op,p_data:b.data})});
    }
    if(me.auditMode===true){
-    const reads={core:['options','list','detail','summary','directory','payment_log'],campaigns:['list','summary','detail','history'],reports:['list','detail'],leads:['list','detail','history','portal_links'],payment_planner:['read'],payment_correction:['history'],customer_workspace:['list','read','read_project'],r3d_customer:['source_read','deleted_list'],r4_foundation:['audit_summary','check_service_access'],r4_payments:['accounts_list','service_detail','package_detail','receipt_detail','customer_ledger','list_overdue','audit_log','correction_history'],r4_payment_views:['overview_summary','customers_billing_list','receipts_list','list_upcoming_renewals','promises_list','service_reminder_read','developer_services_list']};
+    const reads={core:['options','list','detail','summary','directory','payment_log'],campaigns:['list','summary','detail','history'],reports:['list','detail'],leads:['list','detail','history','portal_links'],payment_planner:['read'],payment_correction:['history'],customer_workspace:['list','read','read_project'],r3d_customer:['source_read','deleted_list'],r4_foundation:['audit_summary','check_service_access'],r4_payments:['accounts_list','service_detail','package_detail','receipt_detail','customer_ledger','list_overdue','audit_log','correction_history'],r4_payment_views:['overview_summary','customers_billing_list','receipts_list','list_upcoming_renewals','promises_list','service_reminder_read','developer_services_list'],r5:['customer_workspace','notifications_list','proof_signed_url']};
     const viewReads={profile:['open'],core:['options','list','detail','summary'],campaigns:['list','summary','detail','history'],reports:['list','detail'],leads:['list','detail','history']};
     const read=b.action==='listUsers'||(Object.hasOwn(reads,b.action)&&reads[b.action].includes(b.op))||(b.action==='accountView'&&Object.hasOwn(viewReads,b.module)&&viewReads[b.module].includes(b.op));
     if(!read)return reply(403,{error:'Audit Mode is read-only. Switch to Super Admin Mode to make changes.'});
@@ -454,6 +487,46 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     if(op==='receipt_register_legacy'&&(!['LEGACY_TX','INTAKE_V3'].includes(d.source_type)||!uuid(d.source_id)))return reply(400,{error:'Invalid legacy receipt reference'});
     if(op==='installment_define'&&(!uuid(d.r4_service_id)||!uuid(d.r4_period_id)||!Array.isArray(d.installments)||!d.installments.length||d.installments.length>24))return reply(400,{error:'Invalid installment definition'});
     return reply(200,{result:await db.rpc('r4_payments',{p_hash,p_action:op,p_data:d})});
+   }
+   if(b.action==='r5'){
+    if(!v2Available||b.targetId!==undefined||b.module!==undefined||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Invalid R5 request'});
+    const d=b.data,op=b.op,admin=me.roles?.some(r=>r==='ADMIN'||r==='SUPER_ADMIN');
+    const staff=admin||me.roles?.some(r=>['RM','PRIMARY_DEV','MAJOR_DEV'].includes(r));
+    if(!staff)return reply(403,{error:'Access denied'});
+    const r5ReadOps=['customer_workspace','notifications_list','proof_signed_url'];
+    const r5AdminWriteOps=['first_payment_save','services_sync','payment_save','payment_divide','receipt_confirm_bank','receipt_edit','receipt_cancel','refund_save','service_close','assignments_save','creative_approve'];
+    const r5StaffWriteOps=['creative_save','creative_delete','major_work_save','campaign_cycle_select','note_add','note_edit','notifications_mark_read','proof_upload'];
+    if(!r5ReadOps.includes(op)&&!r5AdminWriteOps.includes(op)&&!r5StaffWriteOps.includes(op))return reply(400,{error:'Unsupported R5 operation'});
+    if(!r5ReadOps.includes(op)&&me.auditMode===true)return reply(403,{error:'Audit Mode is read-only'});
+    if(r5AdminWriteOps.includes(op)&&!admin)return reply(403,{error:'Only Admin or Super Admin may perform this operation'});
+    if(op==='proof_upload'){
+     const allowedMimes={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'};
+     if(!uuid(d.customer_id)||typeof d.content_base64!=='string'||!Object.hasOwn(allowedMimes,d.mime))return reply(400,{error:'Upload JPG, PNG, WebP, or PDF proof with valid customer'});
+     const rawB64=d.content_base64.replace(/^data:[^;]+;base64,/i,'');
+     const buf=Buffer.from(rawB64,'base64');
+     if(!buf.length||buf.length>3*1024*1024)return reply(413,{error:'Proof file must be under 3 MB'});
+     const ext=allowedMimes[d.mime];
+     const objKey=`${d.customer_id}/${randomBytes(16).toString('hex')}.${ext}`;
+     await db.uploadPrivateObject('r5-payment-proofs',objKey,buf,d.mime);
+     const proof_sha256=createHash('sha256').update(buf).digest('hex');
+     return reply(200,{result:{proof_provider:'SUPABASE_STORAGE',proof_ref:objKey,proof_mime:d.mime,proof_sha256}});
+    }
+    if(op==='proof_signed_url'){
+     if(!admin)return reply(403,{error:'Only Admin or Super Admin may view private payment proof'});
+     if(!validProof('SUPABASE_STORAGE',d.proof_ref))return reply(400,{error:'Invalid private storage key'});
+     return reply(200,{result:{url:await db.signPrivateObject('r5-payment-proofs',d.proof_ref.trim(),120)}});
+    }
+    if(op==='customer_workspace'&&!uuid(d.customer_id))return reply(400,{error:'Invalid customer_id'});
+    if(['first_payment_save','payment_save'].includes(op)){
+     if(!uuid(d.customer_id)||!validMoney(d.amount)||!validDate(d.received_date))return reply(400,{error:'Enter valid customer, positive amount and payment date'});
+     if(!validProof(d.proof_provider,d.proof_ref))return reply(400,{error:'Invalid payment proof reference'});
+    }
+    if(op==='payment_divide'&&(!uuid(d.canonical_receipt_id)||!Array.isArray(d.allocations)||!d.allocations.length))return reply(400,{error:'Select a receipt and service split amounts'});
+    if(op==='refund_save'&&(!uuid(d.customer_id)||!validMoney(d.refund_amount)||!validReason(d.reason)||!['CONTINUE','ON_HOLD','PERMANENTLY_CLOSED'].includes(d.post_status)))return reply(400,{error:'Enter valid refund details, reason, and post-refund status'});
+    if(op==='service_close'&&(!uuid(d.r4_service_id)||!validReason(d.reason)||d.operational_stop_confirmed!==true))return reply(400,{error:'Confirm operational stop and enter closure reason'});
+    if(op==='note_add'&&(!uuid(d.customer_id)||typeof d.note_text!=='string'||!d.note_text.trim()||d.note_text.length>3000||!validProof(d.attachment_provider,d.attachment_ref)))return reply(400,{error:'Enter note text (max 3000 chars) and valid attachment'});
+    if(op==='creative_save'&&(!uuid(d.r4_service_id)||typeof d.gdrive_url!=='string'||!/^https:\/\/[^\s]+$/.test(d.gdrive_url.trim())))return reply(400,{error:'Enter a valid HTTPS Google Drive link'});
+    return reply(200,{result:await db.rpc('r5_operations',{p_hash,p_action:op,p_data:d})});
    }
    if(b.action==='payment_planner'){
     if(!me.roles?.some(r=>r==='ADMIN'||r==='SUPER_ADMIN')||b.targetId!==undefined||b.module!==undefined)return reply(403,{error:'Payment settings are restricted to the owner workspace'});

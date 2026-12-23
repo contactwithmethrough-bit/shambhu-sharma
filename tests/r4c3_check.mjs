@@ -22,11 +22,11 @@ const crmIdx = deferScripts.findIndex(s => /\/crm\.js(\?|$)/.test(s));
 assert.ok(r4Idx !== -1 && crmIdx !== -1 && r4Idx < crmIdx, `Load order bug: ${r4Idx} < ${crmIdx}`);
 console.log('PASS: script_defer_order_r4_before_crm', `(${r4Idx} < ${crmIdx})`);
 
-// 3. Cache-busting version tags (?v=r4d-1)
-for (const tag of ['r4-payment-panel.js?v=r4d-1', 'crm.js?v=r4d-1', 'r4-payment-panel.css?v=r4d-1', 'crm-ui1577-contrast.js?v=r4d-1']) {
+// 3. Cache-busting version tags (?v=r5-1)
+for (const tag of ['r4-payment-panel.js?v=r5-1', 'crm.js?v=r5-1', 'r4-payment-panel.css?v=r5-1', 'smart-workspace.css?v=r5-1', 'crm-ui1577-contrast.js?v=r4d-1']) {
   assert.ok(html.includes(tag), 'Missing cache tag: ' + tag);
 }
-console.log('PASS: cache_version_tags_r4d1');
+console.log('PASS: cache_version_tags_r5_1');
 
 // 4. Single Payment History & no standalone Payment Management module
 assert.ok(!crmJs.includes("readButton('Payment Management'"), 'No standalone Payment Management nav allowed');
@@ -42,11 +42,10 @@ assert.ok(r4Css.includes('scroll-padding-bottom: max(84px'), 'Missing mobile flo
 assert.ok(r4Css.includes('var(--da74-text, inherit)'), 'Must reuse CRM theme primary text token');
 console.log('PASS: theme_status_bar_currency_and_mobile_clearance');
 
-// 6. Unified payment integrity, Audit Mode, idempotency, VOID_RECEIPT & service-wise assignments
-for (const op of ['receipt_record', 'receipt_verify', 'payment_allocate', 'correction_request', 'correction_confirm', 'correction_reject', 'account_save', 'assign_developer', 'service_promise_set', 'service_hold', 'service_resume_authorize', 'service_schedule_fee_change', 'service_first_live_approve', 'service_mark_live', 'service_resume_live']) {
-  assert.ok(r4Js.includes("'" + op + "'"), 'Missing R4B action hook: ' + op);
+// 6. Unified payment integrity, Audit Mode, idempotency, cancellation, refunds & service-wise assignments
+for (const op of ['first_payment_save', 'payment_save', 'payment_divide', 'receipt_cancel', 'receipt_edit', 'refund_save', 'service_close', 'assignments_save', 'account_save', 'service_promise_set', 'service_hold', 'service_resume_authorize', 'service_schedule_fee_change', 'service_first_live_approve', 'service_mark_live', 'service_resume_live']) {
+  assert.ok(r4Js.includes("'" + op + "'"), 'Missing R5/R4B action hook: ' + op);
 }
-assert.ok(r4Js.includes('VOID_RECEIPT'), 'Must use VOID_RECEIPT for receipt cancellation');
 assert.ok(r4Js.includes('idempotency_key'), 'Writes must supply idempotency_key');
 assert.ok(r4Js.includes('mountUnifiedPayments') && r4Js.includes('mountUnifiedAssignments'), 'Missing unified mount hooks');
 assert.ok(r4Js.includes('!r.isAudit'), 'Missing Audit Mode UI write guards');

@@ -304,7 +304,8 @@ const da88ReadOps={
  leads:['list','detail','history'],
  weekly_reports:['list','detail','history'],
  monthly_reports:['list','detail','history'],
- scoreboard:['read'],followup_monitor:['read'],daily_entry:['read'],payment_planner:['read'],payment_correction:['history'],r3d_customer:['source_read','deleted_list'],customer_workspace:['list','read','read_project','my']
+ scoreboard:['read'],followup_monitor:['read'],daily_entry:['read'],payment_planner:['read'],payment_correction:['history'],r3d_customer:['source_read','deleted_list'],customer_workspace:['list','read','read_project','my'],
+ r5:['customer_workspace','notifications_list']
 };
 function da88Delete(key){const old=da88Ram.get(key);if(old){da88Bytes-=old.bytes;da88Ram.delete(key)}}
 function da88Clear(){da88Generation++;r3fClearWarm();da88Ram.clear();da88Bytes=0}
@@ -594,7 +595,13 @@ async function restoreNavFrame(prev,parents){
   }
  }finally{navRestoring=false;navRestoreFrame=null;syncNav();}
 }
-async function navBack(){if(!me)return;if(!navStack.length){if(accountView)await exitAccountView();return;}await restoreNavFrame(navStack.at(-1),navStack.slice(0,-1));}
+async function navBack(){
+ if(!me)return;
+ if(window.daR4Panel?.handleBack?.())return;
+ if(window.daR4Panel?.confirmLeaveDirty?.()===false)return;
+ if(!navStack.length){if(accountView)await exitAccountView();return;}
+ await restoreNavFrame(navStack.at(-1),navStack.slice(0,-1));
+}
 async function navParent(fn){
  const parents=[...navStack];
  navReturning=true;
@@ -653,6 +660,7 @@ function drainBrowserNavigation(){
  });
 }
 window.addEventListener('popstate',event=>{
+ if(window.daR4Panel?.handlePopstate?.(event))return;
  const state=browserFrame(event.state);
  if(navExpected&&state?.id===navExpected.id&&state.epoch===navExpected.epoch){navExpected.finish();return;}
  if(!me)return;
@@ -661,7 +669,19 @@ window.addEventListener('popstate',event=>{
  if(navExpected)navExpected.finish();
  drainBrowserNavigation();
 });
-$('workspaceBack').addEventListener('click',()=>navStack.length?runRead(navBack):run(navBack));
+if(window.Capacitor?.Plugins?.App?.addListener){
+ try{
+  window.Capacitor.Plugins.App.addListener('backButton',()=>{
+   if(window.daR4Panel?.handleBack?.())return;
+   if(navStack.length)void runRead(navBack);
+   else if(accountView)void run(navBack);
+  });
+ }catch{}
+}
+$('workspaceBack').addEventListener('click',()=>{
+ if(window.daR4Panel?.handleBack?.())return;
+ return navStack.length?runRead(navBack):run(navBack);
+});
 
 function show(id){if(auditMode&&['change','reset'].includes(id))throw Error('Audit Mode is read-only.');for(const s of sections)$(s).hidden=s!==id;if(id==='users')navEnter('users',async()=>{show('users');await loadUsers();});if(id==='change')navEnter('change',()=>show('change'));if(id==='reset')navEnter('reset',async()=>{target=null;$('resetForm').reset();show('users');await loadUsers();});}
 function appendLoadedContent(root,content){root.append(content);queueTablesIn(content);}
@@ -714,7 +734,7 @@ const accountReads={core:['options','list','detail','summary'],campaigns:['list'
 async function api(action,body={},signal){
  const ctx=accountView;
  if(auditMode&&action!=='logout'&&action!=='me'&&action!=='listUsers'){
-  const permitted={...accountReads,payment_planner:['read'],core:[...accountReads.core,'directory','payment_log'],leads:[...accountReads.leads,'portal_links'],customer_workspace:['list','read','read_project'],smart_import:[],r4_foundation:['audit_summary','check_service_access'],r4_payments:['accounts_list','service_detail','package_detail','receipt_detail','customer_ledger','list_overdue','audit_log','correction_history'],r4_payment_views:['overview_summary','customers_billing_list','receipts_list','list_upcoming_renewals','promises_list','service_reminder_read','developer_services_list']};
+  const permitted={...accountReads,payment_planner:['read'],core:[...accountReads.core,'directory','payment_log'],leads:[...accountReads.leads,'portal_links'],customer_workspace:['list','read','read_project'],smart_import:[],r4_foundation:['audit_summary','check_service_access'],r4_payments:['accounts_list','service_detail','package_detail','receipt_detail','customer_ledger','list_overdue','audit_log','correction_history'],r4_payment_views:['overview_summary','customers_billing_list','receipts_list','list_upcoming_renewals','promises_list','service_reminder_read','developer_services_list'],r5:['customer_workspace','notifications_list','proof_signed_url']};
   if(!Object.hasOwn(permitted,action)||!permitted[action].includes(body.op))throw Error('Audit Mode is read-only.');
  }
  if(!ctx||action==='logout')return rawApi(action,body,signal);
@@ -1340,13 +1360,7 @@ function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p){
  function select(name,user=false){
   if(!panels.has(name))name='overview';
   const previous=active;
-  if(user&&previous!==name){
-   const parent=navCurrent;da89Save();
-   const state=navCopy(viewState),route=name==='overview'?baseKey:baseKey+':tab:'+name;
-   navEnter(route,()=>{viewState=navCopy(state);return openDetail(p.id,true,name);});
-   if(parent?.da90ReadGeneration===da90Generation)navCurrent.da90ReadGeneration=da90Generation;
-   navCurrent.da89Ready=true;
-  }
+  // R5 Level-Based Navigation: switching across the 7 tabs remains at Level 2 (no history push).
   active=name;cpRemember={key,tab:name};
   const curTheme=document.documentElement.dataset.da77Theme||'',nextPane=panels.get(name);
   const tabSameTheme=nextPane?._da77Theme===curTheme;
@@ -1357,24 +1371,29 @@ function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p){
   };
   if(tabSameTheme&&window.da77Contrast?.withSuspended)window.da77Contrast.withSuspended(applyTabDOM);
   else {applyTabDOM();if(nextPane)nextPane._da77Theme=curTheme;}
-  if(user&&previous!==name){da89RememberControls(navCurrent);r3fAnimatePane(panels.get(name),false);}
+  if(user&&previous!==name){if(navCurrent)da89RememberControls(navCurrent);r3fAnimatePane(panels.get(name),false);}
   else if(!user&&navRestoring&&previous!==name){r3fAnimatePane(panels.get(name),true);}
  }
- // Original roles, assignment timestamps, billing edits and progress Save actions remain in their original nodes.
+ // R5 Exact 3-Row Workflow Tab Order:
+ // Row 1: Overview, Customer, Payments
+ // Row 2: Services, Assignments, Work progress
+ // Row 3: Tracking & notes
  add('overview','Overview',[overview]);
  const contact=el('div','','d-profile');contact.append(profile);add('customer','Customer',[contact]);
+ if(payment)add('payments','Payments',[payment]);
+ else{const payFallback=el('section','','dp-planner pv2');payFallback.id='paymentLedger';payFallback.append(el('div','','pv2-body'));add('payments','Payments',[payFallback]);}
+ const svcHost=el('div','','d-profile cp-services');
  if(serviceNodes.length){
-  const svc=el('div','','d-profile cp-services');
-  // The service editor remains directly reachable, but is folded for operational records.
-  for(const node of serviceNodes){if(p.state==='OPERATIONAL'&&node.querySelector('form')){const fold=el('details','','cp-edit-service');fold.append(el('summary','Add or update service'),node);svc.append(fold);}else svc.append(node);}
-  add('services','Services',[svc]);
+  for(const node of serviceNodes){if(p.state==='OPERATIONAL'&&node.querySelector('form')){const fold=el('details','','cp-edit-service');fold.append(el('summary','Add or update service'),node);svcHost.append(fold);}else svcHost.append(node);}
  }
+ add('services','Services',[svcHost]);
  add('team','Assignments',[team]);
  const tracking=[];
  for(const node of workNodes){
   for(const group of [...node.children])if(group.dataset?.cpGroup==='tracking'||group.dataset?.cpGroup==='notes')tracking.push(group);
  }
- add('work','Work progress',workNodes);add('tracking','Tracking & notes',tracking);if(payment)add('payments','Payments',[payment]);
+ const workHost=el('div','','r5-work-host');if(workNodes.length)workHost.append(...workNodes);add('work','Work progress',[workHost]);
+ const trackHost=el('div','','r5-tracking-host');if(tracking.length)trackHost.append(...tracking);add('tracking','Tracking & notes',[trackHost]);
  // All overview values are drawn from fields already shown in the authorized detail renderer.
  const metrics=el('div','','cp-kpis');
  const metric=(label,val,sub,tone='')=>{const c=el('div','','cp-kpi '+tone);c.append(el('span',label),el('strong',textOrDash(val)),el('small',sub||''));metrics.append(c);};
@@ -1409,12 +1428,25 @@ function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p){
  profileWorkspace.remove();const shell=el('div','','sw-shell');shell.append(sidebar,content);studio.replaceChildren(shell);studio.classList.add('cp-workspace','sw-workspace');
  // Compact original header, preserving its buttons and status.
  const header=el('div','','cp-project-header');for(const node of [...root.children]){if(node===studio)break;header.append(node);}root.insertBefore(header,studio);
- if(payment){
+ {
   const hero=el('div','','sw-hero'),identity=el('div','','sw-hero-identity'),controls=el('div','','sw-hero-actions');
   identity.append(el('h2',p.customer.display_name),el('span',textOrDash(p.customer.business_name)),el('small',p.state+swLiveSuffix(p)));hero.append(identity);
-  if(payment.cpAddPrimary){const b=el('button',payment.cpAddLabel||'+ Add payment','sw-hero-add');b.type='button';b.onclick=payment.cpAddPrimary;controls.append(b);}
-  const pay=el('button','Payments','sw-hero-pay');pay.type='button';pay.onclick=()=>run(()=>select('payments',true),pay);controls.append(pay);hero.append(controls);
+  if(!accountView&&privileged()&&editable()){
+   const b=el('button',payment?.cpAddLabel||'+ Add payment','sw-hero-add');b.type='button';
+   b.onclick=()=>{
+    if(window.daR4Panel?.openUnifiedPaymentEntry&&p.customer?.id)void window.daR4Panel.openUnifiedPaymentEntry(p,()=>openDetail(p.id,false,active));
+    else if(payment?.cpAddPrimary)payment.cpAddPrimary();
+    else select('payments',true);
+   };
+   controls.append(b);
+  }
+  const pay=el('button','Payments','sw-hero-pay');pay.type='button';pay.onclick=()=>run(()=>select('payments',true),pay);controls.append(pay);
+  if(!accountView&&window.daR4Panel?.renderNotificationBell){const bellSlot=el('span','','r5-bell-slot');controls.append(bellSlot);window.daR4Panel.renderNotificationBell(bellSlot);}
+  hero.append(controls);
   header.querySelector('.pf-title')?.remove();header.querySelector(':scope > .muted')?.remove();header.append(hero);
+ }
+ if(!accountView&&window.daR4Panel&&p.customer?.id){
+  window.daR4Panel.mountR5CustomerWorkspace?.({root,p,registry,servicesHost:panels.get('services'),teamHost:panels.get('team'),workHost:panels.get('work'),trackingHost:panels.get('tracking'),paymentHost:panels.get('payments'),overviewHost:overview,refreshProject:()=>openDetail(p.id,false,active)});
  }
 
  root.cpSelectTab=select;
