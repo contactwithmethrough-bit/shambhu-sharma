@@ -1,8 +1,8 @@
 # Digital Adbird CRM — Phase R4C.3 Central Payment Dashboard & Customer Service-Wise Billing Checkpoint
 
-- **Baseline Commit:** `954ef63` → **Deployed Commit:** `ccbd70abee7c8305c64b8dbce0bd24e1d468dedd` (`ccbd70a`)
+- **Baseline Commit:** `ccbd70a` → **Deployed Commit:** `b3156bdfac3efcfd6cd2b2f0b585cf65d3642909` (`b3156bd`, R4C.3.1 Visibility Hotfix)
 - **Branch:** `main`
-- **Status:** **Committed, pushed & auto-deployed to Vercel (`dpl_CNjtatuAvzYV9gt4oL2PCQkYWfYf`, `READY`). Live CSS/JS assets verified HTTP `200`. Manual authenticated panel-wise testing pending. R4C.4 NOT started.**
+- **Status:** **R4C.3.1 committed, pushed & auto-deployed to Vercel (`dpl_HjH7NS7ZFKzJ2FP1LXwJzyxCASQd`, `READY`). Live CSS/JS assets & fixes verified HTTP `200`. Manual authenticated panel-wise testing pending. R4C.4 NOT started.**
 - **Approved R4C.1 Preview Backup Path:** `C:\DigitalAdbird-App\R4C_HANDOVER_20261223_144045`
 - **Staging Database:** `kudegfuoyuvneflouozl` (unchanged; canonical verified cash baseline `₹56,580`; `email_dispatch_enabled = false`)
 
@@ -85,9 +85,21 @@ After commit/push/deploy of R4C.3, test manually using authorized CRM logins (do
   - [`tests/r4c3_check.mjs`](tests/r4c3_check.mjs) (sanitized static integration checks)
   - [`PHASE_R4C3_DASHBOARD_BILLING_CHECKPOINT.md`](PHASE_R4C3_DASHBOARD_BILLING_CHECKPOINT.md)
   - [`MASTER_CHECKPOINT.md`](MASTER_CHECKPOINT.md)
-- **Uncommitted (post-deployment checkpoint updates + R4C.3.1 Visibility Hotfix):** `MASTER_CHECKPOINT.md`, `PHASE_R4C3_DASHBOARD_BILLING_CHECKPOINT.md`, `crm/index.html`, `crm/crm.js`, `crm/r4-payment-panel.js`, `tests/r4c3_check.mjs`.
+- **Committed in `b3156bd` (R4C.3.1):** `crm/index.html`, `crm/crm.js`, `crm/r4-payment-panel.js`, `tests/r4c3_check.mjs`, `MASTER_CHECKPOINT.md`, `PHASE_R4C3_DASHBOARD_BILLING_CHECKPOINT.md`.
+- **Uncommitted (post-deployment checkpoint updates):** `MASTER_CHECKPOINT.md`, `PHASE_R4C3_DASHBOARD_BILLING_CHECKPOINT.md`.
 
-## 7. R4C.3.1 Visibility Hotfix (Local, Uncommitted)
+## 7. R4C.3.1 Visibility Hotfix (Committed, Pushed & Deployed)
+
+- **Vercel Auto-Deployment (reused, no manual deploy):**
+  - Deployment ID: `dpl_HjH7NS7ZFKzJ2FP1LXwJzyxCASQd` (`READY`, `target: production`, `branch: main`)
+  - URL: `https://shambhu-sharma-lgg4z6ez7-digital-adbird.vercel.app`
+  - Live CRM Alias: `https://app.digitaladbird.com` (also `https://shambhu-sharma-ecru.vercel.app`, `https://shambhu-sharma-digital-adbird.vercel.app`, `https://shambhu-sharma-git-main-digital-adbird.vercel.app`)
+  - Verified Git SHA: `b3156bdfac3efcfd6cd2b2f0b585cf65d3642909` (`b3156bd`)
+  - Live Asset Probes (`https://app.digitaladbird.com`):
+    - `/crm/index.html`: `200` (`r4Idx=5`, `crmIdx=6`, `orderOK=true`, `cssTag=true`)
+    - `/crm/crm.js?v=r4c31-1`: `200` (`365009` bytes, `mountAfterCompact=true`, `dedupeOK=true`)
+    - `/crm/r4-payment-panel.js?v=r4c31-1`: `200` (`40122` bytes, `pendingNotice=true`)
+    - `/crm/r4-payment-panel.css?v=r4c31-1`: `200` (`14575` bytes)
 
 - **Defects Fixed:**
   1. **Script load order (`crm/index.html`):** Moved `r4-payment-panel.js` before `crm.js` (`defer` index `5 < 6`) so `window.daR4Panel` exists when `crm.js` runs `daR4Panel.configure(...)`.

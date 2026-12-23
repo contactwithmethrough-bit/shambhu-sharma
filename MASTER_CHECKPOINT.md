@@ -1,10 +1,11 @@
 # Digital Adbird CRM — Master Checkpoint
 
 - **Repository:** `C:\DigitalAdbird-App\UI1574_Main`
-- **Git Baseline HEAD:** `ccbd70a` (*CRM R4C.3 - Complete Payment Dashboard and Customer Billing Integration*)
+- **Git Baseline HEAD:** `b3156bd` (*CRM R4C.3.1 - Fix Payment Dashboard Initialization and Customer Billing Mount*)
 - **Target Staging Database:** `kudegfuoyuvneflouozl` (`digital-adbird-crm-staging`), **PostgreSQL `17.12.0.002`**
 - **Approved R4C.1 Preview Backup:** `C:\DigitalAdbird-App\R4C_HANDOVER_20261223_144045`
-- **Latest Verified Milestone:** **R4C.3.1 Visibility Hotfix implemented locally (uncommitted) on top of deployed `ccbd70a` (`dpl_CNjtatuAvzYV9gt4oL2PCQkYWfYf`).** Fixes `defer` load order (`r4-payment-panel.js` before `crm.js`), `compactProjectWorkspace` DOM wipe of `r4Slot`, cache tags (`?v=r4c31-1`), and non-misleading legacy pending-activation empty state (`8/8` checks PASS). Commit/push/deploy & manual live testing pending.
+- **Architecture Decision:** **"Single existing Payment History module. Original CRM design retained. R4 features integrated in place. No separate Payment Management module."**
+- **Latest Verified Milestone:** **R4C.3.2 in-place integration fix completed locally (uncommitted) on top of deployed `b3156bd` (`dpl_HjH7NS7ZFKzJ2FP1LXwJzyxCASQd`).** Original `Payment History` screen retained as default with compact in-place tabs (`Payment History`, `Customer Billing`, `Outstanding`, `Renewals`, `Payment Promises`); `Customer Details` routes to `Open Payment History`; `PRIMARY_DEV`/`MAJOR_DEV` eligibility mounted in existing `Primary/Major Project` screens; `daR4Panel.open` removed (`9/9` checks PASS). Commit/deploy & manual live QA pending.
 
 ## Verified Milestone Chain
 
@@ -14,7 +15,10 @@
 | R4A Foundation | `8e33fe9` / [`20261223010000_r4a_service_billing_foundation.sql`](supabase/migrations/20261223010000_r4a_service_billing_foundation.sql) | Committed & installed on staging | `12` RLS-locked tables, `8` triggers, `44/44` rollback tests; all `9` `prosrc` MD5 hashes unchanged |
 | R4B Payment Engine | `10964e0` / [`20261223020000_r4b_service_payment_engine.sql`](supabase/migrations/20261223020000_r4b_service_payment_engine.sql) | Committed & installed on staging ONLY | `8` RLS-locked tables, `4` triggers, `10` functions (`da_crm_r4_payments` `service_role`-only), `35/35` staging rollback tests, `10/10` PG `17.12` multi-session concurrency tests, recorded in `schema_migrations` as `20261223020000` |
 | R4C.2 API Integration | `328f10b` / [`api/crm.mjs`](api/crm.mjs) & [`20261223030000_r4c2_read_aggregates.sql`](supabase/migrations/20261223030000_r4c2_read_aggregates.sql) | Committed, pushed, installed on staging & deployed (`dpl_5NCUb8GnrHt1eyREcWZNJWckMMiC`) | `SHA-256: CE3988E7B560D3D41B9B7B06BA2B7E5A6F134FB093F52BA7390AB9FF630D9ED3`; `36/36` staging rollback SQL tests PASS, `12/12` mocked API tests PASS, `9/9` live pre-auth HTTP probes PASS on `https://app.digitaladbird.com/api/crm`; authenticated live HTTP tests pending |
-| R4C.3 Read-Only Payment UI | `ccbd70a` + uncommitted R4C.3.1 hotfix / [`crm/index.html`](crm/index.html), [`crm/crm.js`](crm/crm.js), [`crm/r4-payment-panel.js`](crm/r4-payment-panel.js), [`tests/r4c3_check.mjs`](tests/r4c3_check.mjs) | **R4C.3 deployed (`dpl_CNjtatuAvzYV9gt4oL2PCQkYWfYf`); R4C.3.1 hotfix local (uncommitted)** | Fixed `defer` order (`5 < 6`), `r4Slot` mount survival & dedupe after `compactProjectWorkspace`, `?v=r4c31-1` cache tags, and non-misleading legacy empty state; `8/8` reproducible checks PASS; manual live testing pending |
+| R4C.3 Read-Only Payment UI | `b3156bd` (R4C.3.1 hotfix over `ccbd70a`) / [`crm/index.html`](crm/index.html), [`crm/crm.js`](crm/crm.js), [`crm/r4-payment-panel.js`](crm/r4-payment-panel.js), [`tests/r4c3_check.mjs`](tests/r4c3_check.mjs) | **Committed, pushed & deployed (`dpl_HjH7NS7ZFKzJ2FP1LXwJzyxCASQd`, `READY`)** | Fixed `defer` order (`5 < 6`), `r4Slot` mount survival & dedupe after `compactProjectWorkspace`, `?v=r4c31-1` cache tags, and non-misleading legacy empty state; `8/8` local checks PASS; live asset probes HTTP `200` PASS; manual live testing pending |
+
+| R4C.3.2 Existing UI Upgrade | [`PHASE_R4C32_UNIFIED_UI_CHECKPOINT.md`](PHASE_R4C32_UNIFIED_UI_CHECKPOINT.md) / [`crm/crm.js`](crm/crm.js), [`crm/index.html`](crm/index.html), [`crm/r4-payment-panel.js`](crm/r4-payment-panel.js), [`crm/r4-payment-panel.css`](crm/r4-payment-panel.css), [`tests/r4c3_check.mjs`](tests/r4c3_check.mjs) | **Local (uncommitted) — `9/9` checks PASS** | Removed standalone `Payment Management` nav; retained original `Payment History` & CRM design; plain-English labels, removed source filters, swipe/drag tabs, compact mobile `Refresh`, `?v=r4c32-1` |
+| R4 Unified Plan | [`PHASE_R4_UNIFIED_PAYMENT_CHECKPOINT.md`](PHASE_R4_UNIFIED_PAYMENT_CHECKPOINT.md) | **Approved (in-place upgrade)** | Single existing `Payment History` module backed by R4A/R4B; sequence `R4C.3.2 → R4C.4 → R4C.5 → R4D → Final QA` |
 
 ## Current Verified Staging Snapshot (`kudegfuoyuvneflouozl`)
 
@@ -36,9 +40,11 @@
 - [`PHASE_R4B_PAYMENT_ENGINE_CHECKPOINT.md`](PHASE_R4B_PAYMENT_ENGINE_CHECKPOINT.md) (updated with atomic staging install & verification)
 - [`MASTER_CHECKPOINT.md`](MASTER_CHECKPOINT.md) (this file)
 
-## Remaining Scope (NOT Started)
+## Remaining Scope (Revised — Awaiting Owner Approval)
 
-- **R4C:** Backend API wiring (`api/crm.mjs`) connecting `public.da_crm_r4_payments` and `public.da_crm_r4_foundation` behind existing server-side auth, plus optional Supabase Storage bucket wiring for receipt screenshots.
-- **R4D:** Service-wise frontend UI screens & legacy backfill/review workflows (Admin-reviewed `PRIMARY/OTHER`, `MAJOR/RECURRING`, `CANCEL/PENDING` correction, ambiguous multi-service verified receipts — zero auto-splitting).
-- **R4E:** Reminder/email dispatch enablement review (`c61_dispatch_control.enabled` remains `false`).
-- **Production cutover:** Deferred until R4B–R4E complete and are explicitly approved.
+- **R4C.3.2:** Unified payment UI cleanup, plain-English labels (backend enums unchanged), horizontal swipe + desktop drag tabs, compact mobile `Refresh`, spacing & floating-nav clearance, Co/Dark/Light contrast, honest empty states.
+- **R4C.4:** Replace legacy `Add Payment` with single reusable R4B form (receiving account, GST, purpose, UTR, private proof), verification queue (`VOID_RECEIPT` rejection), multi-service allocation, and receiving account management.
+- **R4C.5:** Per-service developer assignment/reassignment, installments, renewals, promises, unified audited corrections, lifecycle controls, and Payment Planner re-keying (email dispatch remains OFF).
+- **R4D:** Backup + controlled demo-data migration (manual review for ambiguous rows, zero auto-splitting), `₹56,580` reconciliation, and retirement of legacy parallel write paths.
+- **Final Acceptance Testing:** Manual role-wise (`SUPER_ADMIN`, `ADMIN`, `RM`, `PRIMARY_DEV`, `MAJOR_DEV`, `Audit Mode`) and mobile/landscape/desktop theme QA.
+- **Production cutover:** Deferred until R4C.3.2–R4D and final manual QA are explicitly approved.

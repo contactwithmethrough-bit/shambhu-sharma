@@ -1,5 +1,5 @@
-/* Digital Adbird CRM — R4C.3 Central Payment Management & Customer Service-Wise Billing
- * Strictly READ-ONLY frontend layer over R4A/R4B/R4C.2 server-side APIs.
+/* Digital Adbird CRM — Unified Payment History & Customer Service-Wise Billing
+ * Reusable read-only view layer over the unified payment backend.
  * ZERO hardcoded financial values, ZERO write operations, ZERO secret/cookie reads.
  */
 (() => {
@@ -159,15 +159,47 @@
   const payCall = (op, data = {}, signal) => host.api('r4_payments', { op, data }, signal).then(x => x.result);
   const foundCall = (op, data = {}, signal) => host.api('r4_foundation', { op, data }, signal).then(x => x.result);
 
+  // Attach horizontal mouse-drag scrolling (desktop) without accidental text selection
+  function bindTabScroll(strip) {
+    let down = false, startX = 0, startScroll = 0, moved = false;
+    strip.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      down = true; moved = false; startX = e.clientX; startScroll = strip.scrollLeft;
+    });
+    strip.addEventListener('pointermove', e => {
+      if (!down) return;
+      const dx = e.clientX - startX;
+      if (Math.abs(dx) > 4) {
+        moved = true;
+        strip.classList.add('dragging');
+      }
+      if (moved) strip.scrollLeft = startScroll - dx;
+    });
+    const end = () => {
+      down = false;
+      strip.classList.remove('dragging');
+    };
+    strip.addEventListener('pointerup', end);
+    strip.addEventListener('pointercancel', end);
+    strip.addEventListener('pointerleave', end);
+    strip.addEventListener('click', e => {
+      if (moved) {
+        e.preventDefault();
+        e.stopPropagation();
+        moved = false;
+      }
+    }, true);
+  }
+
   // ---------------------------------------------------------------------------
-  // Central Payment Management Panel
+  // Reusable Payment History & Service-Wise Billing Views
   // ---------------------------------------------------------------------------
   function open(tab = null, params = {}) {
     if (!host) return;
     const user = host.getUser();
     const r = roleInfo(user);
     if (!r.isAdmin && !r.isRM && !r.isDev) {
-      host.showMessage('Payment Management is unavailable for this account.');
+      host.showMessage('Payment details are unavailable for this account.');
       return;
     }
     const defaultTab = r.isAdmin ? 'overview' : r.isRM ? 'overdue' : 'dev_services';
@@ -195,28 +227,36 @@
     const head = el('div', '', 'r4c3-head');
     const titleBox = el('div');
     titleBox.append(
-      el('h1', r.isDev ? 'Assigned Services Status' : 'Payment Management', 'r4c3-title'),
-      el('p', r.isAudit ? 'Read-only Audit Mode · Canonical R4 data' : r.isDev ? 'Non-financial eligibility flags only' : r.isRM ? 'Assigned customers only · Receipts redacted' : 'Read-only R4 canonical dashboard · Write actions arrive in R4C.4', 'r4c3-sub')
+      el('h1', r.isDev ? 'Assigned Services Status' : 'Payment History', 'r4c3-title'),
+      el('p', r.isAudit ? 'Read-only Audit Mode' : r.isDev ? 'Work eligibility status only' : r.isRM ? 'Assigned customers only · Receipt details restricted' : 'Service-wise billing & payment records', 'r4c3-sub')
     );
     const hActs = el('div', '', 'r4c3-actions');
-    hActs.append(btn('Refresh', () => open(activeTab, params)));
+    hActs.append(btn('Refresh', () => open(activeTab, params), 'r4c3-btn r4c3-refresh'));
     head.append(titleBox, hActs);
     container.append(head);
 
     if (tabs.length > 1) {
       const strip = el('div', '', 'r4c3-tabs');
       strip.setAttribute('role', 'navigation');
-      strip.setAttribute('aria-label', 'Payment Management sections');
+      strip.setAttribute('aria-label', 'Payment History sections');
+      let activeBtn = null;
       for (const [k, label] of tabs) {
         const tb = btn(label, () => open(k), 'r4c3-tab');
-        if (k === activeTab) tb.setAttribute('aria-current', 'page');
+        if (k === activeTab) {
+          tb.setAttribute('aria-current', 'page');
+          activeBtn = tb;
+        }
         strip.append(tb);
       }
+      bindTabScroll(strip);
       container.append(strip);
+      if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+        activeBtn.scrollIntoView({ inline: 'center', block: 'nearest' });
+      }
     }
 
     const body = el('div', '', 'r4c3-root');
-    body.append(el('div', 'Loading authorized R4 payment records…', 'r4c3-empty'));
+    body.append(el('div', 'Loading payment records…', 'r4c3-empty'));
     container.append(body);
 
     const showError = err => {
@@ -275,28 +315,28 @@
     const cb = ov.current_balances || {};
     const pv = ov.pending_verification || {};
     const uv = ov.unallocated_verified || {};
-    add('Verified Received', fmtINR(pc.verified_received_total), `Last ${days}d (${pc.verified_receipt_count ?? 0} receipts)`, 'green', 'history');
-    add('Total Outstanding', fmtINR(cb.total_outstanding), 'Current R4 balance', 'violet', 'overdue');
+    add('Verified Payment', fmtINR(pc.verified_received_total), `Last ${days}d (${pc.verified_receipt_count ?? 0} receipts)`, 'green', 'history');
+    add('Total Outstanding', fmtINR(cb.total_outstanding), 'Current balance due', 'violet', 'overdue');
     add('Overdue Payments', fmtINR(cb.overdue_total), 'Past original due date', 'red', 'overdue');
     add('Due Today', fmtINR(cb.due_today_total), fmtDate(ov.as_of_date), 'sky', 'overdue');
     add('Pending Verification', fmtINR(pv.total), `${pv.count ?? 0} awaiting bank check`, 'orange', 'history');
-    add('Unallocated Verified', fmtINR(uv.total), `${uv.count ?? 0} ready to allocate`, 'mint', 'history');
+    add('Payments Awaiting Allocation', fmtINR(uv.total), `${uv.count ?? 0} ready to allocate`, 'mint', 'history');
     body.append(kpis);
 
-    // Canonical Reconciliation (zero double-counting)
+    // Total Payment Summary (no double-counting)
     const gc = ov.canonical_cash_global || {};
     const leg = gc.legacy_and_intake || audit?.canonical_cash || {};
     const recon = el('section', '', 'r4c3-card');
-    recon.append(el('h3', 'Canonical Cash Reconciliation (No Double-Counting)'));
+    recon.append(el('h3', 'Total Payment Summary'));
     const rm = el('div', '', 'r4c3-metrics');
     rm.append(
-      metric('Legacy Unlinked', fmtINR(leg.unlinked_legacy_total)),
-      metric('Intake Verified', fmtINR(leg.intake_verified_total)),
-      metric('Linked Excluded', fmtINR(leg.linked_intake_tx_excluded_total)),
-      metric('R4 Direct Verified', fmtINR(gc.r4_direct_verified_total)),
-      metric('Canonical Total', fmtINR(gc.combined_non_double_counted_total))
+      metric('Existing Recorded', fmtINR(leg.unlinked_legacy_total)),
+      metric('Advance Verified', fmtINR(leg.intake_verified_total)),
+      metric('Excluded Linked', fmtINR(leg.linked_intake_tx_excluded_total)),
+      metric('New Direct Verified', fmtINR(gc.r4_direct_verified_total)),
+      metric('Total Verified Collection', fmtINR(gc.combined_non_double_counted_total))
     );
-    recon.append(rm, el('p', 'Period-based collections are separate from live balances. Pending/void receipts and allocations never inflate verified cash.', 'r4c3-sub'));
+    recon.append(rm, el('p', 'Period collections are separate from live balances. Pending verification, cancelled entries, and allocations are never double-counted.', 'r4c3-sub'));
     body.append(recon);
 
     const chartCard = el('section', '', 'r4c3-card');
@@ -333,7 +373,7 @@
 
     const rows = res.rows || [];
     if (!rows.length) {
-      body.append(el('div', 'No R4 service-wise customers match this filter yet. Existing legacy records remain in Payment History until R4D migration.', 'r4c3-empty'));
+      body.append(el('div', 'No service-wise billing records match this filter yet.', 'r4c3-empty'));
       return;
     }
 
@@ -365,7 +405,7 @@
     body.replaceChildren();
     if (r.isRM) body.append(el('div', 'RM scope: assigned customers only. Receipt metadata, bank details, and UTRs are redacted server-side.', 'r4c3-note'));
     if (!Array.isArray(rows) || !rows.length) {
-      body.append(el('div', 'No overdue R4 billing periods.', 'r4c3-empty'));
+      body.append(el('div', 'No overdue billing periods found.', 'r4c3-empty'));
       return;
     }
     body.append(buildTable(['Service', 'Period', 'Due Date', 'Remaining', 'Active Promise', 'Action'], rows.map(row => [
@@ -435,13 +475,11 @@
   async function loadHistory(body, isAlive, params) {
     const search = params.search || '';
     const ver = params.ver || '';
-    const src = params.src || '';
     const unalloc = params.unalloc === true;
     const offset = Number(params.offset || 0);
     const res = await viewsCall('receipts_list', {
       search,
       ...(ver ? { verification_state: ver } : {}),
-      ...(src ? { source_type: src } : {}),
       unallocated_only: unalloc,
       limit: 50,
       offset
@@ -453,28 +491,24 @@
     const inp = document.createElement('input');
     inp.type = 'search'; inp.placeholder = 'Search customer, business, or UTR…'; inp.value = search;
     const vSel = document.createElement('select');
-    vSel.setAttribute('aria-label', 'Verification status');
-    for (const [k, l] of [['', 'All verification'], ['VERIFIED', 'Verified'], ['PENDING', 'Pending'], ['VOID', 'Void']]) {
+    vSel.setAttribute('aria-label', 'Payment status');
+    for (const [k, l] of [['', 'All Payment Status'], ['VERIFIED', 'Verified Payment'], ['PENDING', 'Pending Verification'], ['VOID', 'Cancelled Entry']]) {
       const o = el('option', l); o.value = k; if (k === ver) o.selected = true; vSel.append(o);
     }
-    const sSel = document.createElement('select');
-    sSel.setAttribute('aria-label', 'Receipt source');
-    for (const [k, l] of [['', 'All sources'], ['R4_DIRECT', 'R4 Direct'], ['LEGACY_TX', 'Legacy Tx'], ['INTAKE_V3', 'Intake V3']]) {
-      const o = el('option', l); o.value = k; if (k === src) o.selected = true; sSel.append(o);
-    }
-    const go = btn('Apply', () => open('history', { search: inp.value.trim(), ver: vSel.value, src: sSel.value, unalloc, offset: 0 }), 'r4c3-btn primary');
-    const uBtn = btn(unalloc ? 'Unallocated Only ✓' : 'Unallocated Only', () => open('history', { search: inp.value.trim(), ver: vSel.value, src: sSel.value, unalloc: !unalloc, offset: 0 }), 'r4c3-chip');
+    const go = btn('Apply', () => open('history', { search: inp.value.trim(), ver: vSel.value, unalloc, offset: 0 }), 'r4c3-btn primary');
+    const uBtn = btn(unalloc ? 'Unassigned Payments Only ✓' : 'Unassigned Payments Only', () => open('history', { search: inp.value.trim(), ver: vSel.value, unalloc: !unalloc, offset: 0 }), 'r4c3-chip');
     uBtn.setAttribute('aria-pressed', String(unalloc));
-    bar.append(inp, vSel, sSel, uBtn, go);
+    bar.append(inp, vSel, uBtn, go);
     body.append(bar);
 
     const rows = res.rows || [];
     if (!rows.length) {
-      body.append(el('div', 'No canonical R4 receipts match the selected filters.', 'r4c3-empty'));
+      body.append(el('div', 'No service-wise payment receipts match the selected filters yet.', 'r4c3-empty'));
       return;
     }
 
-    body.append(buildTable(['Customer', 'Amount', 'Source', 'Mode / Account', 'Reference', 'Verify', 'Allocated', 'Date', 'Flags', 'Action'], rows.map(row => {
+    const verLabel = v => v === 'VERIFIED' ? 'Verified Payment' : v === 'PENDING' ? 'Pending Verification' : v === 'VOID' ? 'Cancelled Entry' : textOrDash(v);
+    body.append(buildTable(['Customer', 'Amount', 'Mode / Account', 'Reference', 'Status', 'Allocated', 'Date', 'Flags', 'Action'], rows.map(row => {
       const b = row.balance || {};
       const flags = el('div', '', 'r4c3-actions');
       if (row.has_pending_correction) flags.append(badge('CORRECTION PENDING', 'orange'));
@@ -483,10 +517,9 @@
       return [
         { label: 'Customer', val: `${row.customer_name} (${textOrDash(row.business_name)})`, span: true },
         { label: 'Amount', val: fmtINR(row.canonical_amount), cls: 'num' },
-        { label: 'Source', val: row.source_type },
         { label: 'Mode / Account', val: `${textOrDash(row.payment_method)} · ${textOrDash(row.receiving_account_label || row.receiving_account_code)}` },
         { label: 'Ref', val: row.transaction_ref },
-        { label: 'Verify', node: badge(row.verification_state, row.verification_state === 'VERIFIED' ? 'green' : row.verification_state === 'PENDING' ? 'orange' : 'red') },
+        { label: 'Status', node: badge(verLabel(row.verification_state), row.verification_state === 'VERIFIED' ? 'green' : row.verification_state === 'PENDING' ? 'orange' : 'red') },
         { label: 'Allocated', val: row.verification_state === 'VERIFIED' ? `${fmtINR(b.allocated)} / ${fmtINR(row.canonical_amount)}` : '—' },
         { label: 'Date', val: fmtDate(row.received_date) },
         { label: 'Flags', node: flags },
@@ -499,25 +532,26 @@
     const snap = await payCall('receipt_detail', { canonical_receipt_id: receiptId });
     const box = el('div', '', 'r4c3-detail-list');
     const c = snap.canonical || {}, d = snap.details || {}, b = snap.balance || {};
+    const statusText = c.verification_state === 'VERIFIED' ? 'Verified Payment' : c.verification_state === 'PENDING' ? 'Pending Verification' : c.verification_state === 'VOID' ? 'Cancelled Entry' : textOrDash(c.verification_state);
     const m = el('div', '', 'r4c3-metrics');
     m.append(
-      metric('Canonical Amount', fmtINR(c.canonical_amount)),
+      metric('Receipt Amount', fmtINR(c.canonical_amount)),
       metric('Allocated', fmtINR(b.allocated)),
-      metric('Remaining', fmtINR(b.remaining)),
-      metric('Source', textOrDash(c.source_type))
+      metric('Awaiting Allocation', fmtINR(b.remaining)),
+      metric('Status', statusText)
     );
     box.append(
       m,
-      el('p', `Date: ${fmtDate(c.received_date)} · Verification: ${textOrDash(c.verification_state)} · Mode: ${textOrDash(d.payment_method)} · Ref: ${textOrDash(d.transaction_ref)}`),
+      el('p', `Date: ${fmtDate(c.received_date)} · Mode: ${textOrDash(d.payment_method)} · Ref: ${textOrDash(d.transaction_ref)}`),
       el('p', `GST: ${textOrDash(d.gst_type)} · Taxable: ${d.taxable_amount != null ? fmtINR(d.taxable_amount) : '—'} · Tax: ${d.gst_amount != null ? fmtINR(d.gst_amount) : '—'}`),
-      el('h4', 'Service Allocations (Append-Only)')
+      el('h4', 'Service Allocations')
     );
     const allocs = snap.allocations || [];
     if (!allocs.length) box.append(el('div', 'No allocations recorded yet.', 'r4c3-empty'));
     else for (const a of allocs) {
       box.append(el('div', `${a.is_reversal ? 'REVERSAL ' : ''}${fmtINR(a.amount)} · ${textOrDash(a.reason)} · ${fmtStamp(a.allocated_at)}`, 'r4c3-card'));
     }
-    openModal('Canonical Receipt Details (Read-Only)', box);
+    openModal('Receipt Details (Read-Only)', box);
   }
 
   // ---------------------------------------------------------------------------
@@ -529,7 +563,7 @@
     body.replaceChildren();
     const rows = res.rows || [];
     if (!rows.length) {
-      body.append(el('div', 'No active R4 services assigned to your developer login.', 'r4c3-empty'));
+      body.append(el('div', 'No active services assigned to your developer login.', 'r4c3-empty'));
       return;
     }
     const grid = el('div', '', 'r4c3-grid-2');
@@ -583,15 +617,15 @@
     const packages = Array.isArray(ledger.packages) ? ledger.packages : [];
     const receipts = Array.isArray(ledger.receipts) ? ledger.receipts : [];
 
-    // Do NOT show misleading ₹0 balances for existing legacy customers not yet activated in R4.
+    // Do NOT show misleading ₹0 balances when service-wise billing is not yet initialized.
     if (!services.length && !receipts.length) {
       wrap.append(
-        el('div', 'R4 Service-Wise Billing activation is pending for this customer. Existing legacy services, assignments, and payment history remain intact above. No zero balance or paid status is implied.', 'r4c3-note warn')
+        el('div', 'Service-wise billing setup is pending for this customer. Existing services, assignments, and payment records remain intact above. No zero balance or paid status is implied.', 'r4c3-note warn')
       );
       return wrap;
     }
 
-    // Summary KPIs from canonical R4 data only
+    // Summary KPIs from verified service-wise billing data only
     const totalFee = services.reduce((s, x) => s + Number(x.first_balance?.fee || x.agreed_amount || 0), 0);
     const totalRcvd = services.reduce((s, x) => s + Number(x.first_balance?.received || 0), 0);
     const totalRem = services.reduce((s, x) => s + Number(x.first_balance?.remaining || 0), 0);
@@ -609,13 +643,13 @@
     stat('Verified Allocated', fmtINR(totalRcvd), 'Allocated to services', 'green');
     stat('First Balance Due', fmtINR(totalRem), 'Independent per service', 'violet');
     if (r.isAdmin) {
-      stat('Verified Receipts', fmtINR(verifiedCash), `${receipts.length} canonical receipt(s)`, 'mint');
-      stat('Unallocated Credit', fmtINR(unalloc), 'Not double-counted', 'orange');
+      stat('Verified Receipts', fmtINR(verifiedCash), `${receipts.length} receipt(s)`, 'mint');
+      stat('Awaiting Allocation', fmtINR(unalloc), 'Not double-counted', 'orange');
     }
     wrap.append(kpis);
 
     if (!services.length) {
-      wrap.append(el('div', 'No R4 service instances configured for this customer yet. Legacy project billing remains intact above.', 'r4c3-empty'));
+      wrap.append(el('div', 'No service instances configured for this customer yet.', 'r4c3-empty'));
     } else {
       const grid = el('div', '', 'r4c3-grid-2');
       for (const s of services) {
@@ -675,13 +709,13 @@
 
     if (r.isAdmin && receipts.length) {
       const rc = el('section', '', 'r4c3-card');
-      rc.append(el('h3', 'Canonical Receipts (Read-Only)'));
-      rc.append(buildTable(['Source', 'Amount', 'Allocated', 'Remaining', 'Status', 'Date', 'Action'], receipts.map(x => [
-        { label: 'Source', val: x.canonical?.source_type },
+      rc.append(el('h3', 'Payment Receipts'));
+      const vLbl = v => v === 'VERIFIED' ? 'Verified Payment' : v === 'PENDING' ? 'Pending Verification' : v === 'VOID' ? 'Cancelled Entry' : textOrDash(v);
+      rc.append(buildTable(['Amount', 'Allocated', 'Awaiting Allocation', 'Status', 'Date', 'Action'], receipts.map(x => [
         { label: 'Amount', val: fmtINR(x.canonical?.canonical_amount), cls: 'num' },
         { label: 'Allocated', val: fmtINR(x.balance?.allocated), cls: 'num' },
-        { label: 'Remaining', val: fmtINR(x.balance?.remaining), cls: 'num' },
-        { label: 'Status', node: badge(x.canonical?.verification_state, x.canonical?.verification_state === 'VERIFIED' ? 'green' : x.canonical?.verification_state === 'PENDING' ? 'orange' : 'red') },
+        { label: 'Awaiting Allocation', val: fmtINR(x.balance?.remaining), cls: 'num' },
+        { label: 'Status', node: badge(vLbl(x.canonical?.verification_state), x.canonical?.verification_state === 'VERIFIED' ? 'green' : x.canonical?.verification_state === 'PENDING' ? 'orange' : 'red') },
         { label: 'Date', val: fmtDate(x.canonical?.received_date) },
         { label: 'Action', node: btn('Details', () => openReceiptDetail(x.canonical?.id)), span: true }
       ])));
@@ -736,24 +770,23 @@
   }
 
   // Inline Customer Details section (non-intrusive mount inside existing drawDetail)
-  function mountCustomerSection(slot, project) {
+  function mountCustomerSection(slot, project, onOpenPaymentHistory) {
     if (!host || !slot || !project?.customer?.id) return;
     const user = host.getUser();
     const r = roleInfo(user);
-    if (!r.isAdmin && !r.isRM) return; // Dev sees non-financial status inside Payment Management
+    if (!r.isAdmin && !r.isRM) return; // Developers see eligibility flags in their existing project work screens
 
     const sec = el('section', '', 'r4c3-section');
     const head = el('div', '', 'r4c3-head');
     head.append(
-      el('h3', 'Service-Wise Billing (R4 Read-Only)'),
-      btn('Open Full View', () => open('customer_detail', {
-        customerId: project.customer.id,
-        displayName: project.customer.display_name,
-        businessName: project.customer.business_name
-      }), 'r4c3-btn')
+      el('h3', 'Service-Wise Billing'),
+      btn('Open Payment History', () => {
+        if (typeof onOpenPaymentHistory === 'function') return onOpenPaymentHistory(project);
+        if (host.openPaymentHistory) return host.openPaymentHistory(project.customer.display_name || project.customer.business_name || '');
+      }, 'r4c3-btn')
     );
     const body = el('div', '', 'r4c3-root');
-    body.append(el('div', 'Loading R4 service-wise billing…', 'r4c3-empty'));
+    body.append(el('div', 'Loading service-wise billing…', 'r4c3-empty'));
     sec.append(head, body);
     slot.append(sec);
 
@@ -771,5 +804,98 @@
       });
   }
 
-  window.daR4Panel = Object.freeze({ configure, open, mountCustomerSection });
+  // Render an upgraded section in place inside the existing Payment History screen
+  // Allowed keys: 'billing' (Admin only), 'overdue', 'renewals', 'promises', 'customer_detail'
+  function renderInlineSection(slot, sectionKey, params = {}) {
+    if (!host || !slot) return Promise.resolve();
+    const user = host.getUser();
+    const r = roleInfo(user);
+    if (!r.isAdmin && !r.isRM) {
+      slot.replaceChildren(el('div', 'Payment details are unavailable for this account.', 'r4c3-note warn'));
+      return Promise.resolve();
+    }
+    if (sectionKey === 'billing' && !r.isAdmin) {
+      slot.replaceChildren(el('div', 'Customer Billing is restricted to Admin and Super Admin.', 'r4c3-note warn'));
+      return Promise.resolve();
+    }
+
+    const visitId = ++seq;
+    const body = el('div', '', 'r4c3-root');
+    body.append(el('div', 'Loading payment records…', 'r4c3-empty'));
+    slot.replaceChildren(body);
+    const isAlive = () => visitId === seq && body.isConnected;
+    const showError = err => {
+      if (!isAlive()) return;
+      body.replaceChildren(
+        el('div', err?.message || 'Unable to load payment data.', 'r4c3-note err'),
+        btn('Retry', () => renderInlineSection(slot, sectionKey, params), 'r4c3-btn primary')
+      );
+    };
+
+    if (sectionKey === 'billing') return loadBilling(body, isAlive, params).catch(showError);
+    if (sectionKey === 'overdue') return loadOverdue(body, isAlive, r).catch(showError);
+    if (sectionKey === 'renewals') return loadRenewals(body, isAlive, r).catch(showError);
+    if (sectionKey === 'promises') return loadPromises(body, isAlive, r).catch(showError);
+    if (sectionKey === 'customer_detail') return loadCustomerDetail(body, isAlive, params, r).catch(showError);
+    slot.replaceChildren();
+    return Promise.resolve();
+  }
+
+  // Non-financial developer eligibility card mounted inside existing Primary/Major Project screens
+  function mountDeveloperEligibility(slot) {
+    if (!host || !slot) return Promise.resolve();
+    const user = host.getUser();
+    const r = roleInfo(user);
+    if (!r.isDev) return Promise.resolve();
+
+    const sec = el('section', '', 'r4c3-section');
+    const head = el('div', '', 'r4c3-head');
+    head.append(el('h3', 'Assigned Service Eligibility'));
+    const body = el('div', '', 'r4c3-root');
+    body.append(el('div', 'Loading assigned service eligibility…', 'r4c3-empty'));
+    sec.append(head, body);
+    slot.replaceChildren(sec);
+
+    return viewsCall('developer_services_list', { limit: 50, offset: 0 })
+      .then(res => {
+        if (!body.isConnected) return;
+        const rows = res?.rows || [];
+        if (!rows.length) {
+          body.replaceChildren(el('div', 'No service-wise eligibility records configured yet. Existing project work access remains unchanged.', 'r4c3-note'));
+          return;
+        }
+        const grid = el('div', '', 'r4c3-grid-2');
+        for (const s of rows) {
+          const card = el('article', '', 'r4c3-svc');
+          card.append(
+            idPair(s.customer_name, s.business_name),
+            el('div', `${s.short_code} · ${s.instance_label}`, 'r4c3-svc-title')
+          );
+          const flags = el('div', '', 'r4c3-actions');
+          flags.append(
+            badge(`Advance Verified: ${s.advance_verified ? 'YES' : 'NO'}`, s.advance_verified ? 'green' : 'red'),
+            badge(`Full First Paid: ${s.full_first_paid ? 'YES' : 'NO'}`, s.full_first_paid ? 'green' : 'orange'),
+            badge(`Live: ${s.original_live ? fmtDate(s.original_live) : 'Not Live'}`, s.original_live ? 'green' : 'sky'),
+            badge(`Early-Live Approved: ${s.first_live_approved ? 'YES' : 'NO'}`, s.first_live_approved ? 'green' : 'grey'),
+            badge(`Held: ${s.held ? 'YES' : 'NO'}`, s.held ? 'violet' : 'grey')
+          );
+          card.append(flags);
+          grid.append(card);
+        }
+        body.replaceChildren(grid);
+      })
+      .catch(err => {
+        if (!body.isConnected) return;
+        body.replaceChildren(el('div', err?.message || 'Unable to load service eligibility.', 'r4c3-note warn'));
+      });
+  }
+
+  // Expose only in-place integration hooks (no standalone Payment Management module)
+  window.daR4Panel = Object.freeze({
+    configure,
+    renderInlineSection,
+    mountCustomerSection,
+    mountDeveloperEligibility,
+    bindTabScroll
+  });
 })();

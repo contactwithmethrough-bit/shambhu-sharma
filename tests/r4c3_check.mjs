@@ -1,4 +1,4 @@
-// Reproducible R4C.3 / R4C.3.1 syntax, load-order, mount-survival, and behavior checks.
+// Reproducible R4C.3 / R4C.3.1 / R4C.3.2 syntax, load-order, nav-removal, labels & mount checks.
 // Zero credentials, zero real customer data, zero network calls.
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -22,9 +22,9 @@ assert.ok(r4Idx < crmIdx, `Load order bug: r4-payment-panel.js (${r4Idx}) must e
 console.log('PASS: script_defer_order_r4_before_crm', `(${r4Idx} < ${crmIdx})`);
 
 // 3. Cache-busting version tags for reliable browser & Capacitor WebView refresh
-assert.ok(html.includes('./r4-payment-panel.js?v=r4c31-1'), 'Missing bumped r4-payment-panel.js version');
-assert.ok(html.includes('./r4-payment-panel.css?v=r4c31-1'), 'Missing bumped r4-payment-panel.css version');
-assert.ok(html.includes('./crm.js?v=r4c31-1'), 'Missing bumped crm.js version');
+assert.ok(html.includes('./r4-payment-panel.js?v=r4c32-1'), 'Missing bumped r4-payment-panel.js version');
+assert.ok(html.includes('./r4-payment-panel.css?v=r4c32-1'), 'Missing bumped r4-payment-panel.css version');
+assert.ok(html.includes('./crm.js?v=r4c32-1'), 'Missing bumped crm.js version');
 console.log('PASS: cache_version_tags_bumped');
 
 // 4. Mount survival after compactProjectWorkspace (studio.replaceChildren) & no duplicate mount
@@ -50,11 +50,23 @@ for (const ns of ['r4_foundation:', 'r4_payments:', 'r4_payment_views:']) {
 }
 console.log('PASS: configure_hooks_and_audit_mode_whitelist');
 
-// 6. Role visibility restrictions & no customer portal
-assert.ok(crmJs.includes("menu.append(readButton('Payment Management',()=>window.daR4Panel?.open()))"), 'Missing Payment Management menu entry');
+// 6. Original Payment History retained, standalone Payment Management removed, no customer portal
+assert.ok(!crmJs.includes("readButton('Payment Management'"), 'Standalone Payment Management menu entry must be removed');
+assert.ok(!crmJs.includes("'Payment Management':"), 'Payment Management navIcon must be removed');
+assert.ok(crmJs.includes("['payment','Payment History']"), 'Original Payment History menu entry must be retained');
+assert.ok(crmJs.includes("readButton('Payment Overview',()=>openPaymentOverview())"), 'Original Payment Overview entry must be retained');
 assert.ok(!/roles\.includes\(['"]CUSTOMER['"]\)/.test(r4Js), 'Customer portal must remain deferred');
 assert.ok(!/56580|56,580/.test(r4Js), 'Hardcoded cash found in r4-payment-panel.js');
-console.log('PASS: role_visibility_and_no_hardcoded_cash');
+console.log('PASS: standalone_nav_removed_and_original_history_retained');
+
+// 6b. Plain-English labels & no technical source filter dropdown
+for (const forbidden of ['All verification', 'R4 Direct', 'Legacy Tx', 'Intake V3', 'Canonical Cash Reconciliation', 'Canonical Total', 'Unallocated Only', 'Unallocated Verified']) {
+  assert.ok(!r4Js.includes(forbidden), 'Forbidden technical label remains in UI: ' + forbidden);
+}
+for (const required of ['All Payment Status', 'Verified Payment', 'Pending Verification', 'Cancelled Entry', 'Total Payment Summary', 'Total Verified Collection', 'Unassigned Payments Only', 'Payments Awaiting Allocation']) {
+  assert.ok(r4Js.includes(required), 'Missing required plain-English label: ' + required);
+}
+console.log('PASS: plain_english_labels_and_source_filters_removed');
 
 // 7. Zero write actions in read-only UI
 const writeOps = [
@@ -73,11 +85,12 @@ for (const op of writeOps) {
 }
 console.log('PASS: zero_write_ops_in_r4_ui');
 
-// 8. Runtime simulation: execute r4-payment-panel.js in mock DOM, configure, open(), & test empty legacy customer
+// 8. Runtime simulation: execute r4-payment-panel.js in mock DOM, verify in-place APIs (no standalone module)
 class FakeEl {
   constructor(tag) {
     this.tagName = tag; this.className = ''; this.textContent = '';
     this.children = []; this.dataset = {}; this.attrs = {}; this.isConnected = true;
+    this.classList = { add() {}, remove() {} };
   }
   append(...nodes) { this.children.push(...nodes); }
   replaceChildren(...nodes) { this.children = nodes; }
@@ -85,10 +98,10 @@ class FakeEl {
   addEventListener() {}
 }
 const allText = n => typeof n === 'string' ? n : (n?.textContent || '') + (n?.children || []).map(allText).join(' ');
-const coreBody = new FakeEl('div');
 const slot = new FakeEl('div');
-let enteredRoute = null;
-let showedCore = false;
+const phSlot = new FakeEl('div');
+const devSlot = new FakeEl('div');
+let openedHistorySearch = null;
 const sandbox = {
   window: {},
   document: { createElement: t => new FakeEl(t), createElementNS: (_, t) => new FakeEl(t), getElementById: () => null },
@@ -96,28 +109,48 @@ const sandbox = {
 };
 vm.runInNewContext(r4Js, sandbox, { filename: 'crm/r4-payment-panel.js' });
 assert.ok(sandbox.window.daR4Panel, 'window.daR4Panel must exist immediately after script runs');
+assert.equal(sandbox.window.daR4Panel.open, undefined, 'Standalone daR4Panel.open must NOT be exposed');
 sandbox.window.daR4Panel.configure({
   api: async (ns, body) => {
-    if (ns === 'r4_payment_views' && body.op === 'overview_summary') return { result: { period_collection: {}, current_balances: {}, pending_verification: {}, unallocated_verified: {}, collection_trend: [] } };
-    if (ns === 'r4_foundation' && body.op === 'audit_summary') return { result: {} };
+    if (ns === 'r4_payment_views' && body.op === 'customers_billing_list') return { result: { rows: [], total: 0 } };
+    if (ns === 'r4_payment_views' && body.op === 'developer_services_list') return { result: { rows: [] } };
     if (ns === 'r4_payments' && body.op === 'customer_ledger') return { result: { services: [], packages: [], receipts: [] } };
     return { result: {} };
   },
   getUser: () => ({ id: 'u1', roles: ['SUPER_ADMIN'], auditMode: false }),
-  enterRoute: key => { enteredRoute = key; },
-  showCore: () => { showedCore = true; },
-  getCoreBody: () => coreBody,
-  showMessage: () => {}
+  enterRoute: () => {},
+  showCore: () => {},
+  getCoreBody: () => new FakeEl('div'),
+  showMessage: () => {},
+  openPaymentHistory: q => { openedHistorySearch = q; }
 });
-await sandbox.window.daR4Panel.open('overview');
-assert.equal(enteredRoute, 'r4-overview', 'open() must navigate to r4-overview when host is configured');
-assert.equal(showedCore, true, 'open() must invoke showCore');
 
-sandbox.window.daR4Panel.mountCustomerSection(slot, { customer: { id: 'c1', display_name: 'Synth Legacy', business_name: 'Synth Biz' } });
+// Verify in-place Payment History tab rendering (billing)
+await sandbox.window.daR4Panel.renderInlineSection(phSlot, 'billing');
+assert.ok(allText(phSlot).includes('No service-wise billing records'), 'Inline billing section must render inside Payment History');
+
+// Verify Customer Details inline mount & pending-setup notice (no misleading ₹0)
+sandbox.window.daR4Panel.mountCustomerSection(slot, { customer: { id: 'c1', display_name: 'Synth Legacy', business_name: 'Synth Biz' } }, q => { openedHistorySearch = q?.customer?.display_name; });
 await new Promise(r => setImmediate(r));
 const rendered = allText(slot);
-assert.ok(rendered.includes('activation is pending'), 'Empty legacy customer must show pending-activation notice');
-assert.ok(!rendered.includes('First Balance Due'), 'Must NOT render misleading ₹0 balance KPIs for unactivated legacy customer');
-console.log('PASS: runtime_configure_open_and_empty_legacy_state');
+assert.ok(rendered.includes('setup is pending'), 'Empty customer must show pending-setup notice');
+assert.ok(rendered.includes('Open Payment History'), 'Customer Details must route to existing Payment History, not standalone view');
+assert.ok(!rendered.includes('Open Full View'), 'Must NOT render Open Full View standalone dashboard trigger');
+assert.ok(!rendered.includes('First Balance Due'), 'Must NOT render misleading ₹0 balance KPIs for unactivated customer');
 
-console.log('\nRESULT: 8/8 R4C.3.1 checks passed, 0 failed');
+// Verify developer eligibility inline mount (non-financial, no implied work permission change)
+sandbox.window.daR4Panel.configure({
+  api: async () => ({ result: { rows: [] } }),
+  getUser: () => ({ id: 'd1', roles: ['PRIMARY_DEV'], auditMode: false }),
+  enterRoute: () => {}, showCore: () => {}, getCoreBody: () => new FakeEl('div'), showMessage: () => {}
+});
+await sandbox.window.daR4Panel.mountDeveloperEligibility(devSlot);
+assert.ok(allText(devSlot).includes('Existing project work access remains unchanged'), 'Developer empty state must not imply changed permissions');
+
+// Verify crm.js wires all in-place integration paths
+assert.ok(crmJs.includes("['history','Payment History'],['billing','Customer Billing'],['overdue','Outstanding'],['renewals','Renewals'],['promises','Payment Promises']"), 'Missing in-place Payment History tabs in crm.js');
+assert.ok(crmJs.includes('mountDeveloperEligibility(devElig)'), 'Missing developer eligibility mount in existing Primary/Major Project screens');
+assert.ok(!crmJs.includes('daR4Panel?.open(') && !crmJs.includes('daR4Panel.open('), 'No standalone Payment Management open() calls may remain in crm.js');
+console.log('PASS: runtime_inplace_history_customer_and_dev_eligibility');
+
+console.log('\nRESULT: 9/9 R4C.3.2 checks passed, 0 failed');
