@@ -20,9 +20,11 @@
  const body=document.body,header=document.querySelector('header.da1571-royal');
  const dock=document.getElementById('dockAccount'),more=document.getElementById('dockAccountActions'),nav=document.getElementById('menu');
  const system=matchMedia('(prefers-color-scheme: dark)');
- function current(){return valid(root.dataset.da77Theme)?root.dataset.da77Theme:system.matches?'dark':'light'}
+ let explicit=valid(saved);
+ function current(){return explicit&&valid(root.dataset.da77Theme)?root.dataset.da77Theme:system.matches?'dark':'light'}
+ root.dataset.da77Theme=current();
  function dark(){return current()!=='light'}
- function set(theme){if(valid(theme)){root.dataset.da77Theme=theme;syncStatusBarMeta(theme);try{localStorage.setItem(key,theme)}catch{}}updateTheme();schedule()}
+ function set(theme){if(valid(theme)){explicit=true;root.dataset.da77Theme=theme;syncStatusBarMeta(theme);try{localStorage.setItem(key,theme)}catch{}}updateTheme();schedule()}
  syncStatusBarMeta(current());
  let toggle,group;const buttons=[];
  function updateTheme(){if(!toggle)return;for(const [theme,b,check] of buttons){const active=current()===theme;b.setAttribute('aria-pressed',String(active));check.textContent=active?'✓':''}}
@@ -155,7 +157,7 @@
    }
    for(const [n,ink] of nextFixes){n.dataset.da77Contrast=ink;marked.set(n,ink);}
  }
- system.addEventListener('change',()=>{updateTheme();schedule(true)});
+ system.addEventListener('change',()=>{if(!explicit){root.dataset.da77Theme=current();syncStatusBarMeta(current());}updateTheme();schedule(true)});
  // Ignore chrome motion and the magnetic pill's scrolling-only class.
  const keyClasses=s=>String(s||'').split(/\s+/).filter(x=>x&&!/^da1575-(scrolling|away-top)$|^mlg-pill-scroll-lock$/.test(x)).sort().join(' ');
  const bodyObserver=new MutationObserver(records=>{

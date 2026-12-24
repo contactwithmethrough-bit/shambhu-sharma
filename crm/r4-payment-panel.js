@@ -144,6 +144,13 @@
       document.body.append(dlg);
     }
     document.getElementById(id + 'Title').textContent = title;
+    if ((title === 'Add First Payment' || title === 'Add Payment') && contentNode.classList.contains('r4u-form')) {
+      dlg.dataset.ap2Modal = title === 'Add First Payment' ? '3' : '4';
+      dlg.querySelector('.r4c3-dialog-head').classList.add('ap2-top');
+      dlg.querySelector('.r4c3-dialog-head h3').classList.add('ap2-heading');
+      dlg.querySelector('.r4c3-dialog-head button').classList.add('ap2-close');
+      dlg.querySelector('.r4c3-dialog-body').classList.add('ap2-body');
+    } else delete dlg.dataset.ap2Modal;
     document.getElementById(id + 'Body').replaceChildren(contentNode);
     const entry = { dlg, isPrompt: !!opts.isPrompt, level: isNested ? 4 : 3 };
     if (!modalStack.some(x => x.dlg === dlg)) {
@@ -1029,7 +1036,7 @@
     return `${prefix}-${rand}`.slice(0, 120);
   }
   function fieldWrap(label, control) {
-    const l = el('label', label, 'r4u-field');
+    const l = el('label', label, 'r4u-field ap2-field');
     l.append(control);
     return l;
   }
@@ -1193,7 +1200,7 @@
     const isFirstPayment = services.length === 0 && catalog.length > 0;
 
     const form = trackDirty(document.createElement('form'));
-    form.className = 'r4u-form';
+    form.className = 'r4u-form ap2-payment-form';
 
     const firstSvcRows = [];
     if (isFirstPayment) {
@@ -1203,11 +1210,11 @@
       for (const [groupCat, grpCls, grpLabel] of [['PRIMARY', 'tone-green', 'PRIMARY SERVICES — 4 Services'], ['MAJOR', 'tone-purple', 'MAJOR SERVICES — 5 Services']]) {
         const items = catalog.filter(c => (c.category || 'PRIMARY') === groupCat);
         if (!items.length) continue;
-        const grpBox = el('div', '', 'r5-cat-box ' + grpCls);
-        grpBox.append(el('div', grpLabel, 'r5-group-lbl'));
+        const grpBox = el('div', '', 'r5-cat-box ap2-group '+(groupCat==='MAJOR'?'ap2-major ':'') + grpCls);
+        grpBox.append(el('div', (groupCat==='MAJOR'?'MAJOR':'PRIMARY')+' SERVICES — '+items.length+' Services', 'r5-group-lbl ap2-ghead'));
         for (const cat of items) {
-          const row = el('div', '', 'r5-svc-pick');
-          const header = el('div', '', 'r5-svc-sum');
+          const row = el('div', '', 'r5-svc-pick ap2-service');
+          const header = el('div', '', 'r5-svc-sum ap2-srow');
           const cb = document.createElement('input'); cb.type = 'checkbox';
           const lbl = el('span', cat.label, 'r5-svc-name');
           const arrow = el('span', '▾', 'r5-svc-arrow');
@@ -1221,7 +1228,7 @@
           const agrInp = document.createElement('input'); agrInp.type = 'number'; agrInp.min = '0.01'; agrInp.step = '0.01'; agrInp.placeholder = 'Agreed Amount (₹)';
           const stSel = makeSelect([['ACTIVE', 'Active'], ['PAUSED', 'On Hold']], 'ACTIVE');
           const discLbl = el('small', 'Service Amount: Not Set · Discount: Not Set', 'r4c3-sub');
-          const cfg = el('div', '', 'r5-svc-pick-cfg');
+          const cfg = el('div', '', 'r5-svc-pick-cfg ap2-config ap2-fields');
           cfg.hidden = true;
           const recalcDisc = () => {
             const d = discountText(origInp.value, agrInp.value);
@@ -1245,7 +1252,7 @@
       form.append(svcWrap);
     }
 
-    const grid = el('div', '', 'r4u-form-grid');
+    const grid = el('div', '', 'r4u-form-grid ap2-fields');
     const amountInp = document.createElement('input');
     amountInp.type = 'number'; amountInp.min = '0.01'; amountInp.step = '0.01'; amountInp.required = true;
     amountInp.placeholder = '0.00';
@@ -1302,12 +1309,12 @@
         return;
       }
       for (const t of targets) {
-        const row = el('div', '', 'r4u-alloc-row');
-        row.append(el('span', t.label));
+        const row = el('div', '', 'r4u-alloc-row ap2-allocation-item ap2-allocrow');
+        row.append(el('span', t.label,'ap2-allocation-info'));
         const inp = document.createElement('input');
         inp.type = 'number'; inp.min = '0'; inp.step = '0.01';
         inp.value = preselectServiceId && t.key === preselectServiceId && amountInp.value ? amountInp.value : '0';
-        row.append(inp);
+        inp.classList.add('ap2-allocation-input');row.append(inp);
         divBox.append(row);
         divInputs.push({ key: t.key, isCatalog: t.isCatalog, inp });
       }
@@ -1319,17 +1326,33 @@
     const submitBtn = btn(isFirstPayment ? 'Save First Payment' : 'Save Payment', () => {}, 'r4c3-btn primary');
     submitBtn.type = 'submit';
 
+    // Preserve each original input, handler and submit action; group the actual form into the approved sections.
+    const panel = (title, cls, ...nodes) => {
+      const box=el('section','','ap2-panel '+cls);
+      box.append(el('div',title,'ap2-panelhead'),...nodes);
+      return box;
+    };
+    grid.firstElementChild?.classList.add('ap2-full');
+    bankCheckWrap.classList.add('ap2-verify');
+    proofPicker.node.classList.add('ap2-upload');
+    divBox.classList.add('ap2-allocation-list');
+    const summary=el('div','','ap2-summary');
+    const updateAllocationSummary=()=>{
+      const amount=Number(amountInp.value||0),sum=divInputs.reduce((n,x)=>n+Number(x.inp.value||0),0);
+      summary.textContent='Allocated: '+fmtINR(sum)+' · Undivided: '+fmtINR(amount-sum);
+    };
+    form.addEventListener('input',updateAllocationSummary);
+    form.addEventListener('change',()=>queueMicrotask(updateAllocationSummary));
+    submitBtn.classList.add('ap2-save');
     form.append(
-      grid,
-      ...(activeAccounts.length ? [] : [fieldWrap('Receiving Account Name', destInp)]),
-      bankCheckWrap,
-      proofPicker.node,
-      divBox,
-      fieldWrap('Remarks', remarksInp),
-      el('div', 'Save updates customer payment summaries immediately while keeping bank check status accurate.', 'r4c3-note'),
-      errBox,
-      submitBtn
+      panel('Payment entry','ap2-entry-panel',grid,...(activeAccounts.length ? [] : [fieldWrap('Receiving Account Name',destInp)])),
+      panel('Verification & payment proof','ap2-verification-panel',bankCheckWrap,proofPicker.node),
+      panel('Divide payment across services','ap2-divide-panel',divBox,summary),
+      panel('Remarks','ap2-remarks-panel',fieldWrap('Remarks',remarksInp)),
+      el('div','Save updates customer payment summaries immediately while keeping bank check status accurate.','r4c3-note ap2-notice'),
+      errBox,submitBtn
     );
+    queueMicrotask(updateAllocationSummary);
 
     if (preselectServiceId && services.some(s => s.id === preselectServiceId)) {
       const target = services.find(s => s.id === preselectServiceId);
