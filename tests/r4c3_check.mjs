@@ -23,7 +23,7 @@ assert.ok(r4Idx !== -1 && crmIdx !== -1 && r4Idx < crmIdx, `Load order bug: ${r4
 console.log('PASS: script_defer_order_r4_before_crm', `(${r4Idx} < ${crmIdx})`);
 
 // 3. Cache-busting version tags (?v=r524-1)
-for (const tag of ['r4-payment-panel.js?v=r529-reference-1', 'crm.js?v=r529-reference-1', 'crm-approved-mobile.css?v=1','crm-exact-ui.css?v=r527-customer-1', 'r4-payment-panel.css?v=r524-1', 'smart-workspace.css?v=r524-1', 'crm-ui1577-contrast.js?v=r525-reference-2']) {
+for (const tag of ['r4-payment-panel.js?v=r530-master-1', 'crm.js?v=r530-master-1', 'crm-approved-mobile.css?v=1','crm-exact-ui.css?v=r527-customer-1', 'r4-payment-panel.css?v=r524-1', 'smart-workspace.css?v=r524-1', 'crm-ui1577-contrast.js?v=r525-reference-2']) {
   assert.ok(html.includes(tag), 'Missing cache tag: ' + tag);
 }
 console.log('PASS: cache_version_tags_r524_approved');

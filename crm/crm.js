@@ -1804,7 +1804,7 @@ function renderFields(parent,p,values,defs,type){
   if(!groups.has(workspace[0]))groups.set(workspace[0],{tone:workspace[1],rows:[]});
   const row=el('div','','sw-progress-row'),copy=el('div','','sw-progress-copy');
   copy.append(el('small',label),typeof current==='string'?el('strong',current):current);if(time&&values[time])copy.append(el('small',stamp(values[time]),'sw-progress-time'));if(notice)copy.append(el('small',notice,'sw-progress-time'));row.append(copy);
-  if(update){const fold=el('details','','sw-progress-edit');fold.append(el('summary',['developer_note','rm_note'].includes(k)?'Add note':'Edit'),update);row.append(fold);}
+  if(update){const fold=el('details','','sw-progress-edit');const summary=el('summary',['developer_note','rm_note'].includes(k)?'Add note':'Edit');summary.prepend(ap2Icon('pencil'));const cancel=el('button','Cancel');cancel.type='button';cancel.onclick=()=>{update.reset();fold.open=false;};cancel.classList.add('r530-cancel-edit');update.append(cancel);fold.append(summary,update);fold.addEventListener('toggle',()=>{if(fold.open){for(const other of parent.querySelectorAll('.sw-progress-edit[open]'))if(other!==fold)other.open=false;}});row.append(fold);}
   if(['developer_note','rm_note'].includes(k)){const history=(p.note_history||[]).filter(x=>x.field===k);if(history.length){const h=el('details','','r3d-note-history');h.append(el('summary','Note history'));for(const n of history){h.append(el('small',(n.actor||'Unknown staff')+' · '+(n.roles||[]).join(' / ')+' · '+stamp(n.created_at),'sw-progress-time'),el('p',n.note||'—'));}copy.append(h);}}
   groups.get(workspace[0]).rows.push(row);
  }

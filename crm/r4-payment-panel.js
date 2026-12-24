@@ -1232,7 +1232,7 @@
           const arrow = el('span', '▾', 'r5-svc-arrow');
           const label=el('span','','ap2-service-label'),mark=el('span','','ap2-service-mark');
           const name=String(cat.label||'').toLowerCase();
-          const branding=/meta ads|facebook ads|instagram ads/.test(name)?['meta','infinity']:/google ads/.test(name)?['google','chart-no-axes-combined']:/google/.test(name)?['googleSearch','search-check']:/whatsapp/.test(name)?['whatsapp','message-circle']:null;
+          const branding=/meta ads|facebook ads|instagram ads/.test(name)?['meta','infinity']:/google ads/.test(name)?['google','chart-no-axes-combined']:/gmb|google/.test(name)?['googleSearch','search-check']:/whatsapp/.test(name)?['whatsapp','message-circle']:null;
           if(branding)window.daReferenceIcons?.appendBrand(mark,...branding);
           else {const i=window.daReferenceIcons?.create(/website|web design/.test(name)?'globe':/app/.test(name)?'smartphone':/seo/.test(name)?'search-check':/social/.test(name)?'share-2':/crm/.test(name)?'contact-round':'layers');if(i)mark.append(i);}
           const arrowIcon=window.daReferenceIcons?.create('chevron-down');if(arrowIcon)arrow.replaceChildren(arrowIcon);
@@ -1317,21 +1317,22 @@
     const divBox = el('div', '', 'r4u-alloc-box');
     const divInputs = [];
     function syncDivideRows() {
-      divBox.replaceChildren(el('h4', 'Divide Payment Across Services (Optional — immediate balance update)'));
+      const previous = new Map(divInputs.map(x=>[x.key,x.inp.value]));
+      divBox.replaceChildren(el('small', 'Optional — balances update when saved.', 'r4c3-sub'));
       divInputs.length = 0;
       const targets = isFirstPayment
         ? firstSvcRows.filter(x => x.cb.checked).map(x => ({ key: x.cat.id, isCatalog: true, label: x.cat.label, rem: Number(x.agrInp.value || 0) }))
-        : services.map(s => ({ key: s.id, isCatalog: false, label: `${s.instance_label || s.short_code} (Outstanding: ${fmtINR(s.remaining ?? 0)})`, rem: Number(s.remaining ?? 0) }));
+        : services.map(s => ({ key: s.id, isCatalog: false, label: s.instance_label || s.short_code, rem: Number(s.remaining ?? 0) }));
       if (!targets.length) {
         divBox.append(el('small', 'Select services or leave undivided to hold as Undivided Customer Credit.', 'r4c3-sub'));
         return;
       }
       for (const t of targets) {
         const row = el('div', '', 'r4u-alloc-row ap2-allocation-item ap2-allocrow');
-        row.append(el('span', t.label,'ap2-allocation-info'));
+        row.append(r530ServiceTitle(t.label,'Outstanding: '+fmtINR(t.rem))); row.dataset.r530Tone=r530ServiceTone({label:t.label});
         const inp = document.createElement('input');
         inp.type = 'number'; inp.min = '0'; inp.step = '0.01';
-        inp.value = preselectServiceId && t.key === preselectServiceId && amountInp.value ? amountInp.value : '0';
+        inp.value = previous.get(t.key) ?? (preselectServiceId && t.key === preselectServiceId && amountInp.value ? amountInp.value : '0'); inp.setAttribute('aria-label','Allocation for '+t.label);
         inp.classList.add('ap2-allocation-input');row.append(inp);
         divBox.append(row);
         divInputs.push({ key: t.key, isCatalog: t.isCatalog, inp });
@@ -1353,14 +1354,14 @@
       box.append(heading,...nodes);
       return box;
     };
-    grid.firstElementChild?.classList.add('ap2-full');
+    grid.firstElementChild?.classList.add('ap2-full'); accSel.parentElement?.classList.add('ap2-full'); refInp.parentElement?.classList.add('ap2-full');
     bankCheckWrap.classList.add('ap2-verify');
     proofPicker.node.classList.add('ap2-upload');
     divBox.classList.add('ap2-allocation-list');
     const summary=el('div','','ap2-summary');
     const updateAllocationSummary=()=>{
       const amount=Number(amountInp.value||0),sum=divInputs.reduce((n,x)=>n+Number(x.inp.value||0),0);
-      summary.textContent='Allocated: '+fmtINR(sum)+' · Undivided: '+fmtINR(amount-sum);
+      summary.replaceChildren(r530Metrics([['Allocated',fmtINR(sum)],['Undivided',fmtINR(amount-sum)]]));
     };
     form.addEventListener('input',updateAllocationSummary);
     form.addEventListener('change',()=>queueMicrotask(updateAllocationSummary));
@@ -2078,7 +2079,7 @@
         hd.append(el('strong', `${fmtINR(c.canonical_amount)} · ${fmtDate(c.received_date)}`), badge(verLabel(rx), verTone(rx)));
         card.append(hd);
         if (r.isAdmin) {
-          const splits = (rx.allocations || []).filter(a => !a.is_reversal).map(a => `${a.service_label}${a.period_seq != null ? ' (M' + a.period_seq + ')' : ''}: ${fmtINR(a.amount)}`).join(', ');
+          const allocation = r530ReceiptAllocations(rx.allocations,b.allocated); const splits = allocation.reconciled ? allocation.entries.map(a=>a.label+': '+fmtINR(a.cents/100)).join(' · ') : fmtINR(b.allocated)+' (breakdown needs review)';
           card.append(
             el('small', `Mode: ${d.payment_method || c.mode || 'UPI'} · Receiving Account: ${textOrDash(rx.account_label || c.destination)} · UTR: ${textOrDash(d.transaction_ref || c.reference)} · GST: ${textOrDash(d.gst_type || c.gst_record).replaceAll('_', ' ')}`, 'r4c3-sub'),
             el('small', `Distribution: ${splits || 'Undivided'} · Undivided: ${fmtINR(b.remaining)}${rfAmt > 0 ? ` · Refunded: ${fmtINR(rfAmt)} · Net: ${fmtINR(netRx)}` : ''}`, 'r4c3-sub')
@@ -2134,6 +2135,69 @@
     return openUnifiedAddPayment(custId, ws, preselectServiceId, onDone, { catalog, projectId: project.id });
   }
 
+  // R530: use the exact brand assets already used in Add First Payment.
+  function r530ServiceTone(s) {
+    const n = String(s?.instance_label || s?.label || s?.short_code || '').toLowerCase();
+    if (s?.state === 'CLOSED') return 'red';
+    if (/meta|facebook ads|instagram ads/.test(n)) return 'blue';
+    if (/google ads/.test(n)) return 'gold';
+    if (/gmb|google/.test(n)) return 'sky';
+    if (/whatsapp/.test(n)) return 'green';
+    if (/app/.test(n)) return 'purple';
+    if (/crm/.test(n)) return 'indigo';
+    if (/seo/.test(n)) return 'amber';
+    if (/website|web design/.test(n)) return 'cyan';
+    return s?.category === 'MAJOR' ? 'purple' : 'mint';
+  }
+  function r530Icon(key) {
+    const box = el('span', '', 'r530-icon');
+    const svg = window.daReferenceIcons?.create(key);
+    if (svg) box.append(svg);
+    box.setAttribute('aria-hidden','true');
+    return box;
+  }
+  function r530ServiceTitle(label, sub = '') {
+    const n = String(label || '').toLowerCase(), box = el('span', '', 'r530-service-title');
+    const brand = /meta ads|facebook ads|instagram ads/.test(n) ? ['meta','infinity'] : /google ads/.test(n) ? ['google','chart-no-axes-combined'] : /gmb|google/.test(n) ? ['googleSearch','search-check'] : /whatsapp/.test(n) ? ['whatsapp','message-circle'] : null;
+    const mark = r530Icon(brand ? brand[1] : /website|web design/.test(n)?'globe':/app/.test(n)?'smartphone':/seo/.test(n)?'search-check':/social/.test(n)?'share-2':/crm/.test(n)?'contact-round':'layers');
+    if (brand && window.daReferenceIcons?.appendBrand) { mark.replaceChildren(); window.daReferenceIcons.appendBrand(mark,...brand); }
+    const copy = el('span','','r530-title-copy');
+    copy.append(el('strong',label));
+    if (sub) copy.append(el('small',sub));
+    box.append(mark,copy);
+    return box;
+  }
+  function r530Metrics(pairs, cols = 2) {
+    const box = el('div','','r530-metrics'); box.dataset.cols = String(cols);
+    for (const [k,v] of pairs) {
+      const cell = el('div','','r530-metric');
+      cell.append(el('small',k),el('strong',String(v ?? '—')));
+      box.append(cell);
+    }
+    return box;
+  }
+  function r530Action(b, glyph) {
+    const i = window.daReferenceIcons?.create(glyph);
+    if (i) { b.textContent = b.textContent.replace(/^\s*\+\s*/, ''); b.prepend(i); }
+    b.classList.add('r530-action'); return b;
+  }
+  // A receipt contains immutable positive and reversal rows. Display the net
+  // allocations by service, exactly as r4b_receipt_balance computes them.
+  function r530ReceiptAllocations(rows, expected) {
+    const groups = new Map();
+    let total = 0, valid = true;
+    for (const row of rows || []) {
+      const amount = Math.round(Number(row.amount) * 100);
+      if (!Number.isSafeInteger(amount) || amount < 0 || !row.r4_service_id) { valid = false; continue; }
+      const key = row.r4_service_id;
+      const g = groups.get(key) || { label: row.service_label || 'Service', cents: 0 };
+      const delta = row.is_reversal ? -amount : amount;
+      g.cents += delta; total += delta; groups.set(key,g);
+    }
+    const expectedCents = Math.round(Number(expected) * 100);
+    const entries = [...groups.values()].filter(g => g.cents !== 0);
+    return { entries, total, reconciled: valid && entries.every(g=>g.cents>0) && Number.isSafeInteger(expectedCents) && total === expectedCents };
+  }
   const toneForService = (s) => {
     if (!s) return 'green';
     if (s.state === 'CLOSED') return 'red';
@@ -2175,7 +2239,7 @@
         for (const s of services) {
           const card = el('article', '', `r5-ov-card ${s.state === 'CLOSED' ? 'tone-red' : s.category === 'MAJOR' ? 'tone-rose' : 'tone-green'}`);
           const hd = el('div', '', 'pv2-head');
-          hd.append(el('h3', s.instance_label || s.short_code), svcStateBadge(s));
+          hd.append(r530ServiceTitle(s.instance_label || s.short_code,s.billing_type === 'ONE_TIME' ? 'One-Time' : 'Monthly'), svcStateBadge(s));
           card.append(hd);
           const flags = el('div', '', 'r4c3-actions');
           flags.append(
@@ -2334,6 +2398,7 @@
     const r = roleInfo(host.getUser());
     if (!r.isAdmin && !r.isRM) return;
 
+    const afterWrite = () => onReloadProject ? onReloadProject() : refresh(true);
     const refresh = (forceFetch = true) => (forceFetch || !preloadedWs ? readWorkspace(project.customer.id, true) : Promise.resolve(preloadedWs))
       .then(ws => {
         if (!area.isConnected) return;
@@ -2349,7 +2414,7 @@
             firstWrap.append(
               (()=>{const h=el('h3','Customer Payments');const i=window.daReferenceIcons?.create('wallet');if(i)h.prepend(i);return h;})(),
               el('p', legacyNodes.length ? 'No payments recorded in the new workspace. Review the existing records below before adding a first payment.' : 'No payments recorded yet. Add services, fees and payment proof to get started.', 'r4c3-note'),
-              btn('+ Add First Payment', () => openUnifiedPaymentEntry(project, () => refresh().then(() => onReloadProject?.())), 'r4c3-btn primary')
+              r530Action(btn('+ Add First Payment', () => openUnifiedPaymentEntry(project, afterWrite), 'r4c3-btn primary'),'plus')
             );
             area.append(firstWrap);
           }
@@ -2381,7 +2446,7 @@
         const custRefunded = refunds.reduce((a, rf) => a + Number(rf.refund_amount || 0), 0);
 
         const hero = el('section', '', 'dp-group r5-pay-hero');
-        hero.dataset.r5Tone = custUnalloc > 0 ? 'gold' : 'emerald';
+        hero.dataset.r5Tone = 'gold'; hero.dataset.r530Tone = 'gold';
         const heroHead = el('div', '', 'pv2-head');
         const tipBtn = btn('ⓘ', () => openModal('Customer Payment Summary', el('div', 'Customer Receipts reflects verified money received from this customer. Unallocated Balance shows money not yet divided across individual services via Divide Payment below — avoiding duplicate service or customer totals.', 'r4c3-note'), { level: 3 }), 'r5-tip-btn');
         tipBtn.title = 'About customer receipts & allocation';
@@ -2402,8 +2467,8 @@
         if (r.isAdmin && !r.isAudit) {
           const heroActs = el('div', '', 'pv2-controls r5-card-actions');
           heroActs.append(
-            btn('+ Add Payment', () => openUnifiedPaymentEntry(project, () => refresh(true).then(() => onReloadProject?.())), 'pv2-action sw-primary'),
-            btn('Refund Payment', () => openRefundModal(ws, null, () => refresh(true).then(() => onReloadProject?.())), 'pv2-action')
+            r530Action(btn('+ Add Payment', () => openUnifiedPaymentEntry(project, afterWrite), 'pv2-action sw-primary'),'plus'),
+            r530Action(btn('Refund Payment', () => openRefundModal(ws, null, afterWrite), 'pv2-action'),'undo-2')
           );
           hero.append(heroActs);
         }
@@ -2433,16 +2498,16 @@
                 : fee > 0 && rem === 0
                   ? badge('Paid', 'green')
                   : net > 0
-                    ? badge('Part Paid', 'orange')
+                    ? badge('Part Paid', 'violet')
                     : badge('Awaiting Payment', 'sky');
 
             const card = el('article', '', `dp-group sw-current-payment ${s.state === 'CLOSED' ? 'is-closed' : ''}`);
             card.dataset.swScope = s.state === 'CLOSED' ? 'CLOSED' : (s.category || 'PRIMARY');
-            card.dataset.r5Tone = toneForService(s);
+            card.dataset.r5Tone = toneForService(s); card.dataset.r530Tone = r530ServiceTone(s);
 
             const hd = el('div', '', 'pv2-head');
             const titleCluster = el('div', '', 'r5-title-cluster');
-            titleCluster.append(el('h3', String(s.instance_label || s.short_code)), el('span', s.billing_type === 'ONE_TIME' ? 'One-Time' : 'Monthly', 'r5-bil-chip'));
+            titleCluster.append(r530ServiceTitle(s.instance_label || s.short_code, s.billing_type === 'ONE_TIME' ? 'One-Time' : 'Monthly'));
             hd.append(titleCluster, payBadge);
             card.append(hd);
 
@@ -2455,9 +2520,9 @@
 
             const acts = el('div', '', 'pv2-controls r5-card-actions');
             if (r.isAdmin && !r.isAudit && s.state !== 'CLOSED') {
-              acts.append(btn('+ Add Payment', () => openUnifiedPaymentEntry(project, () => refresh().then(() => onReloadProject?.()), s.id), 'pv2-action sw-primary'));
+              acts.append(r530Action(btn('+ Add Payment', () => openUnifiedPaymentEntry(project, afterWrite, s.id), 'pv2-action sw-primary'),'plus'));
             }
-            acts.append(btn('History', () => openFilteredHistoryModal(ws, project, { kind: 'SERVICE', serviceId: s.id, label: s.instance_label }, () => refresh().then(() => onReloadProject?.())), 'pv2-action'));
+            acts.append(r530Action(btn('History', () => openFilteredHistoryModal(ws, project, { kind: 'SERVICE', serviceId: s.id, label: s.instance_label }, afterWrite), 'pv2-action'),'history'));
             card.append(acts);
 
             const more = document.createElement('details');
@@ -2477,10 +2542,10 @@
             if (r.isAdmin && !r.isAudit) {
               const secActs = el('div', '', 'pv2-controls');
               if (s.state !== 'CLOSED') {
-                secActs.append(btn('Refund Service', () => openRefundModal(ws, s.id, () => refresh().then(() => onReloadProject?.())), 'pv2-action'));
-                secActs.append(btn('Close Service', () => openServiceCloseModal(s, project.customer.id, () => refresh().then(() => onReloadProject?.())), 'r4c3-btn danger'));
+                secActs.append(btn('Refund Service', () => openRefundModal(ws, s.id, afterWrite), 'pv2-action'));
+                secActs.append(btn('Close Service', () => openServiceCloseModal(s, project.customer.id, afterWrite), 'r4c3-btn danger'));
               }
-              secActs.append(btn('Billing Lifecycle & Promises', () => openServiceLifecycleMenu(s, r, () => refresh().then(() => onReloadProject?.())), 'pv2-action'));
+              secActs.append(btn('Billing Lifecycle & Promises', () => openServiceLifecycleMenu(s, r, afterWrite), 'pv2-action'));
               moreBody.append(secActs);
             }
             more.append(moreBody);
@@ -2500,7 +2565,7 @@
           const rTitle = el('div', '', 'r5-title-cluster');
           rTitle.append(el('h3', 'Customer Payment History'), badge(`${receipts.length}`, 'sky'));
           rHead.append(rTitle);
-          if (r.isAdmin) rHead.append(btn('Full View', () => openFilteredHistoryModal(ws, project, { kind: 'ALL' }, () => refresh().then(() => onReloadProject?.())), 'r4c3-btn'));
+          if (r.isAdmin) rHead.append(r530Action(btn('Full View', () => openFilteredHistoryModal(ws, project, { kind: 'ALL' }, afterWrite), 'r4c3-btn'),'history'));
           rec.append(rHead);
 
           const stack = el('div', '', 'r5-receipts-stack');
@@ -2514,15 +2579,17 @@
 
             const row = el('article', '', 'dp-group r5-receipt-card');
             row.dataset.r5Tone = st === 'VOID' ? 'red' : st === 'VERIFIED' ? 'green' : 'gold';
+            row.dataset.r530Tone = st === 'VOID' ? 'red' : st === 'PENDING' ? 'gold' : d.bank_verified === false ? 'blue' : Number(b.remaining||0)>0 ? (Number(b.allocated||0)>0?'purple':'gold') : 'mint';
 
             const top = el('div', '', 'pv2-head');
             const headLeft = el('div', '', 'r5-title-cluster');
             headLeft.append(el('strong', fmtINR(c.canonical_amount)), el('span', `${fmtDate(c.received_date)} · ${formatPaymentMode(d, c)}`, 'pv2-sub'));
-            top.append(headLeft, badge(verLabel(rx), verTone(rx)));
+            top.append(headLeft, badge(verLabel(rx), st === 'VOID' ? 'red' : verTone(rx)));
             row.append(top);
 
             if (r.isAdmin) {
-              const splits = (rx.allocations || []).filter(a => !a.is_reversal).map(a => `${a.service_label}: ${fmtINR(a.amount)}`).join(', ');
+              const netSplits = r530ReceiptAllocations(rx.allocations, b.allocated);
+              const splits = netSplits.reconciled ? netSplits.entries.map(a => `${a.label}: ${fmtINR(a.cents/100)}`).join(' · ') : fmtINR(b.allocated);
               row.append(kvGrid([
                 ['Account', textOrDash(rx.account_label || c.destination)],
                 ['Allocated', splits || 'Unallocated'],
@@ -2530,10 +2597,14 @@
                 ['GST', textOrDash(d.gst_type || c.gst_record).replaceAll('_', ' ')]
               ]));
 
+              if (!netSplits.reconciled) {
+                row.append(el('small','Allocation breakdown needs review; total shown from the ledger.','r4c3-note warn'));
+              }
+
               if (!r.isAudit && c.verification_state !== 'VOID' && (Number(b.remaining || 0) > 0 || Number(b.allocated || 0) > 0)) {
                 const ctr = el('div', '', 'pv2-controls r5-card-actions');
-                if (Number(b.remaining || 0) > 0) ctr.append(btn('Divide Payment', () => openDivideModal(rx, ws, () => refresh(true).then(() => onReloadProject?.())), 'pv2-action sw-primary'));
-                if (Number(b.allocated || 0) > 0) ctr.append(btn('Adjust Split', () => openDivideModal(rx, ws, () => refresh(true).then(() => onReloadProject?.()), { redistribute: true }), 'pv2-action'));
+                if (Number(b.remaining || 0) > 0) ctr.append(r530Action(btn('Divide Payment', () => openDivideModal(rx, ws, afterWrite), 'pv2-action sw-primary'),'split'));
+                if (Number(b.allocated || 0) > 0) ctr.append(r530Action(btn('Adjust Split', () => openDivideModal(rx, ws, afterWrite, { redistribute: true }), 'pv2-action'),'split'));
                 row.append(ctr);
               }
 
@@ -2550,19 +2621,19 @@
 
               const secCtr = el('div', '', 'pv2-controls');
               if (d.proof_provider === 'SUPABASE_STORAGE' && d.proof_ref) {
-                secCtr.append(btn('View Proof', () => openPrivateProofModal(d.proof_ref), 'pv2-action'));
+                secCtr.append(r530Action(btn('View Proof', () => openPrivateProofModal(d.proof_ref), 'pv2-action'),'file-text'));
               }
               if (!r.isAudit && c.verification_state !== 'VOID') {
                 if (d.bank_verified === false) {
                   secCtr.append(btn('Confirm Bank', async () => {
                     if (!window.confirm('Confirm bank payment check?')) return;
                     await r5Call('receipt_confirm_bank', { canonical_receipt_id: c.id, idempotency_key: newIdemKey('bank') });
-                    invalidateWorkspace(project.customer.id); host.showMessage?.('Bank verification recorded.'); await refresh(true);
+                    invalidateWorkspace(project.customer.id); host.showMessage?.('Bank verification recorded.'); await afterWrite();
                   }, 'pv2-action'));
                 }
-                secCtr.append(btn('Edit', () => openReceiptEditModal(rx, () => refresh(true).then(() => onReloadProject?.())), 'pv2-action'));
-                secCtr.append(btn('Refund', () => openRefundModal(ws, null, () => refresh(true).then(() => onReloadProject?.()), c.id), 'pv2-action'));
-                secCtr.append(btn('Cancel Entry', () => openVoidReceiptModal(c.id, project.customer.id, () => refresh(true).then(() => onReloadProject?.())), 'r4c3-btn danger'));
+                secCtr.append(r530Action(btn('Edit', () => openReceiptEditModal(rx, afterWrite), 'pv2-action'),'pencil'));
+                secCtr.append(r530Action(btn('Refund', () => openRefundModal(ws, null, afterWrite, c.id), 'pv2-action'),'undo-2'));
+                secCtr.append(r530Action(btn('Cancel Entry', () => openVoidReceiptModal(c.id, project.customer.id, afterWrite), 'r4c3-btn danger'),'trash-2'));
               }
               if (secCtr.children.length) rBody.append(secCtr);
               rMore.append(rBody);
@@ -2615,13 +2686,12 @@
       for (const s of grpList) {
         const dsc = discountText(s.original_service_amount, s.agreed_amount);
         const card = el('article', '', `cp-card r5-assign-card ${s.state === 'CLOSED' ? 'tone-red' : tone}`);
-        card.dataset.cpTone = cpTone;
+        card.dataset.cpTone = cpTone; card.dataset.r530Tone = r530ServiceTone(s);
         const hd = el('div', '', 'cp-card-head');
         hd.append(el('h3', s.instance_label || s.short_code), svcStateBadge(s));
         card.append(hd);
         card.append(
-          el('div', `Billing Type: ${s.billing_type === 'ONE_TIME' ? 'One-Time' : 'Monthly'}`, 'cp-row'),
-          el('div', `Service Amount: ${dsc.origLabel} · Agreed: ${fmtINR(s.agreed_amount)}`, 'cp-row'),
+          r530Metrics([['Service Amount',dsc.origLabel],['Agreed',fmtINR(s.agreed_amount)]]),
           el('div', `Discount: ${dsc.discLabel}`, 'cp-row')
         );
         gGrid.append(card);
@@ -2650,7 +2720,7 @@
         const catList = catalog.filter(c => (c.category || 'PRIMARY') === grp);
         if (!catList.length) continue;
         const gCard = el('div', '', 'r5-cat-box ' + gCls);
-        gCard.append(el('h4', gLabel, 'r5-group-lbl'));
+        gCard.append(el('h4', grp+' SERVICES — '+catList.length+' Services', 'r5-group-lbl'));
         const list = el('div', '', 'r5-svc-list');
         for (const c of catList) {
           const match = existing.find(s => s.catalog_service_id === c.id && s.state !== 'CLOSED') || existing.find(s => s.catalog_service_id === c.id);
@@ -2661,7 +2731,7 @@
           cb.disabled = match?.state === 'CLOSED';
           cb.addEventListener('click', e => e.stopPropagation());
           cb.addEventListener('change', () => { if (cb.checked) det.open = true; });
-          const lbl = el('span', c.label, 'r5-svc-name');
+          const lbl = r530ServiceTitle(c.label); lbl.classList.add('r5-svc-name');
           const st = match ? svcStateBadge(match) : badge('Unselected', 'grey');
           const arrow = el('span', '▾', 'r5-svc-arrow');
           sum.append(cb, lbl, st, arrow);
@@ -2734,6 +2804,12 @@
   }
 
   // Section 11 & 12 — Assignments Dashboard (Clickable grouped existing cards + Clean Manage Assignments + Handover)
+  function r530RoleTitle(title, sub, icon) {
+    const box = el('span','','r530-service-title r5-svc-name');
+    const copy = el('span','','r530-title-copy');
+    copy.append(el('strong',title),el('small',sub));
+    box.append(r530Icon(icon),copy); return box;
+  }
   function mountUnifiedAssignments(container, project, assignees = [], onDone = null, preloadedWs = null) {
     if (!host || !container || !project?.customer?.id) return;
     const r = roleInfo(host.getUser());
@@ -2752,7 +2828,7 @@
         // Common RM Card (Golden)
         const rmDet = document.createElement('details'); rmDet.className = 'r5-assign-card tone-gold';
         const rmSum = document.createElement('summary'); rmSum.className = 'r5-svc-sum';
-        rmSum.append(el('span', `RELATIONSHIP MANAGER · ${ws.common_rm?.name || 'Unassigned'}`, 'r5-svc-name'), badge(ws.common_rm ? 'Assigned' : 'Unassigned', ws.common_rm ? 'green' : 'grey'), el('span', '▾', 'r5-svc-arrow'));
+        rmSum.append(r530RoleTitle('Relationship Manager',ws.common_rm?.name || 'Unassigned','user-round'), badge(ws.common_rm ? 'Assigned' : 'Unassigned', ws.common_rm ? 'green' : 'grey'), el('span', '▾', 'r5-svc-arrow'));
         rmDet.append(rmSum);
         const rmBody = el('div', '', 'r5-svc-body');
         rmBody.append(el('small', ws.common_rm?.assigned_at ? `Assigned: ${fmtStamp(ws.common_rm.assigned_at)}` : 'No RM currently assigned.', 'r4c3-sub'));
@@ -2779,7 +2855,7 @@
             const label = grp.dev
               ? `${title} · ${grp.dev.name} (${names}) · ${grp.dev.days}d`
               : `${title} · Unassigned (${names})`;
-            sum.append(el('span', label, 'r5-svc-name'), badge(grp.dev ? 'Assigned' : 'Unassigned', grp.dev ? 'green' : 'grey'), el('span', '▾', 'r5-svc-arrow'));
+            sum.append(r530RoleTitle(title, (grp.dev?.name || 'Unassigned')+' · '+grp.svcs.length+' service'+(grp.svcs.length===1?'':'s'), 'users-round'), badge(grp.dev ? 'Assigned' : 'Unassigned', grp.dev ? 'green' : 'grey'), el('span', '▾', 'r5-svc-arrow'));
             det.append(sum);
             const body = el('div', '', 'r5-svc-body');
             if (grp.dev) {
@@ -2787,7 +2863,7 @@
             }
             for (const s of grp.svcs) {
               const sRow = el('div', '', 'r5-track-row');
-              sRow.append(el('strong', `${s.instance_label || s.short_code}`), svcStateBadge(s));
+              sRow.append(r530ServiceTitle(s.instance_label || s.short_code), svcStateBadge(s));
               if (r.isAdmin && !r.isAudit && s.state !== 'CLOSED') {
                 const sActs = el('div', '', 'r4c3-actions');
                 sActs.append(btn(grp.dev ? 'Change Developer' : 'Assign Developer', () => {
@@ -2804,7 +2880,7 @@
                     });
                     invalidateWorkspace(project.customer.id);
                     host.showMessage?.(`Assignment removed for ${s.instance_label}. Service preserved cleanly.`);
-                    await refresh(true); if (onDone) await onDone();
+                    if (onDone) await onDone(); else await refresh(true);
                   }, 'r4c3-btn'));
                 }
                 sRow.append(sActs);
@@ -2850,7 +2926,7 @@
               const hd = el('div', '', 'r5-svc-sum');
               const cb = document.createElement('input'); cb.type = 'checkbox'; cb.disabled = s.state === 'CLOSED';
               cb.addEventListener('change', () => { if (cb.checked) checked.add(s.id); else checked.delete(s.id); });
-              hd.append(cb, el('span', s.instance_label || s.short_code, 'r5-svc-name'), svcStateBadge(s));
+              const svcTitle=r530ServiceTitle(s.instance_label || s.short_code); svcTitle.classList.add('r5-svc-name'); hd.append(cb,svcTitle,svcStateBadge(s));
               row.append(hd);
 
               const curId = s.assigned_dev?.assignee_id || '';
@@ -2885,7 +2961,7 @@
 
             if (list.length > 1) {
               const bulkRow = el('div', '', 'r4u-bulk-bar');
-              const bSel = makeSelect([['', 'Assign Multiple Services to Developer…'], ...devs.map(d => [d.id, d.name])], '');
+              const bSel = makeSelect([['', 'Choose developer'], ...devs.map(d => [d.id, d.name])], '');
               const bBtn = btn('Apply to Checked', () => {
                 if (!checked.size) { host.showMessage?.('Tick at least one service first.'); return; }
                 if (!bSel.value) { host.showMessage?.('Choose a developer.'); return; }
@@ -2905,7 +2981,7 @@
           function updSummary() {
             const pList = rowCtrls.filter(x => x.service.category === 'PRIMARY');
             const mList = rowCtrls.filter(x => x.service.category === 'MAJOR');
-            sumBox.textContent = `Assignment Summary — RM: ${rmSel.value ? 'Assigned' : 'Unassigned'} · Primary: ${pList.filter(x => x.devSel.value).length}/${pList.length} · Major: ${mList.filter(x => x.devSel.value).length}/${mList.length}`;
+            sumBox.replaceChildren(el('strong','Assignment Summary'),r530Metrics([['RM',rmSel.value?'Assigned':'Unassigned'],['Primary',pList.filter(x=>x.devSel.value).length+'/'+pList.length],['Major',mList.filter(x=>x.devSel.value).length+'/'+mList.length]],3));
           }
           rmSel.addEventListener('change', updSummary);
           updSummary();
@@ -2934,7 +3010,7 @@
               invalidateWorkspace(project.customer.id);
               form.dataset.r5Dirty = 'false';
               host.showMessage?.('Assignments saved. Previous assignee access updated cleanly.');
-              await refresh(true); if (onDone) await onDone();
+              if (onDone) await onDone(); else await refresh(true);
             } catch (err) { errEl.textContent = err?.message || 'Unable to save assignments.'; saveBtn.disabled = false; }
           });
 
@@ -3007,7 +3083,7 @@
     sumCard.dataset.cpTone = 'blue';
     sumCard.append(
       el('h3', `Project Summary · ${textOrDash(ws.project_code || project?.short_code)}`),
-      el('small', `Primary Services: ${primList.length} · Live: ${liveCnt} · In Progress: ${Math.max(0, primList.length - liveCnt)} · Major Services: ${svcs.length - primList.length}`, 'r4c3-sub')
+      r530Metrics([['Primary',primList.length],['Live',liveCnt],['In Progress',Math.max(0,primList.length-liveCnt)],['Major',svcs.length-primList.length]])
     );
     workHost.prepend(sumCard);
 
@@ -3029,7 +3105,7 @@
       const tone = s.state === 'CLOSED' ? 'tone-red' : isGoogle ? 'tone-gold' : isMeta ? 'tone-blue' : s.category === 'MAJOR' ? 'tone-purple' : 'tone-green';
 
       const ext = document.createElement('details');
-      ext.className = `r5-work-card r5-work-ext ${tone}`;
+      ext.className = `r5-work-card r5-work-ext ${tone}`; ext.dataset.r530Tone = r530ServiceTone(s);
       const sum = document.createElement('summary'); sum.className = 'r5-svc-sum';
       const statusLabel = s.state === 'CLOSED'
         ? 'Permanently Closed'
@@ -3037,7 +3113,7 @@
           ? (liveNow ? 'LIVE' : textOrDash(s.primary_work_stage || (isGoogle ? project?.primary?.google_status : isMeta ? project?.primary?.meta_status : '') || 'In Progress'))
           : textOrDash(s.major_work?.work_stage || 'In Progress');
       sum.append(
-        el('span', `${s.instance_label || s.short_code} · Dev: ${s.assigned_dev?.name || 'Unassigned'} · ${statusLabel}`, 'r5-svc-name'),
+        r530ServiceTitle(s.instance_label || s.short_code, 'Dev: '+(s.assigned_dev?.name || 'Unassigned')+' · '+statusLabel),
         liveNow ? badge('LIVE', 'green') : svcStateBadge(s),
         el('span', '▾', 'r5-svc-arrow')
       );
@@ -3053,7 +3129,7 @@
         const camps = s.campaign_metrics || [];
         const infoRow = el('div', '', 'r5-cycle-row');
         infoRow.append(
-          el('strong', `Status: ${statusLabel} · First Live: ${liveStart ? fmtDate(liveStart) : 'Not Started'} · Handover Mode: ${cyc?.cycle_mode === 'FRESH_START' ? 'Fresh Campaign Start' : 'Continue Existing Campaign'} · Running Days: ${liveStart ? (cyc?.running_days ?? calcDaysFrom(liveStart)) : 0}`)
+          r530Metrics([['Status',statusLabel],['First Live',liveStart?fmtDate(liveStart):'Not Started'],['Handover',cyc?.cycle_mode==='FRESH_START'?'Fresh Campaign Start':'Continue Existing Campaign'],['Running Days',liveStart?(cyc?.running_days??calcDaysFrom(liveStart)):0]])
         );
         body.append(infoRow);
 
@@ -3128,7 +3204,7 @@
             invalidateWorkspace(ws.customer_id); addCr.dataset.r5Dirty = 'false'; host.showMessage?.('Creative link added.'); if (onDone) await onDone();
           } catch (err) { host.showMessage?.(err?.message || 'Enter a valid HTTPS Google Drive link.'); sb.disabled = false; }
         });
-        crBox.append(addCr);
+        const addFold=el('details','','r530-creative-add'); addFold.append(el('summary','Add creative / video link'),addCr); crBox.append(addFold);
       }
       if ((s.creative_history || []).length) {
         const ch = document.createElement('details');
@@ -3244,16 +3320,15 @@
         const weeks = Math.floor(days / 7);
         const months = Math.floor(days / 30);
         const statusTag = s.state === 'CLOSED' ? 'CLOSED' : isServiceLiveTruth(s, project) ? 'LIVE' : 'NOT STARTED';
-        const row = el('div', '', 'r5-track-row');
+        const row = el('div', '', 'r5-track-row r530-tracking-service'); row.dataset.r530Tone=r530ServiceTone(s);
         if (s.category === 'PRIMARY') {
-          row.append(
-            el('strong', `${String(s.instance_label || s.short_code).toUpperCase()} — ${statusTag}`),
-            el('span', `Campaign Starting Date: ${startIso ? fmtDate(startIso) : 'Not Set'} · Running Days: ${days} · Weeks: ${weeks} · Months: ${months}`)
-          );
+          const hd=el('div','','r530-row-head');
+          hd.append(r530ServiceTitle(s.instance_label||s.short_code),badge(statusTag,statusTag==='LIVE'?'green':statusTag==='CLOSED'?'red':'grey'));
+          row.append(hd,el('small','Campaign Starting Date: '+(startIso?fmtDate(startIso):'Not Set')),r530Metrics([['Days',days],['Weeks',weeks],['Months',months]],3));
         } else {
           const mw = s.major_work || {};
           row.append(
-            el('strong', `${String(s.instance_label || s.short_code).toUpperCase()} — ${textOrDash(mw.work_stage || s.state)}`),
+            r530ServiceTitle(s.instance_label||s.short_code,textOrDash(mw.work_stage||s.state)),
             el('span', `Starting Date: ${mw.starting_date ? fmtDate(mw.starting_date) : 'Not Set'} · Delivery Deadline: ${mw.delivery_deadline ? fmtDate(mw.delivery_deadline) : 'Not Set'}`)
           );
         }
@@ -3327,8 +3402,8 @@
       }
       const ctr = el('div', '', 'r4c3-actions');
       const canAddThis = !r.isAudit && (r.isAdmin || (channel === 'RM' && r.isRM) || (channel === 'DEVELOPER' && r.isDev && services.some(s => s.state !== 'CLOSED' && s.assigned_dev?.assignee_id === host.getUser()?.id)));
-      if (canAddThis) ctr.append(btn('Add Note', () => openAddNoteModal(channel), 'r4c3-btn primary'));
-      ctr.append(btn(`History (${list.length})`, () => openAllNotesModal(ws, project, channel, onDone), 'r4c3-btn'));
+      if (canAddThis) ctr.append(r530Action(btn('Add Note', () => openAddNoteModal(channel), 'r4c3-btn primary'),'plus'));
+      ctr.append(r530Action(btn(`History (${list.length})`, () => openAllNotesModal(ws, project, channel, onDone), 'r4c3-btn'),'history'));
       box.append(ctr);
       return box;
     };
