@@ -386,7 +386,9 @@ function da89Save(){
  const projectLike=/^(project:|payment-sub:)/.test(f.key);
  const paymentArea=projectLike?root.querySelector('.pv2-body'):null;
  const tab=projectLike?root.querySelector('.cp-pane:not([hidden])')?.dataset.cpPane:null;
- da89Views.set(f,{frame:f,nodes:[...root.childNodes],states:da89States(),actor:me,ctx:accountView,mode:auditMode,epoch:navEpoch,generation:da90Generation,day:istDate(),theme:document.documentElement.dataset.da77Theme||'',
+ // The approved CSS is scoped to the root's data-ap2 marker, not the retained children.
+ // Capture its presence as well as its value: unstyled routes must not inherit another screen's marker.
+ da89Views.set(f,{frame:f,nodes:[...root.childNodes],ap2:root.dataset.ap2??null,states:da89States(),actor:me,ctx:accountView,mode:auditMode,epoch:navEpoch,generation:da90Generation,day:istDate(),theme:document.documentElement.dataset.da77Theme||'',
   selectTab:projectLike?root.cpSelectTab:null,tab,paymentArea,paymentNodes:paymentArea?[...paymentArea.childNodes]:null});
  while(da89Views.size>da89MaxViews)da89Views.delete(da89Views.keys().next().value);
 }
@@ -399,6 +401,10 @@ function da89RestoreCore(frame,entry,enter=false){
  const sameTheme=entry.theme===(document.documentElement.dataset.da77Theme||'');
  const applyRestore=()=>{
   if(!entry.nodes.every((node,i)=>root.childNodes[i]===node)||root.childNodes.length!==entry.nodes.length)replaceTableContent(root,...entry.nodes);
+  // replaceTableContent deliberately clears the old view's marker. Restore the cached
+  // view's marker synchronously, even when all of its nodes are already mounted.
+  if(entry.ap2==null)delete root.dataset.ap2;
+  else root.dataset.ap2=entry.ap2;
   root.cpSelectTab=entry.selectTab||null;
   if(entry.tab&&typeof entry.selectTab==='function')entry.selectTab(entry.tab,false);
   if(entry.paymentArea&&entry.paymentNodes)entry.paymentArea.replaceChildren(...entry.paymentNodes);
