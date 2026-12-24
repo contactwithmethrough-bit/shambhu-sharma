@@ -280,7 +280,7 @@ await test('r51_ui_overview_assignments_work_notes_and_dev_isolation', async () 
   assert.ok(!crmJs.includes('Recent payments') || !crmJs.includes("className==='cp-card sw-recent'"), 'Duplicate Recent payments block must not appear in Customer Overview');
   assert.ok(crmJs.includes('r5-assignments-host') && !crmJs.includes("da157.details('Manage Project Assignments'"), 'Legacy Manage Project Assignments dropdowns must be replaced');
   assert.ok(crmJs.includes('mountRoleServiceDashboard') && crmJs.includes('mountRmDashboard'), 'Role-specific service dashboards must be wired');
-  assert.ok(r4Js.includes("' — MONTH '"), 'Overview must format PRIMARY — MONTH N heading');
+  assert.ok(r4Js.includes("' · Month '"), 'Overview must format Primary · Month N heading');
   assert.ok(r4Js.includes('Design Approval (Design Only)') && r4Js.includes('isWeb'), 'Website stage must explicitly label Design Approval');
   assert.ok(r4Js.includes("'Developer Notes'") && r4Js.includes("'RM Notes'") && r4Css.includes('.r5-note-box.tone-purple') && r4Css.includes('.r5-note-box.tone-gold'));
   assert.ok(r4Js.includes('Continue Existing Campaign') && r4Js.includes('Start Fresh Campaign'));
@@ -340,13 +340,15 @@ await test('r51_ui_overview_assignments_work_notes_and_dev_isolation', async () 
   });
   sb.window.daR4Panel.mountR5Overview(ovRoot, { id: 'p1', customer: { id: CUST_ID } }, {
     customer_id: CUST_ID,
+    receipts: [{canonical:{verification_state:'VERIFIED',canonical_amount:3000},balance:{allocated:3000,remaining:0}}],
     services: [
       { id: 's1', short_code: 'SV-1', instance_label: 'Meta Ads', category: 'PRIMARY', billing_type: 'MONTHLY', state: 'ACTIVE', current_month_number: 1, agreed_amount: 6000, verified_paid: 3000, remaining_due: 3000 },
       { id: 's2', short_code: 'SV-2', instance_label: 'Website', category: 'MAJOR', billing_type: 'ONE_TIME', state: 'ACTIVE', agreed_amount: 15000, verified_paid: 0, remaining_due: 15000 }
     ]
   });
   const ovTxt = collectText(ovRoot);
-  assert.ok(ovTxt.includes('PRIMARY — MONTH 1') && ovTxt.includes('META ADS') && ovTxt.includes('MAJOR SERVICES'), 'Overview runtime must show PRIMARY — MONTH 1, individual cards and MAJOR SERVICES');
+  assert.ok(ovTxt.includes('Customer Receipts') && ovTxt.includes('₹3,000') && ovTxt.includes('Unallocated / Undivided ₹0'),'Receipts summary remains visible with zero unallocated');
+  assert.ok(ovTxt.includes('Primary · Month 1') && ovTxt.includes('Meta Ads') && ovTxt.includes('Major Services'), 'Overview runtime must show Primary · Month 1, individual cards and Major Services');
 });
 
 console.log(`\nRESULT: ${passed}/${passed} R5 checks passed, 0 failed`);

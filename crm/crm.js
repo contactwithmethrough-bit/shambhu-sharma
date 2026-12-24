@@ -1577,7 +1577,7 @@ function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p){
  // Row 2: Services, Assignments, Work progress
  // Row 3: Tracking & notes
  add('overview','Overview',[overview]);
- const contact=el('div','','d-profile');contact.append(profile);add('customer','Customer',[contact]);
+ const contact=el('div','','d-profile cw29-customer');const accountSettings=profile.querySelector('.cw29-settings');contact.append(profile);if(accountSettings)contact.append(accountSettings);add('customer','Customer',[contact]);
  if(payment)add('payments','Payments',[payment]);
  else{const payFallback=el('section','','dp-planner pv2');payFallback.id='paymentLedger';payFallback.append(el('div','','pv2-body'));add('payments','Payments',[payFallback]);}
  const svcHost=el('div','','d-profile cp-services');
@@ -1690,20 +1690,41 @@ function drawDetail(p,tab=null){const state=navCopy(viewState),base='project:'+s
  const studio=el('div','','da157 da1571-exact d-studio da1572-stack');root.append(studio);
  const profileWorkspace=el('div','','d-profile');
  studio.append(profileWorkspace);
- const profile=da157.panel('Customer Details','gold',[
-  da157.identities(p.customer.display_name,p.customer.business_name),
-  da157.grid('d-fields',[['Partner name & ID',p.legacy_partner_label],['Mobile',p.customer.mobile],['Email',p.customer.email],['Address',p.customer.address],['Monthly & One Time',p.billing_type_display]].map(([label,value])=>da157.metric(label,value)))
- ]);
- const cActs=el('div','','actions d-actions');
- if(editable()&&privileged()){
-  const editor=el('div','');
-  form(editor,identityFields(p),'Save details',d=>change(p,'edit',d));
-  profile.append(da157.disclosure('Edit customer & billing display',editor));if(viewState.view==='payment'&&!accountView)cActs.append(button('Delete customer',()=>r3dDelete(p.customer,drawList)));
+ const profile=da157.panel('Customer Details','neutral',[]);
+ profile.classList.add('cw29-contact');
+ const head=el('div','','cw29-header');
+ const title=profile.querySelector('.d-title');title.prepend(ap2Icon('contact'));head.append(title);profile.append(head);
+ const ids=da157.identities(p.customer.display_name,p.customer.business_name);profile.append(ids);
+ const fields=el('div','','cw29-contact-rows');
+ for(const [label,value,icon] of [['Partner name & ID',p.legacy_partner_label,'users-round'],['Mobile',p.customer.mobile,'phone'],['Email',p.customer.email,'mail'],['Address',p.customer.address,'map-pin']]){
+  const row=el('div','','cw29-contact-row'),ico=el('span','','cw29-symbol'),info=el('div','','cw29-contact-copy');
+  ico.append(ap2Icon(icon));info.append(el('small',label),el('strong',textOrDash(value)));row.append(ico,info);
+  if(label==='Mobile'&&/^\+?[0-9][0-9 ()-]{5,20}$/.test(String(value||''))){
+   const phone=el('a','','cw29-call');phone.href='tel:'+String(value).replace(/[^0-9+]/g,'');phone.setAttribute('aria-label','Call customer');phone.append(ap2Icon('phone'));row.append(phone);
+  }
+  fields.append(row);
  }
+ profile.append(fields);
+ const billing=el('div','','cw29-billing'),billCopy=el('div','','cw29-contact-copy');
+ billing.append(ap2Icon('calendar-days'),billCopy);billCopy.append(el('small','Billing type'),el('strong',textOrDash(p.billing_type_display)));profile.append(billing);
+ const settings=da157.panel('Account Settings','neutral',[]);settings.classList.add('cw29-settings');
+ settings.querySelector('.d-title').prepend(ap2Icon('settings-2'));
+ const setting=(b,icon,tone)=>{b.classList.add('cw29-setting');b.dataset.cwTone=tone;b.prepend(ap2Icon(icon));b.append(ap2Icon('chevron-right'));settings.append(b);};
+ let disclosure=null;
+ if(editable()&&privileged()){
+  const editor=el('div','');form(editor,identityFields(p),'Save details',d=>change(p,'edit',d));
+  disclosure=da157.disclosure('Edit customer & billing display',editor);disclosure.classList.add('cw29-edit');
+  disclosure.querySelector('summary').prepend(ap2Icon('pencil'));
+  const edit=button('Edit',()=>{disclosure.open=true;disclosure.scrollIntoView({block:'nearest'});},true);edit.classList.add('cw29-edit-button');edit.prepend(ap2Icon('pencil'));head.append(edit);
+ }
+ if(!accountView&&(privileged()||me.roles.includes('RM')))setting(readButton('Customer login & leads mode',()=>swOpenCustomerSettings({project_id:p.id},()=>openDetail(p.id,true,'customer'))),'user-round','blue');
+ if(!accountView&&p.state==='OPERATIONAL')setting(readButton('Lead management source',()=>r3dSource(p)),'layers','mint');
+ if(disclosure)settings.append(disclosure);
+ if(editable()&&privileged()&&viewState.view==='payment'&&!accountView){
+  const del=button('Delete customer',()=>r3dDelete(p.customer,drawList));del.classList.add('cw29-delete');del.prepend(ap2Icon('trash-2'));settings.append(del);
+ }
+ if(settings.childElementCount>1)profile.append(settings);
  const serviceTable=el('div','','d-service-table');
- if(!accountView&&(privileged()||me.roles.includes('RM')))cActs.append(readButton('Customer login & leads mode',()=>swOpenCustomerSettings({project_id:p.id},()=>openDetail(p.id,true,'customer'))));
- if(!accountView&&p.state==='OPERATIONAL')cActs.append(readButton('Lead management source',()=>r3dSource(p)));
- if(cActs.childElementCount)profile.append(cActs);
  profileWorkspace.append(profile,da157.panel('Assigned Services','mint',serviceTable));
  table(serviceTable,['Service','Category','Billing','Agreed amount','State'],p.services.map(s=>[
   s.label,s.category==='PRIMARY'?el('span',s.category,'d-primary-service'):s.category,s.billing_type,money(s.agreed_amount),

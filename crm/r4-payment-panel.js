@@ -2199,7 +2199,25 @@
 
     // Admin / Super Admin / RM clean Overview using native pv2 & categorized colored cards
     if (!services.length) return; // keep initial onboarding prompt
-    const ledger = el('section', '', 'dp-planner pv2');
+    const ledger = el('section', '', 'dp-planner pv2 cw29-ledger');
+    const icon = (name, brand = '') => {
+      const box = el('span', '', 'cw29-symbol');
+      const icons = window.daReferenceIcons;
+      if(brand && icons?.appendBrand) icons.appendBrand(box, brand, name);
+      else { const svg = icons?.create(name); if(svg) box.append(svg); }
+      return box;
+    };
+    const heading = (label, glyph, brand = '') => {
+      const group = el('div', '', 'cw29-ledger-title');
+      group.append(icon(glyph,brand), el('h3',label));
+      return group;
+    };
+    const action = (label, handler, primary = false) => {
+      const b=btn(label,handler,'pv2-action'+(primary?' sw-primary':''));
+      const svg=window.daReferenceIcons?.create(primary?'plus':'history');
+      if(svg) b.prepend(svg);
+      return b;
+    };
     ledger.id = 'overviewLedger';
     if (ws.lifecycle?.lifecycle_state === 'CLOSED') {
       ledger.append(el('div', `Permanently Closed · ${textOrDash(ws.lifecycle.closure_reason)}`, 'r5-closed-banner'));
@@ -2219,14 +2237,14 @@
     const custUnalloc = receipts
       .filter(rx => (rx.canonical?.verification_state || rx.verification_state) === 'VERIFIED')
       .reduce((a, rx) => a + Number(rx.balance?.remaining ?? 0), 0);
-    if (custUnalloc > 0) {
-      const uBanner = el('section', '', 'dp-group r5-pay-hero');
+    {
+      const uBanner = el('section', '', 'dp-group r5-pay-hero cw29-receipts');
       uBanner.dataset.r5Tone = 'gold';
       const uh = el('div', '', 'pv2-head');
       const uInfoBtn = btn('ⓘ', () => openModal('Unallocated Customer Receipts', el('div', `Verified Customer Receipts: ${fmtINR(custVerified)} · Allocated to Services: ${fmtINR(custAllocated)} · Unallocated / Undivided: ${fmtINR(custUnalloc)}. Receipts not yet assigned to specific services remain counted in total customer cash without double counting. Open Payments → Divide Payment to assign them.`, 'r4c3-note'), { level: 3 }), 'r5-tip-btn');
       uInfoBtn.title = 'About unallocated receipts';
-      uh.append(el('h3', `Customer Receipts: ${fmtINR(custVerified)}`), uInfoBtn);
-      uBanner.append(uh, kvGrid([
+      uh.append(heading('Customer Receipts','wallet')); if(custUnalloc>0)uh.append(uInfoBtn);
+      uBanner.append(uh, el('strong',fmtINR(custVerified),'cw29-receipt-total'), kvGrid([
         ['Allocated to Services', fmtINR(custAllocated)],
         ['Unallocated / Undivided', fmtINR(custUnalloc)]
       ]));
@@ -2244,11 +2262,11 @@
       const mNo = grpSvcs[0]?.current_month || 1;
       const hasMonthly = grpSvcs.some(s => s.billing_type === 'MONTHLY');
 
-      const sumCard = el('section', '', 'dp-group sw-current-payment');
+      const sumCard = el('section', '', 'dp-group sw-current-payment cw29-ledger-card');
       sumCard.dataset.swScope = catKey;
       sumCard.dataset.r5Tone = catKey === 'PRIMARY' ? 'emerald' : 'purple';
       const hd = el('div', '', 'pv2-head');
-      hd.append(el('h3', catKey === 'PRIMARY' ? `${titlePrefix}${hasMonthly ? ' — MONTH ' + mNo : ''}` : titlePrefix), badge(totOut === 0 ? 'All Paid' : 'Balance Due', totOut === 0 ? 'green' : 'orange'));
+      hd.append(heading(catKey === 'PRIMARY' ? `Primary${hasMonthly ? ' · Month ' + mNo : ''}` : 'Major Services','layers'), badge(totOut === 0 ? 'All Paid' : 'Balance Due', totOut === 0 ? 'green' : 'orange'));
       sumCard.append(hd);
 
       const kg = el('div', '', 'dp-grid pv2-grid');
@@ -2265,19 +2283,21 @@
       sumCard.append(kg);
 
       const sActs = el('div', '', 'pv2-controls r5-card-actions');
-      if (r.isAdmin && !r.isAudit) sActs.append(btn('+ Add Payment', () => openUnifiedPaymentEntry(project, onDone), 'pv2-action sw-primary'));
-      sActs.append(btn('History', () => openFilteredHistoryModal(ws, project, { kind: catKey }, onDone), 'pv2-action'));
+      if (r.isAdmin && !r.isAudit) sActs.append(action('Add Payment', () => openUnifiedPaymentEntry(project, onDone),true));
+      sActs.append(action('History', () => openFilteredHistoryModal(ws, project, { kind: catKey }, onDone)));
       sumCard.append(sActs);
       ledger.append(sumCard);
 
       // Individual colored service cards directly below summary (Google Gold / Meta Blue / Primary Green / Major Purple)
       const sGrid = el('div', '', 'r4u-grid');
       for (const s of grpSvcs) {
-        const sc = el('article', '', `dp-group sw-current-payment ${s.state === 'CLOSED' ? 'is-closed' : ''}`);
+        const sc = el('article', '', `dp-group sw-current-payment cw29-ledger-card ${s.state === 'CLOSED' ? 'is-closed' : ''}`);
         sc.dataset.swScope = s.state === 'CLOSED' ? 'CLOSED' : catKey;
         sc.dataset.r5Tone = toneForService(s);
         const shd = el('div', '', 'pv2-head');
-        shd.append(el('h3', String(s.instance_label || s.short_code).toUpperCase()), svcStateBadge(s));
+        const serviceName=String(s.instance_label || s.short_code);
+        const brand=/meta/i.test(serviceName)?'meta':/google/i.test(serviceName)?'google':'';
+        shd.append(heading(serviceName, s.category==='MAJOR'?'monitor':'layers',brand),svcStateBadge(s));
         sc.append(shd);
 
         const skg = el('div', '', 'dp-grid pv2-grid');
@@ -2294,9 +2314,9 @@
 
         const sa = el('div', '', 'pv2-controls r5-card-actions');
         if (r.isAdmin && !r.isAudit && s.state !== 'CLOSED') {
-          sa.append(btn('+ Add Payment', () => openUnifiedPaymentEntry(project, onDone, s.id), 'pv2-action sw-primary'));
+          sa.append(action('Add Payment', () => openUnifiedPaymentEntry(project, onDone, s.id),true));
         }
-        sa.append(btn('History', () => openFilteredHistoryModal(ws, project, { kind: 'SERVICE', serviceId: s.id, label: s.instance_label }, onDone), 'pv2-action'));
+        sa.append(action('History', () => openFilteredHistoryModal(ws, project, { kind: 'SERVICE', serviceId: s.id, label: s.instance_label }, onDone)));
         sc.append(sa);
         sGrid.append(sc);
       }
