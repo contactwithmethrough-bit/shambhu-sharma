@@ -2327,8 +2327,8 @@
           if (r.isAdmin && !r.isAudit) {
             const firstWrap = el('div', '', 'r5-first-onboard r4c3-card');
             firstWrap.append(
-              el('h3', 'Customer Payments'),
-              el('p', 'Start onboarding payments cleanly with Add First Payment. Select services, fee & payment proof — summaries update immediately.', 'r4c3-note'),
+              (()=>{const h=el('h3','Customer Payments');const i=window.daReferenceIcons?.create('wallet');if(i)h.prepend(i);return h;})(),
+              el('p', legacyNodes.length ? 'No payments recorded in the new workspace. Review the existing records below before adding a first payment.' : 'No payments recorded yet. Add services, fees and payment proof to get started.', 'r4c3-note'),
               btn('+ Add First Payment', () => openUnifiedPaymentEntry(project, () => refresh().then(() => onReloadProject?.())), 'r4c3-btn primary')
             );
             area.append(firstWrap);
