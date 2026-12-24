@@ -10,7 +10,7 @@ const msg=text=>{$('message').textContent=text||''};
 let navCurrent=null, navStack=[], navRestoring=false, navReturning=false, navRestoreFrame=null;
 const navCopy=v=>JSON.parse(JSON.stringify(v));
 const navDocument=globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random()}`;
-let navEpoch=0,navSequence=0,navView=null,navPushRoot=false,navQueued=null,navExpected=null;
+let navEpoch=0,navSequence=0,navView=null,navPushRoot=false,navQueued=null,navExpected=null,navBackTimer=null;
 const navFrames=new Map();
 let routeVisit=0,routeEntry=null,routeLastFrame=null,swStopPaymentReads=null;
 const reducedRouteMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -524,6 +524,7 @@ function writeBrowserFrame(frame,position,push=false){
 function rememberFrame(frame,stack){navFrames.set(frame.id,{frame,stack:[...stack]});while(navFrames.size>120)navFrames.delete(navFrames.keys().next().value);}
 function syncNav(){syncMenu();syncAuditMode();const b=$('workspaceBack');b.hidden=!me||(!navStack.length&&!accountView);b.disabled=(pending&&!readNavigation)||b.hidden;$('royalContext').hidden=b.hidden;syncDock();}
 function resetNav(){
+ clearTimeout(navBackTimer);navBackTimer=null;
  monthlyListState={month:'',status:'',search:'',offset:0};
  da89Clear();
  da88Clear();
@@ -629,11 +630,11 @@ async function commitBrowserNavigation(){
   if(chain[0].position===null){const push=navPushRoot&&!!here;writeBrowserFrame(chain[0],position+(push?1:0),push);navPushRoot=false;here=browserFrame();position=here.position;}
   // In-app Back and explicit parent links traverse, rather than adding duplicate entries.
   const anchor=chain.findLast(f=>f.position!==null);
-  if(anchor&&here?.epoch===navEpoch&&here.id!==anchor.id&&anchor.position!==position){
+  if(anchor&&here?.epoch===navEpoch&&here.id!==anchor.id&&anchor.position<position){
    const delta=anchor.position-position;
    await new Promise(resolve=>{
     const finish=()=>{clearTimeout(timer);navExpected=null;resolve();};
-    const timer=setTimeout(finish,250);
+    const timer=setTimeout(finish,1000);
     navExpected={id:anchor.id,epoch:navEpoch,finish};
     try{history.go(delta);}catch{finish();}
    });
@@ -651,22 +652,49 @@ async function commitBrowserNavigation(){
 function drainBrowserNavigation(){
  if(pending||!navQueued||!me)return;
  const requested=navQueued;navQueued=null;
- if(requested.read){if(!requested.source||requested.source.isConnected)void runRead(requested.read,requested.source);return;}
+ if(requested.read){if(!requested.source||requested.source.isConnected)void runRead(requested.read,requested.source,requested.browserRestore);return;}
  const state=requested.state;
  if(state?.epoch===navEpoch){
-  if(state.id===navCurrent?.id&&navCurrent!==interruptedFrame)return;
+  if(state.id===navCurrent?.id&&navCurrent!==interruptedFrame){navCurrent.position=state.position;return;}
   const saved=navFrames.get(state.id);
-  if(saved){interruptedFrame=null;void runRead(()=>restoreNavFrame(saved.frame,saved.stack));return;}
+  if(saved){
+   interruptedFrame=null;
+   // The browser has already moved. Restore that entry, never traverse history again.
+   void runRead(()=>restoreNavFrame(saved.frame,saved.stack),undefined,true);
+   return;
+  }
  }
+ // Never restore an old role, Audit Mode state, or a logged-out session from browser history.
+ if(accountView){void run(async()=>{closeMobileMenu();await exitAccountView();});return;}
  void run(async()=>{
   closeMobileMenu();
-  // Never restore an old role, Audit Mode state, or a logged-out session from browser history.
-  if(accountView){await exitAccountView();return;}
   if(navStack.length){const home=navStack[0];await restoreNavFrame(home,[]);}
-  if(me&&navCurrent){try{writeBrowserFrame(navCurrent,state?.position??0);}catch{}}
- });
+  if(me&&navCurrent&&!navQueued){try{writeBrowserFrame(navCurrent,state?.position??0);}catch{}}
+ },undefined,null,true);
+}
+function requestWorkspaceBack(){
+ if(!me||navBackTimer!==null||navQueued||navExpected)return;
+ if(window.daR4Panel?.handleBack?.())return;
+ if(!navStack.length){if(accountView&&!pending)return run(navBack);return;}
+ if(pending){
+  // A browser traversal already in flight must win over a simultaneous native back event.
+  if(navRestoring||browserFrame()?.id!==navCurrent?.id)return;
+  if(readNavigation)return runRead(navBack);
+  return;
+ }
+ if(window.daR4Panel?.confirmLeaveDirty?.()===false)return;
+ const here=browserFrame(),parent=navStack.at(-1);
+ if(here?.epoch===navEpoch&&here.id===navCurrent?.id&&
+    Number.isSafeInteger(parent.position)&&parent.position<here.position&&navFrames.has(parent.id)){
+  // Render only on popstate. Do not render first and then traverse a second time.
+  navBackTimer=setTimeout(()=>{navBackTimer=null;},1200);
+  try{history.go(parent.position-here.position);return;}
+  catch{clearTimeout(navBackTimer);navBackTimer=null;}
+ }
+ return runRead(navBack);
 }
 window.addEventListener('popstate',event=>{
+ clearTimeout(navBackTimer);navBackTimer=null;
  if(window.daR4Panel?.handlePopstate?.(event))return;
  const state=browserFrame(event.state);
  if(navExpected&&state?.id===navExpected.id&&state.epoch===navExpected.epoch){navExpected.finish();return;}
@@ -678,17 +706,10 @@ window.addEventListener('popstate',event=>{
 });
 if(window.Capacitor?.Plugins?.App?.addListener){
  try{
-  window.Capacitor.Plugins.App.addListener('backButton',()=>{
-   if(window.daR4Panel?.handleBack?.())return;
-   if(navStack.length)void runRead(navBack);
-   else if(accountView)void run(navBack);
-  });
+  window.Capacitor.Plugins.App.addListener('backButton',requestWorkspaceBack);
  }catch{}
 }
-$('workspaceBack').addEventListener('click',()=>{
- if(window.daR4Panel?.handleBack?.())return;
- return navStack.length?runRead(navBack):run(navBack);
-});
+$('workspaceBack').addEventListener('click',requestWorkspaceBack);
 
 function show(id){if(auditMode&&['change','reset'].includes(id))throw Error('Audit Mode is read-only.');for(const s of sections)$(s).hidden=s!==id;if(id==='users')navEnter('users',async()=>{show('users');await loadUsers();});if(id==='change')navEnter('change',()=>show('change'));if(id==='reset')navEnter('reset',async()=>{target=null;$('resetForm').reset();show('users');await loadUsers();});}
 function appendLoadedContent(root,content){root.append(content);queueTablesIn(content);}
@@ -796,14 +817,14 @@ async function exitAccountView(next){
 async function openViewedAccountManagement(){return exitAccountView(ctx=>ctx.kind==='customer'?openCustomerManagement(ctx.user.id):openTeamManagement(ctx.user.id,ctx.role));}
 $('accountViewExit').addEventListener('click',()=>run(()=>exitAccountView()));
 $('accountViewManage').addEventListener('click',()=>run(openViewedAccountManagement));
-function runRead(fn,source){
+function runRead(fn,source,browserRestore=false){
  if(pending){
-  if(readNavigation){navQueued={read:fn,source};readNavigation.abort();}
+  if(readNavigation&&(!navQueued||navQueued.read)){navQueued={read:fn,source,browserRestore};readNavigation.abort();}
   return;
  }
- return run(fn,source,new AbortController());
+ return run(fn,source,new AbortController(),browserRestore);
 }
-async function run(fn,source,controller=null){
+async function run(fn,source,controller=null,browserRestore=false){
  if(pending)return;
  da89Save();
  const refresh=source?.dataset.refresh==='true'||/^(refresh|reload)\b/i.test(source?.textContent?.trim()||'');
@@ -836,7 +857,13 @@ async function run(fn,source,controller=null){
   else interruptedFrame=null;
   readNavigation=null;
   clearTimeout(busyTimer);indicator.hidden=true;source?.removeAttribute('aria-busy');
-  await commitBrowserNavigation();
+  if(browserRestore){
+   // Native back/forward already selected the authoritative entry.
+   const here=browserFrame();
+   if(me&&!navQueued&&here?.epoch===navEpoch&&here.id===navCurrent?.id){
+    navCurrent.position=here.position;rememberFrame(navCurrent,navStack);
+   }
+  }else await commitBrowserNavigation();
   navDeparture=null;pending=false;
   syncNav();drainBrowserNavigation();
  }
@@ -1365,6 +1392,15 @@ function swListPaymentData(p,today=istDate()){
  const tone=held?'hold':overdue?'overdue':paid?'paid':partial?'part':remaining>0?'unpaid':'unavailable';
  return {groups,tone,remaining,paid,partial,held,promise:!!promise&&promise>=today,overdue,noServices};
 }
+// Keep the actual accessible arrow button as the single navigation action.
+function r531BindPaymentCard(card,open){
+ card.addEventListener('click',event=>{
+  if(event.defaultPrevented||pending||!open.isConnected||open.disabled)return;
+  if(event.target.closest?.('button,a,input,select,textarea,summary,[role="button"],[contenteditable="true"]'))return;
+  if(window.getSelection?.()?.toString())return;
+  open.click();
+ });
+}
 function swPaintListPayment(job,detail){
  const model=swListPaymentData(detail),{card,summary}=job;summary.replaceChildren();card.classList.remove('ap2-paid','ap2-partial','ap2-overdue','ap2-hold','ap2-promise','ap2-corrections','ap2-noservices');
  if(detail?.intake_v3?.enabled&&detail.state==='DRAFT'){const verified=Number(detail.intake_v3.verified_total||0);card.dataset.swPayTone=verified>0?'part':'unpaid';summary.append(ui15Badge(verified>0?'Advance verified':'Awaiting advance',verified>0?'green':'orange'),el('small','Verified advance: '+money(verified),'sw-list-total'));return;}
@@ -1464,7 +1500,7 @@ async function drawList(loadOptions=false){
    card.dataset.swPayTone='unavailable';
    const copy=el('div','','approved-identity-copy ap2-who');copy.append(el('strong',p.customer.business_name||p.customer.display_name,'ap2-name'),el('small',textOrDash(p.customer.display_name)+' · '+textOrDash(p.short_code||p.project_code),'ap2-sub'));identity.append(ap2Icon('hv-business','avatar'),copy);
    const open=navAnchor(r3fProjectButton(readButton('View Details →',()=>openDetail(p.id)),state.view,p.id),'payment-customer:'+p.id);open.classList.add('sw-open');
-   open.classList.add('ap2-chevron');open.replaceChildren(ap2Icon('ap2-chevron'));open.setAttribute('aria-label','View Details: '+p.customer.display_name);identity.append(open);card.append(identity,summary);list.append(card);const job={id:p.id,card,summary,model:swListPaymentData(p)};swPaintListPayment(job,p);jobs.push(job);
+   open.classList.add('ap2-chevron');open.replaceChildren(ap2Icon('ap2-chevron'));open.setAttribute('aria-label','View Details: '+p.customer.display_name);identity.append(open);card.append(identity,summary);r531BindPaymentCard(card,open);list.append(card);const job={id:p.id,card,summary,model:swListPaymentData(p)};swPaintListPayment(job,p);jobs.push(job);
   }
   toolbar.append(filters);status.classList.add('ap2-result-count');status.setAttribute('aria-live','polite');root.append(status,list);
   for(const f of filters.children)f.disabled=f.dataset.filter==='corrections'&&(!privileged()||accountView||auditMode||registry?.paymentCorrectionAvailable!==true);

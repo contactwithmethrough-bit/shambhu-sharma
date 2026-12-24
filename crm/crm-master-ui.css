@@ -171,3 +171,24 @@ html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[data-ap2-modal] .ap2-paymen
 html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[data-ap2-modal] .ap2-payment-form .ap2-save{margin-bottom:max(6px,env(safe-area-inset-bottom,0px))!important;min-height:48px!important}
 @media(max-width:350px){html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] :is(.r5-pay-hero,.sw-current-payment) .pv2-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] :is(.r5-pay-hero,.sw-current-payment) .pv2-grid>.dp-kpi:last-child:nth-child(odd){grid-column:1/-1!important}html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .r530-icon{width:27px!important;height:27px!important;flex-basis:27px!important}}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] [hidden],html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[data-ap2-modal] [hidden]{display:none!important}
+
+/* R531: match the detail screen gutter on Payment History; keep real card surfaces. */
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2][data-ap2="5"]{
+ background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;
+ border-radius:0!important;min-width:0!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] :is(.ap2-top,.ap2-controls,.ap2-search,.ap2-tools,.ap2-filters,.ap2-cards,.ap2-customer,.ap2-result-count){
+ width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;margin-inline:0!important;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-customer{cursor:pointer!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-customer:has(.ap2-chevron:focus-visible){outline:2px solid var(--accent,#315c91);outline-offset:2px}
+ /* Remove the wide shadow band; retain the blue gradient and a small card-edge highlight. */
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .ap2-hero.sw-hero{
+ box-shadow:inset 0 1px 1px #d4e5ff86,0 2px 4px #233d701c!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .ap2-navigation.ap2-navigation{
+ background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
