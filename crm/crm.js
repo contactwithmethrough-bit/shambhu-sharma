@@ -1190,6 +1190,31 @@ function ap2ReferenceHeader(root,icon,{context=null,refresh=null,payment=false,t
  if(refresh){refresh.classList.add(payment?'ap2-icon-btn':'ap2-refresh');refresh.replaceChildren(ap2Icon('refresh-cw'));refresh.setAttribute('aria-label','Refresh');head.append(refresh);}
  return head;
 }
+// R532: both tabs use the existing authorized, cached navigation routes.
+async function r532OpenPaymentTab(tab){
+ if(!privileged())return;
+ const key=tab==='history'?'list:payment:':'payment-overview';
+ if(navCurrent?.key===key)return;
+ const i=navStack.findLastIndex(f=>f.key===key);
+ if(i>=0)return restoreNavFrame(navStack[i],navStack.slice(0,i));
+ if(tab==='history')return openCore('payment','Payment History');
+ return openPaymentOverview();
+}
+function r532PaymentHeader(root,tab,refresh){
+ const head=ap2ReferenceHeader(root,'history',{context:ap2('div','','Core Workspace · Staging'),refresh,payment:true});
+ if(!head)return;
+ refresh.dataset.refresh='true';
+ head.classList.add('r532-payment-header');
+ const nav=el('nav','','r532-payment-tabs');nav.setAttribute('aria-label','Payment History views');
+ for(const [key,title,subtitle,icon] of [['history','Customer-wise','Payment Records','users'],['overview','Amount-wise','Payment Overview','chart-column']]){
+  const b=el('button','','r532-payment-tab');b.type='button';b.dataset.paymentTab=key;
+  b.setAttribute('aria-current',key===tab?'page':'false');
+  b.append(approvedIcon(icon),el('strong',title),el('small',subtitle));
+  b.addEventListener('click',()=>{if(!pending&&key!==tab)void runRead(()=>r532OpenPaymentTab(key));});
+  nav.append(b);
+ }
+ head.after(nav);
+}
 function ap2Icon(key,cls=''){const x=approvedIcon(key);if(cls)x.classList.add('ap2-'+cls);return x;}
 function ap2Add(node,cls){node.classList.add(...cls.split(' ').map(x=>'ap2-'+x));return node;}
 function ap2Platform(platform,cls='brand'){const box=ap2('span',cls);const google=String(platform).toUpperCase().includes('GOOGLE');box.classList.add(google?'ap2-google':'ap2-meta');if(window.daReferenceIcons?.appendBrand)return window.daReferenceIcons.appendBrand(box,google?'google':'meta',google?'chart-no-axes-combined':'infinity');box.append(ap2Icon(google?'ap2-google':'ap2-meta'));return box;}
@@ -1430,6 +1455,47 @@ async function swHydratePaymentList(jobs,state,complete){
  await Promise.all(Array.from({length:Math.min(3,jobs.length)},worker));
  parentSignal?.removeEventListener('abort',abort);if(valid())complete();
 }
+function r532PaymentFilters({jobs,filters,list,status,valid,scopeValid,getGeneration,readCorrection,correctionAllowed,remember}){
+ let version=0,correctionRead=null;
+ function paint(key){
+  let matches=0,unknown=0;
+  for(const j of jobs){
+   const value=key==='all'?true:key==='corrections'?j.corrections:j.model?.[key];
+   j.card.hidden=value!==true;
+   j.card.classList.toggle('ap2-corrections',key==='corrections'&&value===true);
+   if(value===true)matches++;if(value==null)unknown++;
+  }
+  list.hidden=false;
+  status.textContent=matches+' of '+jobs.length+' on this page'+(unknown?' · '+unknown+' unavailable':'')+
+   (!matches?(unknown?' · No confirmed matches':' · No matching customers'):'');
+ }
+ return async function applyFilter(key){
+  if(!valid()||![...filters.children].some(f=>f.dataset.filter===key)||(key==='corrections'&&!correctionAllowed()))return;
+  const v=++version;correctionRead?.abort();correctionRead=null;
+  remember(key);
+  for(const f of filters.children)f.setAttribute('aria-pressed',String(f.dataset.filter===key));
+  if(key!=='corrections'){paint(key);return;}
+  const controller=new AbortController(),generation=getGeneration();correctionRead=controller;
+  // Hide the old records while the authorized correction read is in progress.
+  list.hidden=true;status.textContent='Checking authorized correction history…';
+  for(const j of jobs){j.card.hidden=true;j.corrections=null;}
+  let i=0;
+  const alive=()=>scopeValid()&&generation===getGeneration()&&v===version&&!controller.signal.aborted;
+  const read=async()=>{while(alive()&&i<jobs.length){
+   const j=jobs[i++];try{
+    const result=await readCorrection(j.id,controller.signal);
+    if(alive())j.corrections=Array.isArray(result)?result.some(c=>c.state==='PENDING'):null;
+   }catch{if(alive())j.corrections=null;}
+  }};
+  await Promise.all(Array.from({length:Math.min(3,jobs.length)},read));
+  if(alive()){correctionRead=null;paint(key);}
+  else if(scopeValid()&&v===version&&!controller.signal.aborted){
+   // An authorization/cache invalidation must not leave a permanent loading state or show stale corrections.
+   correctionRead=null;for(const j of jobs)j.corrections=null;
+   paint(key);
+  }
+ };
+}
 async function drawList(loadOptions=false){
  const state=navCopy(viewState);
  const [rows,options]=await r3fPrepare(sig=>Promise.all([core('list',{view:state.view,search:state.search,kind:state.kind||null,offset:state.offset},sig),loadOptions?core('options',{},sig):Promise.resolve(registry)]));
@@ -1447,7 +1513,8 @@ async function drawList(loadOptions=false){
  if(state.view==='payment'||state.view==='major'||state.kind==='major'){
   const refresh=toolbar.querySelector(':scope > button'),eyebrow=root.querySelector(':scope > .eyebrow');
   const context=ap2(state.view==='payment'?'div':'small','',eyebrow?.textContent?'Core Workspace · Staging':'');eyebrow?.remove();
-  ap2ReferenceHeader(root,state.view==='payment'?'history':'monitor',{context,refresh,payment:state.view==='payment'});
+  if(state.view==='payment'&&privileged())r532PaymentHeader(root,'history',refresh);
+  else ap2ReferenceHeader(root,state.view==='payment'?'history':'monitor',{context,refresh,payment:state.view==='payment'});
   if(state.view==='payment'){
    toolbar.className='ap2-controls';
    const buttons=[...toolbar.querySelectorAll(':scope > button')],tools=ap2('div','tools');
@@ -1471,30 +1538,24 @@ async function drawList(loadOptions=false){
   void window.daR4Panel.mountRmDashboard?.(rmDash,state,rows);
  }
  registry=options;r3eRegistryScope=r3eScopeKey();
- if(!rows.length)root.append(el('p','No projects match this view.','muted'));
+ if(!rows.length&&state.view!=='payment')root.append(el('p','No projects match this view.','muted'));
  else if(state.view==='payment'){
   const list=el('div','','sw-list ap2-cards'),jobs=[],filters=el('div','','sw-r3-filters ap2-filters'),status=el('p','Loading payment summaries…','muted');
   const filterOptions=[['all','All'],['paid','Paid'],['partial','Partial'],['overdue','Overdue'],['held','On Hold'],['promise','Promise'],['corrections','Corrections'],['noServices','No Services']];
-  let activeFilter='all',filterVersion=0;
+  const correctionAllowed=()=>privileged()&&!accountView&&!auditMode&&registry?.paymentCorrectionAvailable===true;
+  const activeFilter=filterOptions.some(([key])=>key===state.paymentFilter)&&(state.paymentFilter!=='corrections'||correctionAllowed())?state.paymentFilter:'all';
   for(const [key,label] of filterOptions){const f=el('button',label);f.type='button';f.dataset.filter=key;f.dataset.status=({held:'hold',noServices:'noservices'})[key]||key;f.classList.add('ap2-filter');approvedAddIcon(f,({all:'layout-grid',paid:'circle-check',partial:'wallet',overdue:'triangle-alert',held:'circle-pause',promise:'calendar-check',corrections:'file-pen-line',noServices:'layers'})[key]);f.setAttribute('aria-pressed',String(key==='all'));f.disabled=true;
    if(key==='corrections'&&(!privileged()||accountView||auditMode||registry?.paymentCorrectionAvailable!==true))f.title='Requires authorized Admin payment correction access';
    f.onclick=()=>{void applyFilter(key);};filters.append(f);
   }
-  const frame=navCurrent,actor=me,account=accountView,mode=auditMode;
-  const valid=()=>navCurrent===frame&&me===actor&&accountView===account&&auditMode===mode&&filters.isConnected;
-  async function applyFilter(key){
-   const v=++filterVersion;activeFilter=key;
-   for(const f of filters.children)f.setAttribute('aria-pressed',String(f.dataset.filter===key));
-   if(key==='corrections'){
-    status.textContent='Checking authorized correction history…';list.hidden=true;
-    let i=0;const read=async()=>{while(valid()&&v===filterVersion&&i<jobs.length){const j=jobs[i++];try{const r=await api('payment_correction',{op:'history',data:{id:j.id,view:state.view}});j.corrections=Array.isArray(r.result)?r.result.some(c=>c.state==='PENDING'):null;}catch{j.corrections=null;}}};
-    await Promise.all(Array.from({length:Math.min(3,jobs.length)},read));
-   }
-   if(!valid()||v!==filterVersion)return;
-   let matches=0,unknown=0;
-   for(const j of jobs){const value=key==='all'?true:key==='corrections'?j.corrections:j.model?.[key];j.card.hidden=value!==true;if(key==='corrections'&&value===true){j.card.classList.add('ap2-corrections');}else j.card.classList.remove('ap2-corrections');if(value===true)matches++;if(value==null)unknown++;}
-   list.hidden=false;status.textContent=matches+' of '+jobs.length+' on this page'+(unknown?' · '+unknown+' unavailable':'');
-  }
+  const actor=me,account=accountView,mode=auditMode,epoch=navEpoch,day=istDate();
+  const scopeValid=()=>me===actor&&accountView===account&&auditMode===mode&&navEpoch===epoch&&istDate()===day;
+  // Cached DOM may be mounted under an alias frame. Validate the live route + nodes, not its old object identity.
+  const valid=()=>scopeValid()&&navCurrent?.key==='list:payment:'+(state.kind||'')&&root.contains(filters)&&filters.isConnected;
+  const applyFilter=r532PaymentFilters({jobs,filters,list,status,valid,scopeValid,getGeneration:()=>da90Generation,correctionAllowed,
+   remember:key=>{state.paymentFilter=key;viewState.paymentFilter=key;},
+   readCorrection:async(id,signal)=>(await api('payment_correction',{op:'history',data:{id,view:state.view}},signal)).result
+  });
   for(const p of rows){
    const card=el('article','','sw-list-row ap2-customer'),identity=el('div','','sw-list-identity ap2-identity'),summary=el('div','','sw-list-payment');
    card.dataset.swPayTone='unavailable';
@@ -1503,8 +1564,8 @@ async function drawList(loadOptions=false){
    open.classList.add('ap2-chevron');open.replaceChildren(ap2Icon('ap2-chevron'));open.setAttribute('aria-label','View Details: '+p.customer.display_name);identity.append(open);card.append(identity,summary);r531BindPaymentCard(card,open);list.append(card);const job={id:p.id,card,summary,model:swListPaymentData(p)};swPaintListPayment(job,p);jobs.push(job);
   }
   toolbar.append(filters);status.classList.add('ap2-result-count');status.setAttribute('aria-live','polite');root.append(status,list);
-  for(const f of filters.children)f.disabled=f.dataset.filter==='corrections'&&(!privileged()||accountView||auditMode||registry?.paymentCorrectionAvailable!==true);
-  await applyFilter(activeFilter);
+  for(const f of filters.children)f.disabled=f.dataset.filter==='corrections'&&!correctionAllowed();
+  void applyFilter(activeFilter);
   if(!valid())return;
 
  }
@@ -2588,9 +2649,11 @@ async function openPaymentOverview(filter='all'){
  navEnter(filter==='all'?'payment-overview':'pay:'+filter,()=>openPaymentOverview(filter));show('core');r3fReadyRead();
  const root=$('coreBody');
  const {rows,complete}=result;
- const title=el('h1',filter==='all'?'Payment Overview':titles[filter]);
+ const integrated=filter==='all'&&privileged();
+ const title=el('h1',filter==='all'?(integrated?'Payment History':'Payment Overview'):titles[filter]);
  replaceTableContent(root,title);
- if(!complete){root.append(el('p','More than 500 projects. Aggregate totals are not shown; use Payment History to view records.','muted'),readButton('View project list',()=>openCore(view,label)));return;}
+ if(integrated)r532PaymentHeader(root,'overview',button('Refresh',()=>openPaymentOverview()));
+ if(!complete){root.append(el('p','More than 500 projects. Aggregate totals are not shown; use Payment History to view records.','muted'),readButton('View project list',()=>integrated?r532OpenPaymentTab('history'):openCore(view,label)));return;}
  const t=periodTotals(rows);
  if(filter==='all'){
   root.append(el('p',(rmOverview()?'Your assigned operational projects · read-only. ':'')+'Verified receipts only. Partial and overdue are included in pending balances.','muted'),paymentHero(t,false));
@@ -2598,7 +2661,7 @@ async function openPaymentOverview(filter='all'){
   for(const [name,key,icon,tone] of [['Payment Received','verified','✓','received'],['Pending Payment','pending','◷','pending'],['Partial Payment','partial','wallet','partial'],['Overdue Payment','overdue','!','overdue']])grid.append(v2Card(name,money(t[key]/100),'View details',icon,()=>openPaymentOverview(key),tone));
   root.append(grid);ui15Alert(root,t.entries.filter(paymentOverdue).length,'billing periods overdue');
   if(editable()&&privileged()){const add=readButton('+ Record Payment',()=>openPaymentOverview('record'));add.className='primary v2-record-payment';root.append(add);}
-  root.append(readButton(privileged()?'Payment History':'Assigned project payment history',()=>openCore(view,label)));return;
+  if(!integrated)root.append(readButton(privileged()?'Payment History':'Assigned project payment history',()=>openCore(view,label)));return;
  }
  if(filter==='record'){
   const choices=el('div','','da1572-chooser');
