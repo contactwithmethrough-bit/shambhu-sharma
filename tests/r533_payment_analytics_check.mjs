@@ -22,10 +22,10 @@ assert.doesNotMatch(js,/r532-payment-tabs|r532OpenPaymentTab/);assert.doesNotMat
 assert.match(js,/readButton\('',\(\)=>openPaymentOverview\(\)\),'payment-analytics'/);
 assert.match(js,/toolbar.append\(filters\);if\(canOverview\(\)\)root.append\(r533AnalyticsEntry\(\)\);status/);
 assert.match(js,/state.view==='rm'&&rmOverview\(\)\)root.append\(r533AnalyticsEntry\(\)\)/);
-assert.match(js,/navEnter\(filter==='all'\?'payment-overview':'pay:'\+filter/);
+assert.match(js,/const route=filter==='all'\?'payment-overview':filter==='leaderboard'\?'payment-leaderboard':'pay:'\+filter/);
 assert.match(js,/if\(!canOverview\(\)\|\|\(filter==='record'&&\(!privileged\(\)\|\|auditMode\)\)\)/);
 assert.match(js,/rmOverview\(\)&&result.rows.some\(p=>!p.assignments\?\.some\(a=>a.role==='RM'&&a.id===me.id\)\)/);
-assert.match(js,/root.append\(grid,r533Analytics\(rows,t\)\)/);assert.match(js,/data.available&&data.total===t.verified/);
+assert.match(js,/body.append\(r533Analytics\(scoped,totals\)\)/);assert.match(js,/data.available&&data.total===t.verified/);
 assert.match(css,/--r533-card-radius:12px/);assert.match(css,/border-radius:var\(--r533-card-radius\)!important/);
 assert.match(css,/\.v2-kpis\{display:grid!important;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
 console.log('PASS: separate scoped analytics navigation, monthly verified-only reconciliation, calendar rollover and gaps, unavailable dates, zero prior and month changes, lifetime ring without double-counting, equal radius and two-column layout.');

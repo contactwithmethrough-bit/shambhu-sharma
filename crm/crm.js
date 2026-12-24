@@ -1191,12 +1191,12 @@ function ap2ReferenceHeader(root,icon,{context=null,refresh=null,payment=false,t
  return head;
 }
 // R533: Payment Analytics is a separate authorized navigation destination.
-function r533PaymentHeader(root,refresh,analytics=false){
- const head=ap2ReferenceHeader(root,analytics?'chart-column':'history',{context:ap2('div','',analytics?'Payment History':'Core Workspace · Staging'),refresh,payment:true});
+function r533PaymentHeader(root,refresh,analytics=false,leaderboard=false){
+ const head=ap2ReferenceHeader(root,analytics?'chart-column':'history',{context:ap2('div','',leaderboard?'Relationship Managers':analytics?'Payment History':'Core Workspace · Staging'),refresh,payment:true});
  if(!head)return;
  refresh.dataset.refresh='true';head.classList.add('r532-payment-header');
  if(analytics){
-  head.classList.add('r533-analytics-header');
+  head.classList.add('r533-analytics-header');if(leaderboard)head.classList.add('r534-leader-header');
   const back=el('button','','ap2-topicon r533-header-back');back.type='button';back.setAttribute('aria-label','Back');
   back.append(approvedIcon('arrow-left'));back.addEventListener('click',()=>{if(navStack.length)requestWorkspaceBack();else void runRead(()=>openCore(overviewView(),overviewLabel()),back);});
   head.firstElementChild.replaceWith(back);
@@ -2524,7 +2524,7 @@ const navIcons={'Follow-up Monitoring':'ui15-phone','My Follow-ups':'ui15-phone'
 const iconPaths={'ap2-search':'M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM17 17l5 5','ap2-meta':'M3 14C3 8 5 5 8 5c4 0 7 14 11 14 2 0 3-2 3-5 0-5-2-9-5-9-5 0-8 14-12 14-2 0-3-2-3-5z','ap2-google':'M6 20H3l9-16h3l9 16h-5L12 7M3 20h8l3-5','ap2-chevron':'M9 5l7 7-7 7','ap2-arrow':'M6 18L18 6M8 6h10v10','ap2-globe':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18','r3e-list':'M4 6h2m3 0h11M4 12h2m3 0h11M4 18h2m3 0h11','r3e-refresh':'M20 11a8 8 0 1 0-2.2 6.2M20 4v7h-7','d-minus':'M5 12h14','hv-business':'M4 21V6h16v15H4zM8 6V3h8v3M8 10h2m4 0h2m-8 4h2m4 0h2M10 21v-4h4v4','⌂':'M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z','₹':'M6 4h12M6 8h12M7 4c8 0 8 9 0 9H6l11 8','▤':'M12 3 3 8l9 5 9-5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5','▣':'M3 4h18v13H3zM8 21h8M12 17v4','◎':'M4 11l12-5v12L4 13zM16 6l4-2v16l-4-2M6 14l2 6h3l-2-5','♙':'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M17 4a4 4 0 0 1 0 7M20 21v-2a4 4 0 0 0-3-4','◉':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v4l4 2','▧':'M6 3h9l4 4v14H5V3zM14 3v5h5M8 12h8M8 16h8','☷':'M3 4h18v16H3zM3 9h18M3 14h18M9 4v16','↔':'M3 7h17m-5-4 5 4-5 4M21 17H4m5-4-5 4 5 4','⚙':'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM9 3h6l1 3 3 1 2 4-2 4-3 1-1 5H9l-1-5-3-1-2-4 2-4 3-1z','✓':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12l3 3 5-6','◷':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l4 2','!':'M12 3 2 20h20L12 3zM12 9v5m0 3h.01','ui15-hourglass':'M7 3h10M7 21h10M8 3v4c0 2 2 3 4 5-2 2-4 3-4 5v4M16 3v4c0 2-2 3-4 5 2 2 4 3 4 5v4','ui15-lock':'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3','ui15-pause':'M9 5v14m6-14v14','ui15-grid':'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z','ui15-target':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 11v2','ui15-chart':'M3 3v18h18M7 17l5-7 4 3 5-7','ui15-calendar':'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M8 15h3m3 0h2','ui15-phone':'M5 3h4l2 5-3 2a13 13 0 0 0 6 6l2-3 5 2v4c0 2-1 3-3 3C9 22 2 15 2 6c0-2 1-3 3-3z','ui15-shield':'M12 3l8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6zM8 12l3 3 5-6','wallet':'M3 6h16v14H3zM3 6l14-3v3M14 11h7v5h-7z'};
 function uiIcon(key,cls='v2-icon'){const box=el('span','',cls);box.setAttribute('aria-hidden','true');const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.65');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',iconPaths[key]||'M4 4h16v16H4z');svg.append(path);box.append(svg);return box;}
 function decorateMenu(){for(const b of $('menu').querySelectorAll('button')){const name=b.textContent;b.dataset.menu=name;b.setAttribute('aria-label',name);b.title=name;const icon=uiIcon(navIcons[name]||'•','nav-icon');b.replaceChildren(icon,el('span',name,'nav-label'));const warm=()=>r3fPrioritizeMenu(name);b.addEventListener('pointerenter',warm,{passive:true});b.addEventListener('touchstart',warm,{passive:true});b.addEventListener('focus',warm);}syncMenu();}
-function syncMenu(){const k=navCurrent?.key||'';let label=k==='dashboard'?'Dashboard':k.startsWith('r4-')?'Payment History':k==='daily-entry'?dailyEntryMenu():k.startsWith('team-')?'Team':k.startsWith('customers-')?'Customers':k.startsWith('continuity')?'Project Continuity':k==='payment-overview'?'Payment Analytics':k.startsWith('pay:')?'Payment Analytics':k==='directory'?'Developer & RM Directories':k==='users'||k==='reset'?'User Management':(k==='change'||k==='view-password')?'Change Password':k.startsWith('campaign')?'Campaign Management':(k.startsWith('weekly-')||k.startsWith('monthly-'))?'Campaign Performance Reports':k.startsWith('report')?'Weekly & Monthly Reports (legacy)':(k.startsWith('followup-'))?(me?.roles.includes('CUSTOMER')?'My Follow-ups':'Follow-up Monitoring'):k==='scoreboard'?(me?.roles.includes('CUSTOMER')?'My Performance Scoreboard':'Customer Scoreboard'):k.startsWith('lead')?(me?.roles.includes('CUSTOMER')?'My Leads':'Customer Leads'):k==='portal-links'?'Customer Login Linking':k==='my-services'?'My Services':k.startsWith('list:')||k.startsWith('project:')||k==='intake'?viewState.label:'';for(const b of $('menu').querySelectorAll('button[data-menu]')){if(b.dataset.menu===label)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}}
+function syncMenu(){const k=navCurrent?.key||'';let label=k==='dashboard'?'Dashboard':k.startsWith('r4-')?'Payment History':k==='daily-entry'?dailyEntryMenu():k.startsWith('team-')?'Team':k.startsWith('customers-')?'Customers':k.startsWith('continuity')?'Project Continuity':(k==='payment-overview'||k==='payment-leaderboard')?'Payment Analytics':k.startsWith('pay:')?'Payment Analytics':k==='directory'?'Developer & RM Directories':k==='users'||k==='reset'?'User Management':(k==='change'||k==='view-password')?'Change Password':k.startsWith('campaign')?'Campaign Management':(k.startsWith('weekly-')||k.startsWith('monthly-'))?'Campaign Performance Reports':k.startsWith('report')?'Weekly & Monthly Reports (legacy)':(k.startsWith('followup-'))?(me?.roles.includes('CUSTOMER')?'My Follow-ups':'Follow-up Monitoring'):k==='scoreboard'?(me?.roles.includes('CUSTOMER')?'My Performance Scoreboard':'Customer Scoreboard'):k.startsWith('lead')?(me?.roles.includes('CUSTOMER')?'My Leads':'Customer Leads'):k==='portal-links'?'Customer Login Linking':k==='my-services'?'My Services':k.startsWith('list:')||k.startsWith('project:')||k==='intake'?viewState.label:'';for(const b of $('menu').querySelectorAll('button[data-menu]')){if(b.dataset.menu===label)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}}
 const mobileLayout=matchMedia('(max-width:800px)');
 function syncMenuToggle(){
  const mobileOpen=document.body.classList.contains('mobile-menu-open');
@@ -2689,6 +2689,7 @@ function r533Donut(a,b,label,first,second,centre,detail){
  const svg=r533Svg(label+': '+first+' '+money(a/100)+', '+second+' '+(b===null?'not available':money(b/100)),'0 0 240 240');
  const circle={cx:120,cy:120,r:99,fill:'none','stroke-width':19,pathLength:100,transform:'rotate(-90 120 120)'};
  r533SvgNode(svg,'circle',{...circle,stroke:'#dce5ef'});
+ if(b===null&&a>0)r533SvgNode(svg,'circle',{...circle,stroke:'#23876b'});
  if(share!==null){
   r533SvgNode(svg,'circle',{...circle,stroke:'#385d99','stroke-dasharray':'100 0'});
   if(share>0)r533SvgNode(svg,'circle',{...circle,stroke:'#17674d','stroke-dasharray':share+' '+(100-share)});
@@ -2703,8 +2704,8 @@ function r533Donut(a,b,label,first,second,centre,detail){
 }
 function r533MonthLabel(key){return new Intl.DateTimeFormat('en-IN',{month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(key+'-01T00:00:00Z'));}
 function r533TrendChart(months,lifetime){
- const svg=r533Svg(lifetime?'Cumulative verified billing receipts by month':'Verified billing receipts by month; green increase, red decrease','0 0 340 158');
- const W=340,left=12,right=328,base=126,top=15,n=months.length;
+ const svg=r533Svg(lifetime?'Cumulative verified billing receipts by month':'Verified billing receipts by month; green increase, red decrease','0 0 340 112');
+ const W=340,left=12,right=328,base=84,top=17,n=months.length;
  const values=months.map(m=>lifetime?m.cumulative:m.value),max=Math.max(1,...values);
  const y=v=>base-v/max*(base-top),step=(right-left)/Math.max(1,n),x=i=>left+step*(i+.5);
  for(const pct of [0,.33,.66,1])r533SvgNode(svg,'line',{x1:left,x2:right,y1:y(max*pct),y2:y(max*pct),stroke:'#dce5ef','stroke-dasharray':'3 4'});
@@ -2719,7 +2720,7 @@ function r533TrendChart(months,lifetime){
   const title=document.createElementNS('http://www.w3.org/2000/svg','title');title.textContent=r533MonthLabel(m.key)+': '+money(m.value/100);rect.append(title);
  }
  const ticks=n<=6?Array.from({length:n},(_,i)=>i):[0,Math.floor((n-1)/2),n-1];
- for(const i of ticks)r533SvgNode(svg,'text',{x:x(i),y:146,'text-anchor':i===0?'start':i===n-1?'end':'middle',fill:'#475569','font-size':9},r533MonthLabel(months[i].key));
+ for(const i of ticks)r533SvgNode(svg,'text',{x:x(i),y:104,'text-anchor':n===1?'middle':i===0?'start':i===n-1?'end':'middle',fill:'#475569','font-size':9},r533MonthLabel(months[i].key));
  return svg;
 }
 function r533Analytics(rows,t){
@@ -2754,7 +2755,7 @@ function r533Analytics(rows,t){
   const i=months.findIndex(m=>m.key===selected),m=months[i],change=r533Change(m.value,m.previous);
   content.append(pick,r533Donut(m.value,m.previous,'Selected and previous month verified receipts','Selected month','Previous month','Verified receipts',change.text));
   content.querySelector('.r533-delta').dataset.change=change.tone;
-  if(m.key===current)content.append(el('p','Current month is in progress. Month-to-date compared with the previous full month.','r533-note'));
+  if(m.key===current)content.append(el('p',m.previous===null?'Month to date · No prior month data.':'Month to date vs previous full month.','r533-note'));
   const windowMonths=months.slice(Math.max(0,i-11),i+1);
   content.append(el('h3','Monthly Payment Trend'),r533TrendChart(windowMonths,false));
   const list=el('div','','r533-month-list');
@@ -2762,13 +2763,153 @@ function r533Analytics(rows,t){
    const delta=r533Change(item.value,item.previous),row=el('div','','r533-month-row'),status=el('span',delta.text,'r533-delta');status.dataset.change=delta.tone;
    row.append(el('span',r533MonthLabel(item.key)),el('strong',money(item.value/100)),status);list.append(row);
   }
-  content.append(list);
+  const history=el('details','','r534-month-history');history.append(el('summary','Monthly details · '+windowMonths.length+' months'),list);content.append(history);
  }
  render();return chart;
 }
 
-async function openPaymentOverview(filter='all'){
+// R534: current assignment attribution only. No cross-account ranking or new privileged endpoint.
+const r534CanRank=()=>!!me&&privileged()&&!accountView&&!auditMode;
+function r534RMGroups(rows,people=[]){
+ const groups=new Map(),seen=new Set(),unassigned=[];
+ const add=(id,name)=>{
+  if(typeof id!=='string'||!id)return null;
+  if(!groups.has(id))groups.set(id,{id,name:String(name||id),rows:[],customers:new Set()});
+  return groups.get(id);
+ };
+ for(const person of people)if(person?.role==='RM')add(person.id,person.name);
+ for(const p of rows){
+  if(!p?.id||seen.has(p.id)||!Array.isArray(p.assignments))throw Error('RM attribution could not be verified.');
+  seen.add(p.id);
+  const rms=p.assignments.filter(a=>a.role==='RM');
+  if(!rms.length){unassigned.push(p);continue;}
+  const ids=new Set(rms.map(a=>a.id));
+  if(ids.size!==1||!rms[0].id)throw Error('Conflicting RM assignments. Ranking unavailable.');
+  const group=add(rms[0].id,rms[0].name);if(!group)throw Error('RM assignment is invalid.');
+  group.rows.push(p);group.customers.add(p.customer?.id||p.id);
+ }
+ return {groups:[...groups.values()].sort((a,b)=>a.name.localeCompare(b.name,'en-IN')||a.id.localeCompare(b.id)),unassigned};
+}
+function r534RankData(groups,today){
+ const entries=[];let monthlyAvailable=true;const months=new Set([today.slice(0,7)]);
+ for(const g of groups){
+  let verified=0;
+  for(const p of g.rows){
+   if(!Array.isArray(p.periods))throw Error('Payment data is unavailable.');
+   for(const period of p.periods){
+    const n=Math.round(Number(period.verified_total)*100);
+    if(period.verified_total==null||period.verified_total===''||!Number.isSafeInteger(n)||n<0||!Number.isSafeInteger(verified+n))throw Error('Invalid verified totals.');
+    verified+=n;
+   }
+  }
+  const dated=r533ReceiptMonths(g.rows,today);
+  if(!dated.available||dated.total!==verified)monthlyAvailable=false;
+  for(const m of dated.months)months.add(m.key);
+  entries.push({id:g.id,name:g.name,customerCount:g.customers.size,verified,months:new Map(dated.months.map(m=>[m.key,m.value]))});
+ }
+ return {entries,monthlyAvailable,months:[...months].sort().reverse()};
+}
+function r534RankOrder(data,period,month){
+ if(period==='monthly'&&!data.monthlyAvailable)return null;
+ const ranked=data.entries.map(g=>({...g,value:period==='monthly'?(g.months.get(month)||0):g.verified}));
+ ranked.sort((a,b)=>b.value-a.value||a.name.localeCompare(b.name,'en-IN')||a.id.localeCompare(b.id));
+ let rank=0,last=null;
+ return ranked.map((g,i)=>{if(g.value!==last)rank=i+1;last=g.value;return {...g,rank};});
+}
+async function r534Directory(signal){
+ if(!r534CanRank())return null;
+ try{const d=await core('directory',{},signal);return Array.isArray(d?.people)?d.people:null;}
+ catch(e){signal?.throwIfAborted();return null;}
+}
+function r534LeaderboardLink(rmId){
+ const b=readButton('',()=>openPaymentOverview('leaderboard'));b.className='r534-leader-link';
+ const copy=el('span','','r533-entry-copy');copy.append(el('strong','RM Collection Leaderboard'),el('small','Compare verified collection performance'));
+ const icon=el('span','','approved-icon');icon.setAttribute('aria-hidden','true');
+ const trophy=r533Svg('','0 0 24 24');trophy.removeAttribute('role');trophy.setAttribute('aria-hidden','true');
+ r533SvgNode(trophy,'path',{d:'M7 3h10v5a5 5 0 0 1-10 0V3ZM7 5H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4M12 13v5m-5 3h10m-8-3h6',fill:'none',stroke:'currentColor','stroke-width':1.7,'stroke-linecap':'round','stroke-linejoin':'round'});icon.append(trophy);
+ b.append(icon,copy,approvedIcon('ap2-chevron'));return b;
+}
+// A local vector trophy: fixed aspect ratio, animated only on actual page creation.
+function r534Trophy(){
+ const svg=r533Svg('Golden champion trophy','0 0 150 170');svg.classList.add('r534-trophy-art');
+ const ns='http://www.w3.org/2000/svg',node=(parent,tag,attrs)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));parent.append(n);return n;};
+ // Unique SVG IDs keep the gradient scoped even if a cached node is retained.
+ const id='r534-gold-'+(++r534Trophy.sequence),defs=node(svg,'defs',{}),gradient=node(defs,'linearGradient',{id,x1:'0%',y1:'0%',x2:'100%',y2:'15%'});
+ for(const [offset,color] of [['0%','#99670f'],['18%','#efbf47'],['38%','#fff8c6'],['54%','#e8b23a'],['78%','#ac7214'],['100%','#ffdf80']])node(gradient,'stop',{offset,'stop-color':color});
+ const fill='url(#'+id+')';
+ const glow=node(svg,'circle',{cx:75,cy:77,r:63,fill:'#fff9d8','fill-opacity':'.48',class:'r534-trophy-glow'});
+ const cup=node(svg,'g',{class:'r534-trophy-motion'});
+ node(cup,'ellipse',{cx:75,cy:157,rx:55,ry:7,fill:'#80551a',opacity:.16});
+ for(const side of [0,1]){
+  const group=node(cup,'g',side?{transform:'translate(150 0) scale(-1 1)'}:{});
+  node(group,'path',{d:'M38 144 Q1 119 14 62',fill:'none',stroke:'#ad7922','stroke-width':2.6});
+  for(let i=0;i<6;i++){
+   const x=14+i*2.7,y=67+i*12;
+   node(group,'ellipse',{cx:x,cy:y,rx:4.5,ry:10,fill:'#bd9137',transform:'rotate('+(-35-i*7)+' '+x+' '+y+')'});
+  }
+ }
+ const handles='M40 29 H22 C5 29 9 53 19 65 L46 80 M110 29 H128 C145 29 141 53 131 65 L104 80';
+ node(cup,'path',{d:handles,fill:'none',stroke:'#996313','stroke-width':11});
+ node(cup,'path',{d:handles,fill:'none',stroke:'#f9d978','stroke-width':5.5});
+ node(cup,'path',{d:'M32 20 H118 Q117 83 85 96 L84 119 H66 L65 96 Q33 83 32 20Z',fill,stroke:'#a67317','stroke-width':1.4});
+ node(cup,'ellipse',{cx:75,cy:20,rx:43,ry:7,fill:'#9d690e',stroke:'#fff0a1','stroke-width':3});
+ node(cup,'path',{d:'M42 32 Q42 68 59 81 Q50 52 51 32Z',fill:'#fff9d4',opacity:.85});
+ node(cup,'circle',{cx:75,cy:59,r:20,fill:'#d29b30',stroke:'#fff0b3','stroke-width':1.5});
+ node(cup,'path',{d:'M75 42 L80 53 L93 55 L84 63 L86 75 L75 69 L64 75 L66 63 L57 55 L70 53Z',fill:'#fff0a3',stroke:'#a87115','stroke-width':.7});
+ node(cup,'path',{d:'M64 113 H86 Q90 124 104 129 V136 H46 V129 Q60 124 64 113',fill,stroke:'#966311'});
+ node(cup,'rect',{x:42,y:135,width:66,height:17,rx:4,fill:'#6a440c',stroke:'#aa721b'});
+ node(cup,'rect',{x:52,y:139,width:46,height:9,rx:2,fill:'#edc45a'});
+ const plaque=node(cup,'text',{x:75,y:146,'font-size':6.7,'text-anchor':'middle','font-weight':700,fill:'#68450a'});plaque.textContent='CHAMPION';
+ node(cup,'path',{d:'M60 28 L75 27 L53 83 L48 73Z',fill:'#fffde4',class:'r534-trophy-shine'});
+ for(const [x,y,s] of [[22,16,7],[127,11,6],[139,68,6],[15,95,5],[114,117,5]]){
+  node(svg,'path',{d:'M'+x+' '+(y-s)+' l'+s*.3+' '+s*.7+' '+s*.7+' '+s*.3+' '+(-s*.7)+' '+s*.3+' '+(-s*.3)+' '+s*.7+' '+(-s*.3)+' '+(-s*.7)+' '+(-s*.7)+' '+(-s*.3)+' '+s*.7+' '+(-s*.3)+' Z',fill:'#fffde9',stroke:'#cca342','stroke-width':.6,class:'r534-trophy-spark'});
+ }
+ return svg;
+}
+r534Trophy.sequence=0;
+function r534Champion(winner,mode,month,joint){
+ const card=el('article','','r534-champion'),copy=el('div','','r534-champion-copy');
+ copy.append(el('span',joint?'JOINT NO. 1':'NO. 1 RM','r534-champion-badge'),el('small',mode==='monthly'?'COLLECTION CHAMPION':'ALL-TIME CHAMPION','r534-champion-kicker'),el('h2',winner.name),el('small','Verified collection'),el('strong',money(winner.value/100),'r534-champion-value'));
+ const main=el('div','','r534-champion-main'),art=el('div','','r534-trophy-box');art.append(r534Trophy());main.append(copy,art);
+ const meta=el('div','','r534-champion-meta');meta.append(el('span',winner.customerCount+' assigned customers'),el('span',mode==='monthly'?r533MonthLabel(month):'Lifetime'));
+ card.append(main,meta,el('p','Your dedication sets the standard!','r534-champion-ribbon'));
+ return card;
+}
+function r534Leaderboard(parent,groups,directoryAvailable,rmId){
+ const today=istDate(),data=r534RankData(groups,today),head=el('div','','r534-leader-period'),controls=el('div','','r533-period-controls'),content=el('div','','r534-leader-content');
+ let mode='monthly',month=today.slice(0,7);const buttons={};
+ for(const [key,label] of [['monthly','Month-wise'],['lifetime','Lifetime']]){
+  const b=el('button',label);b.type='button';b.onclick=()=>{if(mode!==key){mode=key;render();}};buttons[key]=b;controls.append(b);
+ }
+ const pick=el('select','');pick.setAttribute('aria-label','Leaderboard month');
+ for(const key of data.months){const o=el('option',r533MonthLabel(key));o.value=key;pick.append(o);}
+ pick.value=month;pick.onchange=()=>{month=pick.value;render();};
+ head.append(controls,pick);parent.append(head,el('p','Verified collections · Current RM assignments. Unassigned customers are excluded from ranking.','r534-analytics-note'));
+ if(!directoryAvailable)parent.append(el('p','RM directory unavailable. Showing assigned RMs only.','r534-analytics-note'));
+ parent.append(content);
+ function render(){
+  for(const [key,b] of Object.entries(buttons))b.setAttribute('aria-pressed',String(mode===key));
+  pick.hidden=mode!=='monthly';content.replaceChildren();
+  const ranked=r534RankOrder(data,mode,month);
+  if(!ranked){content.append(el('p','Monthly ranking unavailable: one or more assigned ledgers have missing or unreconciled verified receipt dates. Lifetime totals remain available.','r534-analytics-note'));return;}
+  if(!ranked.length){content.append(el('p','No relationship managers to rank.','r534-analytics-note'));return;}
+  if(ranked[0].value>0)content.append(r534Champion(ranked[0],mode,month,ranked[1]?.rank===1));
+  else content.append(el('p','No verified collections in this period. No champion yet.','r534-analytics-note'));
+  const list=el('section','','r534-rank-list');list.append(el('h2','Collection Rankings'));
+  for(const r of ranked){
+   const item=readButton('',()=>openPaymentOverview('all',r.id));item.className='r534-rank-row';item.dataset.rank=r.value>0?String(Math.min(r.rank,4)):'4';item.setAttribute('aria-label','View payment analytics for '+r.name);
+   const copy=el('span','','r534-rank-name');copy.append(el('strong',r.name),el('small',r.customerCount+' assigned customers'));
+   const val=el('span','','r534-rank-value');val.append(el('strong',money(r.value/100)),el('small','Verified'));
+   item.append(el('span','#'+r.rank,'r534-rank-number'),copy,val);list.append(item);
+  }
+  content.append(list);
+ }
+ render();
+}
+
+async function openPaymentOverview(filter='all',rmId=null){
  if(!canOverview()||(filter==='record'&&(!privileged()||auditMode)))throw Error('Payment overview action is restricted.');
+ if((rmId!==null||filter==='leaderboard')&&!r534CanRank())throw Error('RM analytics is restricted to Admin.');
  const view=overviewView(),label=overviewLabel(),titles={verified:'Payment Received',pending:'Pending Payment',partial:'Partial Payment',overdue:'Overdue Payment',record:'Record Payment'};
  const signal=readNavigation?.signal;
  const result=await r3fPrepare(async sig=>{
@@ -2779,37 +2920,75 @@ async function openPaymentOverview(filter='all'){
   return result;
  });
  signal?.throwIfAborted();
- navEnter(filter==='all'?'payment-overview':'pay:'+filter,()=>openPaymentOverview(filter));show('core');r3fReadyRead();
+ const {rows:allRows,complete}=result;
+ const mayRank=r534CanRank();
+ const directory=complete&&mayRank&&(filter==='all'||filter==='leaderboard'||rmId!==null)?await r3fPrepare(sig=>r534Directory(sig)):null;
+ signal?.throwIfAborted();
+ let groups=null,groupError=null;
+ if(complete&&mayRank&&(filter==='all'||filter==='leaderboard'||rmId!==null)){
+  try{groups=r534RMGroups(allRows,directory||[]);}catch(e){groupError=e.message;}
+ }
+ if(rmId!==null&&!groups?.groups.some(g=>g.id===rmId))throw Error('Selected RM scope is unavailable. Reopen Payment Analytics.');
+ const route=filter==='all'?'payment-overview':filter==='leaderboard'?'payment-leaderboard':'pay:'+filter+(rmId?':rm:'+rmId:'');
+ navEnter(route,()=>openPaymentOverview(filter,rmId));show('core');r3fReadyRead();
  const root=$('coreBody');
- const {rows,complete}=result;
- const title=el('h1',filter==='all'?'Payment Analytics':titles[filter]);
+ const title=el('h1',filter==='all'?'Payment Analytics':filter==='leaderboard'?'Collection Leaderboard':titles[filter]);
  replaceTableContent(root,title);
- if(filter==='all')r533PaymentHeader(root,readButton('Refresh',()=>openPaymentOverview()),true);
+ if(filter==='all'||filter==='leaderboard')r533PaymentHeader(root,readButton('Refresh',()=>openPaymentOverview(filter,rmId)),true,filter==='leaderboard');
  if(!complete){root.append(el('p','More than 500 projects. Aggregate totals are not shown; use Payment History to view records.','muted'),readButton('View project list',()=>openCore(view,label)));return;}
+ if(filter==='leaderboard'){
+  if(!groups){root.append(el('p',groupError||'RM ranking unavailable.','muted'));return;}
+  r534Leaderboard(root,groups.groups,directory!==null,rmId);return;
+ }
+ const rows=rmId===null?allRows:groups.groups.find(g=>g.id===rmId).rows;
  const t=periodTotals(rows);
  if(filter==='all'){
-  root.append(el('p',(rmOverview()?'Your assigned operational projects · read-only. ':'')+'Verified receipts only. Partial and overdue are included in pending balances.','muted'),paymentHero(t,false));
-  const grid=el('div','','v2-kpis');
-  for(const [name,key,icon,tone] of [['Payment Received','verified','✓','received'],['Pending Payment','pending','◷','pending'],['Partial Payment','partial','wallet','partial'],['Overdue Payment','overdue','!','overdue']])grid.append(v2Card(name,money(t[key]/100),'View details',icon,()=>openPaymentOverview(key),tone));
-  root.append(grid,r533Analytics(rows,t));ui15Alert(root,t.entries.filter(paymentOverdue).length,'billing periods overdue');
-  if(editable()&&privileged()){const add=readButton('+ Record Payment',()=>openPaymentOverview('record'));add.className='primary v2-record-payment';root.append(add);}
-  return;
+  let selected=rmId;const scope=el('div','','r534-scope'),body=el('div','','r534-analytics-body');
+  const actor=me,context=accountView,mode=auditMode,epoch=navEpoch;
+  const active=()=>me===actor&&accountView===context&&auditMode===mode&&navEpoch===epoch&&navCurrent?.key==='payment-overview'&&body.isConnected&&!pending;
+  if(mayRank&&groups){
+   const pick=el('select','');pick.setAttribute('aria-label','Relationship Manager');
+   const all=el('option','All customers · Company total');all.value='';pick.append(all);
+   for(const g of groups.groups){const o=el('option',g.name);o.value=g.id;pick.append(o);}
+   pick.value=selected||'';pick.onchange=()=>{if(!active()||!r534CanRank())return;selected=pick.value||null;rmId=selected;navCurrent.restore=()=>openPaymentOverview('all',selected);render();da89RememberControls(navCurrent);};
+   scope.append(el('label','Relationship Manager'),pick);
+   if(directory===null)scope.append(el('small','RM directory unavailable; assigned RMs only.'));
+   root.append(scope);
+  }else if(mayRank&&groupError)root.append(el('p',groupError,'r534-analytics-note'));
+  root.append(body);
+  function render(){
+   const scoped=selected===null?allRows:groups.groups.find(g=>g.id===selected).rows;
+   const totals=periodTotals(scoped);
+   const caption=el('p',rmOverview()?'Your assigned customers · read-only':selected?'Current RM assignments · '+groups.groups.find(g=>g.id===selected).name:'Verified receipts · Company total','r534-analytics-note');
+   const hero=paymentHero(totals,false);hero.classList.add('r534-kpi-hero');
+   const grid=el('div','','v2-kpis r534-kpis');
+   for(const [name,key,icon,tone] of [['Payment Received','verified','✓','received'],['Pending Payment','pending','◷','pending'],['Partial Payment','partial','wallet','partial'],['Overdue Payment','overdue','!','overdue']]){
+    const item=v2Card(name,money(totals[key]/100),'View details',icon,()=>openPaymentOverview(key,selected),tone);item.dataset.r534Tone=tone;grid.append(item);
+   }
+   body.replaceChildren(caption,hero,grid);
+   if(mayRank&&groups)body.append(r534LeaderboardLink(selected));
+   body.append(r533Analytics(scoped,totals));ui15Alert(body,totals.entries.filter(paymentOverdue).length,'billing periods overdue');
+   if(editable()&&privileged()){const add=readButton('+ Record Payment',()=>openPaymentOverview('record',selected));add.className='primary v2-record-payment';body.append(add);}
+   body.append(el('p','Partial and overdue are included in pending balances.','r534-analytics-note'));
+  }
+  render();return;
  }
+ if(rmId!==null)root.append(el('p','Relationship Manager: '+groups.groups.find(g=>g.id===rmId).name,'r534-analytics-note'));
  if(filter==='record'){
   const choices=el('div','','da1572-chooser');
   for(const p of rows){const choice=readButton(p.customer.display_name+' · '+(p.customer.business_name||p.short_code||p.project_code),()=>openProjectFrom(view,label,p.id,true));choices.append(navAnchor(choice,'payment-choice:'+p.id));}
   if(!rows.length)choices.append(el('p','No accessible projects to record a payment.','muted'));root.append(choices);return;
  }
- const groups=r3ePaymentGroups(t.entries,filter),list=el('div','','sw-list r3e-payment-results');
- root.append(el('p',groups.length+' customers · '+groups.reduce((n,g)=>n+g.entries.length,0)+' matching billing periods','muted'));
+ const paymentGroups=r3ePaymentGroups(t.entries,filter),list=el('div','','sw-list r3e-payment-results');
+ root.append(el('p',paymentGroups.length+' customers · '+paymentGroups.reduce((n,g)=>n+g.entries.length,0)+' matching billing periods','muted'));
  const frag=document.createDocumentFragment();
- for(const g of groups)frag.append(r3ePaymentCard(g,filter,view,label));
+ for(const g of paymentGroups)frag.append(r3ePaymentCard(g,filter,view,label));
  list.append(frag);
- if(!groups.length)list.append(el('p','No matching billing periods.','muted'));
- root.append(list);$('workspaceContent').scrollTop=0;r3fWarmProjects(view,groups.slice(0,6).map(g=>g.p));
+ if(!paymentGroups.length)list.append(el('p','No matching billing periods.','muted'));
+ root.append(list);$('workspaceContent').scrollTop=0;r3fWarmProjects(view,paymentGroups.slice(0,6).map(g=>g.p));
 }
 // UI.13 trial: dashboard composition only. Uses existing authorized reads.
-function dashboardTabs(root){const nav=el('nav','','ref-tabs');nav.setAttribute('aria-label','Dashboard shortcuts');for(const [label,fn] of [['Overview',()=>{$('workspaceContent').scrollTop=0;}],['Campaigns',()=>openCampaigns()],['Projects',()=>openProjectSubset('primary')],['Customers',()=>openCustomerIndex()],['Payments',()=>openPaymentOverview()],...(privileged()?[['Team',()=>openTeamIndex()]]:[])]){const b=readButton(label,fn);if(label==='Overview')b.setAttribute('aria-current','page');nav.append(b);}root.append(nav);}
+function dashboardTabs(root){const nav=el('nav','','ref-tabs');nav.setAttribute('aria-label','Dashboard shortcuts');for(const [label,fn] of [['Overview',()=>{$('workspaceContent').scrollTop=0;}],['Campaigns',()=>openCampaigns()],['Projects',()=>openProjectSubset('primary')],['Customers',()=>openCustomerIndex()],['Payments',()=>openCore(overviewView(),overviewLabel())],...(privileged()?[['Team',()=>openTeamIndex()]]:[])]){const b=readButton(label,fn);if(label==='Overview')b.setAttribute('aria-current','page');nav.append(b);}root.append(nav);}
 function collectionTrend(rows){const card=el('section','','ref-trend');const head=el('div','','ref-trend-head');head.append(el('h3','Payment Collection Trend'));const select=el('select','');select.setAttribute('aria-label','Payment trend range');for(const days of [30,7,90]){const o=el('option','Last '+days+' days');o.value=days;select.append(o);}head.append(select);card.append(head);const chart=el('div','','ref-chart');card.append(chart);const receipts=[];let valid=true;for(const p of rows)for(const period of p.periods){if(!Array.isArray(period.receipts)){if(Number(period.verified_total)!==0)valid=false;continue;}let sum=0;for(const r of period.receipts){if(r.verification_state!=='VERIFIED')continue;const value=Math.round(Number(r.amount)*100);if(!Number.isFinite(value)||!/^\d{4}-\d{2}-\d{2}$/.test(r.received_date||'')){valid=false;continue;}sum+=value;receipts.push({date:r.received_date,value});}if(sum!==Math.round(Number(period.verified_total)*100))valid=false;}
 const render=()=>{chart.replaceChildren();if(!valid){chart.append(el('p','Verified receipt dates unavailable for this view.','muted'));return;}const days=Number(select.value),today=istDate(),dates=Array.from({length:days},(_,i)=>{const d=new Date(today+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-days+1+i);return d.toISOString().slice(0,10);});const totals=new Map();for(const r of receipts)totals.set(r.date,(totals.get(r.date)||0)+r.value);let sum=0;const values=dates.map(d=>sum+=totals.get(d)||0);if(!sum){chart.append(el('p','No verified receipts in this period.','muted'));return;}const max=Math.max(...values,100),W=400,H=132;const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('role','img');svg.setAttribute('aria-label','Cumulative verified receipts: '+money(sum/100)+' over '+days+' days');function node(tag,attrs,txt){const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(txt)n.textContent=txt;svg.append(n);return n;}const x=i=>55+i/(days-1)*334,y=v=>100-v/max*82;for(const f of [0,.5,1]){node('line',{x1:55,x2:389,y1:y(max*f),y2:y(max*f),stroke:'#3b3543','stroke-width':.7});node('text',{x:49,y:y(max*f)+4,'text-anchor':'end',fill:'#c5c5ce','font-size':10},new Intl.NumberFormat('en-IN',{notation:'compact',maximumFractionDigits:1}).format(max*f/100));}const pts=values.map((v,i)=>`${x(i)},${y(v)}`).join(' ');node('polygon',{points:`55,100 ${pts} 389,100`,fill:'#8e45d5','fill-opacity':.16});node('polyline',{points:pts,fill:'none',stroke:'#b875ff','stroke-width':2.5,'stroke-linejoin':'round'});node('circle',{cx:389,cy:y(sum),r:3.5,fill:'#d7b4ff'});for(const i of [0,Math.floor((days-1)/2),days-1])node('text',{x:x(i),y:120,fill:'#c5c5ce','font-size':10,'text-anchor':i===0?'start':i===days-1?'end':'middle'},dates[i].slice(5));chart.append(svg,el('small','Cumulative verified receipts · '+money(sum/100),'muted'));};select.addEventListener('change',render);render();return card;}
 async function dashboardCampaignPreview(parent,isCurrent,signal,snapshot){
