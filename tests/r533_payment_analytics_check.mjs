@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const js=fs.readFileSync('crm/crm.js','utf8'),css=fs.readFileSync('crm/crm-master-ui.css','utf8');
+const i=js.indexOf('function r533ReceiptMonths('),j=js.indexOf('function r533Svg(',i);
+assert.ok(i>=0&&j>i);const ctx=vm.createContext({});vm.runInContext(js.slice(i,j),ctx);
+const r=(date,amount,state='VERIFIED')=>({received_date:date,amount,verification_state:state});
+const p=(total,receipts)=>({verified_total:total,receipts});
+const rows=(...periods)=>[{periods}];
+const read=(periods,date='2026-12-25')=>JSON.parse(JSON.stringify(ctx.r533ReceiptMonths(periods,date)));
+const sample=read(rows(p(300,[r('2026-09-01',100),r('2026-11-15',200),r('2026-11-20',500,'PENDING')]),p(50,[r('2026-12-01',50)])));
+assert.equal(sample.available,true);assert.equal(sample.total,35000);
+assert.deepEqual(sample.months.map(m=>[m.key,m.value,m.previous,m.cumulative]),[['2026-09',10000,null,10000],['2026-10',0,10000,10000],['2026-11',20000,0,30000],['2026-12',5000,20000,35000]]);
+for(const invalid of [rows(p(100,[])),rows(p(100,undefined)),rows(p(100,[r('2026-02-30',100)])),rows(p(100,[r('2026-12-26',100)])),rows(p(100,[r('',100)])),rows(p(100,[r('2026-12-01',99)])),rows(p(-1,[r('2026-12-01',-1)])),rows(p(null,[]))]){
+ assert.equal(read(invalid).available,false);
+}
+assert.deepEqual(read(rows(p(0,undefined))),{available:true,months:[],total:0});
+assert.deepEqual(read(rows(p(3,[r('2025-12-31',1),r('2026-01-01',2)])),'2026-02-01').months.map(m=>m.key),['2025-12','2026-01','2026-02']);
+assert.equal(ctx.r533Change(13630,10000).text,'↑ +36.3%');assert.equal(ctx.r533Change(8700,10000).text,'↓ −13.0%');assert.equal(ctx.r533Change(100,0).text,'New collection');assert.equal(ctx.r533Change(100,null).text,'No prior month');assert.equal(ctx.r533Change(0,0).text,'No change');
+assert.equal(ctx.r533RingShare(7658000,1750000),7658000/9408000*100);assert.equal(ctx.r533RingShare(0,0),null);assert.equal(ctx.r533RingShare(100,null),null);
+assert.doesNotMatch(js,/r532-payment-tabs|r532OpenPaymentTab/);assert.doesNotMatch(css,/\.r532-payment-tabs/);
+assert.match(js,/readButton\('',\(\)=>openPaymentOverview\(\)\),'payment-analytics'/);
+assert.match(js,/toolbar.append\(filters\);if\(canOverview\(\)\)root.append\(r533AnalyticsEntry\(\)\);status/);
+assert.match(js,/state.view==='rm'&&rmOverview\(\)\)root.append\(r533AnalyticsEntry\(\)\)/);
+assert.match(js,/navEnter\(filter==='all'\?'payment-overview':'pay:'\+filter/);
+assert.match(js,/if\(!canOverview\(\)\|\|\(filter==='record'&&\(!privileged\(\)\|\|auditMode\)\)\)/);
+assert.match(js,/rmOverview\(\)&&result.rows.some\(p=>!p.assignments\?\.some\(a=>a.role==='RM'&&a.id===me.id\)\)/);
+assert.match(js,/root.append\(grid,r533Analytics\(rows,t\)\)/);assert.match(js,/data.available&&data.total===t.verified/);
+assert.match(css,/--r533-card-radius:12px/);assert.match(css,/border-radius:var\(--r533-card-radius\)!important/);
+assert.match(css,/\.v2-kpis\{display:grid!important;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
+console.log('PASS: separate scoped analytics navigation, monthly verified-only reconciliation, calendar rollover and gaps, unavailable dates, zero prior and month changes, lifetime ring without double-counting, equal radius and two-column layout.');

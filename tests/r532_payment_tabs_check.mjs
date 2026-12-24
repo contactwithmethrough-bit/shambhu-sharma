@@ -3,19 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 const js=fs.readFileSync('crm/crm.js','utf8'),css=fs.readFileSync('crm/crm-master-ui.css','utf8');
 const chunk=(a,b)=>{const i=js.indexOf(a),j=js.indexOf(b,i+a.length);assert.ok(i>=0&&j>i);return js.slice(i,j);};
-let privileged=true;
-const calls=[];
-const listFrame={key:'list:payment:'},overviewFrame={key:'payment-overview'},home={key:'dashboard'};
-const ctx={AbortController,privileged:()=>privileged,navCurrent:listFrame,navStack:[home],
- restoreNavFrame:async(frame,parents)=>{calls.push(['restore',frame.key]);ctx.navCurrent=frame;ctx.navStack=parents;},
- openCore:async(view,label)=>{calls.push(['openCore',view,label]);ctx.navStack.push(ctx.navCurrent);ctx.navCurrent=listFrame;},
- openPaymentOverview:async()=>{calls.push(['overview']);ctx.navStack.push(ctx.navCurrent);ctx.navCurrent=overviewFrame;}};
-vm.createContext(ctx);vm.runInContext(chunk('async function r532OpenPaymentTab(', 'function r532PaymentHeader(')+chunk('function r532PaymentFilters(', 'async function drawList('),ctx);
-await ctx.r532OpenPaymentTab('history');assert.equal(calls.length,0);
-await ctx.r532OpenPaymentTab('overview');assert.deepEqual(calls,[['overview']]);assert.equal(ctx.navCurrent,overviewFrame);
-await ctx.r532OpenPaymentTab('history');assert.equal(ctx.navCurrent,listFrame);assert.deepEqual(calls.at(-1),['restore','list:payment:']);assert.equal(ctx.navStack.length,1);
-ctx.navCurrent=overviewFrame;ctx.navStack=[home];await ctx.r532OpenPaymentTab('history');assert.deepEqual(calls.at(-1),['openCore','payment','Payment History']);
-privileged=false;const prev=calls.length;await ctx.r532OpenPaymentTab('overview');assert.equal(calls.length,prev);
+const ctx={AbortController};vm.createContext(ctx);vm.runInContext(chunk('function r532PaymentFilters(', 'async function drawList('),ctx);
 const names=['all','paid','partial','overdue','held','promise','corrections','noServices'];
 const filters={children:names.map(filter=>({dataset:{filter},setAttribute(k,v){this[k]=v;}}))};
 const list={hidden:false},status={textContent:''};
@@ -43,7 +31,7 @@ valid=false;await apply('partial');assert.deepEqual(shown(),[]);
 assert.match(js,/navCurrent\?\.key==='list:payment:'\+\(state.kind\|\|''\)&&root.contains\(filters\)&&filters.isConnected/);
 assert.match(css,/:is\(\.ap2-cards,\.ap2-customer\)\[hidden\]\{display:none!important\}/);
 assert.match(css,/\.r532-payment-header\.r532-payment-header .ap2-heading h1\{font-size:clamp\(16px,4\.7vw,19px\)!important/);
-assert.match(js,/if\(integrated\)r532PaymentHeader\(root,'overview',button\('Refresh'/);
-assert.match(js,/root.append\(grid\);ui15Alert\(root,t.entries.filter\(paymentOverdue\).length/);
+assert.match(js,/if\(filter==='all'\)r533PaymentHeader\(root,readButton\('Refresh'/);
+assert.match(js,/root.append\(grid,r533Analytics\(rows,t\)\);ui15Alert\(root,t.entries.filter\(paymentOverdue\).length/);
 assert.match(js,/const t=periodTotals\(rows\);\s*if\(filter==='all'\)/);
-console.log('PASS: two-tab entry and cached parent return, role restriction, all filters, empty/unknown records, correction race cancellation, permission invalidation, hidden CSS and compact header.');
+console.log('PASS: all filters, empty/unknown records, correction race cancellation, permission invalidation, hidden CSS and compact header.');

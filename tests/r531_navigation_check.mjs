@@ -65,5 +65,5 @@ const css=fs.readFileSync('crm/crm-master-ui.css','utf8'),html=fs.readFileSync('
 assert.match(css,/\[data-ap2\]\[data-ap2="5"\]\s*\{[^}]*padding:0!important;[^}]*width:100%!important/s);
 assert.match(css,/\.ap2-hero\.sw-hero\s*\{\s*box-shadow:inset 0 1px 1px #d4e5ff86,0 2px 4px #233d701c!important/);
 assert.match(css,/\.ap2-navigation\.ap2-navigation\s*\{[^}]*box-shadow:none!important/s);
-assert.match(html,/crm-master-ui\.css\?v=r532-tabs-1/);assert.match(html,/crm\.js\?v=r532-tabs-1/);
+assert.match(html,/crm-master-ui\.css\?v=r533-analytics-1/);assert.match(html,/crm\.js\?v=r533-analytics-1/);
 console.log('PASS: browser Back/Forward, Android duplicate Back, workspace Back, no forward reconciliation, full-card tap guards, scoped gutter and shadow rules.');
