@@ -146,11 +146,21 @@
     document.getElementById(id + 'Title').textContent = title;
     if ((title === 'Add First Payment' || title === 'Add Payment') && contentNode.classList.contains('r4u-form')) {
       dlg.dataset.ap2Modal = title === 'Add First Payment' ? '3' : '4';
-      dlg.querySelector('.r4c3-dialog-head').classList.add('ap2-top');
-      dlg.querySelector('.r4c3-dialog-head h3').classList.add('ap2-heading');
-      dlg.querySelector('.r4c3-dialog-head button').classList.add('ap2-close');
+      const h=dlg.querySelector('.r4c3-dialog-head');h.classList.add('ap2-top');
+      h.querySelector('h3').classList.add('ap2-heading');
+      const close=h.querySelector('button');close.classList.add('ap2-close');
+      h.querySelector('.ap2-topmark')?.remove();
+      const wallet=window.daReferenceIcons?.create('wallet'),x=window.daReferenceIcons?.create('x');
+      if(wallet){const mark=el('span','','ap2-topmark');mark.append(wallet);h.prepend(mark);}
+      if(x)close.replaceChildren(x);
       dlg.querySelector('.r4c3-dialog-body').classList.add('ap2-body');
-    } else delete dlg.dataset.ap2Modal;
+    } else if(dlg.dataset.ap2Modal){
+      delete dlg.dataset.ap2Modal;
+      const h=dlg.querySelector('.r4c3-dialog-head');h?.querySelector('.ap2-topmark')?.remove();
+      h?.classList.remove('ap2-top');h?.querySelector('h3')?.classList.remove('ap2-heading');
+      const close=h?.querySelector('button');if(close){close.classList.remove('ap2-close');close.textContent='✕';}
+      dlg.querySelector('.r4c3-dialog-body')?.classList.remove('ap2-body');
+    }
     document.getElementById(id + 'Body').replaceChildren(contentNode);
     const entry = { dlg, isPrompt: !!opts.isPrompt, level: isNested ? 4 : 3 };
     if (!modalStack.some(x => x.dlg === dlg)) {
@@ -1211,14 +1221,22 @@
         const items = catalog.filter(c => (c.category || 'PRIMARY') === groupCat);
         if (!items.length) continue;
         const grpBox = el('div', '', 'r5-cat-box ap2-group '+(groupCat==='MAJOR'?'ap2-major ':'') + grpCls);
-        grpBox.append(el('div', (groupCat==='MAJOR'?'MAJOR':'PRIMARY')+' SERVICES — '+items.length+' Services', 'r5-group-lbl ap2-ghead'));
+        const groupHeading=el('div','','r5-group-lbl ap2-ghead');
+        const groupIcon=window.daReferenceIcons?.create(groupCat==='MAJOR'?'blocks':'layers');if(groupIcon)groupHeading.append(groupIcon);
+        groupHeading.append(document.createTextNode(groupCat+' SERVICES'),el('span',items.length+' Services'));grpBox.append(groupHeading);
         for (const cat of items) {
           const row = el('div', '', 'r5-svc-pick ap2-service');
           const header = el('div', '', 'r5-svc-sum ap2-srow');
           const cb = document.createElement('input'); cb.type = 'checkbox';
           const lbl = el('span', cat.label, 'r5-svc-name');
           const arrow = el('span', '▾', 'r5-svc-arrow');
-          header.append(cb, lbl, arrow);
+          const label=el('span','','ap2-service-label'),mark=el('span','','ap2-service-mark');
+          const name=String(cat.label||'').toLowerCase();
+          const branding=/meta ads|facebook ads|instagram ads/.test(name)?['meta','infinity']:/google ads/.test(name)?['google','chart-no-axes-combined']:/google/.test(name)?['googleSearch','search-check']:/whatsapp/.test(name)?['whatsapp','message-circle']:null;
+          if(branding)window.daReferenceIcons?.appendBrand(mark,...branding);
+          else {const i=window.daReferenceIcons?.create(/website|web design/.test(name)?'globe':/app/.test(name)?'smartphone':/seo/.test(name)?'search-check':/social/.test(name)?'share-2':/crm/.test(name)?'contact-round':'layers');if(i)mark.append(i);}
+          const arrowIcon=window.daReferenceIcons?.create('chevron-down');if(arrowIcon)arrow.replaceChildren(arrowIcon);
+          label.append(mark,lbl);header.append(cb,label,arrow);
           header.addEventListener('click', e => {
             if (e.target !== cb) { cb.checked = !cb.checked; cb.dispatchEvent(new Event('change')); }
           });
@@ -1329,7 +1347,10 @@
     // Preserve each original input, handler and submit action; group the actual form into the approved sections.
     const panel = (title, cls, ...nodes) => {
       const box=el('section','','ap2-panel '+cls);
-      box.append(el('div',title,'ap2-panelhead'),...nodes);
+      const heading=el('div',title,'ap2-panelhead');
+      const name=({'ap2-entry-panel':'receipt-text','ap2-verification-panel':'shield-check','ap2-divide-panel':'split','ap2-remarks-panel':'notebook-pen'})[cls];
+      const icon=name&&window.daReferenceIcons?.create(name);if(icon)heading.prepend(icon);
+      box.append(heading,...nodes);
       return box;
     };
     grid.firstElementChild?.classList.add('ap2-full');
@@ -1982,7 +2003,8 @@
   function renderNotificationBell(slot) {
     if (!host || !slot) return;
     const bell = el('button', '🔔', 'r5-bell-btn');
-    bell.type = 'button'; bell.title = 'In-app Notifications';
+    bell.type = 'button'; bell.title = 'In-app Notifications';bell.setAttribute('aria-label','In-app Notifications');
+    const bellIcon=window.daReferenceIcons?.create('bell');if(bellIcon)bell.replaceChildren(bellIcon);
     const badgeEl = el('span', '', 'r5-bell-count'); badgeEl.hidden = true;
     bell.append(badgeEl);
     slot.replaceChildren(bell);

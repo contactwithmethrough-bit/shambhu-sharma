@@ -1,0 +1,1 @@
+Platform marks from https://github.com/gilbarbara/logos/tree/master/logos, matching the approved preview assets. See LICENSE.txt; third-party trademarks remain the property of their respective owners.

@@ -313,7 +313,7 @@ html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-to
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-topicon{display:grid!important;place-items:center!important;width:40px!important;height:40px!important;flex:0 0 40px!important;border-radius:11px!important;background:linear-gradient(145deg,#426caa,#253b61)!important;border:1px solid #7790bc!important;box-shadow:0 4px 10px #324c7c2a!important;color:#fff!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-topicon svg{width:21px!important;height:21px!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-heading{flex:1!important;min-width:0!important}
-html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-heading strong{font-size:21px!important;letter-spacing:-.5px!important;color:var(--text)!important;font-weight:750!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-heading :is(strong,h1){font-size:21px!important;letter-spacing:-.5px!important;color:var(--text)!important;font-weight:750!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-context{font-size:11px!important;color:var(--muted)!important;font-weight:600!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-icon-btn{height:40px!important;width:40px!important;flex:0 0 40px!important;display:grid!important;place-items:center!important;border-radius:10px!important;border:1px solid var(--border)!important;background:var(--panel)!important;color:var(--text)!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-icon-btn svg{width:18px!important;height:18px!important}
@@ -367,11 +367,11 @@ html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-bo
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-empty{padding:30px 10px!important;text-align:center!important;color:var(--muted)!important}
 @media(max-width:590px){html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-cards{grid-template-columns:1fr!important}}
 @media(max-width:350px){html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-controls{padding:9px!important}
-html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-heading strong{font-size:18px!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-heading :is(strong,h1){font-size:18px!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-metric strong{font-size:16px!important}}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-cards{grid-template-columns:minmax(0,1fr)!important;gap:11px!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-top{gap:9px!important}
-html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-heading strong{font-size:20px!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-heading :is(strong,h1){font-size:20px!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-topicon,
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-icon-btn{width:44px!important;height:44px!important;flex-basis:44px!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-controls{padding:10px!important;gap:9px!important}
@@ -399,7 +399,7 @@ html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-co
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-compact-footer strong{font-size:12px!important;color:var(--cardtext)!important;font-variant-numeric:tabular-nums!important;overflow-wrap:anywhere!important}
 @media(max-width:353px){html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-controls{padding:8px!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-filters{grid-template-columns:repeat(3,minmax(0,1fr))!important}
-html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-heading strong{font-size:18px!important}}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-heading :is(strong,h1){font-size:18px!important}}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-top{border-radius:16px!important;padding:11px 10px!important;background:linear-gradient(133deg,#fdfefe,#dfeafa)!important;border:1px solid #fff!important;box-shadow:inset 0 1px 1px #fff,0 5px 14px var(--shadow)!important}
 html:root[data-da77-theme=co] body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-top{background:linear-gradient(132deg,#233b5c,#20273e)!important;border-color:#465a78!important;box-shadow:inset 0 1px 1px #ffffff29,0 5px 14px var(--shadow)!important}
 html:root[data-da77-theme=dark] body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-top{background:linear-gradient(132deg,#16263a,#11161f)!important;border-color:#34475d!important;box-shadow:inset 0 1px 1px #ffffff1e,0 5px 14px var(--shadow)!important}
@@ -431,7 +431,7 @@ html:root[data-da77-theme=co] body.da1573 #workspaceContent #coreBody#coreBody[d
 html:root[data-da77-theme=dark] body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-filter[aria-pressed=true] svg{color:#fff!important}
 @media(max-width:350px){html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-top{padding:9px 7px!important;gap:7px!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-topicon{width:34px!important;height:34px!important;flex-basis:34px!important}
-html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-heading strong{font-size:18px!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-heading :is(strong,h1){font-size:18px!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-filter{font-size:10.8px!important;min-height:53px!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-tool{font-size:11.5px!important}}
 html:root[data-da77-theme=dark] body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]{--bg:#000000!important;--panel:#171b22!important;--input:#1b2028!important;--border:#353d49!important;--accent:#294778!important}
@@ -455,15 +455,15 @@ html:root[data-da77-theme=light] body.da1573 #workspaceContent #coreBody#coreBod
 html:root[data-da77-theme=light] body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-customer .ap2-metric{background:linear-gradient(145deg,#ffffff8f,#ffffff53)!important;border-color:#ffffff80!important;box-shadow:inset 0 1px 1px #ffffff74,0 2px 5px #182c4510!important}
 html:root[data-da77-theme=light] body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-customer .ap2-avatar{background:linear-gradient(145deg,#ffffffa5,#ffffff4f)!important;border-color:#ffffff91!important;box-shadow:inset 0 1px 1px #ffffffb0,0 2px 6px #1c354416!important}
 html:root[data-da77-theme=light] body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-customer .ap2-signal{box-shadow:inset 0 1px 1px #ffffff36,0 4px 9px #172f3825!important}
-html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] :is([data-theme=co],[data-theme=dark]) .ap2-customer{--business-icon:#c3f9e7!important}
-html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] :is([data-theme=co],[data-theme=dark]) .ap2-customer.ap2-partial{--business-icon:#e1ccff!important}
-html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] :is([data-theme=co],[data-theme=dark]) .ap2-customer.ap2-overdue{--business-icon:#ffd4df!important}
-html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] :is([data-theme=co],[data-theme=dark]) .ap2-customer.ap2-hold{--business-icon:#ffe6b3!important}
-html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] :is([data-theme=co],[data-theme=dark]) .ap2-customer.ap2-promise{--business-icon:#c4e2ff!important}
-html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] :is([data-theme=co],[data-theme=dark]) .ap2-customer.ap2-corrections{--business-icon:#ffdac4!important}
-html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] :is([data-theme=co],[data-theme=dark]) .ap2-customer.ap2-noservices{--business-icon:#e2eaf7!important}
-html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] :is([data-theme=co],[data-theme=dark]) .ap2-customer .ap2-avatar{color:var(--business-icon)!important;background:linear-gradient(145deg,#ffffff20,#ffffff0c)!important;border-color:color-mix(in srgb,var(--business-icon) 44%,transparent)!important;box-shadow:inset 0 1px 1px #ffffff25,0 2px 6px #0003!important}
-html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] :is([data-theme=co],[data-theme=dark]) .ap2-customer .ap2-avatar svg{color:var(--business-icon)!important;stroke:currentColor!important;stroke-width:2.15!important;opacity:1!important}
+html:root:is([data-da77-theme=co],[data-da77-theme=dark]) body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-customer{--business-icon:#c3f9e7!important}
+html:root:is([data-da77-theme=co],[data-da77-theme=dark]) body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-customer.ap2-partial{--business-icon:#e1ccff!important}
+html:root:is([data-da77-theme=co],[data-da77-theme=dark]) body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-customer.ap2-overdue{--business-icon:#ffd4df!important}
+html:root:is([data-da77-theme=co],[data-da77-theme=dark]) body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-customer.ap2-hold{--business-icon:#ffe6b3!important}
+html:root:is([data-da77-theme=co],[data-da77-theme=dark]) body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-customer.ap2-promise{--business-icon:#c4e2ff!important}
+html:root:is([data-da77-theme=co],[data-da77-theme=dark]) body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-customer.ap2-corrections{--business-icon:#ffdac4!important}
+html:root:is([data-da77-theme=co],[data-da77-theme=dark]) body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-customer.ap2-noservices{--business-icon:#e2eaf7!important}
+html:root:is([data-da77-theme=co],[data-da77-theme=dark]) body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-customer .ap2-avatar{color:var(--business-icon)!important;background:linear-gradient(145deg,#ffffff20,#ffffff0c)!important;border-color:color-mix(in srgb,var(--business-icon) 44%,transparent)!important;box-shadow:inset 0 1px 1px #ffffff25,0 2px 6px #0003!important}
+html:root:is([data-da77-theme=co],[data-da77-theme=dark]) body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-customer .ap2-avatar svg{color:var(--business-icon)!important;stroke:currentColor!important;stroke-width:2.15!important;opacity:1!important}
 html:root[data-da77-theme=light] body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-tool.ap2-new{background:radial-gradient(ellipse at 8% 0%,#ffffff65,transparent 70%),linear-gradient(135deg,#c4def7,#8fb8e8)!important;border-color:#86acd5!important;color:#16375d!important;box-shadow:inset 0 1px 1px #ffffffc4,inset 0 -1px 2px #33578018,0 4px 10px #527db52e!important}
 html:root[data-da77-theme=light] body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-tool.ap2-new svg{color:#16375d!important;stroke:currentColor!important}
 html:root[data-da77-theme=co] body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-tool.ap2-new{background:radial-gradient(ellipse at 8% 0%,#ffffff1e,transparent 70%),linear-gradient(135deg,#7559d7,#4d3cae)!important;border-color:#8e7ae2!important;color:#fff!important;box-shadow:inset 0 1px 1px #ffffff47,0 4px 12px #25185460!important}
@@ -483,7 +483,7 @@ html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="6"] .ap2-he
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="6"] .ap2-headicon svg{width:23px!important;height:23px!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="6"] .ap2-heading{min-width:0!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="6"] .ap2-heading small{display:block!important;color:var(--muted)!important;font-size:11px!important;font-weight:650!important}
-html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="6"] .ap2-heading strong{display:block!important;font-size:20px!important;letter-spacing:-.5px!important;line-height:1.2!important;color:var(--text)!important;margin-top:3px!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="6"] .ap2-heading :is(strong,h1){display:block!important;font-size:20px!important;letter-spacing:-.5px!important;line-height:1.2!important;color:var(--text)!important;margin-top:3px!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="6"] .ap2-nav{display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px!important;padding:6px!important;background:linear-gradient(135deg,var(--menu1),var(--menu2))!important;border:1px solid var(--edge)!important;border-radius:15px!important;box-shadow:inset 0 1px 2px #ffffff45,0 4px 10px var(--shadow)!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="6"] .ap2-nav button{display:flex!important;align-items:center!important;gap:8px!important;min-height:57px!important;text-align:left!important;color:var(--text)!important;background:transparent!important;border:1px solid transparent!important;border-radius:10px!important;padding:7px!important;font-size:12px!important;font-weight:650!important;min-width:0!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="6"] .ap2-nav button[aria-pressed=true]{background:linear-gradient(135deg,var(--active1),var(--active2))!important;color:var(--activeink)!important;border-color:var(--tile-border)!important;box-shadow:inset 0 1px 2px #ffffff49,0 3px 8px var(--shadow)!important}
@@ -541,7 +541,7 @@ html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="6"] .ap2-no
 @media(max-width:350px){html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="6"] .ap2-record{padding:10px!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="6"] .ap2-nav button{gap:5px!important;padding:6px 4px!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="6"] .ap2-brand{flex-basis:27px!important;height:27px!important}
-html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="6"] .ap2-heading strong{font-size:18px!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="6"] .ap2-heading :is(strong,h1){font-size:18px!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="6"] .ap2-team>div{padding:8px 5px!important;gap:4px!important}}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="6"] .ap2-nav{gap:9px!important;padding:0!important;border:none!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="6"] .ap2-nav button{--nav-ink:#103d3b!important;--nav-sub:#24564e!important;--nav-top:#a2e7d5!important;--nav-bottom:#58bca7!important;--nav-edge:#58a997!important;--nav-ring:#207b6e!important;--nav-icon:#125e50!important;display:grid!important;grid-template-columns:32px minmax(0,1fr)!important;align-items:center!important;align-content:center!important;gap:8px!important;min-height:76px!important;padding:10px 9px!important;border:1px solid var(--nav-edge)!important;border-radius:13px!important;background:radial-gradient(ellipse at 5% 0%,#ffffff55,transparent 65%),linear-gradient(135deg,var(--nav-top),var(--nav-bottom))!important;color:var(--nav-ink)!important;box-shadow:inset 0 1px 1px #ffffff90,inset 0 -1px 1px #00000011,0 4px 9px color-mix(in srgb,var(--nav-edge) 28%,transparent)!important;font-size:13px!important;font-weight:700!important}
@@ -682,7 +682,7 @@ html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="8"] .ap2-he
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="8"] .ap2-headicon svg{width:23px!important;height:23px!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="8"] .ap2-heading{min-width:0!important;flex:1!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="8"] .ap2-heading small{display:block!important;font-size:11px!important;color:var(--headink)!important;opacity:.9!important;font-weight:600!important}
-html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="8"] .ap2-heading strong{display:block!important;font-size:22px!important;letter-spacing:-.5px!important;line-height:1.2!important;margin-top:2px!important;color:var(--headink)!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="8"] .ap2-heading :is(strong,h1){display:block!important;font-size:22px!important;letter-spacing:-.5px!important;line-height:1.2!important;margin-top:2px!important;color:var(--headink)!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="8"] .ap2-refresh{width:44px!important;height:44px!important;flex:0 0 44px!important;display:grid!important;place-items:center!important;border-radius:10px!important;background:var(--tile)!important;border:1px solid var(--tileedge)!important;color:var(--headink)!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="8"] .ap2-refresh svg{width:20px!important;height:20px!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="8"] .ap2-search{display:flex!important;align-items:center!important;gap:8px!important;padding:4px!important;border:1px solid var(--edge)!important;border-radius:12px!important;background:var(--surface)!important;box-shadow:0 3px 9px var(--shadow)!important}
@@ -742,7 +742,7 @@ html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="8"] .ap2-de
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="8"] .ap2-empty{background:var(--surface)!important;border:1px solid var(--edge)!important;border-radius:10px!important;padding:10px!important;font-size:12px!important;color:var(--muted)!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="8"] .ap2-page{display:flex!important;justify-content:center!important;color:var(--muted)!important;font-size:12px!important}
 @media(max-width:350px){html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="8"] .ap2-project{padding:9px!important}
-html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="8"] .ap2-heading strong{font-size:19px!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="8"] .ap2-heading :is(strong,h1){font-size:19px!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="8"] .ap2-duration>div{padding:7px 5px!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="8"] .ap2-duration small{gap:3px!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="8"] .ap2-member>div:last-child{gap:3px!important}}
@@ -759,7 +759,7 @@ html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="9"] .ap2-he
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="9"] .ap2-headicon{width:42px!important;height:42px!important;flex:0 0 42px!important;display:grid!important;place-items:center!important;background:linear-gradient(135deg,var(--deadline1),var(--deadline2))!important;border:1px solid var(--deadlineedge)!important;border-radius:11px!important;color:#fff!important;box-shadow:inset 0 1px 1px #ffffff42,0 3px 8px var(--shadow)!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="9"] .ap2-headicon svg{width:22px!important;height:22px!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="9"] .ap2-heading{flex:1!important;min-width:0!important}
-html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="9"] .ap2-heading strong{display:block!important;font-size:20px!important;line-height:1.2!important;letter-spacing:-.55px!important;color:var(--text)!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="9"] .ap2-heading :is(strong,h1){display:block!important;font-size:20px!important;line-height:1.2!important;letter-spacing:-.55px!important;color:var(--text)!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="9"] .ap2-heading small{display:block!important;color:var(--muted)!important;font-size:11px!important;margin-top:3px!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="9"] .ap2-refresh{height:44px!important;width:44px!important;flex:0 0 44px!important;display:grid!important;place-items:center!important;border-radius:11px!important;border:1px solid var(--edge)!important;background:var(--surface)!important;color:var(--text)!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="9"] .ap2-refresh svg{width:19px!important;height:19px!important}
@@ -849,7 +849,7 @@ html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="9"] .ap2-sh
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="9"] .ap2-sheet-detail,
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="9"] .ap2-empty{padding:9px!important;border:1px solid var(--edge)!important;border-radius:9px!important;background:var(--surface)!important;color:var(--muted)!important;font-size:12px!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="9"] .ap2-notice{font-size:11px!important;line-height:1.4!important;color:var(--muted)!important;margin:0 2px!important}
-@media(max-width:350px){html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="9"] .ap2-heading strong{font-size:18px!important}
+@media(max-width:350px){html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="9"] .ap2-heading :is(strong,h1){font-size:18px!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="9"] .ap2-kpi{gap:5px!important;padding:9px 6px!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="9"] .ap2-kpi-icon{width:26px!important;height:26px!important;flex-basis:26px!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="9"] .ap2-kpi-icon svg{width:16px!important;height:16px!important}
@@ -892,8 +892,8 @@ html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="10"] .ap2-l
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="10"] .ap2-brand strong{display:block!important;font-size:17px!important;letter-spacing:-.4px!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="10"] small{font-size:11px!important;color:var(--muted)!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="10"] .ap2-hero{border-radius:15px!important;background:radial-gradient(ellipse at 3% 0,#ffffff40,transparent 70%),linear-gradient(130deg,#416a9d,#243d66 63%,#3e4578)!important;color:#fff!important;border:1px solid #7896bd!important;padding:12px!important;box-shadow:inset 0 1px 1px #ffffff75,0 5px 13px var(--shadow)!important;display:grid!important;gap:10px!important}
-html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="10"] [data-theme=co] .ap2-hero{background:radial-gradient(ellipse at 3% 0,#ffffff26,transparent 70%),linear-gradient(135deg,#385c99,#34336b,#4c2c71)!important}
-html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="10"] [data-theme=dark] .ap2-hero{background:linear-gradient(135deg,#29486f,#172b45)!important;border-color:#4c6e99!important}
+html:root[data-da77-theme=co] body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="10"] .ap2-hero{background:radial-gradient(ellipse at 3% 0,#ffffff26,transparent 70%),linear-gradient(135deg,#385c99,#34336b,#4c2c71)!important}
+html:root[data-da77-theme=dark] body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="10"] .ap2-hero{background:linear-gradient(135deg,#29486f,#172b45)!important;border-color:#4c6e99!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="10"] .ap2-herohead{display:flex!important;align-items:center!important;gap:10px!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="10"] .ap2-heroicon{width:44px!important;height:44px!important;flex:0 0 44px!important;border:1px solid #ffffff63!important;border-radius:12px!important;background:#ffffff20!important;display:grid!important;place-items:center!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="10"] .ap2-heroicon svg{width:26px!important;height:26px!important}
@@ -1234,9 +1234,9 @@ html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2] .approved-i
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2]:not([data-ap2="1"]){background:var(--bg,var(--ap-canvas))!important;color:var(--ink,var(--text,var(--ap-ink)))!important;gap:12px!important;padding:clamp(10px,3vw,18px)!important;min-width:0!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2] :is(.ap2-results,.ap2-cards,.ap2-leads,.ap2-weeklist){display:grid!important;gap:10px!important;min-width:0!important;max-width:100%!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2] .ap2-search-form{display:block!important;margin:0!important;width:100%!important;min-width:0!important}
-html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2] .ap2-search{display:flex!important;align-items:center!important;gap:8px!important;padding:4px 5px 4px 10px!important;border:1px solid var(--edge,var(--border,var(--ap-edge)))!important;border-radius:12px!important;background:var(--surface,var(--input,var(--ap-surface)))!important;min-width:0!important}
-html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2] .ap2-search input{flex:1!important;min-width:0!important;width:0!important;min-height:42px!important;border:0!important;background:transparent!important;color:var(--ink,var(--text,var(--ap-ink)))!important;font-size:14px!important;box-shadow:none!important}
-html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2] .ap2-search button{width:44px!important;min-width:44px!important;min-height:44px!important;padding:0!important;display:grid!important;place-items:center!important;border-radius:10px!important;background:linear-gradient(145deg,var(--primary2,var(--ap-primary2)),var(--primary,var(--ap-primary)))!important;color:#fff!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2]:not([data-ap2="5"]) .ap2-search{display:flex!important;align-items:center!important;gap:8px!important;padding:4px 5px 4px 10px!important;border:1px solid var(--edge,var(--border,var(--ap-edge)))!important;border-radius:12px!important;background:var(--surface,var(--input,var(--ap-surface)))!important;min-width:0!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2]:not([data-ap2="5"]) .ap2-search input{flex:1!important;min-width:0!important;width:0!important;min-height:42px!important;border:0!important;background:transparent!important;color:var(--ink,var(--text,var(--ap-ink)))!important;font-size:14px!important;box-shadow:none!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2]:not([data-ap2="5"]) .ap2-search button{width:44px!important;min-width:44px!important;min-height:44px!important;padding:0!important;display:grid!important;place-items:center!important;border-radius:10px!important;background:linear-gradient(145deg,var(--primary2,var(--ap-primary2)),var(--primary,var(--ap-primary)))!important;color:#fff!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .ap2-hero{display:grid!important;gap:11px!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .ap2-person-name{color:#fff!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .ap2-person-sub{color:#dce8fb!important}
@@ -1249,7 +1249,7 @@ html:root:not([data-da77-theme="light"]) body.da1573 #workspaceContent #coreBody
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-customer{display:grid!important;grid-template-columns:1fr!important;gap:10px!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-customer .sw-list-payment{display:grid!important;grid-template-columns:1fr!important;gap:8px!important;width:100%!important;background:transparent!important;padding:0!important;border:0!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-customer .ap2-identity{background:transparent!important;padding:0!important;border:0!important}
-html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-customer .ap2-avatar{color:var(--cardtext)!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-customer .ap2-avatar{color:var(--icon,var(--cardtext))!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-customer .ap2-avatar svg{stroke:currentColor!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-chevron{width:36px!important;height:44px!important;min-height:44px!important;min-width:36px!important;padding:0!important;display:grid!important;place-items:center!important;border:0!important;background:none!important;box-shadow:none!important}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-signal{color:#fff!important}
@@ -1310,3 +1310,35 @@ html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[data-ap2-modal] :is(input,t
 html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[data-ap2-modal] [hidden]{display:none!important}
 html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[data-ap2-modal] .ap2-summary{display:block!important}
 html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[data-ap2-modal] .ap2-panelhead{font-weight:750!important}
+
+/* R526: reference selectors bound to actual live markup; no new theme palette. */
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-filter[data-status="paid"]{--dot:#238862!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-filter[data-status="partial"]{--dot:#8a58cb!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-filter[data-status="overdue"]{--dot:#cc3857!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-filter[data-status="hold"]{--dot:#c18a33!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-filter[data-status="promise"]{--dot:#3675ca!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-filter[data-status="corrections"]{--dot:#cd7950!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-filter[data-status="noservices"]{--dot:#79879a!important}
+
+html:root body.da1573 #workspaceContent #coreBody#coreBody:is([data-ap2="5"],[data-ap2="6"],[data-ap2="8"],[data-ap2="9"]) .ap2-heading h1{margin:0!important;padding:0!important;min-width:0!important;overflow-wrap:anywhere!important;line-height:1.2!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody:is([data-ap2="5"],[data-ap2="6"],[data-ap2="8"],[data-ap2="9"]) .ap2-heading small{display:block!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] form.ap2-search{margin:0!important;width:100%!important;min-width:0!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-searchbox input{width:100%!important;min-width:0!important;box-sizing:border-box!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-searchbox .approved-icon{position:static!important;display:contents!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-tool{min-width:0!important;white-space:normal!important;overflow-wrap:anywhere!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .ap2-result-count{font-size:12px!important;color:var(--muted)!important;margin:0!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .r5-bell-slot{padding:0!important;flex:0 0 40px!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .r5-bell-slot .r5-bell-btn{position:relative!important;width:100%!important;height:100%!important;padding:0!important;min-width:0!important;min-height:0!important;background:transparent!important;box-shadow:none!important;border:0!important;color:inherit!important;display:grid!important;place-items:center!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .r5-bell-slot .r5-bell-btn svg{stroke:currentColor!important;opacity:1!important}
+
+/* Local platform marks and first-payment service labels. */
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2] :is(.ap2-brand,.ap2-heroicon,.ap2-platformmark,.ap2-platform-icon) img[hidden],
+html:root body.da1573 dialog.r4c3-dialog[data-ap2-modal] .ap2-service-mark img[hidden]{display:none!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="11"] .ap2-heroicon img{width:22px!important;height:22px!important;object-fit:contain!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="11"] .ap2-platformmark img{width:24px!important;height:24px!important;object-fit:contain!important}
+html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[data-ap2-modal="3"] .ap2-service-label{display:flex!important;align-items:center!important;gap:7px!important;min-width:0!important;flex:1!important}
+html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[data-ap2-modal="3"] .ap2-service-label .r5-svc-name{min-width:0!important;overflow-wrap:anywhere!important}
+html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[data-ap2-modal="3"] .ap2-service-mark{display:grid!important;place-items:center!important;width:28px!important;height:28px!important;flex:0 0 28px!important;border-radius:7px!important;background:var(--panel)!important;color:var(--mint-text)!important}
+html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[data-ap2-modal="3"] .ap2-major .ap2-service-mark{color:var(--violet-text)!important}
+html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[data-ap2-modal="3"] .ap2-service-mark :is(img,svg){width:19px!important;height:19px!important;object-fit:contain!important}
+html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[data-ap2-modal="3"] .r5-svc-arrow svg{width:16px!important;height:16px!important}
