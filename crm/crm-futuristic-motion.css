@@ -82,42 +82,18 @@ html:root body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) {
   }
 }
 
-/* ---------- 4. L3 · Cascade Silk Unfold (Zero Line Blink, Pure Compositor Luxury Stagger) ---------- */
+/* ---------- 4. Ultra-Light Luxury Silk Glide (1 GPU Layer, Zero First-Open Jerk, Zero Text Pop) ---------- */
 .da-fx-page-enter {
-  transform-origin: top center;
-  backface-visibility: hidden;
-  will-change: transform, opacity;
-  animation: daFxL3Shell 320ms cubic-bezier(0.16, 1, 0.3, 1) both !important;
+  animation: daFxSilkOpen 240ms cubic-bezier(0.16, 1, 0.3, 1) both !important;
 }
-@keyframes daFxL3Shell {
+@keyframes daFxSilkOpen {
   from {
-    opacity: 0.55;
-    transform: translate3d(0, 10px, 0);
+    opacity: 0.72;
+    transform: translate3d(0, 12px, 0);
   }
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0);
-  }
-}
-
-/* Stagger direct cards, sections, and rows for bespoke luxury CRM feel */
-.da-fx-page-enter :is(.da1573-verified, .da1573-deadline, .da1573-kpi, .campaign-status-card, .da1594-monitor-card, .da1596-extra, .v2-card, .record, .sw-list-row, .r3e-payment-card, .ref-tabs, .table-scroll) {
-  backface-visibility: hidden;
-  animation: daFxL3Item 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.da-fx-page-enter :is(.da1573-verified, .da1573-deadline, .da1573-kpi, .campaign-status-card, .da1594-monitor-card, .da1596-extra, .v2-card, .record, .sw-list-row, .r3e-payment-card):nth-child(2) { animation-delay: 32ms; }
-.da-fx-page-enter :is(.da1573-verified, .da1573-deadline, .da1573-kpi, .campaign-status-card, .da1594-monitor-card, .da1596-extra, .v2-card, .record, .sw-list-row, .r3e-payment-card):nth-child(3) { animation-delay: 64ms; }
-.da-fx-page-enter :is(.da1573-verified, .da1573-deadline, .da1573-kpi, .campaign-status-card, .da1594-monitor-card, .da1596-extra, .v2-card, .record, .sw-list-row, .r3e-payment-card):nth-child(4) { animation-delay: 96ms; }
-.da-fx-page-enter :is(.da1573-verified, .da1573-deadline, .da1573-kpi, .campaign-status-card, .da1594-monitor-card, .da1596-extra, .v2-card, .record, .sw-list-row, .r3e-payment-card):nth-child(5) { animation-delay: 128ms; }
-.da-fx-page-enter :is(.da1573-verified, .da1573-deadline, .da1573-kpi, .campaign-status-card, .da1594-monitor-card, .da1596-extra, .v2-card, .record, .sw-list-row, .r3e-payment-card):nth-child(n+6) { animation-delay: 160ms; }
-@keyframes daFxL3Item {
-  from {
-    opacity: 0.38;
-    transform: translate3d(0, 18px, 0) scale3d(0.974, 0.974, 1);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
   }
 }
 
