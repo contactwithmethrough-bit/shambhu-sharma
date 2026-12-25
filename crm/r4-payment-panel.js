@@ -1193,6 +1193,15 @@
       host.showMessage?.('Only Admin or Super Admin may record payments.');
       return;
     }
+    const services = Array.isArray(ledger?.services) ? ledger.services.filter(s => s.state !== 'CLOSED') : [];
+    // A service-card action is locked to that exact service; never fall back to
+    // a general receipt or offer another service if the selection is stale.
+    const serviceScoped = preselectServiceId != null;
+    const directService = serviceScoped ? services.find(s => s.id === preselectServiceId) : null;
+    if (serviceScoped && !directService) {
+      host.showMessage?.('Selected service is unavailable or closed. Refresh the customer and try again.');
+      return;
+    }
     let accounts = [];
     try {
       const res = await r5Call('accounts_public', {});
@@ -1205,12 +1214,12 @@
     }
 
     const activeAccounts = accounts;
-    const services = Array.isArray(ledger?.services) ? ledger.services.filter(s => s.state !== 'CLOSED') : [];
     const catalog = Array.isArray(opts.catalog) ? opts.catalog : [];
-    const isFirstPayment = services.length === 0 && catalog.length > 0;
+    const isFirstPayment = !serviceScoped && services.length === 0 && catalog.length > 0;
 
     const form = trackDirty(document.createElement('form'));
     form.className = 'r4u-form ap2-payment-form';
+    if (serviceScoped) form.dataset.r548PaymentScope = 'service';
 
     const firstSvcRows = [];
     if (isFirstPayment) {
@@ -1317,6 +1326,7 @@
     const divBox = el('div', '', 'r4u-alloc-box');
     const divInputs = [];
     function syncDivideRows() {
+      if (serviceScoped) return;
       const previous = new Map(divInputs.map(x=>[x.key,x.inp.value]));
       divBox.replaceChildren(el('small', 'Optional — balances update when saved.', 'r4c3-sub'));
       divInputs.length = 0;
@@ -1332,7 +1342,7 @@
         row.append(r530ServiceTitle(t.label,'Outstanding: '+fmtINR(t.rem))); row.dataset.r530Tone=r530ServiceTone({label:t.label});
         const inp = document.createElement('input');
         inp.type = 'number'; inp.min = '0'; inp.step = '0.01';
-        inp.value = previous.get(t.key) ?? (preselectServiceId && t.key === preselectServiceId && amountInp.value ? amountInp.value : '0'); inp.setAttribute('aria-label','Allocation for '+t.label);
+        inp.value = previous.get(t.key) ?? '0'; inp.setAttribute('aria-label','Allocation for '+t.label);
         inp.classList.add('ap2-allocation-input');row.append(inp);
         divBox.append(row);
         divInputs.push({ key: t.key, isCatalog: t.isCatalog, inp });
@@ -1363,29 +1373,37 @@
       const amount=Number(amountInp.value||0),sum=divInputs.reduce((n,x)=>n+Number(x.inp.value||0),0);
       summary.replaceChildren(r530Metrics([['Allocated',fmtINR(sum)],['Undivided',fmtINR(amount-sum)]]));
     };
-    form.addEventListener('input',updateAllocationSummary);
-    form.addEventListener('change',()=>queueMicrotask(updateAllocationSummary));
+    if (!serviceScoped) {
+      form.addEventListener('input',updateAllocationSummary);
+      form.addEventListener('change',()=>queueMicrotask(updateAllocationSummary));
+    }
     submitBtn.classList.add('ap2-save');
+    if (directService) {
+      const direct = el('section', '', 'r548-direct-service');
+      direct.dataset.r530Tone = r530ServiceTone(directService);
+      direct.append(r530ServiceTitle(directService.instance_label || directService.short_code,
+        'Outstanding: ' + fmtINR(directService.remaining ?? 0)),
+        el('small', 'Full payment will be allocated to this service only.', 'r548-direct-note'));
+      form.append(direct);
+      const rem = Number(directService.remaining ?? 0);
+      if (Number.isFinite(rem) && rem > 0) amountInp.value = String(rem);
+    }
     form.append(
       panel('Payment entry','ap2-entry-panel',grid,...(activeAccounts.length ? [] : [fieldWrap('Receiving Account Name',destInp)])),
-      panel('Verification & payment proof','ap2-verification-panel',bankCheckWrap,proofPicker.node),
-      panel('Divide payment across services','ap2-divide-panel',divBox,summary),
-      panel('Remarks','ap2-remarks-panel',fieldWrap('Remarks',remarksInp)),
-      el('div','Save updates customer payment summaries immediately while keeping bank check status accurate.','r4c3-note ap2-notice'),
-      errBox,submitBtn
+      panel('Verification & payment proof','ap2-verification-panel',bankCheckWrap,proofPicker.node)
     );
-    queueMicrotask(updateAllocationSummary);
-
-    if (preselectServiceId && services.some(s => s.id === preselectServiceId)) {
-      const target = services.find(s => s.id === preselectServiceId);
-      const rem = Number(target.remaining ?? 0);
-      if (rem > 0) amountInp.value = String(rem);
+    if (!serviceScoped) {
+      form.append(panel('Divide payment across services','ap2-divide-panel',divBox,summary));
+      syncDivideRows();
+      queueMicrotask(updateAllocationSummary);
     }
-    syncDivideRows();
-    if (!isFirstPayment && preselectServiceId) {
-      amountInp.addEventListener('input', () => {
-        if (divInputs.length === 1) divInputs[0].inp.value = amountInp.value || '0';
-      });
+    form.append(panel('Remarks','ap2-remarks-panel',fieldWrap('Remarks',remarksInp)),
+      el('div','Save updates customer payment summaries immediately while keeping bank check status accurate.','r4c3-note ap2-notice'));
+    if (isFirstPayment) form.append(errBox,submitBtn);
+    else {
+      const footer = el('div', '', 'r548-payment-footer');
+      footer.append(errBox, submitBtn);
+      form.append(footer);
     }
 
     const idemKey = newIdemKey('r5pay');
@@ -1410,8 +1428,12 @@
         errBox.textContent = 'Enter a positive Agreed Amount for every selected service.'; return;
       }
 
-      const allocations = divInputs
-        .map(x => x.isCatalog
+      if (serviceScoped && (!Number.isSafeInteger(Math.round(amt * 100)) || Math.abs(amt * 100 - Math.round(amt * 100)) > 0.000001)) {
+        errBox.textContent = 'Enter a valid amount with up to two decimal places.'; return;
+      }
+      const allocations = directService
+        ? [{ r4_service_id: directService.id, amount: amt }]
+        : divInputs.map(x => x.isCatalog
           ? { catalog_service_id: x.key, amount: Number(x.inp.value || 0) }
           : { r4_service_id: x.key, amount: Number(x.inp.value || 0) })
         .filter(a => a.amount > 0);
@@ -1448,7 +1470,10 @@
         host.showMessage?.('Payment saved and summaries updated.');
         if (onDone) await onDone();
       } catch (err) {
-        errBox.textContent = err?.message || 'Unable to save payment.';
+        const message = err?.message || 'Unable to save payment.';
+        errBox.textContent = serviceScoped && /exceeds service balance for this period/i.test(message)
+          ? 'Payment exceeds this service’s current billing balance. Use project-level Add Payment to record unallocated credit.'
+          : message;
         submitBtn.disabled = false;
       }
     });
@@ -2129,7 +2154,10 @@
     const r = roleInfo(host.getUser());
     if (!r.isAdmin || r.isAudit) return host.showMessage?.('Only Admin or Super Admin may record payments.');
     let ws = null;
-    try { ws = await readWorkspace(custId, true); } catch { ws = { services: [] }; }
+    try { ws = await readWorkspace(custId, true); } catch {
+      if (preselectServiceId != null) return host.showMessage?.('Unable to load selected service. Refresh and try again.');
+      ws = { services: [] };
+    }
     let catalog = [];
     try { const opt = await host.api('core', { op: 'options', data: {} }); catalog = opt?.result?.catalog || []; } catch {}
     return openUnifiedAddPayment(custId, ws, preselectServiceId, onDone, { catalog, projectId: project.id });
