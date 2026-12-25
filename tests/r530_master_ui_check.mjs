@@ -30,7 +30,7 @@ assert.match(crm,/cancel\.onclick=\(\)=>\{update\.reset\(\);fold\.open=false;/);
 assert.match(css,/#workspaceContent>section\.panel\{/);
 assert.match(css,/-webkit-text-size-adjust:100%;text-size-adjust:100%/);
 assert.match(css,/\[hidden\].*display:none!important/);
-assert.ok(html.indexOf('crm-master-ui.css?v=r536-stable-analytics-1')>html.indexOf('crm-customer-workspace.css'));
+assert.ok(html.indexOf('crm-master-ui.css?v=r537-theme-contrast-1')>html.indexOf('crm-customer-workspace.css'));
 assert.ok(!html.includes('user-scalable=no'));
 assert.match(panel,/appendBrand\(mark,\.\.\.brand\)/);
 assert.match(panel,/const previous = new Map\(divInputs\.map/);
