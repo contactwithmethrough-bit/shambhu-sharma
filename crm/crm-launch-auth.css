@@ -347,6 +347,11 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daLaunchSplash .
   pointer-events: none;
 }
 
+/* Keep startup spinner hidden while biometric Unlocked overlay transitions seamlessly into dashboard */
+body.da-bio-unlocking #sessionStartup {
+  display: none !important;
+}
+
 /* Error shake on login card */
 #login.da-login-shake {
   animation: daLoginShake 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;

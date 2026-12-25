@@ -504,12 +504,33 @@
         });
       }
       setLoginHint("Verified — opening workspace…", false);
+      // Kick off session mount immediately UNDERNEATH the Unlocked ring so dashboard loads before fade-out
+      document.body.classList.add("da-bio-unlocking");
+      const retryBtn = document.getElementById("sessionRetry");
+      if (retryBtn) retryBtn.click();
+      // Wait briefly until #workspace is visible (max 1.2s), then smoothly reveal the ready dashboard
+      const waitWorkspace = () => new Promise(resolve => {
+        const ws = document.getElementById("workspace");
+        const dash = document.getElementById("dashboard");
+        if (ws && !ws.hidden && (!dash || dash.hidden || document.querySelector(".da1573-verified, .ref-tabs, #dashboardBody .v2-kpis"))) {
+          resolve();
+          return;
+        }
+        const started = performance.now();
+        const t = setInterval(() => {
+          const ready = ws && !ws.hidden && (!dash || dash.hidden || document.querySelector(".da1573-verified, .ref-tabs, #dashboardBody .v2-kpis"));
+          if (ready || performance.now() - started > 1200) {
+            clearInterval(t);
+            resolve();
+          }
+        }, 50);
+      });
+      await waitWorkspace();
       finishScanSuccess("Unlocked", () => {
-        const retryBtn = document.getElementById("sessionRetry");
-        if (retryBtn) retryBtn.click();
-        else location.reload();
+        document.body.classList.remove("da-bio-unlocking");
       });
     } catch (err) {
+      document.body.classList.remove("da-bio-unlocking");
       closeScanModal(true);
       setLoginHint(friendlyBioError(err, "sign-in"), true);
     } finally {
