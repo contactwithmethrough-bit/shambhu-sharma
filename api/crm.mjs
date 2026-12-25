@@ -1,5 +1,32 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, createPublicKey, randomBytes, verify } from 'node:crypto';
 import { dispatchAssignment, dispatchConfigured } from '../server/assignment-email-worker.mjs';
+const b64uToBuf = s => (typeof s === 'string' && /^[A-Za-z0-9_-]+$/.test(s)) ? Buffer.from(s, 'base64url') : null;
+function parseClientData(s) {
+ const buf = b64uToBuf(s);
+ if (!buf || buf.length > 4096) return null;
+ try { const obj = JSON.parse(buf.toString('utf8')); return obj && typeof obj === 'object' ? { buf, obj } : null; } catch { return null; }
+}
+function parseAuthData(s) {
+ const buf = b64uToBuf(s);
+ if (!buf || buf.length < 37) return null;
+ return { buf, rpIdHash: buf.subarray(0, 32), flags: buf[32], signCount: buf.readUInt32BE(33) };
+}
+function validSpkiKey(spkiB64u, alg) {
+ const spkiBuf = b64uToBuf(spkiB64u);
+ if (!spkiBuf || spkiBuf.length < 32 || (alg !== -7 && alg !== -257)) return null;
+ try {
+  const pubKey = createPublicKey({ key: spkiBuf, format: 'der', type: 'spki' });
+  const expected = alg === -7 ? 'ec' : 'rsa';
+  return pubKey.asymmetricKeyType === expected ? pubKey : null;
+ } catch { return null; }
+}
+function verifyPasskeySig(spkiB64u, alg, authDataBuf, clientDataBuf, sigB64u) {
+ const pubKey = validSpkiKey(spkiB64u, alg);
+ const sigBuf = b64uToBuf(sigB64u);
+ if (!pubKey || !sigBuf) return false;
+ const signedData = Buffer.concat([authDataBuf, createHash('sha256').update(clientDataBuf).digest()]);
+ try { return verify('sha256', signedData, pubKey, sigBuf); } catch { return false; }
+}
 const COOKIE = '__Host-da-crm';
 const TTL = 8 * 3600;
 const hash = s => createHash('sha256').update(s).digest('hex');
@@ -147,6 +174,10 @@ function client(c,fetcher) {
     if(['22023','22P02','22003','22007','22008','23502','23514'].includes(data.code))throw fail(400,'Invalid payment request details');
     throw fail(503,'Payment service operation failed');
    }
+   if(path.includes('/da_crm_passkey_')){
+    if(res.status===404||['PGRST202','42883','42P01'].includes(data.code))throw fail(503,'Biometric setup needs the passkey SQL migration first. Use password login.');
+    if(data.code==='23505')throw fail(409,'This Face ID or Fingerprint is already registered on an account.');
+   }
    if(data.code==='42501')throw fail(403,'Access denied');
    if(data.message==='INVALID_START_DATE')throw fail(400,'First LIVE date cannot be in the future or before 2000');
    if(data.message==='HISTORICAL_START_REQUIRES_CONFIRMATION')throw fail(400,'Confirm verified uninterrupted past LIVE history');
@@ -219,6 +250,45 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     const user=await db.rpc('session_create',{p_id:found.id,p_version:found.version,p_hash:hash(token)});
     return reply(200,{user:withAssignmentEmailFlag(user)},{'Set-Cookie':cookie(token,TTL)});
    }
+   if(b.action==='passkey_login_options'){
+    const rpId=new URL(requestOrigin).hostname;
+    const rawId=typeof b.loginId==='string'?b.loginId.trim():'';
+    const uid=rawId?loginId(rawId):null;
+    if(rawId&&!uid)return reply(400,{error:'Enter a valid User ID or leave it blank'});
+    let allowCredentials=[];
+    if(uid){
+     const found=await db.rpc('passkey_lookup',{p_login_id:uid});
+     if(Array.isArray(found?.credential_ids))allowCredentials=found.credential_ids;
+     if(!allowCredentials.length)return reply(404,{error:'No Face ID or Fingerprint set up for this User ID. Sign in with password and set it up in Menu → Biometric Setup.'});
+    }
+    const challenge=randomBytes(32).toString('base64url');
+    await db.rpc('passkey_challenge',{p_challenge:challenge,p_purpose:'login',p_rp_id:rpId,p_login_id:uid||null});
+    return reply(200,{challenge,rpId,allowCredentials});
+   }
+   if(b.action==='passkey_login_verify'){
+    if(typeof b.credentialId!=='string'||b.credentialId.length<16||b.credentialId.length>512)return reply(400,{error:'Invalid biometric credential'});
+    const cd=parseClientData(b.clientDataJSON);
+    const ad=parseAuthData(b.authenticatorData);
+    const rpId=new URL(requestOrigin).hostname;
+    if(!cd||!ad||cd.obj.type!=='webauthn.get'||cd.obj.origin!==requestOrigin||typeof cd.obj.challenge!=='string')return reply(401,{error:'Biometric verification failed'});
+    const consumed=await db.rpc('passkey_consume_challenge',{p_challenge:cd.obj.challenge,p_purpose:'login',p_rp_id:rpId});
+    if(!consumed?.found)return reply(401,{error:'Biometric request expired. Please try again.'});
+    const expectedRpHash=createHash('sha256').update(rpId).digest();
+    if(!ad.rpIdHash.equals(expectedRpHash)||(ad.flags&0x01)===0||(ad.flags&0x04)===0)return reply(401,{error:'Device biometric verification required'});
+    const cred=await db.rpc('passkey_lookup',{p_credential_id:b.credentialId});
+    if(!cred?.found)return reply(401,{error:'This Face ID / Fingerprint is not registered. Sign in with password and set it up first.'});
+    if(consumed.login_id&&cred.login_id!==consumed.login_id)return reply(401,{error:'Biometric does not match the entered User ID'});
+    if(!verifyPasskeySig(cred.public_key_spki,Number(cred.alg),ad.buf,cd.buf,b.signature))return reply(401,{error:'Biometric signature verification failed'});
+    const prevCount=Number(cred.sign_count||0);
+    if(prevCount>0&&ad.signCount<=prevCount)return reply(401,{error:'Biometric security check failed. Re-register this device.'});
+    const found=await db.rpc('login_lookup',{p_login:cred.login_id,p_key:hash('login:'+cred.login_id)});
+    if(found.limited)return reply(429,{error:'Too many attempts; try again in 15 minutes'});
+    if(!found.id||found.id!==cred.user_id)return reply(401,{error:'Account is unavailable or disabled'});
+    await db.rpc('passkey_touch',{p_id:cred.id,p_sign_count:ad.signCount});
+    const token=randomBytes(32).toString('base64url');
+    const user=await db.rpc('session_create',{p_id:found.id,p_version:found.version,p_hash:hash(token)});
+    return reply(200,{user:withAssignmentEmailFlag(user)},{'Set-Cookie':cookie(token,TTL)});
+   }
    const token=tokenOf(req);
    if(!/^[A-Za-z0-9_-]{43}$/.test(token))return reply(401,{error:'Login required'});
    const p_hash=hash(token);
@@ -226,6 +296,40 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
    const me=await db.rpc('me',{p_hash});
    if(b.action==='me')return reply(200,{user:withAssignmentEmailFlag(me)});
    if(me.mustChangePassword&&b.action!=='changePassword')return reply(403,{error:'Change your temporary password first'});
+   if(b.action==='passkey_status'){
+    return reply(200,{passkeys:await db.rpc('passkey_list',{p_hash})});
+   }
+   if(b.action==='passkey_register_options'){
+    if(me.auditMode===true)return reply(403,{error:'Audit Mode is read-only'});
+    const rpId=new URL(requestOrigin).hostname;
+    const challenge=randomBytes(32).toString('base64url');
+    const myLogin=String(me.loginId||me.login_id||'').trim().toLowerCase();
+    if(!myLogin)return reply(400,{error:'Account login ID missing'});
+    await db.rpc('passkey_challenge',{p_challenge:challenge,p_purpose:'register',p_rp_id:rpId,p_user_id:me.id,p_login_id:myLogin});
+    return reply(200,{challenge,rpId,user:{id:Buffer.from(me.id,'utf8').toString('base64url'),name:myLogin,displayName:me.name||myLogin}});
+   }
+   if(b.action==='passkey_register_verify'){
+    if(me.auditMode===true)return reply(403,{error:'Audit Mode is read-only'});
+    const alg=Number(b.alg);
+    const kind=b.kind==='face'||b.kind==='fingerprint'?b.kind:'passkey';
+    const label=typeof b.label==='string'?b.label.trim().slice(0,80):'';
+    if(typeof b.credentialId!=='string'||b.credentialId.length<16||b.credentialId.length>512||!validSpkiKey(b.publicKeySpki,alg))return reply(400,{error:'Unsupported biometric key. Use a modern browser or device.'});
+    const cd=parseClientData(b.clientDataJSON);
+    const ad=parseAuthData(b.authenticatorData);
+    const rpId=new URL(requestOrigin).hostname;
+    if(!cd||!ad||cd.obj.type!=='webauthn.create'||cd.obj.origin!==requestOrigin||typeof cd.obj.challenge!=='string')return reply(400,{error:'Biometric registration verification failed'});
+    const consumed=await db.rpc('passkey_consume_challenge',{p_challenge:cd.obj.challenge,p_purpose:'register',p_rp_id:rpId});
+    if(!consumed?.found||consumed.user_id!==me.id)return reply(401,{error:'Registration session expired. Please try again.'});
+    const expectedRpHash=createHash('sha256').update(rpId).digest();
+    if(!ad.rpIdHash.equals(expectedRpHash)||(ad.flags&0x01)===0||(ad.flags&0x04)===0)return reply(400,{error:'Device biometric verification is required to register'});
+    const saved=await db.rpc('passkey_register',{p_hash,p_credential_id:b.credentialId,p_public_key_spki:b.publicKeySpki,p_alg:alg,p_kind:kind,p_label:label});
+    return reply(201,saved);
+   }
+   if(b.action==='passkey_remove'){
+    if(me.auditMode===true)return reply(403,{error:'Audit Mode is read-only'});
+    if(!uuid(b.id))return reply(400,{error:'Invalid biometric record'});
+    return reply(200,await db.rpc('passkey_delete',{p_hash,p_id:b.id}));
+   }
    // Phase 1C.6.1D: fixed synthetic provider smoke test; never dispatch outbox events.
    if(b.action==='emailProviderSandboxCheck'){
     if(!Array.isArray(me.roles)||!me.roles.includes('SUPER_ADMIN')||me.auditMode===true)return reply(403,{error:'Super Admin Mode required'});

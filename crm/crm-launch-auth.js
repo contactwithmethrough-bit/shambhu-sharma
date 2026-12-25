@@ -1,7 +1,7 @@
-/* Digital Adbird CRM — Launch Splash (Zoom-Through) + Mecha AI Visor Login Scan
-   CSP-safe external script. Zero auth/permission/security changes.
-   - Real #loginForm authentication runs untouched underneath.
-   - Splash hides automatically as soon as #login, #workspace, or #sessionRetry is ready. */
+/* Digital Adbird CRM — Launch Splash (Zoom-Through) + Mecha AI Visor & Fingerprint WebAuthn
+   CSP-safe external script. Zero auth bypass; real WebAuthn cryptographic verification via /api/crm.
+   - Login screen offers Password + Face ID + Fingerprint options.
+   - Account Menu (More ...) offers Biometric Setup to register/manage Face ID & Fingerprint. */
 (function () {
   "use strict";
 
@@ -11,15 +11,104 @@
   const REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const SVG_NS = "http://www.w3.org/2000/svg";
 
-  function el(tag, cls) {
+  function el(tag, cls, text) {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
     return n;
   }
   function svgEl(tag, attrs) {
     const n = document.createElementNS(SVG_NS, tag);
     for (const k in attrs) n.setAttribute(k, attrs[k]);
     return n;
+  }
+  function faceIconSvg() {
+    const s = svgEl("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" });
+    s.append(
+      svgEl("path", { d: "M4 8V6a2 2 0 0 1 2-2h2" }),
+      svgEl("path", { d: "M16 4h2a2 2 0 0 1 2 2v2" }),
+      svgEl("path", { d: "M20 16v2a2 2 0 0 1-2 2h-2" }),
+      svgEl("path", { d: "M8 20H6a2 2 0 0 1-2-2v-2" }),
+      svgEl("path", { d: "M9 10v1" }),
+      svgEl("path", { d: "M15 10v1" }),
+      svgEl("path", { d: "M12 10v3.5h-1" }),
+      svgEl("path", { d: "M9 16.2a4 4 0 0 0 6 0" })
+    );
+    return s;
+  }
+  function fpIconSvg() {
+    const s = svgEl("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" });
+    s.append(
+      svgEl("path", { d: "M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" }),
+      svgEl("path", { d: "M14 13.12c0 2.38 0 6.38-1 8.88" }),
+      svgEl("path", { d: "M17.29 21.02c.12-.6.43-2.3.5-3.02" }),
+      svgEl("path", { d: "M2 12a10 10 0 0 1 18-6" }),
+      svgEl("path", { d: "M2 16h.01" }),
+      svgEl("path", { d: "M21.8 16c.2-2 .131-5.354 0-6" }),
+      svgEl("path", { d: "M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2" }),
+      svgEl("path", { d: "M8.65 22c.21-.66.45-1.32.57-2" }),
+      svgEl("path", { d: "M9 6.8a6 6 0 0 1 9 5.2v2" })
+    );
+    return s;
+  }
+
+  /* ================= BASE64URL & API HELPERS ================= */
+  function bufToB64u(buf) {
+    const bytes = new Uint8Array(buf);
+    let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+  }
+  function b64uToBuf(str) {
+    const pad = str.length % 4 ? "=".repeat(4 - (str.length % 4)) : "";
+    const bin = atob(str.replace(/-/g, "+").replace(/_/g, "/") + pad);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out.buffer;
+  }
+  async function crmPost(body) {
+    const res = await fetch("/api/crm", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      cache: "no-store",
+      body: JSON.stringify(body)
+    });
+    let data = {};
+    try { data = await res.json(); } catch {}
+    if (!res.ok) {
+      const err = new Error(data.error || "Request failed");
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  }
+  function defaultDeviceLabel(kind) {
+    const ua = navigator.userAgent || "";
+    const os = /iPhone/i.test(ua) ? "iPhone"
+      : /iPad/i.test(ua) ? "iPad"
+      : /Android/i.test(ua) ? "Android"
+      : /Windows/i.test(ua) ? "Windows PC"
+      : /Macintosh|Mac OS/i.test(ua) ? "Mac"
+      : "This Device";
+    const typeLabel = kind === "face" ? "Face ID" : kind === "fingerprint" ? "Fingerprint" : "Passkey";
+    return os + " · " + typeLabel;
+  }
+  function webAuthnSupported() {
+    return !!(window.isSecureContext && window.PublicKeyCredential && navigator.credentials && typeof navigator.credentials.get === "function");
+  }
+  function friendlyBioError(err, action) {
+    if (!err) return "Biometric " + action + " failed.";
+    if (err.name === "NotAllowedError" || err.name === "AbortError") {
+      return "Biometric " + action + " cancelled or not recognized. You can use password login.";
+    }
+    if (err.name === "InvalidStateError") {
+      return "This biometric is already registered on this device.";
+    }
+    if (err.name === "NotSupportedError" || err.name === "SecurityError") {
+      return "Biometric authentication is not supported in this app/browser view. Try Chrome, Safari, or installed PWA.";
+    }
+    return err.message || "Biometric " + action + " failed.";
   }
 
   /* ================= 1. C · ZOOM-THROUGH APP OPENING SPLASH ================= */
@@ -48,13 +137,8 @@
     tile.append(el("span", "da-splash-ring"), buildLogoSvg());
 
     const wordWrap = el("div", "da-splash-word");
-    wordWrap.append(document.createTextNode("DIGITAL "));
-    const ad = el("span");
-    ad.textContent = "AD";
-    wordWrap.append(ad, document.createTextNode(" BIRD"));
-    const sub = el("div", "da-splash-sub");
-    sub.textContent = "Opening workspace…";
-    wordWrap.appendChild(sub);
+    wordWrap.append(document.createTextNode("DIGITAL "), el("span", "", "AD"), document.createTextNode(" BIRD"));
+    wordWrap.appendChild(el("div", "da-splash-sub", "Opening workspace…"));
 
     const track = el("div", "da-splash-track");
     track.appendChild(el("div", "da-splash-fill"));
@@ -86,7 +170,6 @@
     if (retry && !retry.hidden) return true;
     if (login && !login.hidden) return true;
     if (workspace && !workspace.hidden) {
-      // Wait briefly for hero cards on dashboard if visible
       const dash = document.getElementById("dashboard");
       if (!dash || dash.hidden) return true;
       return !!document.querySelector(".da1573-verified, .ref-tabs, #dashboardBody .v2-kpis");
@@ -109,16 +192,16 @@
       }
     }, 100);
 
-    // Hard safety fallback so splash can NEVER hang
     setTimeout(() => {
       clearInterval(poll);
       dismissSplash();
     }, 2400);
   }
 
-  /* ================= 2. F2 · MECHA AI VISOR 3D FACE SCAN ================= */
+  /* ================= 2. F2 · MECHA AI VISOR & FINGERPRINT SCAN MODAL ================= */
   let backdrop = null;
   let statusEl = null;
+  let cancelBtn = null;
   let canvas = null;
   let ctx = null;
   let meshRAF = 0;
@@ -132,7 +215,6 @@
     loginTimers = [];
   }
 
-  // Broad humanoid/robot face contour (matches locked F2 Mecha AI Visor!)
   function hw(v) {
     const map = [
       [0.00, 0.36], [0.06, 0.56], [0.16, 0.70], [0.28, 0.74],
@@ -249,10 +331,11 @@
     meshRAF = requestAnimationFrame(drawMecha);
   }
 
-  function ensureFaceModal() {
+  function ensureScanModal() {
     if (backdrop && backdrop.isConnected) return backdrop;
     backdrop = el("div");
     backdrop.id = "daFaceScanBackdrop";
+    backdrop.dataset.mode = "face";
     backdrop.setAttribute("aria-hidden", "true");
 
     const modal = el("div");
@@ -271,76 +354,193 @@
     canvas.height = 288;
     ctx = canvas.getContext("2d");
 
+    const fpWrap = el("div", "da-fp-wrap");
+    const fpSvg = fpIconSvg();
+    fpSvg.setAttribute("class", "da-fp-svg");
+    fpWrap.append(fpSvg, el("span", "da-fp-laser"));
+
     const ring = svgEl("svg", { viewBox: "0 0 112 112", class: "da-face-ring", "aria-hidden": "true" });
     ring.appendChild(svgEl("circle", { cx: "56", cy: "56", r: "48", fill: "none", stroke: "rgba(74,222,128,0.16)", "stroke-width": "4" }));
     ring.appendChild(svgEl("circle", { cx: "56", cy: "56", r: "48", class: "da-rfg", transform: "rotate(-90 56 56)" }));
     ring.appendChild(svgEl("path", { d: "M38 57 L50 69 L75 44", class: "da-chk" }));
 
-    stage.append(canvas, ring);
-    statusEl = el("div");
+    stage.append(canvas, fpWrap, ring);
+    statusEl = el("div", "", "Scanning");
     statusEl.id = "daFaceScanStatus";
-    statusEl.textContent = "Scanning";
 
-    modal.append(stage, statusEl);
+    cancelBtn = el("button", "", "Cancel");
+    cancelBtn.id = "daFaceScanCancel";
+    cancelBtn.type = "button";
+    cancelBtn.addEventListener("click", () => {
+      loginInFlight = false;
+      closeScanModal(false);
+    });
+
+    modal.append(stage, statusEl, cancelBtn);
     backdrop.appendChild(modal);
     document.body.appendChild(backdrop);
     return backdrop;
   }
 
-  function openFaceScan() {
+  function openScanModal(mode, label, showCancel) {
     if (REDUCED) return;
     clearLoginTimers();
-    const bd = ensureFaceModal();
+    const bd = ensureScanModal();
+    bd.dataset.mode = mode === "fingerprint" ? "fingerprint" : "face";
     bd.classList.remove("unlocked", "expand");
-    statusEl.textContent = "Scanning";
+    statusEl.textContent = label || (mode === "fingerprint" ? "Scan fingerprint" : "Scanning");
+    cancelBtn.hidden = !showCancel;
     bd.classList.add("open");
-    meshRunning = true;
-    meshStart = performance.now();
-    cancelAnimationFrame(meshRAF);
-    meshRAF = requestAnimationFrame(drawMecha);
+    if (bd.dataset.mode === "face") {
+      meshRunning = true;
+      meshStart = performance.now();
+      cancelAnimationFrame(meshRAF);
+      meshRAF = requestAnimationFrame(drawMecha);
+    } else {
+      meshRunning = false;
+      cancelAnimationFrame(meshRAF);
+    }
   }
 
-  function finishFaceScanSuccess() {
-    if (!backdrop || !backdrop.classList.contains("open")) return;
+  function finishScanSuccess(label, onDone) {
+    if (!backdrop || !backdrop.classList.contains("open")) {
+      if (typeof onDone === "function") onDone();
+      return;
+    }
     clearLoginTimers();
     meshRunning = false;
     cancelAnimationFrame(meshRAF);
-    statusEl.textContent = "Unlocked";
+    statusEl.textContent = label || "Unlocked";
     backdrop.classList.add("unlocked");
 
     loginTimers.push(setTimeout(() => {
       backdrop.classList.add("expand");
-    }, 680));
+    }, 640));
     loginTimers.push(setTimeout(() => {
       backdrop.classList.remove("open", "unlocked", "expand");
-    }, 1060));
+      if (typeof onDone === "function") onDone();
+    }, 980));
   }
 
-  function closeFaceScanError() {
+  function closeScanModal(shakeLogin) {
     clearLoginTimers();
     meshRunning = false;
     cancelAnimationFrame(meshRAF);
     if (backdrop) backdrop.classList.remove("open", "unlocked", "expand");
-    const login = document.getElementById("login");
-    if (login && !login.hidden) {
-      login.classList.remove("da-login-shake");
-      requestAnimationFrame(() => login.classList.add("da-login-shake"));
+    if (shakeLogin) {
+      const login = document.getElementById("login");
+      if (login && !login.hidden) {
+        login.classList.remove("da-login-shake");
+        requestAnimationFrame(() => login.classList.add("da-login-shake"));
+      }
     }
   }
 
-  function bindLoginFlow() {
+  /* ================= 3. LOGIN SCREEN: PASSWORD + FACE ID + FINGERPRINT ================= */
+  let loginHintEl = null;
+
+  function setLoginHint(text, isError) {
+    if (loginHintEl) {
+      loginHintEl.textContent = text;
+      loginHintEl.classList.toggle("da-bio-err", !!isError);
+    }
+    const msgEl = document.getElementById("message");
+    if (msgEl && isError) msgEl.textContent = text;
+  }
+
+  async function performBiometricLogin(kind, btn) {
+    const faceBtn = document.getElementById("daFaceLoginBtn");
+    const fpBtn = document.getElementById("daFpLoginBtn");
+    if (!webAuthnSupported()) {
+      setLoginHint("Biometric sign-in isn't available in this browser/WebView. Sign in with password or use Chrome/Safari/PWA.", true);
+      return;
+    }
+    const uidInput = document.querySelector('#loginForm input[name="loginId"]');
+    const enteredId = uidInput ? uidInput.value.trim() : "";
+
+    if (faceBtn) faceBtn.disabled = true;
+    if (fpBtn) fpBtn.disabled = true;
+    setLoginHint(kind === "face" ? "Opening Face ID…" : "Opening Fingerprint…", false);
+    openScanModal(kind, kind === "face" ? "Verifying Face ID" : "Scan fingerprint", true);
+
+    try {
+      const opts = await crmPost({ action: "passkey_login_options", loginId: enteredId });
+      const pubKeyOpts = {
+        challenge: b64uToBuf(opts.challenge),
+        rpId: opts.rpId,
+        userVerification: "required",
+        timeout: 60000
+      };
+      if (Array.isArray(opts.allowCredentials) && opts.allowCredentials.length > 0) {
+        pubKeyOpts.allowCredentials = opts.allowCredentials.map(id => ({ type: "public-key", id: b64uToBuf(id) }));
+      }
+      const cred = await navigator.credentials.get({ publicKey: pubKeyOpts });
+      if (!cred || !cred.response) throw new Error("No biometric credential returned.");
+      await crmPost({
+        action: "passkey_login_verify",
+        credentialId: bufToB64u(cred.rawId),
+        clientDataJSON: bufToB64u(cred.response.clientDataJSON),
+        authenticatorData: bufToB64u(cred.response.authenticatorData),
+        signature: bufToB64u(cred.response.signature)
+      });
+      setLoginHint("Verified — opening workspace…", false);
+      finishScanSuccess("Unlocked", () => {
+        const retryBtn = document.getElementById("sessionRetry");
+        if (retryBtn) retryBtn.click();
+        else location.reload();
+      });
+    } catch (err) {
+      closeScanModal(true);
+      setLoginHint(friendlyBioError(err, "sign-in"), true);
+    } finally {
+      if (faceBtn) faceBtn.disabled = false;
+      if (fpBtn) fpBtn.disabled = false;
+    }
+  }
+
+  function injectLoginOptions() {
+    const loginSection = document.getElementById("login");
+    if (!loginSection || loginSection.querySelector(".da-bio-login-wrap")) return;
+
+    const wrap = el("div", "da-bio-login-wrap");
+    const div = el("div", "da-bio-divider", "or sign in with");
+    const row = el("div", "da-bio-btn-row");
+
+    const faceBtn = el("button", "da-bio-btn");
+    faceBtn.id = "daFaceLoginBtn";
+    faceBtn.type = "button";
+    faceBtn.append(faceIconSvg(), document.createTextNode("Face ID"));
+    faceBtn.addEventListener("click", () => performBiometricLogin("face", faceBtn));
+
+    const fpBtn = el("button", "da-bio-btn");
+    fpBtn.id = "daFpLoginBtn";
+    fpBtn.type = "button";
+    fpBtn.append(fpIconSvg(), document.createTextNode("Fingerprint"));
+    fpBtn.addEventListener("click", () => performBiometricLogin("fingerprint", fpBtn));
+
+    row.append(faceBtn, fpBtn);
+
+    loginHintEl = el("p", "da-bio-hint",
+      webAuthnSupported()
+        ? "First time? Sign in with password, then open Menu (…) → Biometric Setup."
+        : "Biometric login requires Chrome, Safari, or installed PWA over HTTPS. Use password login here."
+    );
+
+    wrap.append(div, row, loginHintEl);
+    loginSection.appendChild(wrap);
+  }
+
+  function bindPasswordLoginFlow() {
     const form = document.getElementById("loginForm");
     const workspace = document.getElementById("workspace");
     const msgEl = document.getElementById("message");
     if (!form) return;
 
-    // Trigger Mecha AI Visor scan on real login submit (never blocks submission!)
     form.addEventListener("submit", () => {
       loginInFlight = true;
-      openFaceScan();
-      // Safety close after 10s if network stalls
+      openScanModal("face", "Scanning", false);
       loginTimers.push(setTimeout(() => {
-        if (loginInFlight) { loginInFlight = false; closeFaceScanError(); }
+        if (loginInFlight) { loginInFlight = false; closeScanModal(true); }
       }, 10000));
     }, true);
 
@@ -348,7 +548,7 @@
       const wsObs = new MutationObserver(() => {
         if (loginInFlight && !workspace.hidden) {
           loginInFlight = false;
-          finishFaceScanSuccess();
+          finishScanSuccess("Unlocked");
         }
       });
       wsObs.observe(workspace, { attributes: true, attributeFilter: ["hidden"] });
@@ -360,17 +560,253 @@
         const txt = (msgEl.textContent || "").trim();
         if (txt && /incorrect|invalid|fail|error|unable|locked|blocked|denied|required|timeout/i.test(txt)) {
           loginInFlight = false;
-          closeFaceScanError();
+          closeScanModal(true);
         }
       });
       errObs.observe(msgEl, { childList: true, characterData: true });
     }
   }
 
+  /* ================= 4. ACCOUNT MENU: BIOMETRIC SETUP DIALOG ================= */
+  let bioDialog = null;
+  let bioMsgEl = null;
+  let bioListEl = null;
+  let bioLabelInput = null;
+  let bioSetupFaceBtn = null;
+  let bioSetupFpBtn = null;
+
+  function setDialogMsg(text, tone) {
+    if (!bioMsgEl) return;
+    bioMsgEl.textContent = text;
+    bioMsgEl.className = "da-biod-msg" + (tone ? " " + tone : "");
+    bioMsgEl.hidden = !text;
+  }
+
+  function isAuditModeActive() {
+    const bar = document.getElementById("auditModeBar");
+    return !!(bar && !bar.hidden);
+  }
+
+  function renderPasskeyList(items, readOnly) {
+    if (!bioListEl) return;
+    bioListEl.replaceChildren();
+    if (!Array.isArray(items) || !items.length) {
+      bioListEl.appendChild(el("p", "da-biod-empty", "No Face ID or Fingerprint saved yet."));
+      return;
+    }
+    items.forEach(item => {
+      const row = el("div", "da-biod-item");
+      const info = el("div", "da-biod-item-info");
+      const title = item.label || (item.kind === "face" ? "Face ID" : item.kind === "fingerprint" ? "Fingerprint" : "Passkey");
+      info.appendChild(el("div", "da-biod-item-name", (item.kind === "face" ? "Face ID · " : item.kind === "fingerprint" ? "Fingerprint · " : "Passkey · ") + title));
+      const dt = item.last_used_at ? "Last used " + new Date(item.last_used_at).toLocaleDateString("en-IN") : "Added " + new Date(item.created_at).toLocaleDateString("en-IN");
+      info.appendChild(el("div", "da-biod-item-meta", dt));
+      row.appendChild(info);
+
+      if (!readOnly) {
+        const rm = el("button", "da-biod-rm", "Remove");
+        rm.type = "button";
+        rm.addEventListener("click", async () => {
+          rm.disabled = true;
+          try {
+            await crmPost({ action: "passkey_remove", id: item.id });
+            setDialogMsg("Biometric removed.", "ok");
+            await loadBiometricStatus();
+          } catch (e) {
+            setDialogMsg(e.message || "Could not remove biometric.", "err");
+            rm.disabled = false;
+          }
+        });
+        row.appendChild(rm);
+      }
+      bioListEl.appendChild(row);
+    });
+  }
+
+  async function loadBiometricStatus() {
+    const readOnly = isAuditModeActive();
+    const supported = webAuthnSupported();
+    let platformAvail = false;
+    if (supported && typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === "function") {
+      try { platformAvail = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch {}
+    }
+
+    if (bioSetupFaceBtn) bioSetupFaceBtn.disabled = true;
+    if (bioSetupFpBtn) bioSetupFpBtn.disabled = true;
+    if (bioListEl) bioListEl.replaceChildren(el("p", "da-biod-empty", "Loading saved devices…"));
+
+    try {
+      const data = await crmPost({ action: "passkey_status" });
+      renderPasskeyList(data.passkeys || [], readOnly);
+      if (readOnly) {
+        setDialogMsg("Audit Mode is read-only. Exit Audit Mode to add or remove biometrics.", "warn");
+      } else if (!supported) {
+        setDialogMsg("This browser/WebView does not support WebAuthn Passkeys. Open the CRM in Chrome, Safari, or installed PWA to register Face ID / Fingerprint.", "warn");
+      } else if (!platformAvail) {
+        setDialogMsg("No screen-lock Face ID / Fingerprint sensor detected on this device yet. Set up device lock first, then try again.", "warn");
+      } else {
+        setDialogMsg("Ready! Choose Face ID or Fingerprint below to link this device securely.", "ok");
+        if (bioSetupFaceBtn) bioSetupFaceBtn.disabled = false;
+        if (bioSetupFpBtn) bioSetupFpBtn.disabled = false;
+      }
+    } catch (err) {
+      renderPasskeyList([], true);
+      if (err.status === 503) {
+        setDialogMsg("Database setup pending: run supabase/migrations/20261225231500_passkey_biometric_auth.sql in Supabase SQL Editor first.", "warn");
+      } else {
+        setDialogMsg(err.message || "Could not load biometric settings.", "err");
+      }
+    }
+  }
+
+  async function registerBiometric(kind) {
+    if (!webAuthnSupported()) {
+      setDialogMsg("Biometric setup isn't supported in this browser/WebView.", "warn");
+      return;
+    }
+    if (bioSetupFaceBtn) bioSetupFaceBtn.disabled = true;
+    if (bioSetupFpBtn) bioSetupFpBtn.disabled = true;
+
+    const label = (bioLabelInput && bioLabelInput.value.trim()) || defaultDeviceLabel(kind);
+    openScanModal(kind, kind === "face" ? "Register Face ID" : "Register Fingerprint", true);
+
+    try {
+      const opts = await crmPost({ action: "passkey_register_options", kind });
+      const cred = await navigator.credentials.create({
+        publicKey: {
+          challenge: b64uToBuf(opts.challenge),
+          rp: { name: "Digital Adbird CRM", id: opts.rpId },
+          user: {
+            id: b64uToBuf(opts.user.id),
+            name: opts.user.name,
+            displayName: opts.user.displayName
+          },
+          pubKeyCredParams: [
+            { type: "public-key", alg: -7 },
+            { type: "public-key", alg: -257 }
+          ],
+          authenticatorSelection: {
+            authenticatorAttachment: "platform",
+            residentKey: "preferred",
+            userVerification: "required"
+          },
+          timeout: 60000
+        }
+      });
+      if (!cred || !cred.response || typeof cred.response.getPublicKey !== "function") {
+        throw new Error("This browser does not expose passkey public keys. Update Chrome/Safari and retry.");
+      }
+      const spki = cred.response.getPublicKey();
+      const alg = cred.response.getPublicKeyAlgorithm();
+      const authData = cred.response.getAuthenticatorData();
+      if (!spki || !authData) throw new Error("Incomplete biometric registration data.");
+
+      await crmPost({
+        action: "passkey_register_verify",
+        credentialId: bufToB64u(cred.rawId),
+        clientDataJSON: bufToB64u(cred.response.clientDataJSON),
+        authenticatorData: bufToB64u(authData),
+        publicKeySpki: bufToB64u(spki),
+        alg,
+        kind,
+        label
+      });
+      if (bioLabelInput) bioLabelInput.value = "";
+      finishScanSuccess("Saved", () => {
+        setDialogMsg((kind === "face" ? "Face ID" : "Fingerprint") + " registered! Next time you can sign in directly from the login screen.", "ok");
+        void loadBiometricStatus();
+      });
+    } catch (err) {
+      closeScanModal(false);
+      setDialogMsg(friendlyBioError(err, "setup"), "err");
+      if (bioSetupFaceBtn) bioSetupFaceBtn.disabled = false;
+      if (bioSetupFpBtn) bioSetupFpBtn.disabled = false;
+    }
+  }
+
+  function ensureBioDialog() {
+    if (bioDialog && bioDialog.isConnected) return bioDialog;
+    bioDialog = el("dialog");
+    bioDialog.id = "daBiometricDialog";
+
+    const head = el("div", "da-biod-head");
+    head.appendChild(el("h2", "", "Biometric Setup"));
+    const closeBtn = el("button", "da-biod-close", "×");
+    closeBtn.type = "button";
+    closeBtn.setAttribute("aria-label", "Close");
+    closeBtn.addEventListener("click", () => bioDialog.close());
+    head.appendChild(closeBtn);
+
+    const sub = el("p", "da-biod-sub", "Register your device Face ID or Fingerprint as a real encrypted Passkey. Your biometric data never leaves your device.");
+
+    bioMsgEl = el("div", "da-biod-msg", "Checking device support…");
+
+    const labelWrap = el("label", "da-biod-label-wrap");
+    labelWrap.appendChild(el("span", "", "Device label (optional)"));
+    bioLabelInput = el("input");
+    bioLabelInput.type = "text";
+    bioLabelInput.maxLength = 80;
+    bioLabelInput.placeholder = defaultDeviceLabel("face").split(" · ")[0];
+    labelWrap.appendChild(bioLabelInput);
+
+    const actions = el("div", "da-biod-actions");
+    bioSetupFaceBtn = el("button", "da-bio-btn");
+    bioSetupFaceBtn.type = "button";
+    bioSetupFaceBtn.append(faceIconSvg(), document.createTextNode("+ Setup Face ID"));
+    bioSetupFaceBtn.addEventListener("click", () => registerBiometric("face"));
+
+    bioSetupFpBtn = el("button", "da-bio-btn");
+    bioSetupFpBtn.type = "button";
+    bioSetupFpBtn.append(fpIconSvg(), document.createTextNode("+ Fingerprint"));
+    bioSetupFpBtn.addEventListener("click", () => registerBiometric("fingerprint"));
+
+    actions.append(bioSetupFaceBtn, bioSetupFpBtn);
+
+    const listTitle = el("div", "da-biod-list-title", "Registered Biometrics");
+    bioListEl = el("div", "da-biod-list");
+
+    bioDialog.append(head, sub, bioMsgEl, labelWrap, actions, listTitle, bioListEl);
+    bioDialog.addEventListener("click", e => {
+      if (e.target === bioDialog) bioDialog.close();
+    });
+    document.body.appendChild(bioDialog);
+    return bioDialog;
+  }
+
+  function injectAccountMenuOption() {
+    const menu = document.getElementById("dockAccountActions");
+    const logoutBtn = document.getElementById("logout");
+    if (!menu || !logoutBtn || document.getElementById("daBiometricSetupBtn")) return;
+
+    const btn = el("button");
+    btn.id = "daBiometricSetupBtn";
+    btn.type = "button";
+    btn.hidden = logoutBtn.hidden;
+    btn.append(fpIconSvg(), el("span", "r-label", "Biometric Setup"));
+    btn.addEventListener("click", () => {
+      const dockToggle = document.getElementById("dockAccount");
+      if (dockToggle && dockToggle.getAttribute("aria-expanded") === "true") {
+        dockToggle.click();
+      }
+      const d = ensureBioDialog();
+      if (!d.open) d.showModal();
+      void loadBiometricStatus();
+    });
+
+    menu.insertBefore(btn, logoutBtn);
+
+    const syncVis = () => { btn.hidden = logoutBtn.hidden; };
+    syncVis();
+    const obs = new MutationObserver(syncVis);
+    obs.observe(logoutBtn, { attributes: true, attributeFilter: ["hidden"] });
+  }
+
   function init() {
     createSplash();
     watchSplashReady();
-    bindLoginFlow();
+    injectLoginOptions();
+    bindPasswordLoginFlow();
+    injectAccountMenuOption();
   }
 
   if (document.readyState === "loading") {

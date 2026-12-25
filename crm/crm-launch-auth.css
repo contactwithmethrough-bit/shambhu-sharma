@@ -1,4 +1,4 @@
-/* Digital Adbird CRM — Launch Splash (Zoom-Through) + Mecha AI Visor Login Scan
+/* Digital Adbird CRM — Launch Splash (Zoom-Through) + Mecha AI Visor & Fingerprint WebAuthn
    Additive, CSP-safe, zero card color/saturation changes. */
 
 /* ================= 1. C · ZOOM-THROUGH APP OPENING SPLASH ================= */
@@ -138,7 +138,7 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daLaunchSplash .
   background: rgba(255,255,255,0.14);
 }
 
-/* ================= 2. F2 · MECHA AI VISOR LOGIN SCAN POPUP ================= */
+/* ================= 2. F2 · MECHA AI VISOR & FINGERPRINT SCAN POPUP ================= */
 #daFaceScanBackdrop {
   position: fixed;
   inset: 0;
@@ -216,6 +216,55 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daLaunchSplash .
   display: block;
   transition: opacity 200ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+#daFaceScanBackdrop[data-mode="fingerprint"] .da-face-canvas {
+  display: none;
+}
+
+/* Fingerprint Ridge Scan inside exact same compact dark popup */
+#daFaceScanModal .da-fp-wrap {
+  display: none;
+  position: relative;
+  width: 108px;
+  height: 108px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(74, 222, 128, 0.14) 0%, transparent 72%);
+  transition: opacity 200ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+#daFaceScanBackdrop[data-mode="fingerprint"] .da-fp-wrap {
+  display: flex;
+}
+#daFaceScanModal .da-fp-svg {
+  width: 82px;
+  height: 82px;
+  stroke: rgba(74, 222, 128, 0.85);
+  fill: none;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 8px rgba(74, 222, 128, 0.45));
+  animation: daFpPulse 1.5s ease-in-out infinite;
+}
+#daFaceScanModal .da-fp-laser {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  height: 2.5px;
+  top: 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #86efac, #4ade80, #86efac, transparent);
+  box-shadow: 0 0 12px 2px rgba(74, 222, 128, 0.7);
+  animation: daFpSweep 1.35s ease-in-out infinite;
+}
+@keyframes daFpSweep {
+  0%, 100% { transform: translate3d(0, 0, 0); opacity: 0.7; }
+  50%      { transform: translate3d(0, 82px, 0); opacity: 1; }
+}
+@keyframes daFpPulse {
+  0%, 100% { opacity: 0.78; transform: scale3d(0.98, 0.98, 1); }
+  50%      { opacity: 1;    transform: scale3d(1.03, 1.03, 1); }
+}
 
 #daFaceScanModal .da-face-ring {
   position: absolute;
@@ -244,7 +293,8 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daLaunchSplash .
   stroke-dasharray: 42;
   stroke-dashoffset: 42;
 }
-#daFaceScanBackdrop.unlocked .da-face-canvas {
+#daFaceScanBackdrop.unlocked .da-face-canvas,
+#daFaceScanBackdrop.unlocked .da-fp-wrap {
   opacity: 0;
   transform: scale3d(0.84, 0.84, 1);
 }
@@ -271,10 +321,30 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daLaunchSplash .
   font-weight: 700;
   color: #ffffff;
   letter-spacing: 0.01em;
+  text-align: center;
   transition: opacity 180ms ease;
 }
 #daFaceScanBackdrop.expand #daFaceScanStatus {
   opacity: 0;
+}
+#daFaceScanCancel {
+  background: transparent;
+  border: 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+#daFaceScanCancel:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+#daFaceScanBackdrop.unlocked #daFaceScanCancel,
+#daFaceScanBackdrop.expand #daFaceScanCancel {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* Error shake on login card */
@@ -288,6 +358,288 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daLaunchSplash .
   40%, 60% { transform: translate3d(7px, 0, 0); }
 }
 
+/* ================= 3. LOGIN SCREEN: FACE ID & FINGERPRINT OPTIONS ================= */
+.da-bio-login-wrap {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.da-bio-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+.da-bio-divider::before,
+.da-bio-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(100, 116, 139, 0.25);
+}
+.da-bio-btn-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.da-bio-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  background: rgba(255, 255, 255, 0.88);
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 120ms ease, border-color 140ms ease, background 140ms ease;
+}
+.da-bio-btn:hover:not(:disabled) {
+  border-color: rgba(22, 163, 74, 0.55);
+  background: rgba(240, 253, 244, 0.92);
+}
+.da-bio-btn:active:not(:disabled) {
+  transform: scale3d(0.97, 0.97, 1);
+}
+.da-bio-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.da-bio-btn svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  stroke: #16a34a;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.da-bio-hint {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #64748b;
+  text-align: center;
+}
+.da-bio-hint.da-bio-err {
+  color: #b91c1c;
+  font-weight: 600;
+}
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) .da-bio-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #f8fafc;
+}
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) .da-bio-btn svg {
+  stroke: #4ade80;
+}
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) .da-bio-btn:hover:not(:disabled) {
+  background: rgba(74, 222, 128, 0.14);
+  border-color: rgba(74, 222, 128, 0.45);
+}
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) .da-bio-divider,
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) .da-bio-hint {
+  color: #94a3b8;
+}
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) .da-bio-hint.da-bio-err {
+  color: #fca5a5;
+}
+
+/* ================= 4. ACCOUNT MENU BUTTON & BIOMETRIC SETUP DIALOG ================= */
+html body:is(.da1573, #da1577-specificity) header.da1571-royal #dockAccountActions > #daBiometricSetupBtn:not([hidden]) {
+  justify-content: flex-start !important;
+  width: 100% !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: var(--da77-ink) !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+#daBiometricSetupBtn svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#daBiometricDialog {
+  width: min(92vw, 420px);
+  padding: 20px;
+  border-radius: 22px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 28px 60px -16px rgba(15, 23, 42, 0.35);
+}
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daBiometricDialog {
+  background: #111827;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #f8fafc;
+}
+.da-biod-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.da-biod-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+.da-biod-close {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(100, 116, 139, 0.25);
+  background: transparent;
+  color: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.da-biod-sub {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  color: #64748b;
+  line-height: 1.45;
+}
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) .da-biod-sub {
+  color: #94a3b8;
+}
+.da-biod-msg {
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  margin-bottom: 12px;
+  background: rgba(59, 130, 246, 0.08);
+  border: 1px solid rgba(59, 130, 246, 0.22);
+  color: #1e40af;
+}
+.da-biod-msg.warn {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.35);
+  color: #92400e;
+}
+.da-biod-msg.ok {
+  background: rgba(22, 163, 74, 0.12);
+  border-color: rgba(22, 163, 74, 0.35);
+  color: #166534;
+}
+.da-biod-msg.err {
+  background: rgba(220, 38, 38, 0.10);
+  border-color: rgba(220, 38, 38, 0.30);
+  color: #991b1b;
+}
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) .da-biod-msg { color: #93c5fd; }
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) .da-biod-msg.warn { color: #fcd34d; }
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) .da-biod-msg.ok { color: #86efac; }
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) .da-biod-msg.err { color: #fca5a5; }
+.da-biod-label-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.da-biod-label-wrap input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(100, 116, 139, 0.35);
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+}
+.da-biod-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.da-biod-list-title {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #64748b;
+  margin: 4px 0 8px;
+}
+.da-biod-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 210px;
+  overflow-y: auto;
+}
+.da-biod-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(100, 116, 139, 0.22);
+  background: rgba(100, 116, 139, 0.05);
+}
+.da-biod-item-info {
+  min-width: 0;
+}
+.da-biod-item-name {
+  font-size: 13px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.da-biod-item-meta {
+  font-size: 11px;
+  color: #64748b;
+}
+.da-biod-rm {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border-radius: 8px;
+  border: 1px solid rgba(220, 38, 38, 0.35);
+  background: transparent;
+  color: #dc2626;
+  cursor: pointer;
+}
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) .da-biod-rm {
+  color: #fca5a5;
+  border-color: rgba(252, 165, 165, 0.4);
+}
+.da-biod-empty {
+  font-size: 12.5px;
+  color: #64748b;
+  margin: 0;
+  padding: 10px 0;
+  text-align: center;
+}
+
 @media (prefers-reduced-motion: reduce) {
   #daLaunchSplash,
   #daLaunchSplash .da-splash-stage,
@@ -299,6 +651,8 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daLaunchSplash .
   #daFaceScanBackdrop,
   #daFaceScanModal,
   #daFaceScanModal .da-chk,
+  #daFaceScanModal .da-fp-svg,
+  #daFaceScanModal .da-fp-laser,
   #login.da-login-shake {
     animation: none !important;
     transition: none !important;
