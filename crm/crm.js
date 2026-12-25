@@ -104,7 +104,7 @@ let da88Bytes=0,da88Generation=0;
 const r3fWarmReads=new Map(),r3fBackgroundSignals=new WeakSet();
 let r3fWarmQueue=[],r3fWarmTimer=0,r3fQuiet=0,r3fViewportObs=null;
 let r3fMenuQueue=[],r3fMenuTimer=0;
-const r3fMenuInFlight=new Map(),r3fMenuMaxConcurrent=2;
+const r3fMenuInFlight=new Map(),r3fMenuMaxConcurrent=1;
 function r3fMenuHasId(id){for(const job of r3fMenuInFlight.values())if(job.id===id)return true;return false;}
 function r3fClearWarm(){clearTimeout(r3fWarmTimer);r3fWarmTimer=0;r3fWarmQueue=[];clearTimeout(r3fMenuTimer);r3fMenuTimer=0;r3fMenuQueue=[];for(const job of r3fMenuInFlight.values())job.controller.abort();r3fMenuInFlight.clear();r3fViewportObs?.disconnect();r3fViewportObs=null;for(const job of r3fWarmReads.values())job.controller.abort();r3fWarmReads.clear();}
 function r3fScope(){return {actor:me,ctx:accountView,mode:auditMode,epoch:navEpoch,generation:da88Generation};}
@@ -234,6 +234,8 @@ function r3fBuildMenuQueue(){
  }
  if(privileged()&&!accountView){
   add('core:directory',['Team','Developer & RM Directories'],'core',{op:'directory',data:{}});
+  add('r4_payment_views:overview_summary',['Payment Analytics'],'r4_payment_views',{op:'overview_summary',data:{}});
+  add('r4_payment_views:customers_billing_list',['Payment Analytics','Payment History'],'r4_payment_views',{op:'customers_billing_list',data:{search:'',offset:0}});
  }
  if(privileged()||roles.includes('PRIMARY_DEV')||roles.includes('RM')||roles.includes('CUSTOMER')){
   add('leads:list',['Customer Leads','My Leads'],'leads',{op:'list',data:{search:'',offset:0}});
@@ -264,7 +266,7 @@ function r3fPumpMenu(delay=30){
    r3fMenuInFlight.set(ticketKey,job);
    req.then(res=>{if(r3fValid(scope)&&item.onData)item.onData(res);}).catch(()=>{}).finally(()=>{
     if(r3fMenuInFlight.get(ticketKey)===job)r3fMenuInFlight.delete(ticketKey);
-    if(r3fValid(scope)&&r3fMenuQueue.length&&r3fMenuInFlight.size<r3fMenuMaxConcurrent)r3fPumpMenu(25);
+    if(r3fValid(scope)&&r3fMenuQueue.length&&r3fMenuInFlight.size<r3fMenuMaxConcurrent)r3fPumpMenu(180);
    });
   }
  },delay);
@@ -297,7 +299,7 @@ document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&me&&!me.mustChangePassword&&!pending)r3fWarmMenuViews(60);
 });
 
-const da88MaxEntries=100,da88MaxBytes=5*1024*1024;
+const da88MaxEntries=140,da88MaxBytes=8*1024*1024;
 const da88ReadOps={
  core:['options','list','detail','summary','directory'],
  campaigns:['list','summary','detail','history'],
@@ -306,6 +308,9 @@ const da88ReadOps={
  weekly_reports:['list','detail','history'],
  monthly_reports:['list','detail','history'],
  scoreboard:['read'],followup_monitor:['read'],daily_entry:['read'],payment_planner:['read'],payment_correction:['history'],r3d_customer:['source_read','deleted_list'],customer_workspace:['list','read','read_project','my'],
+ r4_foundation:['audit_summary','check_service_access'],
+ r4_payments:['accounts_list','service_detail','package_detail','receipt_detail','customer_ledger','list_overdue','audit_log','correction_history'],
+ r4_payment_views:['overview_summary','customers_billing_list','receipts_list','list_upcoming_renewals','promises_list','service_reminder_read','developer_services_list'],
  r5:['customer_workspace','notifications_list','developer_dashboard','rm_dashboard','accounts_public']
 };
 function da88Delete(key){const old=da88Ram.get(key);if(old){da88Bytes-=old.bytes;da88Ram.delete(key)}}
@@ -316,7 +321,7 @@ function da88Ticket(action,body){
  const module=action==='accountView'?body.module:action;
  if(!Object.hasOwn(da88ReadOps,module)||!da88ReadOps[module].includes(body.op))return null;
  // The server still authorizes each fresh read; scoped results cannot cross a role/session/account boundary.
- const ttl=['daily_entry','scoreboard','followup_monitor','leads'].includes(module)?10000:module==='core'&&['detail','options'].includes(body.op)?120000:45000;
+ const ttl=['daily_entry','scoreboard','followup_monitor','leads'].includes(module)?60000:(module==='core'&&['detail','options'].includes(body.op))||module.startsWith('r4_')?180000:90000;
  const key=JSON.stringify([navEpoch,me.id,accountView?.user?.id??null,auditMode,action,body]);
  return {key,ttl,generation:da88Generation,actor:me,ctx:accountView,mode:auditMode};
 }
@@ -1807,7 +1812,8 @@ function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p){
   const curTheme=document.documentElement.dataset.da77Theme||'',nextPane=panels.get(name);
   const tabSameTheme=nextPane?._da77Theme===curTheme;
   const applyTabDOM=()=>{
-   if(payment&&(name==='payments'||previous==='payments')){if(name==='payments')panels.get('payments').append(payment);else{paymentHost.append(payment);if(accountView||!window.daR4Panel?.mountR5CustomerWorkspace||!p.customer?.id)payment.cpHome?.();}}
+   const unifiedR5=!accountView&&window.daR4Panel?.mountR5CustomerWorkspace&&p.customer?.id;
+   if(payment&&(name==='payments'||previous==='payments')){if(name==='payments')panels.get('payments').append(payment);else if(!unifiedR5){paymentHost.append(payment);payment.cpHome?.();}}
    for(const b of sidebar.querySelectorAll('button[data-sw-tab]')){b.setAttribute('aria-current',b.dataset.swTab===name?'page':'false');b.classList.toggle('ap2-selected',b.dataset.swTab===name);}
    for(const [k,pane] of panels)pane.hidden=k!==name;
   };
@@ -1821,7 +1827,7 @@ function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p){
  // Row 2: Services, Assignments, Work progress
  // Row 3: Tracking & notes
  add('overview','Overview',[overview]);
- const contact=el('div','','d-profile cw29-customer');const accountSettings=profile.querySelector('.cw29-settings');contact.append(profile);if(accountSettings)contact.append(accountSettings);add('customer','Customer',[contact]);
+ const contact=el('div','','d-profile cw29-customer');contact.append(...[...profile.children]);add('customer','Customer',[contact]);
  if(payment)add('payments','Payments',[payment]);
  else{const payFallback=el('section','','dp-planner pv2');payFallback.id='paymentLedger';payFallback.append(el('div','','pv2-body'));add('payments','Payments',[payFallback]);}
  const svcHost=el('div','','d-profile cp-services');
@@ -1934,40 +1940,72 @@ function drawDetail(p,tab=null){const state=navCopy(viewState),base='project:'+s
  const studio=el('div','','da157 da1571-exact d-studio da1572-stack');root.append(studio);
  const profileWorkspace=el('div','','d-profile');
  studio.append(profileWorkspace);
- const profile=da157.panel('Customer Details','neutral',[]);
- profile.classList.add('cw29-contact');
- const head=el('div','','cw29-header');
- const title=profile.querySelector('.d-title');title.prepend(ap2Icon('contact'));head.append(title);profile.append(head);
- const ids=da157.identities(p.customer.display_name,p.customer.business_name);profile.append(ids);
- const fields=el('div','','cw29-contact-rows');
- for(const [label,value,icon] of [['Partner name & ID',p.legacy_partner_label,'users-round'],['Mobile',p.customer.mobile,'phone'],['Email',p.customer.email,'mail'],['Address',p.customer.address,'map-pin']]){
-  const row=el('div','','cw29-contact-row'),ico=el('span','','cw29-symbol'),info=el('div','','cw29-contact-copy');
-  ico.append(ap2Icon(icon));info.append(el('small',label),el('strong',textOrDash(value)));row.append(ico,info);
-  if(label==='Mobile'&&/^\+?[0-9][0-9 ()-]{5,20}$/.test(String(value||''))){
-   const phone=el('a','','cw29-call');phone.href='tel:'+String(value).replace(/[^0-9+]/g,'');phone.setAttribute('aria-label','Call customer');phone.append(ap2Icon('phone'));row.append(phone);
+ const profile=el('div','','r525-customer-cards');
+ const mkCustCard=(tone,titleText,iconKey,headExtra=null)=>{
+  const card=el('section','','r525-cust-card');card.dataset.r525Tone=tone;
+  const hd=el('div','','cw29-header'),tt=el('h3','','d-title');
+  tt.append(ap2Icon(iconKey),el('span',titleText));hd.append(tt);
+  if(headExtra)hd.append(headExtra);
+  card.append(hd);return card;
+ };
+ const mkCustRows=(items)=>{
+  const box=el('div','','cw29-contact-rows');
+  for(const [label,value,icon,extra] of items){
+   const row=el('div','','cw29-contact-row'),ico=el('span','','cw29-symbol'),info=el('div','','cw29-contact-copy');
+   ico.append(ap2Icon(icon));info.append(el('small',label),el('strong',textOrDash(value)));row.append(ico,info);
+   if(extra)row.append(extra);
+   box.append(row);
   }
-  fields.append(row);
- }
- profile.append(fields);
- const billing=el('div','','cw29-billing'),billCopy=el('div','','cw29-contact-copy');
- billing.append(ap2Icon('calendar-days'),billCopy);billCopy.append(el('small','Billing type'),el('strong',textOrDash(p.billing_type_display)));profile.append(billing);
- const settings=da157.panel('Account Settings','neutral',[]);settings.classList.add('cw29-settings');
- settings.querySelector('.d-title').prepend(ap2Icon('settings-2'));
- const setting=(b,icon,tone)=>{b.classList.add('cw29-setting');b.dataset.cwTone=tone;b.prepend(ap2Icon(icon));b.append(ap2Icon('chevron-right'));settings.append(b);};
- let disclosure=null;
+  return box;
+ };
+ let disclosure=null,editBtn=null;
  if(editable()&&privileged()){
   const editor=el('div','');form(editor,identityFields(p),'Save details',d=>change(p,'edit',d));
   disclosure=da157.disclosure('Edit customer & billing display',editor);disclosure.classList.add('cw29-edit');
   disclosure.querySelector('summary').prepend(ap2Icon('pencil'));
-  const edit=button('Edit',()=>{disclosure.open=true;disclosure.scrollIntoView({block:'nearest'});},true);edit.classList.add('cw29-edit-button');edit.prepend(ap2Icon('pencil'));head.append(edit);
+  editBtn=button('Edit',()=>{disclosure.open=true;disclosure.scrollIntoView({block:'nearest'});},true);editBtn.classList.add('cw29-edit-button');editBtn.prepend(ap2Icon('pencil'));
  }
- if(!accountView&&(privileged()||me.roles.includes('RM')))setting(readButton('Customer login & leads mode',()=>swOpenCustomerSettings({project_id:p.id},()=>openDetail(p.id,true,'customer'))),'user-round','blue');
- if(!accountView&&p.state==='OPERATIONAL')setting(readButton('Lead management source',()=>r3dSource(p)),'layers','mint');
- if(disclosure)settings.append(disclosure);
+ // 1. Golden Customer Profile
+ const cardProfile=mkCustCard('gold','Customer Profile','contact',editBtn);
+ cardProfile.append(da157.identities(p.customer.display_name,p.customer.business_name));
+ cardProfile.append(mkCustRows([['Project ID',p.short_code||p.project_code,'layers'],['Project State',p.state,'settings-2']]));
+ if(disclosure)cardProfile.append(disclosure);
  if(editable()&&privileged()&&viewState.view==='payment'&&!accountView){
-  const del=button('Delete customer',()=>r3dDelete(p.customer,drawList));del.classList.add('cw29-delete');del.prepend(ap2Icon('trash-2'));settings.append(del);
+  const del=button('Delete customer',()=>r3dDelete(p.customer,drawList));del.classList.add('cw29-delete');del.prepend(ap2Icon('trash-2'));cardProfile.append(del);
  }
- if(settings.childElementCount>1)profile.append(settings);
+ profile.append(cardProfile);
+ // 2. Blue Contact Details
+ const phoneValid=/^\+?[0-9][0-9 ()-]{5,20}$/.test(String(p.customer.mobile||''));
+ const phoneLink=phoneValid?(()=>{const a=el('a','','cw29-call');a.href='tel:'+String(p.customer.mobile).replace(/[^0-9+]/g,'');a.setAttribute('aria-label','Call customer');a.append(ap2Icon('phone'));return a;})():null;
+ const cardContact=mkCustCard('blue','Contact Details','phone');
+ cardContact.append(mkCustRows([['Mobile',p.customer.mobile,'phone',phoneLink],['Email',p.customer.email,'mail'],['Address',p.customer.address,'map-pin']]));
+ profile.append(cardContact);
+ // 3. Green Business Information
+ const cardBusiness=mkCustCard('green','Business Information','calendar-days');
+ cardBusiness.append(mkCustRows([['Partner name & ID',p.legacy_partner_label,'users-round'],['Billing type',p.billing_type_display,'calendar-days']]));
+ profile.append(cardBusiness);
+ // 4. Blue Lead Management Source
+ if(!accountView&&p.state==='OPERATIONAL'){
+  const cardSource=mkCustCard('blue','Lead Management Source','layers');
+  cardSource.append(mkCustRows([['Current source',swModeLabel(p.lead_mode),'layers']]));
+  const srcBtn=readButton('Lead management source',()=>r3dSource(p));
+  srcBtn.classList.add('cw29-setting');srcBtn.dataset.cwTone='blue';srcBtn.prepend(ap2Icon('layers'));srcBtn.append(ap2Icon('chevron-right'));
+  cardSource.append(srcBtn);profile.append(cardSource);
+ }
+ // 5. Purple Leads Mode & 6. Golden Customer Login
+ if(!accountView&&(privileged()||me.roles.includes('RM'))){
+  const cardLeadsMode=mkCustCard('purple','Leads Mode','settings-2');
+  cardLeadsMode.append(mkCustRows([['Active leads mode',swModeLabel(p.lead_mode),'settings-2']]));
+  const lmBtn=readButton('Change leads mode',()=>swOpenCustomerSettings({project_id:p.id},()=>openDetail(p.id,true,'customer')));
+  lmBtn.classList.add('cw29-setting');lmBtn.dataset.cwTone='purple';lmBtn.prepend(ap2Icon('settings-2'));lmBtn.append(ap2Icon('chevron-right'));
+  cardLeadsMode.append(lmBtn);profile.append(cardLeadsMode);
+
+  const cardLogin=mkCustCard('gold','Customer Login','user-round');
+  cardLogin.append(mkCustRows([['Portal access',p.customer.email||'Configured via portal settings','user-round']]));
+  const loginBtn=readButton('Customer login & leads mode',()=>swOpenCustomerSettings({project_id:p.id},()=>openDetail(p.id,true,'customer')));
+  loginBtn.classList.add('cw29-setting');loginBtn.dataset.cwTone='gold';loginBtn.prepend(ap2Icon('user-round'));loginBtn.append(ap2Icon('chevron-right'));
+  cardLogin.append(loginBtn);profile.append(cardLogin);
+ }
  const serviceTable=el('div','','d-service-table');
  profileWorkspace.append(profile,da157.panel('Assigned Services','mint',serviceTable));
  table(serviceTable,['Service','Category','Billing','Agreed amount','State'],p.services.map(s=>[
