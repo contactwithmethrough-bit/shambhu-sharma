@@ -1,9 +1,8 @@
-/* Digital Adbird CRM — Futuristic Motion Engine v2 (Zero-Blur, Zero-Jitter)
+/* Digital Adbird CRM — Motion Engine v3 (Final: P2 Center Pop + iOS Push)
    CSP-safe external script. ZERO card color/saturation/permission/handler changes.
    - Live dual-ring SVG telemetry clock on .da1573-deadline + live IST ticker
    - Crisp zero-jitter tap feedback (soft scale3d + subtle feathered ripple)
-   - Split Unfold laser rim on Add Payment dialog (dialog.r4c3-dialog[data-ap2-modal="4"])
-   - HUD Deck Assemble on new page opens (#dashboard, #core, #users, #change, #reset)
+   - N1 iOS Horizontal Push on new page opens (#dashboard, #core, #users, #change, #reset)
    - Green Right-Check Burst universal save animation (#daFxCheckBurst)
    - Smooth zero-jitter reveal for Campaign Performance Cards */
 (function () {
@@ -27,31 +26,7 @@
     return n;
   }
 
-  /* ---------- 1. Holographic Top Scan Line ---------- */
-  let scanBar = null;
-  let lastScanAt = 0;
-
-  function ensureScanBar() {
-    if (scanBar && scanBar.isConnected) return scanBar;
-    scanBar = el("div");
-    scanBar.id = "daFxScanBar";
-    scanBar.setAttribute("aria-hidden", "true");
-    document.body.appendChild(scanBar);
-    return scanBar;
-  }
-
-  function fireScan() {
-    if (REDUCED) return;
-    const now = Date.now();
-    if (now - lastScanAt < 260) return;
-    lastScanAt = now;
-    const bar = ensureScanBar();
-    bar.classList.remove("da-fx-scan-fire");
-    void bar.offsetWidth;
-    bar.classList.add("da-fx-scan-fire");
-  }
-
-  /* ---------- 2. Green Right-Check Burst Universal Save Animation ---------- */
+  /* ---------- 1. Green Right-Check Burst Universal Save Animation ---------- */
   let burst = null;
   let burstTimer = 0;
   let lastBurstAt = 0;
@@ -82,7 +57,7 @@
     return burst;
   }
 
-  function showGreenCheck(subText, headingText) {
+  function showGreenCheck(subText) {
     if (REDUCED) return;
     const now = Date.now();
     if (now - lastBurstAt < 350) return;
@@ -95,7 +70,7 @@
     const pathEl = b.querySelector(".da-fx-burst-path");
 
     const isPayment = /payment|receipt|paid|allocated|unallocated|correction|verified/i.test(subText || "");
-    titleEl.textContent = headingText || (isPayment ? "Payment Verified & Saved" : "Saved Successfully");
+    titleEl.textContent = isPayment ? "Payment Verified & Saved" : "Saved Successfully";
     subEl.textContent = (subText || "").slice(0, 80);
     subEl.hidden = !subEl.textContent;
 
@@ -107,14 +82,12 @@
     pathEl.style.animation = "";
     b.classList.add("da-fx-show");
 
-    fireScan();
     clearTimeout(burstTimer);
     burstTimer = setTimeout(() => {
       b.classList.remove("da-fx-show");
-    }, 1350);
+    }, 1300);
   }
 
-  // Real CRM success/save message watcher (#message)
   const SUCCESS_RE = /\b(saved|created|updated|recorded|verified|approved|submitted|imported|deleted|removed|restored|applied|reset|completed|copied|synced|changed|marked|added|assigned|uploaded|sent|success(?:fully)?)\b/i;
   const ERROR_RE = /\b(fail(?:ed|ure)?|error|unable|unavailable|invalid|required|denied|restricted|offline|expired|timeout|cannot|missing|forbidden|unauthorized|blocked|conflict|already exists|not found|retry|loading)\b/i;
 
@@ -142,14 +115,11 @@
       clearPendingBtn();
 
       if (ERROR_RE.test(text)) return;
-      if (SUCCESS_RE.test(text)) {
-        showGreenCheck(text);
-      }
+      if (SUCCESS_RE.test(text)) showGreenCheck(text);
     });
     obs.observe(msgEl, { childList: true, characterData: true, subtree: true });
   }
 
-  // Passive submit listener: shows saving shimmer on button until server responds
   document.addEventListener("submit", (e) => {
     const form = e.target;
     if (!form || !(form instanceof HTMLFormElement)) return;
@@ -162,7 +132,7 @@
     }
   }, true);
 
-  /* ---------- 3. Live Dual-Ring Futuristic Deadline Clock ---------- */
+  /* ---------- 2. Live Dual-Ring Futuristic Deadline Clock ---------- */
   const activeClocks = new Set();
 
   function buildClockWidget() {
@@ -275,7 +245,7 @@
     tickClocks();
   }
 
-  /* ---------- 4. Zero-Jitter Universal Tap Ripple + Rebound ---------- */
+  /* ---------- 3. Zero-Jitter Universal Tap Ripple + Rebound ---------- */
   const TAP_SELECTOR = [
     ".da1573-verified",
     ".da1573-deadline",
@@ -315,80 +285,21 @@
     ripple.style.left = `${e.clientX - rect.left}px`;
     ripple.style.top = `${e.clientY - rect.top}px`;
     target.appendChild(ripple);
-    setTimeout(() => ripple.remove(), 400);
+    setTimeout(() => ripple.remove(), 380);
 
     target.classList.remove("da-fx-tap-rebound");
     void target.offsetWidth;
     target.classList.add("da-fx-tap-rebound");
-    setTimeout(() => target.classList.remove("da-fx-tap-rebound"), 260);
+    setTimeout(() => target.classList.remove("da-fx-tap-rebound"), 240);
   }, { passive: true });
 
-  /* ---------- 5. Split Unfold Laser Rim on Add Payment Dialog ---------- */
-  const observedDialogs = new WeakSet();
-
-  function attachDialogRim(dialog) {
-    if (!dialog || observedDialogs.has(dialog)) return;
-    observedDialogs.add(dialog);
-
-    const injectRim = () => {
-      if (REDUCED || !dialog.hasAttribute("open")) return;
-      dialog.querySelector(".da-fx-dialog-rim")?.remove();
-      const rim = el("span", "da-fx-dialog-rim");
-      rim.setAttribute("aria-hidden", "true");
-      dialog.appendChild(rim);
-      setTimeout(() => rim.remove(), 800);
-    };
-
-    if (dialog.hasAttribute("open")) injectRim();
-    const obs = new MutationObserver(() => {
-      if (dialog.hasAttribute("open")) injectRim();
-    });
-    obs.observe(dialog, { attributes: true, attributeFilter: ["open"] });
-  }
-
-  function enhanceDialogs() {
-    document.querySelectorAll('dialog.r4c3-dialog[data-ap2-modal="4"]').forEach(attachDialogRim);
-  }
-
-  /* ---------- 6. HUD Deck Assemble on New Page Opens ---------- */
-  const HUD_CLASSES = ["da-fx-hud-head", "da-fx-hud-hero", "da-fx-hud-left", "da-fx-hud-right", "da-fx-hud-cta"];
-
-  function clearHudClasses(node) {
-    node.classList.remove(...HUD_CLASSES, "da-fx-page-enter");
-  }
-
-  function applyHudDeck(container) {
-    if (REDUCED || !container) return;
-    const kids = Array.from(container.children).filter(
-      (n) => n instanceof HTMLElement && !n.hidden && n.tagName !== "SCRIPT" && n.tagName !== "STYLE"
-    );
-    if (!kids.length) return;
-
-    fireScan();
-
-    // If only 1 wrapper child, animate its immediate children for richer HUD Deck assembly
-    const list = kids.length === 1 && kids[0].children.length >= 2
-      ? Array.from(kids[0].children).filter((n) => n instanceof HTMLElement && !n.hidden)
-      : kids;
-
-    // Batch class removal -> ONE layout flush -> batch class add (prevents micro-jitter)
-    const slice = list.slice(0, 8);
-    slice.forEach((node) => clearHudClasses(node));
-    void container.offsetWidth;
-    slice.forEach((node, idx) => {
-      if (idx === 0 && (node.matches("h1, h2, .section-head, header") || node.querySelector("h1, h2"))) {
-        node.classList.add("da-fx-hud-head");
-      } else if (idx === 1 || (idx === 0 && slice.length > 2)) {
-        node.classList.add("da-fx-hud-hero");
-      } else if (idx === slice.length - 1 && node.matches("button, .actions, .ref-campaign-controls, footer")) {
-        node.classList.add("da-fx-hud-cta");
-      } else {
-        node.style.setProperty("--da-fx-i", String(Math.min(idx - 1, 5)));
-        node.classList.add(idx % 2 === 0 ? "da-fx-hud-left" : "da-fx-hud-right");
-      }
-      // Clean up animation classes after completion so nothing ever conflicts with hover/scroll
-      setTimeout(() => clearHudClasses(node), 680);
-    });
+  /* ---------- 4. N1 iOS Horizontal Push on New Page Opens ---------- */
+  function runIosPush(target) {
+    if (REDUCED || !target || target.hidden) return;
+    target.classList.remove("da-fx-ios-push");
+    void target.offsetWidth;
+    target.classList.add("da-fx-ios-push");
+    setTimeout(() => target.classList.remove("da-fx-ios-push"), 340);
   }
 
   const SECTIONS = ["dashboard", "core", "users", "change", "reset"];
@@ -403,10 +314,7 @@
       if (!sec) continue;
       let prevHidden = sec.hidden;
       const obs = new MutationObserver(() => {
-        if (prevHidden && !sec.hidden) {
-          const target = id === "core" ? (document.getElementById("coreBody") || sec) : sec;
-          applyHudDeck(target);
-        }
+        if (prevHidden && !sec.hidden) runIosPush(sec);
         prevHidden = sec.hidden;
       });
       obs.observe(sec, { attributes: true, attributeFilter: ["hidden"] });
@@ -414,7 +322,7 @@
   }
 
   let coreHeadingKey = "";
-  let coreHudTimer = 0;
+  let corePushTimer = 0;
 
   function bindCoreContentObserver() {
     const coreBody = document.getElementById("coreBody");
@@ -429,14 +337,14 @@
 
       const coreSec = document.getElementById("core");
       if (coreSec && !coreSec.hidden) {
-        clearTimeout(coreHudTimer);
-        coreHudTimer = setTimeout(() => applyHudDeck(coreBody), 16);
+        clearTimeout(corePushTimer);
+        corePushTimer = setTimeout(() => runIosPush(coreSec), 16);
       }
     });
     obs.observe(coreBody, { childList: true });
   }
 
-  /* ---------- 7. Zero-Jitter Campaign Performance Cards Opening Animation ---------- */
+  /* ---------- 5. Smooth Zero-Jitter Campaign Performance Cards Reveal ---------- */
   const animatedCardSet = new WeakSet();
   let lastPerfHidden = true;
   let observedPerf = null;
@@ -449,7 +357,6 @@
       container.classList.remove("da-fx-reveal-open");
       void container.offsetWidth;
       container.classList.add("da-fx-reveal-open");
-      fireScan();
     }
     lastPerfHidden = isHidden;
     if (isHidden) return;
@@ -490,31 +397,26 @@
     if (!container.hidden) animateCampaignCards(container);
   }
 
-  /* ---------- 8. Bootstrap ---------- */
-  let scanScheduled = false;
+  /* ---------- 6. Bootstrap ---------- */
+  let scheduled = false;
   function refreshHooks() {
-    if (scanScheduled) return;
-    scanScheduled = true;
+    if (scheduled) return;
+    scheduled = true;
     requestAnimationFrame(() => {
-      scanScheduled = false;
+      scheduled = false;
       bindMessageObserver();
       bindSectionObservers();
       bindCoreContentObserver();
       enhanceDeadlineCards();
-      enhanceDialogs();
       bindCampaignObserver();
     });
   }
 
   function init() {
-    ensureScanBar();
     ensureBurst();
     refreshHooks();
-
-    // Watch body for dynamically appended <dialog> and workspace updates
     const rootObs = new MutationObserver(refreshHooks);
-    rootObs.observe(document.body, { childList: true, subtree: true });
-
+    rootObs.observe(document.getElementById("workspaceContent") || document.body, { childList: true, subtree: true });
     setInterval(tickClocks, 1000);
   }
 
