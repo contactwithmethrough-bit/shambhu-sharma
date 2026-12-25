@@ -387,30 +387,35 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daLaunchSplash .
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
-.da-bio-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 44px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid rgba(15, 23, 42, 0.14);
-  background: rgba(255, 255, 255, 0.88);
-  color: #0f172a;
-  font-size: 13px;
-  font-weight: 700;
+html body #login .da-bio-btn,
+html body #daBiometricDialog .da-bio-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  min-height: 44px !important;
+  padding: 10px 12px !important;
+  border-radius: 12px !important;
+  border: 1px solid rgba(15, 23, 42, 0.16) !important;
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06) !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
   cursor: pointer;
   transition: transform 120ms ease, border-color 140ms ease, background 140ms ease;
 }
-.da-bio-btn:hover:not(:disabled) {
-  border-color: rgba(22, 163, 74, 0.55);
-  background: rgba(240, 253, 244, 0.92);
+html body #login .da-bio-btn:hover:not(:disabled),
+html body #daBiometricDialog .da-bio-btn:hover:not(:disabled) {
+  border-color: rgba(22, 163, 74, 0.55) !important;
+  background: #f0fdf4 !important;
 }
-.da-bio-btn:active:not(:disabled) {
+html body #login .da-bio-btn:active:not(:disabled),
+html body #daBiometricDialog .da-bio-btn:active:not(:disabled) {
   transform: scale3d(0.97, 0.97, 1);
 }
-.da-bio-btn:disabled {
+html body #login .da-bio-btn:disabled,
+html body #daBiometricDialog .da-bio-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
@@ -418,8 +423,8 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daLaunchSplash .
   width: 18px;
   height: 18px;
   flex-shrink: 0;
-  stroke: #16a34a;
-  fill: none;
+  stroke: #16a34a !important;
+  fill: none !important;
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -435,17 +440,20 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daLaunchSplash .
   color: #b91c1c;
   font-weight: 600;
 }
-html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) .da-bio-btn {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.18);
-  color: #f8fafc;
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body #login .da-bio-btn,
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body #daBiometricDialog .da-bio-btn {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  color: #f8fafc !important;
 }
-html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) .da-bio-btn svg {
-  stroke: #4ade80;
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body #login .da-bio-btn svg,
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body #daBiometricDialog .da-bio-btn svg {
+  stroke: #4ade80 !important;
 }
-html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) .da-bio-btn:hover:not(:disabled) {
-  background: rgba(74, 222, 128, 0.14);
-  border-color: rgba(74, 222, 128, 0.45);
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body #login .da-bio-btn:hover:not(:disabled),
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body #daBiometricDialog .da-bio-btn:hover:not(:disabled) {
+  background: rgba(74, 222, 128, 0.14) !important;
+  border-color: rgba(74, 222, 128, 0.45) !important;
 }
 html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) .da-bio-divider,
 html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) .da-bio-hint {

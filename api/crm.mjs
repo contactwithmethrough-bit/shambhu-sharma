@@ -267,24 +267,41 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
    }
    if(b.action==='passkey_login_verify'){
     if(typeof b.credentialId!=='string'||b.credentialId.length<16||b.credentialId.length>512)return reply(400,{error:'Invalid biometric credential'});
-    const cd=parseClientData(b.clientDataJSON);
-    const ad=parseAuthData(b.authenticatorData);
     const rpId=new URL(requestOrigin).hostname;
-    if(!cd||!ad||cd.obj.type!=='webauthn.get'||cd.obj.origin!==requestOrigin||typeof cd.obj.challenge!=='string')return reply(401,{error:'Biometric verification failed'});
-    const consumed=await db.rpc('passkey_consume_challenge',{p_challenge:cd.obj.challenge,p_purpose:'login',p_rp_id:rpId});
-    if(!consumed?.found)return reply(401,{error:'Biometric request expired. Please try again.'});
-    const expectedRpHash=createHash('sha256').update(rpId).digest();
-    if(!ad.rpIdHash.equals(expectedRpHash)||(ad.flags&0x01)===0||(ad.flags&0x04)===0)return reply(401,{error:'Device biometric verification required'});
-    const cred=await db.rpc('passkey_lookup',{p_credential_id:b.credentialId});
-    if(!cred?.found)return reply(401,{error:'This Face ID / Fingerprint is not registered. Sign in with password and set it up first.'});
-    if(consumed.login_id&&cred.login_id!==consumed.login_id)return reply(401,{error:'Biometric does not match the entered User ID'});
-    if(!verifyPasskeySig(cred.public_key_spki,Number(cred.alg),ad.buf,cd.buf,b.signature))return reply(401,{error:'Biometric signature verification failed'});
-    const prevCount=Number(cred.sign_count||0);
-    if(prevCount>0&&ad.signCount<=prevCount)return reply(401,{error:'Biometric security check failed. Re-register this device.'});
+    let cred,consumed,nextSignCount=0;
+    if(b.mode==='native_android'){
+     if(typeof b.challenge!=='string'||b.challenge.length<20||typeof b.signature!=='string'||b.signature.length<16)return reply(401,{error:'Biometric verification failed'});
+     consumed=await db.rpc('passkey_consume_challenge',{p_challenge:b.challenge,p_purpose:'login',p_rp_id:rpId});
+     if(!consumed?.found)return reply(401,{error:'Biometric request expired. Please try again.'});
+     cred=await db.rpc('passkey_lookup',{p_credential_id:b.credentialId});
+     if(!cred?.found)return reply(401,{error:'This Face ID / Fingerprint is not registered. Sign in with password and set it up first.'});
+     if(consumed.login_id&&cred.login_id!==consumed.login_id)return reply(401,{error:'Biometric does not match the entered User ID'});
+     const pubKey=validSpkiKey(cred.public_key_spki,Number(cred.alg));
+     const sigBuf=b64uToBuf(b.signature);
+     const signedBytes=Buffer.from(rpId+'|'+b.challenge,'utf8');
+     let ok=false;try{ok=!!(pubKey&&sigBuf&&verify('sha256',signedBytes,pubKey,sigBuf));}catch{ok=false;}
+     if(!ok)return reply(401,{error:'Biometric signature verification failed'});
+     nextSignCount=Number(cred.sign_count||0)+1;
+    }else{
+     const cd=parseClientData(b.clientDataJSON);
+     const ad=parseAuthData(b.authenticatorData);
+     if(!cd||!ad||cd.obj.type!=='webauthn.get'||cd.obj.origin!==requestOrigin||typeof cd.obj.challenge!=='string')return reply(401,{error:'Biometric verification failed'});
+     consumed=await db.rpc('passkey_consume_challenge',{p_challenge:cd.obj.challenge,p_purpose:'login',p_rp_id:rpId});
+     if(!consumed?.found)return reply(401,{error:'Biometric request expired. Please try again.'});
+     const expectedRpHash=createHash('sha256').update(rpId).digest();
+     if(!ad.rpIdHash.equals(expectedRpHash)||(ad.flags&0x01)===0||(ad.flags&0x04)===0)return reply(401,{error:'Device biometric verification required'});
+     cred=await db.rpc('passkey_lookup',{p_credential_id:b.credentialId});
+     if(!cred?.found)return reply(401,{error:'This Face ID / Fingerprint is not registered. Sign in with password and set it up first.'});
+     if(consumed.login_id&&cred.login_id!==consumed.login_id)return reply(401,{error:'Biometric does not match the entered User ID'});
+     if(!verifyPasskeySig(cred.public_key_spki,Number(cred.alg),ad.buf,cd.buf,b.signature))return reply(401,{error:'Biometric signature verification failed'});
+     const prevCount=Number(cred.sign_count||0);
+     if(prevCount>0&&ad.signCount<=prevCount)return reply(401,{error:'Biometric security check failed. Re-register this device.'});
+     nextSignCount=ad.signCount;
+    }
     const found=await db.rpc('login_lookup',{p_login:cred.login_id,p_key:hash('login:'+cred.login_id)});
     if(found.limited)return reply(429,{error:'Too many attempts; try again in 15 minutes'});
     if(!found.id||found.id!==cred.user_id)return reply(401,{error:'Account is unavailable or disabled'});
-    await db.rpc('passkey_touch',{p_id:cred.id,p_sign_count:ad.signCount});
+    await db.rpc('passkey_touch',{p_id:cred.id,p_sign_count:nextSignCount});
     const token=randomBytes(32).toString('base64url');
     const user=await db.rpc('session_create',{p_id:found.id,p_version:found.version,p_hash:hash(token)});
     return reply(200,{user:withAssignmentEmailFlag(user)},{'Set-Cookie':cookie(token,TTL)});
@@ -314,14 +331,20 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     const kind=b.kind==='face'||b.kind==='fingerprint'?b.kind:'passkey';
     const label=typeof b.label==='string'?b.label.trim().slice(0,80):'';
     if(typeof b.credentialId!=='string'||b.credentialId.length<16||b.credentialId.length>512||!validSpkiKey(b.publicKeySpki,alg))return reply(400,{error:'Unsupported biometric key. Use a modern browser or device.'});
-    const cd=parseClientData(b.clientDataJSON);
-    const ad=parseAuthData(b.authenticatorData);
     const rpId=new URL(requestOrigin).hostname;
-    if(!cd||!ad||cd.obj.type!=='webauthn.create'||cd.obj.origin!==requestOrigin||typeof cd.obj.challenge!=='string')return reply(400,{error:'Biometric registration verification failed'});
-    const consumed=await db.rpc('passkey_consume_challenge',{p_challenge:cd.obj.challenge,p_purpose:'register',p_rp_id:rpId});
-    if(!consumed?.found||consumed.user_id!==me.id)return reply(401,{error:'Registration session expired. Please try again.'});
-    const expectedRpHash=createHash('sha256').update(rpId).digest();
-    if(!ad.rpIdHash.equals(expectedRpHash)||(ad.flags&0x01)===0||(ad.flags&0x04)===0)return reply(400,{error:'Device biometric verification is required to register'});
+    if(b.mode==='native_android'){
+     if(typeof b.challenge!=='string'||b.challenge.length<20)return reply(400,{error:'Biometric registration verification failed'});
+     const consumed=await db.rpc('passkey_consume_challenge',{p_challenge:b.challenge,p_purpose:'register',p_rp_id:rpId});
+     if(!consumed?.found||consumed.user_id!==me.id)return reply(401,{error:'Registration session expired. Please try again.'});
+    }else{
+     const cd=parseClientData(b.clientDataJSON);
+     const ad=parseAuthData(b.authenticatorData);
+     if(!cd||!ad||cd.obj.type!=='webauthn.create'||cd.obj.origin!==requestOrigin||typeof cd.obj.challenge!=='string')return reply(400,{error:'Biometric registration verification failed'});
+     const consumed=await db.rpc('passkey_consume_challenge',{p_challenge:cd.obj.challenge,p_purpose:'register',p_rp_id:rpId});
+     if(!consumed?.found||consumed.user_id!==me.id)return reply(401,{error:'Registration session expired. Please try again.'});
+     const expectedRpHash=createHash('sha256').update(rpId).digest();
+     if(!ad.rpIdHash.equals(expectedRpHash)||(ad.flags&0x01)===0||(ad.flags&0x04)===0)return reply(400,{error:'Device biometric verification is required to register'});
+    }
     const saved=await db.rpc('passkey_register',{p_hash,p_credential_id:b.credentialId,p_public_key_spki:b.publicKeySpki,p_alg:alg,p_kind:kind,p_label:label});
     return reply(201,saved);
    }

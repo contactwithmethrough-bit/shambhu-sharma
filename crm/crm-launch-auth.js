@@ -94,8 +94,11 @@
     const typeLabel = kind === "face" ? "Face ID" : kind === "fingerprint" ? "Fingerprint" : "Passkey";
     return os + " · " + typeLabel;
   }
+  function nativeBioPlugin() {
+    return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.DABiometric ? window.Capacitor.Plugins.DABiometric : null;
+  }
   function webAuthnSupported() {
-    return !!(window.isSecureContext && window.PublicKeyCredential && navigator.credentials && typeof navigator.credentials.get === "function");
+    return !!(nativeBioPlugin() || (window.isSecureContext && window.PublicKeyCredential && navigator.credentials && typeof navigator.credentials.get === "function"));
   }
   function friendlyBioError(err, action) {
     if (!err) return "Biometric " + action + " failed.";
@@ -451,8 +454,9 @@
   async function performBiometricLogin(kind, btn) {
     const faceBtn = document.getElementById("daFaceLoginBtn");
     const fpBtn = document.getElementById("daFpLoginBtn");
-    if (!webAuthnSupported()) {
-      setLoginHint("Biometric sign-in isn't available in this browser/WebView. Sign in with password or use Chrome/Safari/PWA.", true);
+    const nativeBio = nativeBioPlugin();
+    if (!nativeBio && !webAuthnSupported()) {
+      setLoginHint("Update the Android app to enable native Face ID / Fingerprint, or open CRM in Chrome/PWA.", true);
       return;
     }
     const uidInput = document.querySelector('#loginForm input[name="loginId"]');
@@ -465,24 +469,40 @@
 
     try {
       const opts = await crmPost({ action: "passkey_login_options", loginId: enteredId });
-      const pubKeyOpts = {
-        challenge: b64uToBuf(opts.challenge),
-        rpId: opts.rpId,
-        userVerification: "required",
-        timeout: 60000
-      };
-      if (Array.isArray(opts.allowCredentials) && opts.allowCredentials.length > 0) {
-        pubKeyOpts.allowCredentials = opts.allowCredentials.map(id => ({ type: "public-key", id: b64uToBuf(id) }));
+      if (nativeBio) {
+        const res = await nativeBio.authenticate({
+          rpId: opts.rpId,
+          challenge: opts.challenge,
+          title: kind === "face" ? "Face ID Sign In" : "Fingerprint Sign In",
+          subtitle: "Verify to open Digital Adbird CRM"
+        });
+        await crmPost({
+          action: "passkey_login_verify",
+          mode: "native_android",
+          credentialId: res.credentialId,
+          challenge: opts.challenge,
+          signature: res.signature
+        });
+      } else {
+        const pubKeyOpts = {
+          challenge: b64uToBuf(opts.challenge),
+          rpId: opts.rpId,
+          userVerification: "required",
+          timeout: 60000
+        };
+        if (Array.isArray(opts.allowCredentials) && opts.allowCredentials.length > 0) {
+          pubKeyOpts.allowCredentials = opts.allowCredentials.map(id => ({ type: "public-key", id: b64uToBuf(id) }));
+        }
+        const cred = await navigator.credentials.get({ publicKey: pubKeyOpts });
+        if (!cred || !cred.response) throw new Error("No biometric credential returned.");
+        await crmPost({
+          action: "passkey_login_verify",
+          credentialId: bufToB64u(cred.rawId),
+          clientDataJSON: bufToB64u(cred.response.clientDataJSON),
+          authenticatorData: bufToB64u(cred.response.authenticatorData),
+          signature: bufToB64u(cred.response.signature)
+        });
       }
-      const cred = await navigator.credentials.get({ publicKey: pubKeyOpts });
-      if (!cred || !cred.response) throw new Error("No biometric credential returned.");
-      await crmPost({
-        action: "passkey_login_verify",
-        credentialId: bufToB64u(cred.rawId),
-        clientDataJSON: bufToB64u(cred.response.clientDataJSON),
-        authenticatorData: bufToB64u(cred.response.authenticatorData),
-        signature: bufToB64u(cred.response.signature)
-      });
       setLoginHint("Verified — opening workspace…", false);
       finishScanSuccess("Unlocked", () => {
         const retryBtn = document.getElementById("sessionRetry");
@@ -625,9 +645,15 @@
 
   async function loadBiometricStatus() {
     const readOnly = isAuditModeActive();
+    const nativeBio = nativeBioPlugin();
     const supported = webAuthnSupported();
     let platformAvail = false;
-    if (supported && typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === "function") {
+    if (nativeBio && typeof nativeBio.isAvailable === "function") {
+      try {
+        const st = await nativeBio.isAvailable();
+        platformAvail = !!(st && st.available);
+      } catch {}
+    } else if (supported && typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === "function") {
       try { platformAvail = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch {}
     }
 
@@ -660,7 +686,8 @@
   }
 
   async function registerBiometric(kind) {
-    if (!webAuthnSupported()) {
+    const nativeBio = nativeBioPlugin();
+    if (!nativeBio && !webAuthnSupported()) {
       setDialogMsg("Biometric setup isn't supported in this browser/WebView.", "warn");
       return;
     }
@@ -672,45 +699,64 @@
 
     try {
       const opts = await crmPost({ action: "passkey_register_options", kind });
-      const cred = await navigator.credentials.create({
-        publicKey: {
-          challenge: b64uToBuf(opts.challenge),
-          rp: { name: "Digital Adbird CRM", id: opts.rpId },
-          user: {
-            id: b64uToBuf(opts.user.id),
-            name: opts.user.name,
-            displayName: opts.user.displayName
-          },
-          pubKeyCredParams: [
-            { type: "public-key", alg: -7 },
-            { type: "public-key", alg: -257 }
-          ],
-          authenticatorSelection: {
-            authenticatorAttachment: "platform",
-            residentKey: "preferred",
-            userVerification: "required"
-          },
-          timeout: 60000
+      if (nativeBio) {
+        const reg = await nativeBio.register({
+          rpId: opts.rpId,
+          challenge: opts.challenge,
+          title: kind === "face" ? "Setup Face ID" : "Setup Fingerprint",
+          subtitle: "Link your device biometrics to Digital Adbird CRM"
+        });
+        await crmPost({
+          action: "passkey_register_verify",
+          mode: "native_android",
+          credentialId: reg.credentialId,
+          publicKeySpki: reg.publicKeySpki,
+          alg: -7,
+          challenge: opts.challenge,
+          kind,
+          label
+        });
+      } else {
+        const cred = await navigator.credentials.create({
+          publicKey: {
+            challenge: b64uToBuf(opts.challenge),
+            rp: { name: "Digital Adbird CRM", id: opts.rpId },
+            user: {
+              id: b64uToBuf(opts.user.id),
+              name: opts.user.name,
+              displayName: opts.user.displayName
+            },
+            pubKeyCredParams: [
+              { type: "public-key", alg: -7 },
+              { type: "public-key", alg: -257 }
+            ],
+            authenticatorSelection: {
+              authenticatorAttachment: "platform",
+              residentKey: "preferred",
+              userVerification: "required"
+            },
+            timeout: 60000
+          }
+        });
+        if (!cred || !cred.response || typeof cred.response.getPublicKey !== "function") {
+          throw new Error("This browser does not expose passkey public keys. Update Chrome/Safari and retry.");
         }
-      });
-      if (!cred || !cred.response || typeof cred.response.getPublicKey !== "function") {
-        throw new Error("This browser does not expose passkey public keys. Update Chrome/Safari and retry.");
-      }
-      const spki = cred.response.getPublicKey();
-      const alg = cred.response.getPublicKeyAlgorithm();
-      const authData = cred.response.getAuthenticatorData();
-      if (!spki || !authData) throw new Error("Incomplete biometric registration data.");
+        const spki = cred.response.getPublicKey();
+        const alg = cred.response.getPublicKeyAlgorithm();
+        const authData = cred.response.getAuthenticatorData();
+        if (!spki || !authData) throw new Error("Incomplete biometric registration data.");
 
-      await crmPost({
-        action: "passkey_register_verify",
-        credentialId: bufToB64u(cred.rawId),
-        clientDataJSON: bufToB64u(cred.response.clientDataJSON),
-        authenticatorData: bufToB64u(authData),
-        publicKeySpki: bufToB64u(spki),
-        alg,
-        kind,
-        label
-      });
+        await crmPost({
+          action: "passkey_register_verify",
+          credentialId: bufToB64u(cred.rawId),
+          clientDataJSON: bufToB64u(cred.response.clientDataJSON),
+          authenticatorData: bufToB64u(authData),
+          publicKeySpki: bufToB64u(spki),
+          alg,
+          kind,
+          label
+        });
+      }
       if (bioLabelInput) bioLabelInput.value = "";
       finishScanSuccess("Saved", () => {
         setDialogMsg((kind === "face" ? "Face ID" : "Fingerprint") + " registered! Next time you can sign in directly from the login screen.", "ok");
