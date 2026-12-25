@@ -522,3 +522,92 @@ html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]:has(>.r
  html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .r535-action{gap:4px!important;padding:6px 5px!important;font-size:11px!important}
  html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]:has(>.r535-payment-head) .ap2-filters{gap:4px!important}
 }
+
+/* R536: one inset focus ring on the Payment History search surface. */
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]:has(>.r535-payment-head) .ap2-search:focus-within{
+ outline:none!important;border-color:#3768ad!important;box-shadow:inset 0 0 0 1px #3768ad!important;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]:has(>.r535-payment-head) .ap2-search :is(input,.ap2-searchbox):is(:focus,:focus-visible,:focus-within){
+ outline:none!important;outline-offset:0!important;box-shadow:none!important;border:0!important;background:transparent!important;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]:has(>.r535-payment-head) .ap2-search .ap2-searchbutton:focus-visible{
+ outline:2px solid #3768ad!important;outline-offset:-3px!important;
+}
+
+/* R536: reuse the compact Payment History heading and the approved rich blue palette. */
+html:root body.da1573 #workspaceContent #coreBody#coreBody>.r535-payment-head.r533-analytics-header{
+ display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;
+ align-items:center!important;gap:8px!important;padding:0!important;margin:0 0 9px!important;
+ background:transparent!important;border:0!important;box-shadow:none!important;min-width:0!important;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody>.r533-analytics-header .r535-heading{display:grid!important;gap:3px!important;min-width:0!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody>.r533-analytics-header .r535-title{
+ font-size:15px!important;font-weight:650!important;line-height:1.3!important;letter-spacing:0!important;color:var(--text,#111722)!important;-webkit-text-fill-color:currentColor!important;margin:0!important;padding:0!important;overflow-wrap:anywhere!important;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody>.r533-analytics-header .r535-context{font-size:12px!important;font-weight:400!important;line-height:1.3!important;color:var(--text,#111722)!important;-webkit-text-fill-color:currentColor!important;margin:0!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody>.r533-analytics-header .r535-refresh{
+ display:grid!important;place-items:center!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;padding:0!important;margin:0!important;border:1px solid var(--border,#d2d6db)!important;border-radius:12px!important;background:var(--panel,#fff)!important;color:var(--text,#182335)!important;box-shadow:none!important;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody>.r533-analytics-header .r535-refresh svg{width:17px!important;height:17px!important;stroke:currentColor!important;color:inherit!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody .r534-scope{
+ background:linear-gradient(135deg,#8cc9f6 0%,#5ca3e1 53%,#4d8dcb 100%)!important;border-color:#568dba!important;color:#102b49!important;box-shadow:inset 0 1px 0 #ffffff50!important;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody .r534-scope :is(label,small){color:#102b49!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody .r534-scope label{font-weight:700!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody .r534-scope select{background:#fff!important;color:#152b45!important;-webkit-text-fill-color:#152b45!important;border-color:#81a9cb!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody .r534-analytics-body .r533-analytics{
+ background:linear-gradient(135deg,#90cdf8 0%,#6badde 43%,#518fcb 100%)!important;border-color:#538bc0!important;box-shadow:inset 0 1px 0 #ffffff50!important;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody .r534-analytics-body .r533-analytics-title{color:#102c4b!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody .r534-analytics-body .r533-analytics-title .approved-icon{background:linear-gradient(135deg,#38699e,#244a76)!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody .r534-analytics-body .v2-record-payment{margin:0!important}
+
+/* On actual touch phones, existing da90 pull-to-refresh handles route refresh.
+   Desktop (including narrow mouse/keyboard windows) retains the button. */
+@media(max-width:800px) and (pointer:coarse), (max-width:800px) and (hover:none){
+ html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]>.r535-payment-head,
+ html:root body.da1573 #workspaceContent #coreBody#coreBody>.r535-payment-head.r533-analytics-header{grid-template-columns:minmax(0,1fr)!important}
+ html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]>.r535-payment-head>.r535-refresh,
+ html:root body.da1573 #workspaceContent #coreBody#coreBody>.r533-analytics-header>.r535-refresh,
+ html:root body.da1573 #workspaceContent :is(#coreBody#coreBody,#dashboardBody#dashboardBody) button:is([data-refresh="true"],[aria-label="Refresh"],[aria-label="Refresh project"],.r4c3-refresh):not(:is(dialog *,[role="dialog"] *)){display:none!important}
+}
+
+/* R536 shared Customer Details-style payment filter cards: 3 + 3 + 2 full-width. */
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]:has(>.r535-payment-head) .ap2-filters{
+ display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;
+ padding:4px!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;
+ overflow:visible!important;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]:has(>.r535-payment-head) .ap2-filters .ap2-filter{
+ --r536-fill:var(--ap-blue);--r536-ink:var(--ap-blue-ink);
+ display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:5px!important;
+ width:100%!important;min-width:0!important;max-width:100%!important;min-height:52px!important;height:auto!important;
+ border:1px solid transparent!important;border-radius:12px!important;padding:7px 3px!important;margin:0!important;
+ font-size:clamp(11px,3.2vw,13px)!important;font-weight:650!important;line-height:1.2!important;text-align:center!important;
+ white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important;
+ background:var(--r536-fill)!important;color:var(--r536-ink)!important;-webkit-text-fill-color:currentColor!important;
+ box-shadow:none!important;outline-offset:1px!important;box-sizing:border-box!important;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]:has(>.r535-payment-head) .ap2-filter[data-filter="paid"]{--r536-fill:var(--ap-green);--r536-ink:var(--ap-green-ink)}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]:has(>.r535-payment-head) .ap2-filter[data-filter="partial"]{--r536-fill:var(--ap-violet);--r536-ink:var(--ap-violet-ink)}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]:has(>.r535-payment-head) .ap2-filter[data-filter="overdue"]{--r536-fill:var(--ap-rose);--r536-ink:var(--ap-rose-ink)}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]:has(>.r535-payment-head) .ap2-filter[data-filter="held"]{--r536-fill:var(--ap-gold);--r536-ink:var(--ap-gold-ink)}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]:has(>.r535-payment-head) .ap2-filter[data-filter="promise"]{--r536-fill:var(--ap-blue);--r536-ink:var(--ap-blue-ink)}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]:has(>.r535-payment-head) .ap2-filter[data-filter="corrections"]{--r536-fill:var(--ap-mint);--r536-ink:var(--ap-mint-ink)}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]:has(>.r535-payment-head) .ap2-filter[data-filter="noServices"]{--r536-fill:var(--ap-neutral);--r536-ink:var(--ap-neutral-ink)}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]:has(>.r535-payment-head) .ap2-filters .ap2-filter:is([data-filter="corrections"],[data-filter="noServices"]){
+ grid-column:1/-1!important;flex-direction:row!important;min-height:38px!important;height:38px!important;gap:6px!important;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]:has(>.r535-payment-head) .ap2-filters .ap2-filter[aria-pressed="true"]{
+ background:var(--r536-fill)!important;color:var(--r536-ink)!important;outline:2px solid var(--ap-primary2)!important;outline-offset:1px!important;
+ border-color:var(--ap-surface)!important;box-shadow:none!important;font-weight:680!important;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]:has(>.r535-payment-head) .ap2-filters .ap2-filter:focus-visible{
+ outline:2px solid var(--ap-primary2)!important;outline-offset:1px!important;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]:has(>.r535-payment-head) .ap2-filters .ap2-filter .approved-icon{
+ width:21px!important;height:21px!important;min-width:21px!important;flex:0 0 21px!important;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]:has(>.r535-payment-head) .ap2-filters .ap2-filter svg{
+ width:21px!important;height:21px!important;stroke-width:1.7!important;color:inherit!important;stroke:currentColor!important;
+}
