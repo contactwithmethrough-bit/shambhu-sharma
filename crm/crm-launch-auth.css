@@ -1,0 +1,306 @@
+/* Digital Adbird CRM — Launch Splash (Zoom-Through) + Mecha AI Visor Login Scan
+   Additive, CSP-safe, zero card color/saturation changes. */
+
+/* ================= 1. C · ZOOM-THROUGH APP OPENING SPLASH ================= */
+#daLaunchSplash {
+  position: fixed;
+  inset: 0;
+  z-index: 11000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background:
+    radial-gradient(circle at 18% 18%, rgba(37, 99, 235, 0.09), transparent 50%),
+    radial-gradient(circle at 84% 82%, rgba(233, 0, 172, 0.08), transparent 50%),
+    #ffffff;
+  color: #111827;
+  opacity: 1;
+  transition: opacity 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: auto;
+  will-change: opacity;
+}
+#daLaunchSplash.da-splash-exit {
+  opacity: 0;
+  pointer-events: none;
+}
+#daLaunchSplash .da-splash-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  transform: scale3d(1, 1, 1);
+  opacity: 1;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease;
+  will-change: transform, opacity;
+}
+#daLaunchSplash.da-splash-exit .da-splash-stage {
+  transform: scale3d(1.34, 1.34, 1);
+  opacity: 0;
+}
+#daLaunchSplash .da-splash-tile {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  border-radius: 23px;
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 55%, #c026d3 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 18px 38px -12px rgba(79, 70, 229, 0.45), inset 0 1px 0 rgba(255,255,255,0.34);
+  animation: daSplashLogoIn 480ms cubic-bezier(0.22, 1.24, 0.46, 1) both;
+}
+#daLaunchSplash .da-splash-tile svg {
+  width: 42px;
+  height: 42px;
+}
+#daLaunchSplash .da-splash-ring {
+  position: absolute;
+  inset: -10px;
+  border-radius: 29px;
+  border: 2px solid rgba(99, 102, 241, 0.34);
+  opacity: 0;
+  animation: daSplashRing 1.3s 160ms ease-out infinite;
+  pointer-events: none;
+}
+#daLaunchSplash .da-splash-word {
+  text-align: center;
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  line-height: 1.1;
+  color: #0f172a;
+  animation: daSplashRise 380ms 120ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+#daLaunchSplash .da-splash-word span {
+  color: #e900ac;
+}
+#daLaunchSplash .da-splash-sub {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  margin-top: 3px;
+}
+#daLaunchSplash .da-splash-track {
+  width: 146px;
+  height: 3.5px;
+  border-radius: 999px;
+  background: #e5e7eb;
+  overflow: hidden;
+  animation: daSplashRise 340ms 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+#daLaunchSplash .da-splash-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #2563eb, #6366f1, #e900ac);
+  transform-origin: left;
+  transform: scaleX(0.08);
+  transition: transform 950ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+#daLaunchSplash.da-splash-loading .da-splash-fill {
+  transform: scaleX(0.78);
+}
+#daLaunchSplash.da-splash-ready .da-splash-fill {
+  transform: scaleX(1);
+  transition-duration: 240ms;
+}
+
+@keyframes daSplashLogoIn {
+  from { opacity: 0; transform: scale3d(0.76, 0.76, 1) translate3d(0, 10px, 0); }
+  to   { opacity: 1; transform: scale3d(1, 1, 1) translate3d(0, 0, 0); }
+}
+@keyframes daSplashRise {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes daSplashRing {
+  0%   { opacity: 0.7; transform: scale3d(0.92, 0.92, 1); }
+  100% { opacity: 0;   transform: scale3d(1.3, 1.3, 1); }
+}
+
+/* Dark / Co theme adaptation for splash */
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daLaunchSplash {
+  background:
+    radial-gradient(circle at 18% 18%, rgba(59, 130, 246, 0.22), transparent 52%),
+    radial-gradient(circle at 84% 82%, rgba(168, 85, 247, 0.2), transparent 52%),
+    #0c101d;
+  color: #f8fafc;
+}
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daLaunchSplash .da-splash-word {
+  color: #f8fafc;
+}
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daLaunchSplash .da-splash-sub {
+  color: #94a3b8;
+}
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daLaunchSplash .da-splash-track {
+  background: rgba(255,255,255,0.14);
+}
+
+/* ================= 2. F2 · MECHA AI VISOR LOGIN SCAN POPUP ================= */
+#daFaceScanBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(6, 10, 20, 0.56);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms ease;
+}
+#daFaceScanBackdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+#daFaceScanBackdrop.expand {
+  background: rgba(6, 10, 20, 0.88);
+}
+
+#daFaceScanModal {
+  width: 236px;
+  padding: 26px 20px 20px;
+  border-radius: 30px;
+  background: #0c0f14;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: 0 28px 64px -10px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  transform: scale3d(0.88, 0.88, 1) translate3d(0, 12px, 0);
+  opacity: 0;
+  transition: transform 280ms cubic-bezier(0.25, 1.2, 0.5, 1), opacity 200ms ease, background 240ms ease, border-color 240ms ease, box-shadow 240ms ease;
+  backface-visibility: hidden;
+}
+#daFaceScanBackdrop.open #daFaceScanModal {
+  opacity: 1;
+  transform: scale3d(1, 1, 1) translate3d(0, 0, 0);
+}
+#daFaceScanBackdrop.expand #daFaceScanModal {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  transform: scale3d(1.12, 1.12, 1);
+}
+
+#daFaceScanModal .da-face-stage {
+  position: relative;
+  width: 146px;
+  height: 146px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#daFaceScanModal .da-brk {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border-color: #4ade80;
+  border-style: solid;
+  pointer-events: none;
+  transition: opacity 220ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+#daFaceScanModal .da-b-tl { top: 0; left: 0; border-width: 3px 0 0 3px; border-top-left-radius: 15px; }
+#daFaceScanModal .da-b-tr { top: 0; right: 0; border-width: 3px 3px 0 0; border-top-right-radius: 15px; }
+#daFaceScanModal .da-b-bl { bottom: 0; left: 0; border-width: 0 0 3px 3px; border-bottom-left-radius: 15px; }
+#daFaceScanModal .da-b-br { bottom: 0; right: 0; border-width: 0 3px 3px 0; border-bottom-right-radius: 15px; }
+
+#daFaceScanModal .da-face-canvas {
+  width: 144px;
+  height: 144px;
+  display: block;
+  transition: opacity 200ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#daFaceScanModal .da-face-ring {
+  position: absolute;
+  width: 112px;
+  height: 112px;
+  opacity: 0;
+  transform: scale3d(0.76, 0.76, 1);
+  pointer-events: none;
+  transition: opacity 200ms ease, transform 280ms cubic-bezier(0.25, 1.2, 0.5, 1);
+}
+#daFaceScanModal .da-rfg {
+  fill: none;
+  stroke: #4ade80;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 301.6;
+  stroke-dashoffset: 301.6;
+  transition: stroke-dashoffset 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+#daFaceScanModal .da-chk {
+  fill: none;
+  stroke: #4ade80;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 42;
+  stroke-dashoffset: 42;
+}
+#daFaceScanBackdrop.unlocked .da-face-canvas {
+  opacity: 0;
+  transform: scale3d(0.84, 0.84, 1);
+}
+#daFaceScanBackdrop.unlocked .da-brk {
+  opacity: 0;
+  transform: scale3d(0.72, 0.72, 1);
+}
+#daFaceScanBackdrop.unlocked .da-face-ring {
+  opacity: 1;
+  transform: scale3d(1, 1, 1);
+}
+#daFaceScanBackdrop.unlocked .da-rfg {
+  stroke-dashoffset: 0;
+}
+#daFaceScanBackdrop.unlocked .da-chk {
+  animation: daFaceChk 300ms 190ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes daFaceChk {
+  to { stroke-dashoffset: 0; }
+}
+
+#daFaceScanStatus {
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.01em;
+  transition: opacity 180ms ease;
+}
+#daFaceScanBackdrop.expand #daFaceScanStatus {
+  opacity: 0;
+}
+
+/* Error shake on login card */
+#login.da-login-shake {
+  animation: daLoginShake 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+@keyframes daLoginShake {
+  10%, 90% { transform: translate3d(-4px, 0, 0); }
+  20%, 80% { transform: translate3d(6px, 0, 0); }
+  30%, 50%, 70% { transform: translate3d(-7px, 0, 0); }
+  40%, 60% { transform: translate3d(7px, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #daLaunchSplash,
+  #daLaunchSplash .da-splash-stage,
+  #daLaunchSplash .da-splash-tile,
+  #daLaunchSplash .da-splash-ring,
+  #daLaunchSplash .da-splash-word,
+  #daLaunchSplash .da-splash-track,
+  #daLaunchSplash .da-splash-fill,
+  #daFaceScanBackdrop,
+  #daFaceScanModal,
+  #daFaceScanModal .da-chk,
+  #login.da-login-shake {
+    animation: none !important;
+    transition: none !important;
+  }
+}
