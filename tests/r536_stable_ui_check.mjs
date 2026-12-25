@@ -33,7 +33,7 @@ assert.match(css,/@media\(max-width:800px\) and \(pointer:coarse\)/);
 assert.match(css,/button:is\(\[data-refresh="true"\],[^}]+display:none!important/);
 assert.match(js,/await runRead\(\(\)=>da90RefreshCurrent\(g.frame\)\)/);
 assert.match(html,/crm\.js\?v=r536-stable-analytics-1/);
-assert.match(html,/crm-master-ui\.css\?v=r537-theme-contrast-1/);
+assert.match(html,/crm-master-ui\.css\?v=r538-master-colour-1/);
 console.log('PASS: translation-only route motion, no dashboard back animation, scoped dashboard resume, compact analytics/leaderboard header, inset search focus, approved palettes, desktop refresh and touch pull wiring, no duplicate overdue banner.');
 
 const filterSrc=js.slice(js.indexOf('function r532PaymentFilters('),js.indexOf('async function drawList('));

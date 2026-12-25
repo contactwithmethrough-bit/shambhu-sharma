@@ -3,7 +3,7 @@ import fs from 'node:fs';
 const css=fs.readFileSync('crm/crm-master-ui.css','utf8');
 const html=fs.readFileSync('crm/index.html','utf8');
 const source=css.slice(css.indexOf('/* R537 —'));
-assert.match(html,/crm-master-ui\.css\?v=r537-theme-contrast-1/);
+assert.match(html,/crm-master-ui\.css\?v=r538-master-colour-1/);
 assert.match(source,/--r537-kpi-radius:18px;--r537-kpi-min:98px;--r537-kpi-gap:10px/);
 assert.match(source,/\.r534-kpis>\.v2-card\{[^}]*min-height:var\(--r537-kpi-min\)/);
 assert.match(source,/\.r534-kpi-hero\{[^}]*--r534-a:var\(--da74-pay-a\);--r534-b:var\(--da74-pay-b\)/);

@@ -857,3 +857,50 @@ html:root:not([data-da77-theme="co"]){--da74-pay-a:#0e8057}
 html:root body.da1573 #workspaceContent #coreBody#coreBody .r534-analytics-body .r533-chart-content :is(.r533-donut-center strong,.r533-legend-item strong,.r533-month-row strong){
  color:var(--r537-graph-ink)!important;-webkit-text-fill-color:currentColor!important;
 }
+
+/* R538 — shared Business Overview colour palette; no geometry or routing changes. */
+html:root {
+ --r538-sky-fill:linear-gradient(145deg,var(--da74-sky-a),var(--da74-sky-b));--r538-sky-ink:var(--da74-sky-ink);
+ --r538-mint-fill:linear-gradient(145deg,var(--da74-mint-a),var(--da74-mint-b));--r538-mint-ink:var(--da74-mint-ink);
+ --r538-rose-fill:linear-gradient(145deg,var(--da74-rose-a),var(--da74-rose-b));--r538-rose-ink:var(--da74-rose-ink);
+ --r538-gold-fill:linear-gradient(145deg,var(--da74-gold-a),var(--da74-gold-b));--r538-gold-ink:var(--da74-gold-ink);
+ --r538-due-fill:linear-gradient(145deg,var(--da74-due-a),var(--da74-due-b));--r538-due-ink:#fff;
+ --r538-neutral-fill:linear-gradient(145deg,#b3c3d3,#8ca1b7);--r538-neutral-ink:#1c3249;
+}
+html:root:is([data-da77-theme="dark"],[data-da77-theme="co"]){--r538-neutral-fill:var(--ap-neutral);--r538-neutral-ink:var(--ap-neutral-ink)}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]:has(>.r535-payment-head) .ap2-filters .ap2-filter[data-filter="all"]{--r536-fill:var(--r538-sky-fill);--r536-ink:var(--r538-sky-ink)}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]:has(>.r535-payment-head) .ap2-filters .ap2-filter[data-filter="paid"]{--r536-fill:var(--r538-mint-fill);--r536-ink:var(--r538-mint-ink)}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]:has(>.r535-payment-head) .ap2-filters .ap2-filter[data-filter="partial"]{--r536-fill:var(--r538-due-fill);--r536-ink:var(--r538-due-ink)}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]:has(>.r535-payment-head) .ap2-filters .ap2-filter[data-filter="overdue"]{--r536-fill:var(--r538-rose-fill);--r536-ink:var(--r538-rose-ink)}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]:has(>.r535-payment-head) .ap2-filters .ap2-filter[data-filter="held"]{--r536-fill:var(--r538-gold-fill);--r536-ink:var(--r538-gold-ink)}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]:has(>.r535-payment-head) .ap2-filters .ap2-filter[data-filter="promise"]{--r536-fill:var(--r538-sky-fill);--r536-ink:var(--r538-sky-ink)}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]:has(>.r535-payment-head) .ap2-filters .ap2-filter[data-filter="corrections"]{--r536-fill:var(--r538-mint-fill);--r536-ink:var(--r538-mint-ink)}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]:has(>.r535-payment-head) .ap2-filters .ap2-filter[data-filter="noServices"]{--r536-fill:var(--r538-neutral-fill);--r536-ink:var(--r538-neutral-ink)}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]:has(>.r535-payment-head) .r535-new{background:var(--r538-sky-fill)!important;color:var(--r538-sky-ink)!important;border-color:var(--ap-blue-edge)!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"]:has(>.r535-payment-head) .r535-analytics{background:var(--r538-due-fill)!important;color:var(--r538-due-ink)!important;border-color:var(--ap-violet-edge)!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .sw-sidebar .ap2-nav-item[data-sw-tab="overview"]{--r538-nav-fill:var(--r538-sky-fill);--r538-nav-ink:var(--r538-sky-ink)}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .sw-sidebar .ap2-nav-item[data-sw-tab="customer"]{--r538-nav-fill:var(--r538-gold-fill);--r538-nav-ink:var(--r538-gold-ink)}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .sw-sidebar .ap2-nav-item[data-sw-tab="payments"]{--r538-nav-fill:var(--r538-mint-fill);--r538-nav-ink:var(--r538-mint-ink)}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .sw-sidebar .ap2-nav-item[data-sw-tab="services"]{--r538-nav-fill:var(--r538-mint-fill);--r538-nav-ink:var(--r538-mint-ink)}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .sw-sidebar .ap2-nav-item[data-sw-tab="team"]{--r538-nav-fill:var(--r538-rose-fill);--r538-nav-ink:var(--r538-rose-ink)}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .sw-sidebar .ap2-nav-item[data-sw-tab="work"]{--r538-nav-fill:var(--r538-sky-fill);--r538-nav-ink:var(--r538-sky-ink)}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .sw-sidebar .ap2-nav-item[data-sw-tab="tracking"]{--r538-nav-fill:var(--r538-due-fill);--r538-nav-ink:var(--r538-due-ink)}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .sw-sidebar .ap2-nav-item[data-sw-tab],
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .sw-sidebar .ap2-nav-item[data-sw-tab][aria-current="page"]{background:var(--r538-nav-fill)!important;color:var(--r538-nav-ink)!important;-webkit-text-fill-color:currentColor!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .sw-sidebar .ap2-nav-item[data-sw-tab] :is(span,svg){color:inherit!important;-webkit-text-fill-color:currentColor!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"]{
+ --cp527-blue:var(--r538-sky-fill)!important;--cp527-blue-ink:var(--r538-sky-ink)!important;
+ --cp527-gold:var(--r538-gold-fill)!important;--cp527-gold-ink:var(--r538-gold-ink)!important;
+ --cp527-violet:var(--r538-due-fill)!important;--cp527-violet-ink:var(--r538-due-ink)!important;
+ --cp527-mint:var(--r538-mint-fill)!important;--cp527-mint-ink:var(--r538-mint-ink)!important;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .cw29-symbol{color:var(--cp527-ink)!important;-webkit-text-fill-color:currentColor!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] :is(.dp-group,.cp-card,.r5-work-card,.r530-tracking-service,.r5-receipt-card,.r5-pay-hero):is([data-r530-tone="blue"],[data-r530-tone="sky"]){--r530-bg:var(--r538-sky-fill)!important;--r530-ink:var(--r538-sky-ink)!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] :is(.dp-group,.cp-card,.r5-work-card,.r530-tracking-service,.r5-receipt-card,.r5-pay-hero):is([data-r530-tone="gold"],[data-r530-tone="amber"]){--r530-bg:var(--r538-gold-fill)!important;--r530-ink:var(--r538-gold-ink)!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] :is(.dp-group,.cp-card,.r5-work-card,.r530-tracking-service,.r5-receipt-card,.r5-pay-hero):is([data-r530-tone="purple"],[data-r530-tone="indigo"]){--r530-bg:var(--r538-due-fill)!important;--r530-ink:var(--r538-due-ink)!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] :is(.dp-group,.cp-card,.r5-work-card,.r530-tracking-service,.r5-receipt-card,.r5-pay-hero):is([data-r530-tone="mint"],[data-r530-tone="green"],[data-r530-tone="cyan"]){--r530-bg:var(--r538-mint-fill)!important;--r530-ink:var(--r538-mint-ink)!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] #paymentLedger [data-r530-tone] .r5-kv-cell{background:var(--cp527-surface)!important;color:var(--cp527-ink)!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] #paymentLedger [data-r530-tone] .r5-kv-cell :is(small,strong){color:var(--cp527-ink)!important;-webkit-text-fill-color:currentColor!important}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] [data-r530-tone] .dp-kpi:not(.dp-paid) .dp-label{color:inherit!important;-webkit-text-fill-color:currentColor!important}
+/* Remove only the redundant scope caption, keeping its exact layout box and margins. */
+html:root body.da1573 #workspaceContent #coreBody#coreBody:has(>.r534-scope) .r534-analytics-body > .r534-analytics-note:first-child{visibility:hidden!important}
