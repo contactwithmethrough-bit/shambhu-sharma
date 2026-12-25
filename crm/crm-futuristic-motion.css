@@ -1,0 +1,420 @@
+/* Digital Adbird CRM — Futuristic Motion Layer (Additive Only)
+   ZERO card color, gradient, or saturation changes.
+   Adds live clock telemetry, universal touch/click ripple + rebound,
+   universal save animation toast, holographic page transition sweep,
+   and futuristic staggered opening animation for Campaign Performance Cards. */
+
+/* ---------- 1. Holographic Top Scan Line ---------- */
+#daFxScanBar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  z-index: 9998;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(-100%, 0, 0);
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.2) 20%, rgba(255,255,255,0.92) 50%, rgba(167,139,250,0.85) 70%, transparent 100%);
+  box-shadow: 0 0 12px rgba(255,255,255,0.45);
+}
+#daFxScanBar.da-fx-scan-fire {
+  animation: daFxScanSweep 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes daFxScanSweep {
+  0%   { opacity: 0; transform: translate3d(-100%, 0, 0); }
+  18%  { opacity: 1; }
+  75%  { opacity: 1; transform: translate3d(0%, 0, 0); }
+  100% { opacity: 0; transform: translate3d(100%, 0, 0); }
+}
+
+/* ---------- 2. Futuristic Live Deadline Clock (Preserves Card Colors) ---------- */
+html body.da1573 #workspaceContent .da1573-deadline .da-fx-clock-wrap {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  margin: 0 auto;
+  pointer-events: none;
+}
+@media (min-width: 801px) {
+  html body.da1573 #workspaceContent .da1573-deadline .da-fx-clock-wrap {
+    width: 54px;
+    height: 54px;
+    flex-basis: 54px;
+  }
+}
+html body.da1573 #workspaceContent .da1573-deadline .da-fx-clock-aura {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,0.28) 0%, transparent 70%);
+  animation: daFxAuraPulse 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+html body.da1573 #workspaceContent .da1573-deadline .da-fx-clock-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,0.22));
+}
+.da-fx-clock-outer {
+  transform-origin: 32px 32px;
+  animation: daFxSpinCW 22s linear infinite;
+}
+.da-fx-clock-inner {
+  transform-origin: 32px 32px;
+  animation: daFxSpinCCW 9.5s linear infinite;
+}
+.da-fx-clock-sec {
+  transform-origin: 32px 32px;
+  transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.da-fx-clock-min,
+.da-fx-clock-hour {
+  transform-origin: 32px 32px;
+}
+html body.da1573 #workspaceContent .da1573-deadline .da-fx-live-ist {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 1px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.14);
+  border: 1px solid rgba(255,255,255,0.22);
+  color: rgba(255,255,255,0.96);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+html body.da1573 #workspaceContent .da1573-deadline .da-fx-live-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ffffff;
+  animation: daFxDotBlink 1.6s ease-in-out infinite;
+}
+@keyframes daFxSpinCW  { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes daFxSpinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+@keyframes daFxAuraPulse {
+  0%, 100% { transform: scale(0.92); opacity: 0.42; }
+  50%      { transform: scale(1.16); opacity: 0.85; }
+}
+@keyframes daFxDotBlink {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.35; transform: scale(0.75); }
+}
+
+/* ---------- 3. Live Subtle Ambient Pulse on Live KPI / Verified Progress ---------- */
+html body.da1573 #workspaceContent .da1573-verified progress,
+html body.da1573 #workspaceContent .da1573-verified .d-progress > span {
+  position: relative;
+}
+@keyframes daFxLiveCardPulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.88; }
+}
+html body.da1573 #workspaceContent .d-statusbar > button.campaign-status-card[data-tone="green"] .campaign-metric-value,
+html body.da1573 #workspaceContent .da1573-overview-kpis > .da1573-tone-sky .da1573-value {
+  animation: daFxLiveCardPulse 2.8s ease-in-out infinite;
+}
+
+/* Subtle continuous glass sheen only on deadline & verified hero cards (pure white glint, no color change) */
+html body.da1573 #workspaceContent .da1573-overview-pair > :is(.da1573-verified, .da1573-deadline) {
+  position: relative !important;
+  overflow: hidden !important;
+}
+html body.da1573 #workspaceContent .da1573-overview-pair > :is(.da1573-verified, .da1573-deadline)::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -75%;
+  width: 50%;
+  background: linear-gradient(105deg, transparent 15%, rgba(255,255,255,0.16) 50%, transparent 85%);
+  transform: skewX(-18deg);
+  pointer-events: none;
+  z-index: 1;
+  animation: daFxHeroGlint 7.5s ease-in-out infinite;
+}
+html body.da1573 #workspaceContent .da1573-overview-pair > .da1573-deadline::after {
+  animation-delay: 3.7s;
+}
+@keyframes daFxHeroGlint {
+  0%, 78% { transform: translate3d(0, 0, 0) skewX(-18deg); opacity: 0; }
+  82%     { opacity: 1; }
+  100%    { transform: translate3d(420%, 0, 0) skewX(-18deg); opacity: 0; }
+}
+
+/* ---------- 4. Universal Click / Touch Ripple + Spring Rebound ---------- */
+.da-fx-ripple-host {
+  position: relative;
+  overflow: hidden;
+}
+.da-fx-ripple {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(255,255,255,0.62) 0%, rgba(255,255,255,0.20) 48%, transparent 74%);
+  transform: translate(-50%, -50%) scale(0);
+  pointer-events: none;
+  z-index: 6;
+  animation: daFxRippleOut 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+@keyframes daFxRippleOut {
+  to {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+  }
+}
+
+.da-fx-tap-rebound {
+  animation: daFxRebound 420ms cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+  will-change: transform;
+}
+@keyframes daFxRebound {
+  0%   { transform: scale(0.955); }
+  48%  { transform: scale(1.018); }
+  100% { transform: scale(1); }
+}
+
+/* Subtle saving pulse on submitted form buttons */
+button.da-fx-saving {
+  position: relative;
+  overflow: hidden;
+  pointer-events: none;
+}
+button.da-fx-saving::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,0.34) 50%, transparent 80%);
+  transform: translate3d(-100%, 0, 0);
+  animation: daFxSavingShimmer 850ms linear infinite;
+}
+@keyframes daFxSavingShimmer {
+  to { transform: translate3d(100%, 0, 0); }
+}
+
+/* ---------- 5. Futuristic Page / Section Opening Animation ---------- */
+.da-fx-page-enter {
+  animation: daFxPageIn 440ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+  transform-origin: 50% 18px;
+  will-change: transform, opacity;
+}
+@keyframes daFxPageIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.975);
+    filter: blur(5px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+}
+
+/* ---------- 6. Futuristic Campaign Performance Cards Opening Animation ---------- */
+/* Preserves exact cards, layout, pagination, and colors — only animates entry! */
+html body.da1573 #workspaceContent #dashboard .d-campaign-preview #da1576-campaign-performance:not([hidden]).da-fx-reveal-open {
+  animation: daFxDrawerUnfold 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: top center;
+}
+@keyframes daFxDrawerUnfold {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.975);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+html body.da1573 #workspaceContent #dashboard .d-campaign-preview .pf-campaign-row.da-fx-card-enter {
+  overflow: hidden !important;
+  opacity: 0;
+  animation: daFxCampaignCardIn 540ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: calc(var(--da-fx-i, 0) * 70ms);
+  transform-origin: center top;
+  will-change: transform, opacity;
+}
+@keyframes daFxCampaignCardIn {
+  0% {
+    opacity: 0;
+    transform: perspective(900px) translate3d(0, 26px, 0) scale(0.94) rotateX(6deg);
+    filter: blur(5px);
+  }
+  65% {
+    opacity: 1;
+    transform: perspective(900px) translate3d(0, -2px, 0) scale(1.008) rotateX(0deg);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(900px) translate3d(0, 0, 0) scale(1) rotateX(0deg);
+    filter: blur(0);
+  }
+}
+
+/* Futuristic subtle sheen pass on newly opened campaign card */
+html body.da1573 #workspaceContent #dashboard .d-campaign-preview .pf-campaign-row.da-fx-card-enter::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(108deg, transparent 20%, rgba(255,255,255,0.28) 50%, transparent 80%);
+  transform: translate3d(-120%, 0, 0);
+  animation: daFxCardSweep 760ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: calc(var(--da-fx-i, 0) * 70ms + 120ms);
+}
+@keyframes daFxCardSweep {
+  to { transform: translate3d(130%, 0, 0); }
+}
+
+/* Ensure the reveal container & pagination footer animate smoothly too */
+html body.da1573 #workspaceContent #dashboard .d-campaign-preview .da1576-footer.da-fx-card-enter {
+  opacity: 0;
+  animation: daFxFooterIn 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: 140ms;
+}
+@keyframes daFxFooterIn {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+/* Subtle press feedback on Show Campaign Performance Cards button */
+html body.da1573 #workspaceContent #dashboard .d-campaign-preview button.da1576-reveal {
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 180ms ease;
+}
+
+/* ---------- 7. Universal Futuristic Save Animation Toast ---------- */
+#daFxSaveToast {
+  position: fixed;
+  left: 50%;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(90vw, 340px);
+  padding: 10px 16px 10px 12px;
+  border-radius: 999px;
+  background: rgba(16, 22, 34, 0.90);
+  color: #ffffff;
+  border: 1px solid rgba(255,255,255,0.18);
+  box-shadow: 0 18px 40px -12px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.18);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(-50%, -22px, 0) scale(0.86);
+  transition: transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 260ms ease;
+}
+#daFxSaveToast.da-fx-show {
+  opacity: 1;
+  transform: translate3d(-50%, 0, 0) scale(1);
+}
+#daFxSaveToast .da-fx-check-circle {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #10b981, #059669);
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.55);
+}
+#daFxSaveToast .da-fx-check-svg {
+  width: 15px;
+  height: 15px;
+}
+#daFxSaveToast .da-fx-check-path {
+  stroke: #ffffff;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+}
+#daFxSaveToast.da-fx-show .da-fx-check-path {
+  animation: daFxCheckDraw 420ms 140ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes daFxCheckDraw {
+  to { stroke-dashoffset: 0; }
+}
+#daFxSaveToast .da-fx-save-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#daFxSaveToast .da-fx-toast-bar {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #34d399, #a78bfa);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+#daFxSaveToast.da-fx-show .da-fx-toast-bar {
+  animation: daFxToastTimer 2350ms linear forwards;
+}
+@keyframes daFxToastTimer {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+
+/* Override the older performance layer rule that suppressed hover/active transform on mobile */
+@media (hover: none), (pointer: coarse) {
+  html.mlg-enabled.hv-enabled body.da1573 #workspaceContent .da-fx-tap-rebound {
+    animation: daFxRebound 420ms cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+  }
+}
+
+/* Respect accessibility reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  #daFxScanBar,
+  .da-fx-clock-outer,
+  .da-fx-clock-inner,
+  .da-fx-clock-aura,
+  .da-fx-live-dot,
+  .da-fx-ripple,
+  .da-fx-tap-rebound,
+  .da-fx-page-enter,
+  .da-fx-card-enter,
+  .da-fx-reveal-open,
+  html body.da1573 #workspaceContent .da1573-overview-pair > :is(.da1573-verified, .da1573-deadline)::after,
+  html body.da1573 #workspaceContent .d-statusbar > button.campaign-status-card[data-tone="green"] .campaign-metric-value,
+  html body.da1573 #workspaceContent .da1573-overview-kpis > .da1573-tone-sky .da1573-value,
+  #daFxSaveToast,
+  #daFxSaveToast .da-fx-check-path,
+  #daFxSaveToast .da-fx-toast-bar,
+  button.da-fx-saving::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  html body.da1573 #workspaceContent #dashboard .d-campaign-preview .pf-campaign-row.da-fx-card-enter,
+  html body.da1573 #workspaceContent #dashboard .d-campaign-preview .da1576-footer.da-fx-card-enter {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
+}
