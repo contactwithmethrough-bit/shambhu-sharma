@@ -32,7 +32,7 @@ assert.match(css,/\.r534-analytics-body \.r533-analytics\{\s*background:linear-g
 assert.match(css,/@media\(max-width:800px\) and \(pointer:coarse\)/);
 assert.match(css,/button:is\(\[data-refresh="true"\],[^}]+display:none!important/);
 assert.match(js,/await runRead\(\(\)=>da90RefreshCurrent\(g.frame\)\)/);
-assert.match(html,/crm\.js\?v=r544-magnetic-rail-1/);
+assert.match(html,/crm\.js\?v=r545-stable-scroll-1/);
 assert.match(html,/crm-master-ui\.css\?v=r542-rail-contrast-1/);
 console.log('PASS: translation-only route motion, no dashboard back animation, scoped dashboard resume, compact analytics/leaderboard header, inset search focus, approved palettes, desktop refresh and touch pull wiring, no duplicate overdue banner.');
 

@@ -1096,17 +1096,24 @@ function r544Mount(rail,menu){
  function headerPosition(){
   const h=Math.ceil(dockHeader.getBoundingClientRect().height);
   if(h>=20&&h<=220&&h!==height){height=h;document.body.style.setProperty('--r544-header-space',h+'px');}
-  const y=Math.max(0,viewport.scrollTop);
-  dockHeader.classList.toggle('r544-away-top',y>0);
-  rail.style.setProperty('--r544-rail-top',Math.max(0,height-y)+'px');
+  // R545: the right pane scrolls independently. Never move/resize the rail
+  // when the right pane scrolls. Hide the brand only at the content/brand
+  // vertical collision, not merely on the first wheel movement.
+  const brand=dockHeader.querySelector('.r-brand');
+  const active=viewport.querySelector(':scope > .panel:not([hidden])');
+  const away=viewport.scrollTop>0&&!!brand&&!!active&&
+   active.getBoundingClientRect().top<=brand.getBoundingClientRect().bottom;
+  if(dockHeader.classList.contains('r544-away-top')!==away)dockHeader.classList.toggle('r544-away-top',away);
  }
  const resize=new ResizeObserver(()=>{headerPosition();queue();});
- resize.observe(menu);resize.observe(dockHeader);
+ resize.observe(menu);resize.observe(dockHeader);resize.observe(viewport);
+ const routeObserver=new MutationObserver(headerPosition);
+ for(const panel of viewport.querySelectorAll(':scope > .panel'))routeObserver.observe(panel,{attributes:true,attributeFilter:['hidden']});
  viewport.addEventListener('scroll',headerPosition,{...opts,passive:true});
  window.addEventListener('resize',headerPosition,{...opts,passive:true});
  r544Update=()=>{headerPosition();queue();};
  r544Dispose=()=>{
-  ctl.abort();observer.disconnect();resize.disconnect();cancelAnimationFrame(frame);
+  ctl.abort();observer.disconnect();routeObserver.disconnect();resize.disconnect();cancelAnimationFrame(frame);
   painted?.classList.remove('r544-pill-target');pill.remove();menu.classList.remove('r544-pill-ready');
   dockHeader.classList.remove('r544-away-top');document.body.style.removeProperty('--r544-header-space');
   r544Update=()=>{};r544Dispose=()=>{};

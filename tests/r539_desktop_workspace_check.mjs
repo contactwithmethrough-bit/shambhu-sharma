@@ -5,8 +5,8 @@ const js=fs.readFileSync('crm/crm.js','utf8');
 const css=fs.readFileSync('crm/crm-desktop-workspace.css','utf8');
 const html=fs.readFileSync('crm/index.html','utf8');
 const phase=fs.readFileSync('crm/crm-ui1575-corrections.js','utf8');
-assert.match(html,/crm\.js\?v=r544-magnetic-rail-1/);
-assert.match(html,/crm-desktop-workspace\.css\?v=r544-1/);
+assert.match(html,/crm\.js\?v=r545-stable-scroll-1/);
+assert.match(html,/crm-desktop-workspace\.css\?v=r545-1/);
 assert.match(html,/crm-ui1575-corrections\.js\?v=r539-desktop-workspace-1/);
 assert.match(html,/id="dockAccountActions" class="r-menu" hidden/);
 assert.match(phase,/const menu=document\.getElementById\('dockAccountActions'\)/);
@@ -43,6 +43,14 @@ class Node{
 }
 function makeClasses(){const s=new Set();return {add:(...ks)=>ks.forEach(k=>s.add(k)),remove:(...ks)=>ks.forEach(k=>s.delete(k)),toggle:(k,v)=>v?s.add(k):s.delete(k),contains:k=>s.has(k)}}
 const layout=new Node('layout'),header=new Node('header'),nav=new Node('nav'),content=new Node('content'),panel=new Node('panel'),dock=new Node('button'),royalContext=new Node('ctx');
+// Actual geometry contract: brand ends at y=44; the first real panel
+// begins at y=64 and follows the RIGHT scroller, not the left rail.
+const brand=new Node('brand'),activePanel=new Node('section');
+brand.getBoundingClientRect=()=>({top:8,bottom:44,height:36});
+activePanel.getBoundingClientRect=()=>({top:64-content.scrollTop,bottom:764-content.scrollTop,height:700});
+header.querySelector=selector=>selector==='.r-brand'?brand:null;
+content.querySelector=selector=>selector===':scope > .panel:not([hidden])'?activePanel:null;
+content.querySelectorAll=selector=>selector===':scope > .panel'?[activePanel]:[];
 const utility=new Node('button'),dashboard=new Node('button');utility.hidden=true;panel.append(utility);const team=new Node('button');dashboard.dataset.menu='Dashboard';team.dataset.menu='Team';team.pos=40;dashboard.setAttribute('aria-current','page');nav.append(dashboard,team);layout.append(nav,content);header.append(panel,royalContext);
 const ids={menu:nav,workspaceContent:content,royalContext};
 const classes=new Set(),classList={add:k=>classes.add(k),remove:(...ks)=>ks.forEach(k=>classes.delete(k)),toggle:(k,v)=>v?classes.add(k):classes.delete(k)};
@@ -87,8 +95,19 @@ nav.listeners.pointermove({pointerType:'mouse',buttons:0,target:{closest:()=>tea
 assert.equal(team.classList.contains('r544-pill-target'),true);assert.equal(dashboard.classList.contains('r544-pill-target'),false);
 assert.equal(pill.style.transform,'translate3d(0px,40px,0)');
 nav.listeners.pointerleave();raf();assert.equal(dashboard.classList.contains('r544-pill-target'),true);
-content.scrollTop=100;content.listeners.scroll();assert.ok(header.classList.contains('r544-away-top'));assert.equal(rail.style['--r544-rail-top'],'0px');
-content.scrollTop=0;content.listeners.scroll();assert.equal(header.classList.contains('r544-away-top'),false);
+assert.match(css, /r539-desktop:is\(\.r539-desktop,#r545-shell-specificity\) > header\.da1571-royal \{[^}]*position:fixed!important;[^}]*background:transparent!important;background-image:none!important/);
+assert.match(css, /r539-desktop > main \{[^}]*padding-block-start:0!important/);
+assert.match(css, /padding:8px 7px;margin:var\(--r544-header-space,68px\) 0 0/);
+const railSnapshot=JSON.stringify(rail.style),headerSpace=body.style['--r544-header-space'];
+rail.scrollTop=17;
+for(const [y,hidden] of [[1,false],[19,false],[20,true],[100,true],[19,false],[0,false]]){
+ content.scrollTop=y;content.listeners.scroll();
+ assert.equal(header.classList.contains('r544-away-top'),hidden,'brand at right scroll '+y);
+ assert.equal(JSON.stringify(rail.style),railSnapshot,'rail geometry unchanged');
+ assert.equal(rail.scrollTop,17,'right scrolling leaves independent rail position alone');
+ assert.equal(body.style['--r544-header-space'],headerSpace,'no changing header reserve while scrolling');
+}
+
 run('r539SetOpen(false,true)');assert.equal(nav.parentElement,rail);assert.equal(panel.parentElement,header);assert.equal(panel.hidden,true);
 assert.deepEqual(layout.children,[rail,content]);assert.deepEqual(header.children,[panel,royalContext]);
 assert.equal(classes.has('r539-sidebar-open'),false);assert.equal(dock.attrs['aria-expanded'],'false');assert.equal(dashboard.title,'Dashboard');

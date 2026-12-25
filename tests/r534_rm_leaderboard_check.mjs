@@ -44,7 +44,7 @@ assert.match(css,/prefers-reduced-motion:reduce[\s\S]*\.r534-trophy-motion[\s\S]
 assert.match(css,/\.r534-champion-main\{[^}]*grid-template-columns:minmax\(0,1.28fr\) minmax\(0,1fr\)/);
 assert.match(css,/\.r534-champion h2\{font-size:clamp\(15px,4.6vw,21px\)/);
 assert.match(css,/\.r534-kpis\{display:grid!important;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
-assert.match(html,/crm\.js\?v=r544-magnetic-rail-1/);
+assert.match(html,/crm\.js\?v=r545-stable-scroll-1/);
 console.log('PASS: dashboard Payments goes to list; assigned/zero/unassigned RM scope; no duplicate projects, assignment conflict, monthly and lifetime rankings, ties, invalid dates, scoped drilldowns, admin-only directory, responsive champion and finite/reduced-motion animation.');
 // Exercise the actual overview renderer with a minimal DOM/authorized-read harness.
 class N{

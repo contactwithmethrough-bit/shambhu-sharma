@@ -4,7 +4,7 @@ const css = fs.readFileSync('crm/crm-desktop-workspace.css','utf8');
 const satin = fs.readFileSync('crm/crm-ui1574-satin-gemstone.css','utf8');
 const co = fs.readFileSync('crm/crm-ui1592-co-theme.css','utf8');
 assert.match(css, /grid-template-columns:clamp\(180px,16vw,218px\) minmax\(0,1fr\)/);
-assert.match(css, /align-self:start;box-sizing:border-box;min-height:0;max-height:calc\(100% - var\(--r544-rail-top,0px\)\)/);
+assert.match(css, /align-self:start;box-sizing:border-box;min-height:0;max-height:calc\(100% - var\(--r544-header-space,68px\)\)/);
 assert.match(css, /#menu>button\{[^}]*min-height:32px!important;[^}]*white-space:normal!important;overflow-wrap:anywhere!important/);
 assert.match(css, /#menu>button\[aria-current="page"\]\{[^}]*background:var\(--da74-primary\)!important;color:var\(--da74-on-primary\)!important/);
 assert.match(fs.readFileSync("crm/crm-ui1585-header-dock.css","utf8"), /#dockAccountActions > #auditModeToggle\[aria-pressed="true"\]\s*\{[^}]*background:var\(--da77-menu-active\)!important;[^}]*color:var\(--da77-ink\)!important/);
