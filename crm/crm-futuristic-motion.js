@@ -1,10 +1,11 @@
-/* Digital Adbird CRM — Futuristic Motion Engine (Additive Only)
-   CSP-safe external script. Zero DOM/permission/handler/color changes.
+/* Digital Adbird CRM — Futuristic Motion Engine v2 (Zero-Blur, Zero-Jitter)
+   CSP-safe external script. ZERO card color/saturation/permission/handler changes.
    - Live dual-ring SVG telemetry clock on .da1573-deadline + live IST ticker
-   - Universal click/touch ripple burst + spring rebound feedback
-   - Universal save animation toast (auto-triggered on real save/success feedback)
-   - Futuristic holographic scan bar + spatial blur-depth page transitions
-   - Futuristic staggered opening animation for Campaign Performance Cards */
+   - Crisp zero-jitter tap feedback (soft scale3d + subtle feathered ripple)
+   - Split Unfold laser rim on Add Payment dialog (dialog.r4c3-dialog[data-ap2-modal="4"])
+   - HUD Deck Assemble on new page opens (#dashboard, #core, #users, #change, #reset)
+   - Green Right-Check Burst universal save animation (#daFxCheckBurst)
+   - Smooth zero-jitter reveal for Campaign Performance Cards */
 (function () {
   "use strict";
 
@@ -26,8 +27,10 @@
     return n;
   }
 
-  /* ---------- 1. Holographic Scan Bar ---------- */
+  /* ---------- 1. Holographic Top Scan Line ---------- */
   let scanBar = null;
+  let lastScanAt = 0;
+
   function ensureScanBar() {
     if (scanBar && scanBar.isConnected) return scanBar;
     scanBar = el("div");
@@ -37,11 +40,10 @@
     return scanBar;
   }
 
-  let lastScanAt = 0;
   function fireScan() {
     if (REDUCED) return;
     const now = Date.now();
-    if (now - lastScanAt < 220) return;
+    if (now - lastScanAt < 260) return;
     lastScanAt = now;
     const bar = ensureScanBar();
     bar.classList.remove("da-fx-scan-fire");
@@ -49,67 +51,83 @@
     bar.classList.add("da-fx-scan-fire");
   }
 
-  /* ---------- 2. Universal Futuristic Save Toast ---------- */
-  let toast = null;
-  let toastTimer = 0;
-  function ensureToast() {
-    if (toast && toast.isConnected) return toast;
-    toast = el("div");
-    toast.id = "daFxSaveToast";
-    toast.setAttribute("aria-hidden", "true");
+  /* ---------- 2. Green Right-Check Burst Universal Save Animation ---------- */
+  let burst = null;
+  let burstTimer = 0;
+  let lastBurstAt = 0;
 
-    const circle = el("span", "da-fx-check-circle");
-    const svg = svgEl("svg", { viewBox: "0 0 24 24", class: "da-fx-check-svg", "aria-hidden": "true" });
-    svg.appendChild(svgEl("path", { d: "M5 12.5l4.2 4.2L19 7", class: "da-fx-check-path" }));
+  function ensureBurst() {
+    if (burst && burst.isConnected) return burst;
+    burst = el("div");
+    burst.id = "daFxCheckBurst";
+    burst.setAttribute("aria-hidden", "true");
+
+    const card = el("div", "da-fx-burst-card");
+    const stage = el("div", "da-fx-burst-stage");
+    const ring = el("span", "da-fx-burst-ring");
+    const circle = el("div", "da-fx-burst-circle");
+    const svg = svgEl("svg", { viewBox: "0 0 24 24", class: "da-fx-burst-svg", "aria-hidden": "true" });
+    svg.appendChild(svgEl("path", { d: "M5 12.5l4.2 4.2L19 7", class: "da-fx-burst-path" }));
     circle.appendChild(svg);
+    stage.append(ring, circle);
 
-    const text = el("span", "da-fx-save-text");
-    text.textContent = "Saved";
+    const title = el("div", "da-fx-burst-title");
+    title.textContent = "Saved Successfully";
+    const sub = el("div", "da-fx-burst-sub");
+    sub.textContent = "";
 
-    const bar = el("span", "da-fx-toast-bar");
-    toast.append(circle, text, bar);
-    document.body.appendChild(toast);
-    return toast;
+    card.append(stage, title, sub);
+    burst.appendChild(card);
+    document.body.appendChild(burst);
+    return burst;
   }
 
-  function showSaveToast(label) {
-    const t = ensureToast();
-    const textEl = t.querySelector(".da-fx-save-text");
-    const barEl = t.querySelector(".da-fx-toast-bar");
-    const pathEl = t.querySelector(".da-fx-check-path");
+  function showGreenCheck(subText, headingText) {
+    if (REDUCED) return;
+    const now = Date.now();
+    if (now - lastBurstAt < 350) return;
+    lastBurstAt = now;
 
-    textEl.textContent = (label || "Saved").slice(0, 48);
+    const b = ensureBurst();
+    const titleEl = b.querySelector(".da-fx-burst-title");
+    const subEl = b.querySelector(".da-fx-burst-sub");
+    const ringEl = b.querySelector(".da-fx-burst-ring");
+    const pathEl = b.querySelector(".da-fx-burst-path");
 
-    // Restart draw & timer animations cleanly
-    t.classList.remove("da-fx-show");
-    barEl.style.animation = "none";
+    const isPayment = /payment|receipt|paid|allocated|unallocated|correction|verified/i.test(subText || "");
+    titleEl.textContent = headingText || (isPayment ? "Payment Verified & Saved" : "Saved Successfully");
+    subEl.textContent = (subText || "").slice(0, 80);
+    subEl.hidden = !subEl.textContent;
+
+    b.classList.remove("da-fx-show");
+    ringEl.style.animation = "none";
     pathEl.style.animation = "none";
-    void t.offsetWidth;
-    barEl.style.animation = "";
+    void b.offsetWidth;
+    ringEl.style.animation = "";
     pathEl.style.animation = "";
-    t.classList.add("da-fx-show");
+    b.classList.add("da-fx-show");
 
     fireScan();
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      t.classList.remove("da-fx-show");
-    }, 2400);
+    clearTimeout(burstTimer);
+    burstTimer = setTimeout(() => {
+      b.classList.remove("da-fx-show");
+    }, 1350);
   }
 
-  // Detect real CRM success/save messages on #message
+  // Real CRM success/save message watcher (#message)
   const SUCCESS_RE = /\b(saved|created|updated|recorded|verified|approved|submitted|imported|deleted|removed|restored|applied|reset|completed|copied|synced|changed|marked|added|assigned|uploaded|sent|success(?:fully)?)\b/i;
   const ERROR_RE = /\b(fail(?:ed|ure)?|error|unable|unavailable|invalid|required|denied|restricted|offline|expired|timeout|cannot|missing|forbidden|unauthorized|blocked|conflict|already exists|not found|retry|loading)\b/i;
 
-  let lastMessageText = "";
-  let pendingSubmitBtn = null;
-  let pendingSubmitTimer = 0;
+  let lastMsgText = "";
+  let pendingBtn = null;
+  let pendingTimer = 0;
 
-  function clearPendingSubmit() {
-    if (pendingSubmitBtn) {
-      pendingSubmitBtn.classList.remove("da-fx-saving");
-      pendingSubmitBtn = null;
+  function clearPendingBtn() {
+    if (pendingBtn) {
+      pendingBtn.classList.remove("da-fx-saving");
+      pendingBtn = null;
     }
-    clearTimeout(pendingSubmitTimer);
+    clearTimeout(pendingTimer);
   }
 
   function bindMessageObserver() {
@@ -119,28 +137,28 @@
 
     const obs = new MutationObserver(() => {
       const text = (msgEl.textContent || "").trim();
-      if (!text || text === lastMessageText) return;
-      lastMessageText = text;
-      clearPendingSubmit();
+      if (!text || text === lastMsgText) return;
+      lastMsgText = text;
+      clearPendingBtn();
 
       if (ERROR_RE.test(text)) return;
       if (SUCCESS_RE.test(text)) {
-        showSaveToast(text);
+        showGreenCheck(text);
       }
     });
     obs.observe(msgEl, { childList: true, characterData: true, subtree: true });
   }
 
-  // Passive form submit pulse (never blocks or alters submission)
+  // Passive submit listener: shows saving shimmer on button until server responds
   document.addEventListener("submit", (e) => {
     const form = e.target;
     if (!form || !(form instanceof HTMLFormElement)) return;
-    const btn = e.submitter || form.querySelector('button[type="submit"], button:not([type])');
+    const btn = e.submitter || form.querySelector('.ap2-save, button[type="submit"], button:not([type])');
     if (btn && btn instanceof HTMLElement) {
-      clearPendingSubmit();
-      pendingSubmitBtn = btn;
+      clearPendingBtn();
+      pendingBtn = btn;
       btn.classList.add("da-fx-saving");
-      pendingSubmitTimer = setTimeout(clearPendingSubmit, 4500);
+      pendingTimer = setTimeout(clearPendingBtn, 5000);
     }
   }, true);
 
@@ -151,17 +169,12 @@
     const wrap = el("span", "da-fx-clock-wrap");
     wrap.setAttribute("aria-hidden", "true");
 
-    const aura = el("span", "da-fx-clock-aura");
     const svg = svgEl("svg", { viewBox: "0 0 64 64", class: "da-fx-clock-svg" });
-
-    // Outer rotating compass ring
     svg.appendChild(svgEl("circle", {
       cx: "32", cy: "32", r: "29", fill: "none",
       stroke: "rgba(255,255,255,0.36)", "stroke-width": "1.6",
       "stroke-dasharray": "2.5 5", class: "da-fx-clock-outer"
     }));
-
-    // Inner counter-rotating telemetry arc
     const inner = svgEl("g", { class: "da-fx-clock-inner" });
     inner.appendChild(svgEl("path", {
       d: "M32,8.5 A23.5,23.5 0 0,1 54.5,25", fill: "none",
@@ -170,15 +183,12 @@
     }));
     inner.appendChild(svgEl("circle", { cx: "54.5", cy: "25", r: "2.2", fill: "#ffffff" }));
     svg.appendChild(inner);
-
-    // Dial core
     svg.appendChild(svgEl("circle", {
       cx: "32", cy: "32", r: "18.5",
       fill: "rgba(255,255,255,0.12)",
       stroke: "rgba(255,255,255,0.28)", "stroke-width": "1"
     }));
 
-    // Hands
     const hourHand = svgEl("line", {
       x1: "32", y1: "32", x2: "32", y2: "22",
       stroke: "#ffffff", "stroke-width": "2.6", "stroke-linecap": "round",
@@ -195,7 +205,7 @@
       class: "da-fx-clock-sec"
     });
     svg.append(hourHand, minHand, secHand, svgEl("circle", { cx: "32", cy: "32", r: "2.4", fill: "#ffffff" }));
-    wrap.append(aura, svg);
+    wrap.appendChild(svg);
 
     return { wrap, hourHand, minHand, secHand };
   }
@@ -249,28 +259,23 @@
 
       card.dataset.daFxClock = "1";
       const clock = buildClockWidget();
-      // Insert safely between label and value — preserves crm.js direct refs!
       card.insertBefore(clock.wrap, valueEl);
 
-      // Append separate live IST digital badge after metaEl (never overwrites metaEl.textContent)
       const badge = el("span", "da-fx-live-ist");
       badge.setAttribute("aria-hidden", "true");
       const dot = el("span", "da-fx-live-dot");
       const liveText = el("span");
       liveText.textContent = getIstParts().text;
       badge.append(dot, liveText);
-      if (metaEl && metaEl.nextSibling) {
-        card.insertBefore(badge, metaEl.nextSibling);
-      } else {
-        card.appendChild(badge);
-      }
+      if (metaEl && metaEl.nextSibling) card.insertBefore(badge, metaEl.nextSibling);
+      else card.appendChild(badge);
 
       activeClocks.add({ card, hourHand: clock.hourHand, minHand: clock.minHand, secHand: clock.secHand, liveText });
     }
     tickClocks();
   }
 
-  /* ---------- 4. Universal Touch / Click Ripple + Spring Rebound ---------- */
+  /* ---------- 4. Zero-Jitter Universal Tap Ripple + Rebound ---------- */
   const TAP_SELECTOR = [
     ".da1573-verified",
     ".da1573-deadline",
@@ -286,6 +291,8 @@
     "#menu button",
     "#royalDock button",
     "#dockAccountActions > button",
+    ".pv2-action",
+    ".ap2-save",
     "#workspaceContent button.primary",
     "#workspaceContent .d-open",
     "#workspaceContent .pf-campaign-row td:last-child button"
@@ -300,27 +307,139 @@
     const rect = target.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
 
-    // Luminous ripple from exact tap coordinate
     target.classList.add("da-fx-ripple-host");
-    const size = Math.max(rect.width, rect.height) * 2.0;
+    const size = Math.max(rect.width, rect.height) * 1.9;
     const ripple = el("span", "da-fx-ripple");
     ripple.style.width = `${size}px`;
     ripple.style.height = `${size}px`;
     ripple.style.left = `${e.clientX - rect.left}px`;
     ripple.style.top = `${e.clientY - rect.top}px`;
     target.appendChild(ripple);
-    setTimeout(() => ripple.remove(), 600);
+    setTimeout(() => ripple.remove(), 400);
 
-    // Tactile spring rebound (restarts smoothly on rapid taps)
     target.classList.remove("da-fx-tap-rebound");
     void target.offsetWidth;
     target.classList.add("da-fx-tap-rebound");
-    setTimeout(() => target.classList.remove("da-fx-tap-rebound"), 440);
+    setTimeout(() => target.classList.remove("da-fx-tap-rebound"), 260);
   }, { passive: true });
 
-  /* ---------- 5. Futuristic Campaign Performance Cards Opening Animation ---------- */
+  /* ---------- 5. Split Unfold Laser Rim on Add Payment Dialog ---------- */
+  const observedDialogs = new WeakSet();
+
+  function attachDialogRim(dialog) {
+    if (!dialog || observedDialogs.has(dialog)) return;
+    observedDialogs.add(dialog);
+
+    const injectRim = () => {
+      if (REDUCED || !dialog.hasAttribute("open")) return;
+      dialog.querySelector(".da-fx-dialog-rim")?.remove();
+      const rim = el("span", "da-fx-dialog-rim");
+      rim.setAttribute("aria-hidden", "true");
+      dialog.appendChild(rim);
+      setTimeout(() => rim.remove(), 800);
+    };
+
+    if (dialog.hasAttribute("open")) injectRim();
+    const obs = new MutationObserver(() => {
+      if (dialog.hasAttribute("open")) injectRim();
+    });
+    obs.observe(dialog, { attributes: true, attributeFilter: ["open"] });
+  }
+
+  function enhanceDialogs() {
+    document.querySelectorAll('dialog.r4c3-dialog[data-ap2-modal="4"]').forEach(attachDialogRim);
+  }
+
+  /* ---------- 6. HUD Deck Assemble on New Page Opens ---------- */
+  const HUD_CLASSES = ["da-fx-hud-head", "da-fx-hud-hero", "da-fx-hud-left", "da-fx-hud-right", "da-fx-hud-cta"];
+
+  function clearHudClasses(node) {
+    node.classList.remove(...HUD_CLASSES, "da-fx-page-enter");
+  }
+
+  function applyHudDeck(container) {
+    if (REDUCED || !container) return;
+    const kids = Array.from(container.children).filter(
+      (n) => n instanceof HTMLElement && !n.hidden && n.tagName !== "SCRIPT" && n.tagName !== "STYLE"
+    );
+    if (!kids.length) return;
+
+    fireScan();
+
+    // If only 1 wrapper child, animate its immediate children for richer HUD Deck assembly
+    const list = kids.length === 1 && kids[0].children.length >= 2
+      ? Array.from(kids[0].children).filter((n) => n instanceof HTMLElement && !n.hidden)
+      : kids;
+
+    // Batch class removal -> ONE layout flush -> batch class add (prevents micro-jitter)
+    const slice = list.slice(0, 8);
+    slice.forEach((node) => clearHudClasses(node));
+    void container.offsetWidth;
+    slice.forEach((node, idx) => {
+      if (idx === 0 && (node.matches("h1, h2, .section-head, header") || node.querySelector("h1, h2"))) {
+        node.classList.add("da-fx-hud-head");
+      } else if (idx === 1 || (idx === 0 && slice.length > 2)) {
+        node.classList.add("da-fx-hud-hero");
+      } else if (idx === slice.length - 1 && node.matches("button, .actions, .ref-campaign-controls, footer")) {
+        node.classList.add("da-fx-hud-cta");
+      } else {
+        node.style.setProperty("--da-fx-i", String(Math.min(idx - 1, 5)));
+        node.classList.add(idx % 2 === 0 ? "da-fx-hud-left" : "da-fx-hud-right");
+      }
+      // Clean up animation classes after completion so nothing ever conflicts with hover/scroll
+      setTimeout(() => clearHudClasses(node), 680);
+    });
+  }
+
+  const SECTIONS = ["dashboard", "core", "users", "change", "reset"];
+  let sectionObserversBound = false;
+
+  function bindSectionObservers() {
+    if (sectionObserversBound) return;
+    sectionObserversBound = true;
+
+    for (const id of SECTIONS) {
+      const sec = document.getElementById(id);
+      if (!sec) continue;
+      let prevHidden = sec.hidden;
+      const obs = new MutationObserver(() => {
+        if (prevHidden && !sec.hidden) {
+          const target = id === "core" ? (document.getElementById("coreBody") || sec) : sec;
+          applyHudDeck(target);
+        }
+        prevHidden = sec.hidden;
+      });
+      obs.observe(sec, { attributes: true, attributeFilter: ["hidden"] });
+    }
+  }
+
+  let coreHeadingKey = "";
+  let coreHudTimer = 0;
+
+  function bindCoreContentObserver() {
+    const coreBody = document.getElementById("coreBody");
+    if (!coreBody || coreBody.dataset.daFxCore === "1") return;
+    coreBody.dataset.daFxCore = "1";
+
+    const obs = new MutationObserver(() => {
+      const heading = coreBody.querySelector("h1, h2");
+      const nextKey = heading ? heading.textContent.trim() : "";
+      if (!nextKey || nextKey === coreHeadingKey) return;
+      coreHeadingKey = nextKey;
+
+      const coreSec = document.getElementById("core");
+      if (coreSec && !coreSec.hidden) {
+        clearTimeout(coreHudTimer);
+        coreHudTimer = setTimeout(() => applyHudDeck(coreBody), 16);
+      }
+    });
+    obs.observe(coreBody, { childList: true });
+  }
+
+  /* ---------- 7. Zero-Jitter Campaign Performance Cards Opening Animation ---------- */
   const animatedCardSet = new WeakSet();
   let lastPerfHidden = true;
+  let observedPerf = null;
 
   function animateCampaignCards(container) {
     if (REDUCED || !container) return;
@@ -352,7 +471,6 @@
     }
   }
 
-  let observedPerf = null;
   function bindCampaignObserver() {
     const container = document.getElementById("da1576-campaign-performance");
     if (!container) {
@@ -367,65 +485,12 @@
     observedPerf = container;
     lastPerfHidden = container.hidden === true;
 
-    const obs = new MutationObserver(() => {
-      animateCampaignCards(container);
-    });
+    const obs = new MutationObserver(() => animateCampaignCards(container));
     obs.observe(container, { attributes: true, attributeFilter: ["hidden"], childList: true, subtree: true });
     if (!container.hidden) animateCampaignCards(container);
   }
 
-  /* ---------- 6. Futuristic Page / Section Switch Animation ---------- */
-  const SECTIONS = ["dashboard", "core", "users", "change", "reset"];
-  let sectionObserversBound = false;
-
-  function animateSection(sec) {
-    if (REDUCED || !sec || sec.hidden) return;
-    fireScan();
-    sec.classList.remove("da-fx-page-enter");
-    void sec.offsetWidth;
-    sec.classList.add("da-fx-page-enter");
-  }
-
-  function bindSectionObservers() {
-    if (sectionObserversBound) return;
-    sectionObserversBound = true;
-
-    for (const id of SECTIONS) {
-      const sec = document.getElementById(id);
-      if (!sec) continue;
-      let prevHidden = sec.hidden;
-      const obs = new MutationObserver(() => {
-        if (prevHidden && !sec.hidden) {
-          animateSection(sec);
-        }
-        prevHidden = sec.hidden;
-      });
-      obs.observe(sec, { attributes: true, attributeFilter: ["hidden"] });
-    }
-  }
-
-  // Trigger clean scan + subtle entry when top-level #coreBody switches to a new page
-  let coreTitleCache = "";
-  function bindCoreContentObserver() {
-    const coreBody = document.getElementById("coreBody");
-    if (!coreBody || coreBody.dataset.daFxCore === "1") return;
-    coreBody.dataset.daFxCore = "1";
-
-    const obs = new MutationObserver(() => {
-      const heading = coreBody.querySelector("h1, h2");
-      const nextKey = heading ? heading.textContent.trim() : "";
-      if (nextKey && nextKey !== coreTitleCache) {
-        coreTitleCache = nextKey;
-        const coreSec = document.getElementById("core");
-        if (coreSec && !coreSec.hidden) {
-          animateSection(coreSec);
-        }
-      }
-    });
-    obs.observe(coreBody, { childList: true });
-  }
-
-  /* ---------- 7. Bootstrap ---------- */
+  /* ---------- 8. Bootstrap ---------- */
   let scanScheduled = false;
   function refreshHooks() {
     if (scanScheduled) return;
@@ -436,18 +501,19 @@
       bindSectionObservers();
       bindCoreContentObserver();
       enhanceDeadlineCards();
+      enhanceDialogs();
       bindCampaignObserver();
     });
   }
 
   function init() {
     ensureScanBar();
-    ensureToast();
+    ensureBurst();
     refreshHooks();
 
+    // Watch body for dynamically appended <dialog> and workspace updates
     const rootObs = new MutationObserver(refreshHooks);
-    const content = document.getElementById("workspaceContent") || document.body;
-    rootObs.observe(content, { childList: true, subtree: true });
+    rootObs.observe(document.body, { childList: true, subtree: true });
 
     setInterval(tickClocks, 1000);
   }

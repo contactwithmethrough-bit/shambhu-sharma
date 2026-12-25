@@ -1,8 +1,14 @@
-/* Digital Adbird CRM — Futuristic Motion Layer (Additive Only)
-   ZERO card color, gradient, or saturation changes.
-   Adds live clock telemetry, universal touch/click ripple + rebound,
-   universal save animation toast, holographic page transition sweep,
-   and futuristic staggered opening animation for Campaign Performance Cards. */
+/* Digital Adbird CRM — Futuristic Motion Layer v2 (Zero-Blur, Zero-Jitter)
+   - ZERO card color, gradient, or saturation changes.
+   - Pure GPU-composited animations (transform: translate3d/scale3d + opacity ONLY).
+   - NO filter: blur, NO backdrop-filter, NO box-shadow animations, NO rotateX/Y.
+   - Includes:
+     1. Live dual-ring SVG telemetry clock on .da1573-deadline + live IST ticker
+     2. Crisp zero-jitter universal tap feedback (soft scale3d + subtle ripple)
+     3. Split Unfold animation on Add Payment dialog (dialog.r4c3-dialog[data-ap2-modal="4"])
+     4. HUD Deck Assemble animation on new page opens (#dashboard, #core, #users, #change, #reset)
+     5. Green Right-Check Burst universal save animation (#daFxCheckBurst)
+     6. Smooth zero-jitter reveal for Campaign Performance Cards (.pf-campaign-row) */
 
 /* ---------- 1. Holographic Top Scan Line ---------- */
 #daFxScanBar {
@@ -14,21 +20,22 @@
   z-index: 9998;
   pointer-events: none;
   opacity: 0;
+  backface-visibility: hidden;
   transform: translate3d(-100%, 0, 0);
-  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.2) 20%, rgba(255,255,255,0.92) 50%, rgba(167,139,250,0.85) 70%, transparent 100%);
-  box-shadow: 0 0 12px rgba(255,255,255,0.45);
+  background: linear-gradient(90deg, transparent 0%, rgba(16,185,129,0.75) 30%, rgba(255,255,255,0.95) 50%, rgba(129,140,248,0.85) 75%, transparent 100%);
+  will-change: transform, opacity;
 }
 #daFxScanBar.da-fx-scan-fire {
-  animation: daFxScanSweep 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: daFxScanSweep 460ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 @keyframes daFxScanSweep {
   0%   { opacity: 0; transform: translate3d(-100%, 0, 0); }
-  18%  { opacity: 1; }
-  75%  { opacity: 1; transform: translate3d(0%, 0, 0); }
+  16%  { opacity: 1; }
+  78%  { opacity: 1; transform: translate3d(0%, 0, 0); }
   100% { opacity: 0; transform: translate3d(100%, 0, 0); }
 }
 
-/* ---------- 2. Futuristic Live Deadline Clock (Preserves Card Colors) ---------- */
+/* ---------- 2. Live Futuristic Deadline Clock (Exact Card Colors Untouched) ---------- */
 html body.da1573 #workspaceContent .da1573-deadline .da-fx-clock-wrap {
   display: grid;
   place-items: center;
@@ -46,31 +53,24 @@ html body.da1573 #workspaceContent .da1573-deadline .da-fx-clock-wrap {
     flex-basis: 54px;
   }
 }
-html body.da1573 #workspaceContent .da1573-deadline .da-fx-clock-aura {
-  position: absolute;
-  inset: -6px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255,255,255,0.28) 0%, transparent 70%);
-  animation: daFxAuraPulse 3.2s ease-in-out infinite;
-  pointer-events: none;
-}
 html body.da1573 #workspaceContent .da1573-deadline .da-fx-clock-svg {
   width: 100%;
   height: 100%;
   overflow: visible;
-  filter: drop-shadow(0 2px 6px rgba(0,0,0,0.22));
 }
 .da-fx-clock-outer {
   transform-origin: 32px 32px;
   animation: daFxSpinCW 22s linear infinite;
+  will-change: transform;
 }
 .da-fx-clock-inner {
   transform-origin: 32px 32px;
-  animation: daFxSpinCCW 9.5s linear infinite;
+  animation: daFxSpinCCW 10s linear infinite;
+  will-change: transform;
 }
 .da-fx-clock-sec {
   transform-origin: 32px 32px;
-  transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 220ms cubic-bezier(0.28, 1.32, 0.56, 1);
 }
 .da-fx-clock-min,
 .da-fx-clock-hour {
@@ -104,57 +104,12 @@ html body.da1573 #workspaceContent .da1573-deadline .da-fx-live-dot {
 }
 @keyframes daFxSpinCW  { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @keyframes daFxSpinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
-@keyframes daFxAuraPulse {
-  0%, 100% { transform: scale(0.92); opacity: 0.42; }
-  50%      { transform: scale(1.16); opacity: 0.85; }
-}
 @keyframes daFxDotBlink {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50%      { opacity: 0.35; transform: scale(0.75); }
+  0%, 100% { opacity: 1; transform: scale3d(1, 1, 1); }
+  50%      { opacity: 0.35; transform: scale3d(0.75, 0.75, 1); }
 }
 
-/* ---------- 3. Live Subtle Ambient Pulse on Live KPI / Verified Progress ---------- */
-html body.da1573 #workspaceContent .da1573-verified progress,
-html body.da1573 #workspaceContent .da1573-verified .d-progress > span {
-  position: relative;
-}
-@keyframes daFxLiveCardPulse {
-  0%, 100% { opacity: 1; }
-  50%      { opacity: 0.88; }
-}
-html body.da1573 #workspaceContent .d-statusbar > button.campaign-status-card[data-tone="green"] .campaign-metric-value,
-html body.da1573 #workspaceContent .da1573-overview-kpis > .da1573-tone-sky .da1573-value {
-  animation: daFxLiveCardPulse 2.8s ease-in-out infinite;
-}
-
-/* Subtle continuous glass sheen only on deadline & verified hero cards (pure white glint, no color change) */
-html body.da1573 #workspaceContent .da1573-overview-pair > :is(.da1573-verified, .da1573-deadline) {
-  position: relative !important;
-  overflow: hidden !important;
-}
-html body.da1573 #workspaceContent .da1573-overview-pair > :is(.da1573-verified, .da1573-deadline)::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -75%;
-  width: 50%;
-  background: linear-gradient(105deg, transparent 15%, rgba(255,255,255,0.16) 50%, transparent 85%);
-  transform: skewX(-18deg);
-  pointer-events: none;
-  z-index: 1;
-  animation: daFxHeroGlint 7.5s ease-in-out infinite;
-}
-html body.da1573 #workspaceContent .da1573-overview-pair > .da1573-deadline::after {
-  animation-delay: 3.7s;
-}
-@keyframes daFxHeroGlint {
-  0%, 78% { transform: translate3d(0, 0, 0) skewX(-18deg); opacity: 0; }
-  82%     { opacity: 1; }
-  100%    { transform: translate3d(420%, 0, 0) skewX(-18deg); opacity: 0; }
-}
-
-/* ---------- 4. Universal Click / Touch Ripple + Spring Rebound ---------- */
+/* ---------- 3. Crisp Zero-Jitter Universal Click / Touch Feedback ---------- */
 .da-fx-ripple-host {
   position: relative;
   overflow: hidden;
@@ -162,251 +117,363 @@ html body.da1573 #workspaceContent .da1573-overview-pair > .da1573-deadline::aft
 .da-fx-ripple {
   position: absolute;
   border-radius: 9999px;
-  background: radial-gradient(circle, rgba(255,255,255,0.62) 0%, rgba(255,255,255,0.20) 48%, transparent 74%);
-  transform: translate(-50%, -50%) scale(0);
+  background: rgba(255,255,255,0.24);
+  transform: translate3d(-50%, -50%, 0) scale3d(0, 0, 1);
   pointer-events: none;
   z-index: 6;
-  animation: daFxRippleOut 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  backface-visibility: hidden;
   will-change: transform, opacity;
+  animation: daFxRippleOut 380ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 @keyframes daFxRippleOut {
   to {
-    transform: translate(-50%, -50%) scale(1);
+    transform: translate3d(-50%, -50%, 0) scale3d(1, 1, 1);
     opacity: 0;
   }
 }
 
 .da-fx-tap-rebound {
-  animation: daFxRebound 420ms cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+  animation: daFxRebound 240ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  backface-visibility: hidden;
   will-change: transform;
 }
 @keyframes daFxRebound {
-  0%   { transform: scale(0.955); }
-  48%  { transform: scale(1.018); }
-  100% { transform: scale(1); }
+  0%   { transform: scale3d(0.968, 0.968, 1); }
+  60%  { transform: scale3d(1.006, 1.006, 1); }
+  100% { transform: scale3d(1, 1, 1); }
 }
 
-/* Subtle saving pulse on submitted form buttons */
+/* Gentle shimmer pulse on active form Save/Submit buttons while saving */
 button.da-fx-saving {
   position: relative;
   overflow: hidden;
-  pointer-events: none;
 }
 button.da-fx-saving::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,0.34) 50%, transparent 80%);
+  background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,0.28) 50%, transparent 80%);
   transform: translate3d(-100%, 0, 0);
-  animation: daFxSavingShimmer 850ms linear infinite;
+  animation: daFxSavingShimmer 780ms linear infinite;
+  pointer-events: none;
 }
 @keyframes daFxSavingShimmer {
   to { transform: translate3d(100%, 0, 0); }
 }
 
-/* ---------- 5. Futuristic Page / Section Opening Animation ---------- */
-.da-fx-page-enter {
-  animation: daFxPageIn 440ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
-  transform-origin: 50% 18px;
-  will-change: transform, opacity;
+/* ---------- 4. SPLIT UNFOLD: Add Payment Popup (dialog.r4c3-dialog[data-ap2-modal="4"]) ---------- */
+html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[data-ap2-modal="4"]::backdrop {
+  background: rgba(11, 16, 30, 0.56);
+  animation: daFxBackdropIn 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-@keyframes daFxPageIn {
+@keyframes daFxBackdropIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[data-ap2-modal="4"][open] {
+  transform-origin: center center;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+  animation: daFxSplitUnfold 340ms cubic-bezier(0.24, 1.24, 0.52, 1) both;
+}
+@keyframes daFxSplitUnfold {
   0% {
     opacity: 0;
-    transform: translate3d(0, 16px, 0) scale(0.975);
-    filter: blur(5px);
+    transform: scale3d(0.90, 0.05, 1);
+  }
+  58% {
+    opacity: 1;
+    transform: scale3d(1.008, 1.016, 1);
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-    filter: blur(0);
+    transform: scale3d(1, 1, 1);
   }
 }
 
-/* ---------- 6. Futuristic Campaign Performance Cards Opening Animation ---------- */
-/* Preserves exact cards, layout, pagination, and colors — only animates entry! */
+/* Laser top rim trace on Add Payment dialog open */
+html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[data-ap2-modal="4"] > .da-fx-dialog-rim {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 20;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, #10b981 30%, #6366f1 68%, #e900ac 90%, transparent 100%);
+  transform: translate3d(-100%, 0, 0);
+  animation: daFxRimTrace 620ms 80ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes daFxRimTrace {
+  0%   { opacity: 1; transform: translate3d(-100%, 0, 0); }
+  75%  { opacity: 1; transform: translate3d(0%, 0, 0); }
+  100% { opacity: 0; transform: translate3d(100%, 0, 0); }
+}
+
+/* Subtle choreographed inner form field reveal inside Add Payment dialog */
+html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[data-ap2-modal="4"][open] :is(.r4c3-dialog-head.ap2-top, .r548-direct-service, .ap2-panel, .ap2-verify, .ap2-upload, .r548-payment-footer) {
+  animation: daFxDialogChildIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  backface-visibility: hidden;
+}
+html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[data-ap2-modal="4"][open] .r4c3-dialog-head.ap2-top { animation-delay: 60ms; }
+html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[data-ap2-modal="4"][open] .r548-direct-service { animation-delay: 100ms; }
+html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[data-ap2-modal="4"][open] .ap2-panel { animation-delay: 135ms; }
+html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[data-ap2-modal="4"][open] .ap2-verify { animation-delay: 170ms; }
+html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[data-ap2-modal="4"][open] .ap2-upload { animation-delay: 195ms; }
+html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[data-ap2-modal="4"][open] .r548-payment-footer { animation-delay: 215ms; }
+@keyframes daFxDialogChildIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* ---------- 5. HUD DECK ASSEMBLE: Futuristic Zero-Jitter New Page Open ---------- */
+.da-fx-hud-head {
+  animation: daFxHudHead 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+@keyframes daFxHudHead {
+  from { opacity: 0; transform: translate3d(0, -18px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.da-fx-hud-hero {
+  transform-origin: center top;
+  animation: daFxHudHero 320ms 40ms cubic-bezier(0.24, 1.24, 0.52, 1) both;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+@keyframes daFxHudHero {
+  from { opacity: 0; transform: scale3d(0.94, 0.36, 1); }
+  to   { opacity: 1; transform: scale3d(1, 1, 1); }
+}
+
+.da-fx-hud-left {
+  animation: daFxHudLeft 280ms calc(var(--da-fx-i, 0) * 40ms + 75ms) cubic-bezier(0.16, 1, 0.3, 1) both;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+@keyframes daFxHudLeft {
+  from { opacity: 0; transform: translate3d(-20px, 0, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.da-fx-hud-right {
+  animation: daFxHudRight 280ms calc(var(--da-fx-i, 0) * 40ms + 75ms) cubic-bezier(0.16, 1, 0.3, 1) both;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+@keyframes daFxHudRight {
+  from { opacity: 0; transform: translate3d(20px, 0, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.da-fx-hud-cta {
+  animation: daFxHudCta 300ms 160ms cubic-bezier(0.24, 1.22, 0.52, 1) both;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+@keyframes daFxHudCta {
+  from { opacity: 0; transform: translate3d(0, 20px, 0) scale3d(0.96, 0.96, 1); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
+}
+
+/* Fallback clean entry if a section has few children */
+.da-fx-page-enter {
+  animation: daFxHudFade 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  backface-visibility: hidden;
+}
+@keyframes daFxHudFade {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+/* ---------- 6. Zero-Jitter Campaign Performance Cards Opening Animation ---------- */
 html body.da1573 #workspaceContent #dashboard .d-campaign-preview #da1576-campaign-performance:not([hidden]).da-fx-reveal-open {
-  animation: daFxDrawerUnfold 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  transform-origin: top center;
+  animation: daFxDrawerUnfold 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  backface-visibility: hidden;
 }
 @keyframes daFxDrawerUnfold {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, -10px, 0) scale(0.975);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
+  from { opacity: 0; transform: translate3d(0, -10px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 html body.da1573 #workspaceContent #dashboard .d-campaign-preview .pf-campaign-row.da-fx-card-enter {
   overflow: hidden !important;
   opacity: 0;
-  animation: daFxCampaignCardIn 540ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  animation-delay: calc(var(--da-fx-i, 0) * 70ms);
-  transform-origin: center top;
+  backface-visibility: hidden;
   will-change: transform, opacity;
+  animation: daFxCampaignCardIn 300ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation-delay: calc(var(--da-fx-i, 0) * 45ms);
 }
 @keyframes daFxCampaignCardIn {
-  0% {
+  from {
     opacity: 0;
-    transform: perspective(900px) translate3d(0, 26px, 0) scale(0.94) rotateX(6deg);
-    filter: blur(5px);
+    transform: translate3d(0, 14px, 0) scale3d(0.98, 0.98, 1);
   }
-  65% {
+  to {
     opacity: 1;
-    transform: perspective(900px) translate3d(0, -2px, 0) scale(1.008) rotateX(0deg);
-    filter: blur(0);
-  }
-  100% {
-    opacity: 1;
-    transform: perspective(900px) translate3d(0, 0, 0) scale(1) rotateX(0deg);
-    filter: blur(0);
+    transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
   }
 }
-
-/* Futuristic subtle sheen pass on newly opened campaign card */
-html body.da1573 #workspaceContent #dashboard .d-campaign-preview .pf-campaign-row.da-fx-card-enter::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  border-radius: inherit;
-  pointer-events: none;
-  background: linear-gradient(108deg, transparent 20%, rgba(255,255,255,0.28) 50%, transparent 80%);
-  transform: translate3d(-120%, 0, 0);
-  animation: daFxCardSweep 760ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  animation-delay: calc(var(--da-fx-i, 0) * 70ms + 120ms);
-}
-@keyframes daFxCardSweep {
-  to { transform: translate3d(130%, 0, 0); }
-}
-
-/* Ensure the reveal container & pagination footer animate smoothly too */
 html body.da1573 #workspaceContent #dashboard .d-campaign-preview .da1576-footer.da-fx-card-enter {
   opacity: 0;
-  animation: daFxFooterIn 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  animation-delay: 140ms;
-}
-@keyframes daFxFooterIn {
-  from { opacity: 0; transform: translate3d(0, 10px, 0); }
-  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+  backface-visibility: hidden;
+  animation: daFxCampaignCardIn 260ms 90ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Subtle press feedback on Show Campaign Performance Cards button */
-html body.da1573 #workspaceContent #dashboard .d-campaign-preview button.da1576-reveal {
-  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 180ms ease;
-}
-
-/* ---------- 7. Universal Futuristic Save Animation Toast ---------- */
-#daFxSaveToast {
+/* ---------- 7. GREEN RIGHT-CHECK BURST (Exact Universal Save Animation) ---------- */
+#daFxCheckBurst {
   position: fixed;
-  left: 50%;
-  top: calc(14px + env(safe-area-inset-top, 0px));
-  z-index: 9999;
+  inset: 0;
+  z-index: 10000;
   display: flex;
   align-items: center;
-  gap: 10px;
-  max-width: min(90vw, 340px);
-  padding: 10px 16px 10px 12px;
-  border-radius: 999px;
-  background: rgba(16, 22, 34, 0.90);
-  color: #ffffff;
-  border: 1px solid rgba(255,255,255,0.18);
-  box-shadow: 0 18px 40px -12px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.18);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  font-size: 13px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  justify-content: center;
   pointer-events: none;
   opacity: 0;
-  transform: translate3d(-50%, -22px, 0) scale(0.86);
-  transition: transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 260ms ease;
+  transition: opacity 180ms ease;
 }
-#daFxSaveToast.da-fx-show {
+#daFxCheckBurst.da-fx-show {
   opacity: 1;
-  transform: translate3d(-50%, 0, 0) scale(1);
 }
-#daFxSaveToast .da-fx-check-circle {
-  width: 26px;
-  height: 26px;
-  flex: 0 0 26px;
+#daFxCheckBurst .da-fx-burst-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 196px;
+  max-width: min(86vw, 310px);
+  padding: 20px 24px 18px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.98);
+  color: #0f172a;
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  box-shadow: 0 24px 56px -14px rgba(15, 23, 42, 0.34);
+  transform: scale3d(0.86, 0.86, 1);
+  backface-visibility: hidden;
+  transition: transform 280ms cubic-bezier(0.28, 1.38, 0.56, 1);
+}
+#daFxCheckBurst.da-fx-show .da-fx-burst-card {
+  transform: scale3d(1, 1, 1);
+}
+#daFxCheckBurst .da-fx-burst-stage {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+}
+#daFxCheckBurst .da-fx-burst-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2.5px solid #10b981;
+  opacity: 0;
+  transform: scale3d(0.85, 0.85, 1);
+}
+#daFxCheckBurst.da-fx-show .da-fx-burst-ring {
+  animation: daFxRingExpand 680ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes daFxRingExpand {
+  0%   { opacity: 0.92; transform: scale3d(0.85, 0.85, 1); }
+  100% { opacity: 0;    transform: scale3d(2.05, 2.05, 1); }
+}
+#daFxCheckBurst .da-fx-burst-circle {
+  width: 62px;
+  height: 62px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   background: linear-gradient(135deg, #10b981, #059669);
-  box-shadow: 0 0 14px rgba(16, 185, 129, 0.55);
+  box-shadow: 0 10px 26px -6px rgba(16, 185, 129, 0.55);
 }
-#daFxSaveToast .da-fx-check-svg {
-  width: 15px;
-  height: 15px;
+#daFxCheckBurst .da-fx-burst-svg {
+  width: 32px;
+  height: 32px;
 }
-#daFxSaveToast .da-fx-check-path {
+#daFxCheckBurst .da-fx-burst-path {
+  fill: none;
   stroke: #ffffff;
-  stroke-width: 2.8;
+  stroke-width: 3.1;
   stroke-linecap: round;
   stroke-linejoin: round;
-  fill: none;
-  stroke-dasharray: 24;
-  stroke-dashoffset: 24;
+  stroke-dasharray: 28;
+  stroke-dashoffset: 28;
 }
-#daFxSaveToast.da-fx-show .da-fx-check-path {
-  animation: daFxCheckDraw 420ms 140ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+#daFxCheckBurst.da-fx-show .da-fx-burst-path {
+  animation: daFxCheckDraw 360ms 110ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 @keyframes daFxCheckDraw {
   to { stroke-dashoffset: 0; }
 }
-#daFxSaveToast .da-fx-save-text {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+#daFxCheckBurst .da-fx-burst-title {
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+  color: #0f172a;
 }
-#daFxSaveToast .da-fx-toast-bar {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 0;
-  height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, #34d399, #a78bfa);
-  transform-origin: left;
-  transform: scaleX(0);
-}
-#daFxSaveToast.da-fx-show .da-fx-toast-bar {
-  animation: daFxToastTimer 2350ms linear forwards;
-}
-@keyframes daFxToastTimer {
-  from { transform: scaleX(1); }
-  to   { transform: scaleX(0); }
+#daFxCheckBurst .da-fx-burst-sub {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  color: #047857;
+  max-width: 240px;
+  overflow-wrap: anywhere;
 }
 
-/* Override the older performance layer rule that suppressed hover/active transform on mobile */
+/* Dark / Co theme surface adaptation for the burst card ONLY (does NOT change any CRM card colors!) */
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daFxCheckBurst .da-fx-burst-card {
+  background: rgba(20, 26, 42, 0.98);
+  color: #f8fafc;
+  border-color: rgba(52, 211, 153, 0.42);
+}
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daFxCheckBurst .da-fx-burst-title {
+  color: #f8fafc;
+}
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daFxCheckBurst .da-fx-burst-sub {
+  color: #6ee7b7;
+}
+
+/* Keep mobile rebound smooth without conflicting with older rules */
 @media (hover: none), (pointer: coarse) {
   html.mlg-enabled.hv-enabled body.da1573 #workspaceContent .da-fx-tap-rebound {
-    animation: daFxRebound 420ms cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+    animation: daFxRebound 240ms cubic-bezier(0.22, 1, 0.36, 1) !important;
   }
 }
 
-/* Respect accessibility reduced-motion preference */
+/* Respect reduced motion preference */
 @media (prefers-reduced-motion: reduce) {
   #daFxScanBar,
   .da-fx-clock-outer,
   .da-fx-clock-inner,
-  .da-fx-clock-aura,
   .da-fx-live-dot,
   .da-fx-ripple,
   .da-fx-tap-rebound,
+  .da-fx-hud-head,
+  .da-fx-hud-hero,
+  .da-fx-hud-left,
+  .da-fx-hud-right,
+  .da-fx-hud-cta,
   .da-fx-page-enter,
   .da-fx-card-enter,
   .da-fx-reveal-open,
-  html body.da1573 #workspaceContent .da1573-overview-pair > :is(.da1573-verified, .da1573-deadline)::after,
-  html body.da1573 #workspaceContent .d-statusbar > button.campaign-status-card[data-tone="green"] .campaign-metric-value,
-  html body.da1573 #workspaceContent .da1573-overview-kpis > .da1573-tone-sky .da1573-value,
-  #daFxSaveToast,
-  #daFxSaveToast .da-fx-check-path,
-  #daFxSaveToast .da-fx-toast-bar,
+  html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[data-ap2-modal="4"][open],
+  html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[data-ap2-modal="4"][open] > .da-fx-dialog-rim,
+  html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[data-ap2-modal="4"][open] :is(.r4c3-dialog-head.ap2-top, .r548-direct-service, .ap2-panel, .ap2-verify, .ap2-upload, .r548-payment-footer),
+  #daFxCheckBurst .da-fx-burst-ring,
+  #daFxCheckBurst .da-fx-burst-path,
   button.da-fx-saving::after {
     animation: none !important;
     transition: none !important;
@@ -414,7 +481,6 @@ html body.da1573 #workspaceContent #dashboard .d-campaign-preview button.da1576-
   html body.da1573 #workspaceContent #dashboard .d-campaign-preview .pf-campaign-row.da-fx-card-enter,
   html body.da1573 #workspaceContent #dashboard .d-campaign-preview .da1576-footer.da-fx-card-enter {
     opacity: 1 !important;
-    filter: none !important;
     transform: none !important;
   }
 }
