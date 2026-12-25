@@ -318,36 +318,82 @@
     }
   }
 
-  function enhanceGlassMenu() {
-    const menu = document.getElementById("dockAccountActions");
-    if (!menu || document.getElementById("daGlassMenuHead")) return;
+  function ensureWorkspaceGlassHead() {
+    const wsMenu = document.getElementById("menu");
+    if (!wsMenu || document.getElementById("daWorkspaceGlassHead")) return;
 
     const head = el("div");
-    head.id = "daGlassMenuHead";
+    head.id = "daWorkspaceGlassHead";
 
     const copy = el("div");
     const title = el("h2", "da-gm-title");
-    title.textContent = "Menu";
+    title.textContent = "Workspace";
     const sub = el("p", "da-gm-sub");
-    sub.textContent = "Digital Adbird CRM · Workspace & Security";
+    sub.textContent = "All CRM modules & reports";
     copy.append(title, sub);
 
     const closeBtn = el("button");
-    closeBtn.id = "daGlassMenuClose";
+    closeBtn.id = "daWorkspaceGlassClose";
     closeBtn.type = "button";
-    closeBtn.setAttribute("aria-label", "Close menu");
+    closeBtn.setAttribute("aria-label", "Close workspace menu");
     closeBtn.textContent = "×";
     closeBtn.addEventListener("click", () => {
-      const dockToggle = document.getElementById("dockAccount");
-      if (dockToggle && dockToggle.getAttribute("aria-expanded") === "true") {
-        dockToggle.click();
+      const toggle = document.getElementById("menuToggle");
+      if (toggle && document.body.classList.contains("mobile-menu-open")) {
+        toggle.click();
       } else {
-        menu.hidden = true;
+        document.body.classList.remove("mobile-menu-open");
       }
     });
 
     head.append(copy, closeBtn);
-    menu.insertBefore(head, menu.firstChild);
+    wsMenu.insertBefore(head, wsMenu.firstChild);
+  }
+
+  function enhanceGlassMenu() {
+    const menu = document.getElementById("dockAccountActions");
+    if (menu && !document.getElementById("daGlassMenuHead")) {
+      const head = el("div");
+      head.id = "daGlassMenuHead";
+
+      const copy = el("div");
+      const title = el("h2", "da-gm-title");
+      title.textContent = "Menu";
+      const sub = el("p", "da-gm-sub");
+      sub.textContent = "Digital Adbird CRM · Workspace & Security";
+      copy.append(title, sub);
+
+      const closeBtn = el("button");
+      closeBtn.id = "daGlassMenuClose";
+      closeBtn.type = "button";
+      closeBtn.setAttribute("aria-label", "Close menu");
+      closeBtn.textContent = "×";
+      closeBtn.addEventListener("click", () => {
+        const dockToggle = document.getElementById("dockAccount");
+        if (dockToggle && dockToggle.getAttribute("aria-expanded") === "true") {
+          dockToggle.click();
+        } else {
+          menu.hidden = true;
+        }
+      });
+
+      head.append(copy, closeBtn);
+      menu.insertBefore(head, menu.firstChild);
+    }
+
+    ensureWorkspaceGlassHead();
+
+    // Keep Workspace glass head pinned at top whenever crm.js re-renders #menu items
+    const wsMenu = document.getElementById("menu");
+    if (wsMenu && !wsMenu.dataset.daFxWsObs) {
+      wsMenu.dataset.daFxWsObs = "1";
+      const wsObs = new MutationObserver(() => {
+        const existing = document.getElementById("daWorkspaceGlassHead");
+        if (!existing) { ensureWorkspaceGlassHead(); return; }
+        if (wsMenu.firstChild !== existing) wsMenu.insertBefore(existing, wsMenu.firstChild);
+      });
+      wsObs.observe(wsMenu, { childList: true });
+    }
   }
 
   function init() {

@@ -66,19 +66,130 @@ html:root body #workspaceContent #coreBody .sw-workspace .cp-dialog[open]:not(.s
   }
 }
 
-/* Unified crisp menu pop (sidebar drawer keeps compact pop) */
-html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu {
-  animation: daFxMenuPop 150ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+/* ---------- 3c. Full-Screen One UI Liquid Glass Workspace Menu (#menu on mobile) ---------- */
+#daWorkspaceGlassHead {
+  display: none;
 }
-@keyframes daFxMenuPop {
+html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu {
+  position: fixed !important;
+  inset: 0 !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100vw !important;
+  max-width: none !important;
+  height: 100dvh !important;
+  min-height: 100vh !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: max(20px, env(safe-area-inset-top)) 18px max(30px, env(safe-area-inset-bottom)) !important;
+  border-radius: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  z-index: 10300 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  overflow-y: auto !important;
+  background: rgba(244, 247, 251, 0.80) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(165%) !important;
+  backdrop-filter: blur(26px) saturate(165%) !important;
+  transform-origin: 50% 18% !important;
+  animation: daFxOneUiWsOpen 320ms cubic-bezier(0.22, 1.04, 0.32, 1) both !important;
+}
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1572.da1573.workspace-active.mobile-menu-open #menu {
+  background: rgba(10, 15, 29, 0.72) !important;
+}
+@keyframes daFxOneUiWsOpen {
   from {
-    opacity: 0.25;
-    transform: translate3d(0, -5px, 0) scale3d(0.97, 0.97, 1);
+    opacity: 0.3;
+    border-radius: 26px;
+    transform: scale3d(0.92, 0.92, 1) translate3d(0, 18px, 0);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+    border-radius: 0;
+    transform: scale3d(1, 1, 1) translate3d(0, 0, 0);
   }
+}
+html:root body.da1572.da1573.workspace-active.mobile-menu-open #daWorkspaceGlassHead {
+  display: flex !important;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 2px 14px;
+  flex-shrink: 0;
+}
+#daWorkspaceGlassHead .da-gm-title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  color: #0f172a;
+}
+#daWorkspaceGlassHead .da-gm-sub {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #475569;
+}
+#daWorkspaceGlassClose {
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  border: 1px solid rgba(15, 23, 42, 0.14) !important;
+  background: rgba(255, 255, 255, 0.72) !important;
+  color: #0f172a !important;
+  font-size: 22px !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08) !important;
+}
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daWorkspaceGlassHead .da-gm-title {
+  color: #f8fafc;
+}
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daWorkspaceGlassHead .da-gm-sub {
+  color: rgba(226, 232, 240, 0.68);
+}
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daWorkspaceGlassClose {
+  background: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  color: #ffffff !important;
+}
+/* Glass card rows for all workspace items on mobile full-screen menu */
+html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button:not([hidden]) {
+  width: 100% !important;
+  min-height: 50px !important;
+  padding: 13px 16px !important;
+  border-radius: 18px !important;
+  border: 1px solid rgba(15, 23, 42, 0.10) !important;
+  background: rgba(255, 255, 255, 0.70) !important;
+  color: #0f172a !important;
+  font-size: 14.5px !important;
+  font-weight: 700 !important;
+  justify-content: flex-start !important;
+  align-items: center !important;
+  gap: 12px !important;
+  box-shadow: 0 4px 14px -10px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+  flex-shrink: 0;
+}
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1572.da1573.workspace-active.mobile-menu-open #menu > button:not([hidden]) {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #f8fafc !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[aria-current="page"],
+html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button.active {
+  background: rgba(99, 102, 241, 0.24) !important;
+  border-color: rgba(129, 140, 248, 0.55) !important;
 }
 
 /* ---------- 3b. Full-Screen One UI Liquid Glass `...` Menu (#dockAccountActions) ---------- */
