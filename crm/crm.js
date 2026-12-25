@@ -1096,13 +1096,18 @@ function r544Mount(rail,menu){
  function headerPosition(){
   const h=Math.ceil(dockHeader.getBoundingClientRect().height);
   if(h>=20&&h<=220&&h!==height){height=h;document.body.style.setProperty('--r544-header-space',h+'px');}
-  // R545: the right pane scrolls independently. Never move/resize the rail
-  // when the right pane scrolls. Hide the brand only at the content/brand
-  // vertical collision, not merely on the first wheel movement.
-  const brand=dockHeader.querySelector('.r-brand');
-  const active=viewport.querySelector(':scope > .panel:not([hidden])');
-  const away=viewport.scrollTop>0&&!!brand&&!!active&&
-   active.getBoundingClientRect().top<=brand.getBoundingClientRect().bottom;
+  // R546: expanded desktop navigation permanently retains the brand.
+  // Only a collapsed rail can let right content enter the logo's horizontal
+  // lane; then hide at its vertical arrival. Never move the rail itself.
+  let away=false;
+  if(!r539Open&&viewport.scrollTop>0){
+   const brand=dockHeader.querySelector('.r-brand');
+   const active=viewport.querySelector(':scope > .panel:not([hidden])');
+   if(brand&&active){
+    const logo=brand.getBoundingClientRect(),content=active.getBoundingClientRect();
+    away=content.left<logo.right&&content.right>logo.left&&content.top<=logo.bottom;
+   }
+  }
   if(dockHeader.classList.contains('r544-away-top')!==away)dockHeader.classList.toggle('r544-away-top',away);
  }
  const resize=new ResizeObserver(()=>{headerPosition();queue();});

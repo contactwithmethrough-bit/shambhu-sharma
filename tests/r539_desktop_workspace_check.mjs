@@ -5,8 +5,8 @@ const js=fs.readFileSync('crm/crm.js','utf8');
 const css=fs.readFileSync('crm/crm-desktop-workspace.css','utf8');
 const html=fs.readFileSync('crm/index.html','utf8');
 const phase=fs.readFileSync('crm/crm-ui1575-corrections.js','utf8');
-assert.match(html,/crm\.js\?v=r545-stable-scroll-1/);
-assert.match(html,/crm-desktop-workspace\.css\?v=r545-1/);
+assert.match(html,/crm\.js\?v=r546-brand-visibility-1/);
+assert.match(html,/crm-desktop-workspace\.css\?v=r546-1/);
 assert.match(html,/crm-ui1575-corrections\.js\?v=r539-desktop-workspace-1/);
 assert.match(html,/id="dockAccountActions" class="r-menu" hidden/);
 assert.match(phase,/const menu=document\.getElementById\('dockAccountActions'\)/);
@@ -46,8 +46,9 @@ const layout=new Node('layout'),header=new Node('header'),nav=new Node('nav'),co
 // Actual geometry contract: brand ends at y=44; the first real panel
 // begins at y=64 and follows the RIGHT scroller, not the left rail.
 const brand=new Node('brand'),activePanel=new Node('section');
-brand.getBoundingClientRect=()=>({top:8,bottom:44,height:36});
-activePanel.getBoundingClientRect=()=>({top:64-content.scrollTop,bottom:764-content.scrollTop,height:700});
+brand.getBoundingClientRect=()=>({top:8,bottom:44,height:36,left:10,right:130});
+let panelLeft=230;
+activePanel.getBoundingClientRect=()=>({top:64-content.scrollTop,bottom:764-content.scrollTop,height:700,left:panelLeft,right:900});
 header.querySelector=selector=>selector==='.r-brand'?brand:null;
 content.querySelector=selector=>selector===':scope > .panel:not([hidden])'?activePanel:null;
 content.querySelectorAll=selector=>selector===':scope > .panel'?[activePanel]:[];
@@ -100,17 +101,31 @@ assert.match(css, /r539-desktop > main \{[^}]*padding-block-start:0!important/);
 assert.match(css, /padding:8px 7px;margin:var\(--r544-header-space,68px\) 0 0/);
 const railSnapshot=JSON.stringify(rail.style),headerSpace=body.style['--r544-header-space'];
 rail.scrollTop=17;
-for(const [y,hidden] of [[1,false],[19,false],[20,true],[100,true],[19,false],[0,false]]){
+assert.match(css,/r539-desktop:not\(\.r539-sidebar-open\) > header\.da1571-royal\.r544-away-top \.r-brand/);
+function checkScroll(y,hidden){
  content.scrollTop=y;content.listeners.scroll();
  assert.equal(header.classList.contains('r544-away-top'),hidden,'brand at right scroll '+y);
  assert.equal(JSON.stringify(rail.style),railSnapshot,'rail geometry unchanged');
  assert.equal(rail.scrollTop,17,'right scrolling leaves independent rail position alone');
  assert.equal(body.style['--r544-header-space'],headerSpace,'no changing header reserve while scrolling');
 }
-
+// Expanded: logo always visible, even if content is scrolled far above it.
+for(const y of [1,20,100,500,0])checkScroll(y,false);
+panelLeft=80;
 run('r539SetOpen(false,true)');assert.equal(nav.parentElement,rail);assert.equal(panel.parentElement,header);assert.equal(panel.hidden,true);
 assert.deepEqual(layout.children,[rail,content]);assert.deepEqual(header.children,[panel,royalContext]);
 assert.equal(classes.has('r539-sidebar-open'),false);assert.equal(dock.attrs['aria-expanded'],'false');assert.equal(dashboard.title,'Dashboard');
+// Collapsed: only the real overlap lane can hide the brand.
+for(const [y,hidden] of [[1,false],[19,false],[20,true],[100,true],[19,false],[0,false]])checkScroll(y,hidden);
+panelLeft=140;checkScroll(100,false);
+panelLeft=80;checkScroll(100,true);
+// Opening restores the brand immediately without resetting right scroll.
+panelLeft=230;run('r539SetOpen(true,true)');
+assert.equal(header.classList.contains('r544-away-top'),false);
+assert.equal(content.scrollTop,100);
+panelLeft=80;run('r539SetOpen(false,true)');
+assert.equal(header.classList.contains('r544-away-top'),true);
+checkScroll(0,false);
 run('r539SyncDesktop()');assert.equal(classes.has('r539-sidebar-open'),false,'collapsed state stays on navigation');
 run('r539SetOpen(true,true)');assert.equal(panel.hidden,true);assert.equal(dashboard.title,undefined);assert.equal(nav.parentElement,rail);
 media.matches=false;run('r539SyncDesktop()');assert.equal(nav.parentElement,layout);assert.equal(panel.parentElement,header);assert.equal(classes.has('r539-desktop'),false);assert.equal(dashboard.title,'Dashboard');assert.equal(nav.contains(pill),false);

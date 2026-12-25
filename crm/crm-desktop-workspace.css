@@ -1,4 +1,4 @@
-/* R545 desktop-only shell. No existing theme tokens, typography, logo assets,
+/* R546 desktop-only shell. No existing theme tokens, typography, logo assets,
    record colours, permission states or phone rules are modified. */
 @media (min-width:900px) and (hover:hover) and (pointer:fine) {
  html:root body.da1572.da1573.workspace-active.r539-desktop > header.da1571-royal .r-bar {
@@ -112,7 +112,7 @@
   content:none!important;display:none!important;
  }
  html:root body.da1572.da1573.workspace-active.r539-desktop > header.da1571-royal :is(.r-dock,.r-search,.r-menu,#globalSearch) {pointer-events:auto!important}
- html:root body.da1572.da1573.workspace-active.r539-desktop > header.da1571-royal.r544-away-top .r-brand {
+ html:root body.da1572.da1573.workspace-active.r539-desktop:not(.r539-sidebar-open) > header.da1571-royal.r544-away-top .r-brand {
   opacity:0!important;visibility:hidden!important;pointer-events:none!important;
  }
  html:root body.da1572.da1573.workspace-active.r539-desktop #workspaceContent {
