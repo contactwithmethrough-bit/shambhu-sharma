@@ -231,20 +231,20 @@
     }
   }
 
-  /* ---------- 3. Synchronous Pre-Paint iOS Push (Zero Flash, Zero Double-Jerk) ---------- */
-  let lastPushAt = 0;
+  /* ---------- 3. Synchronous Pre-Paint Original Page Open (Zero Flash, Zero Double-Jerk) ---------- */
+  let lastOpenAt = 0;
 
-  function fireIosPushSync(target) {
+  function firePageOpenSync(target) {
     if (REDUCED || !target || target.hidden) return;
     const now = Date.now();
-    if (now - lastPushAt < 250) return;
-    lastPushAt = now;
+    if (now - lastOpenAt < 250) return;
+    lastOpenAt = now;
 
-    // Microtask runs BEFORE first browser paint — zero 1-frame jump or dim flash!
-    target.classList.remove("da-fx-ios-push");
-    target.classList.add("da-fx-ios-push");
+    // Microtask runs BEFORE first browser paint — zero 1-frame jump or flicker!
+    target.classList.remove("da-fx-page-enter");
+    target.classList.add("da-fx-page-enter");
     target.addEventListener("animationend", function done() {
-      target.classList.remove("da-fx-ios-push");
+      target.classList.remove("da-fx-page-enter");
       target.removeEventListener("animationend", done);
     }, { once: true });
   }
@@ -275,7 +275,7 @@
       let wasHidden = sec.hidden;
       const obs = new MutationObserver(() => {
         if (wasHidden && !sec.hidden) {
-          fireIosPushSync(sec);
+          firePageOpenSync(sec);
           if (id === "dashboard") watchPair();
         }
         wasHidden = sec.hidden;
@@ -293,7 +293,7 @@
         const key = (coreBody.dataset.ap2 || "") + "|" + (h ? h.textContent.trim().slice(0, 40) : "");
         if (!key || key === "|" || key === lastCoreKey) return;
         lastCoreKey = key;
-        fireIosPushSync(coreSec);
+        firePageOpenSync(coreSec);
       });
       coreObs.observe(coreBody, { childList: true });
     }

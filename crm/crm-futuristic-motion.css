@@ -82,42 +82,57 @@ html:root body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) {
   }
 }
 
-/* ---------- 4. Universal Pre-Paint iOS Push (NO Flash, NO Dim, NO Jerk) ---------- */
-.da-fx-ios-push {
-  animation: daFxIosPushIn 190ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+/* ---------- 4. Original Vertical Rise + Scale Page Open (Zero-Blur, Pre-Paint) ---------- */
+.da-fx-page-enter {
+  transform-origin: 50% 18px;
+  animation: daFxPageIn 340ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
 }
-@keyframes daFxIosPushIn {
+@keyframes daFxPageIn {
   from {
-    opacity: 0.82;
-    transform: translate3d(14px, 0, 0);
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale3d(0.975, 0.975, 1);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
   }
 }
 
-/* ---------- 5. Pure CSS Frame-0 Reveals (Campaign Cards + <details>) ---------- */
-html:root body.da1573 #workspaceContent #dashboard .d-campaign-preview #da1576-campaign-performance:not([hidden]) .pf-campaign-row {
-  animation: daFxCardRise 190ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+/* ---------- 5. Pure CSS Frame-0 Reveals (Original Campaign Cards Rise + <details>) ---------- */
+html:root body.da1573 #workspaceContent #dashboard .d-campaign-preview #da1576-campaign-performance:not([hidden]) {
+  transform-origin: top center;
+  animation: daFxDrawerUnfold 280ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
 }
-html:root body.da1573 #workspaceContent #dashboard .d-campaign-preview #da1576-campaign-performance:not([hidden]) .pf-campaign-row:nth-child(2) {
-  animation-delay: 22ms !important;
-}
-html:root body.da1573 #workspaceContent #dashboard .d-campaign-preview #da1576-campaign-performance:not([hidden]) .pf-campaign-row:nth-child(n+3) {
-  animation-delay: 42ms !important;
-}
-html:root body #workspaceContent details[open] > :not(summary) {
-  animation: daFxCardRise 170ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
-}
-@keyframes daFxCardRise {
+@keyframes daFxDrawerUnfold {
   from {
-    opacity: 0.72;
-    transform: translate3d(0, 7px, 0);
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale3d(0.98, 0.98, 1);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+  }
+}
+html:root body.da1573 #workspaceContent #dashboard .d-campaign-preview #da1576-campaign-performance:not([hidden]) .pf-campaign-row {
+  animation: daFxCardRise 340ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+}
+html:root body.da1573 #workspaceContent #dashboard .d-campaign-preview #da1576-campaign-performance:not([hidden]) .pf-campaign-row:nth-child(2) {
+  animation-delay: 40ms !important;
+}
+html:root body.da1573 #workspaceContent #dashboard .d-campaign-preview #da1576-campaign-performance:not([hidden]) .pf-campaign-row:nth-child(n+3) {
+  animation-delay: 75ms !important;
+}
+html:root body #workspaceContent details[open] > :not(summary) {
+  animation: daFxCardRise 240ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+}
+@keyframes daFxCardRise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale3d(0.96, 0.96, 1);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
   }
 }
 
@@ -310,7 +325,8 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daFxCheckBurst .
   .da-fx-clock-outer,
   .da-fx-clock-inner,
   .da-fx-live-dot,
-  .da-fx-ios-push,
+  .da-fx-page-enter,
+  html:root body.da1573 #workspaceContent #dashboard .d-campaign-preview #da1576-campaign-performance:not([hidden]),
   #daFxCheckBurst .da-fx-burst-ring,
   #daFxCheckBurst .da-fx-burst-path,
   button.da-fx-saving::after,
