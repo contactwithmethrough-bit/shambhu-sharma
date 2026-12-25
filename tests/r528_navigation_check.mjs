@@ -46,5 +46,5 @@ restore(project,'dark','5');assert.ok(events.includes('tab'));
 root.dataset.ap2='6';assert.equal(sandbox.da89RestoreCore(project.frame,{...project.entry,actor:{}},true),false);assert.equal(root.dataset.ap2,'6');
 sandbox.readNavigation={signal:{aborted:true}};assert.equal(sandbox.da89RestoreCore(project.frame,project.entry,true),false);assert.equal(root.dataset.ap2,'6');sandbox.readNavigation=null;
 sandbox.replaceTableContent(root,{fresh:true});assert.equal(root.dataset.ap2,undefined);
-assert.match(fs.readFileSync('crm/index.html','utf8'),/crm\.js\?v=r540-desktop-density-1/);
+assert.match(fs.readFileSync('crm/index.html','utf8'),/crm\.js\?v=r544-magnetic-rail-1/);
 console.log('PASS: 54 cached navigation cases (8 redesigned screen types + unstyled routes × 3 themes × changed/identical nodes), project tabs, invalid/aborted restores, and fresh route reset.');

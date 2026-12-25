@@ -8,7 +8,7 @@ const theme=fs.readFileSync('crm/crm-ui1577-contrast.css','utf8');
 const co=fs.readFileSync('crm/crm-ui1592-co-theme.css','utf8');
 assert.match(css,/scrollbar-gutter:auto;scrollbar-width:none/);
 assert.match(css,/#r539-sidebar::-webkit-scrollbar\s*\{\s*display:none;width:0;height:0/);
-assert.match(css,/r539-desktop:not\(\.r539-sidebar-open\) #workspace>\.layout\s*\{\s*grid-template-columns:minmax\(0,1fr\)/);
+assert.match(css,/r539-desktop:not\(\.r539-sidebar-open\) #workspace>\.layout\s*\{\s*grid-template-columns:54px minmax\(0,1fr\)/);
 assert.match(css,/r539-desktop #workspaceContent #dashboard #dashboardBody:has\(>\.da1573-overview-pair\):has\(>\.da1573-overview-kpis\)\s*\{\s*display:grid!important;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 assert.match(css,/@container \(min-width:750px\)[\s\S]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
 assert.match(css,/#dashboardBody>:is\(\.da1573-overview-pair,\.da1573-overview-kpis\)\s*\{\s*display:contents!important/);
