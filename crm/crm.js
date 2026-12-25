@@ -1625,14 +1625,42 @@ function walletMatches(job,key){
  return key==='all'?true:key==='corrections'?job.corrections:
  ['overdue','paid','partialPromise'].includes(key)?(!job.model||job.model.remaining===null?null:walletCategory(job.model)===key):job.model?.[key];
 }
+function walletDisplayTone(m){
+ return walletCategory(m)||(m?.held?'hold':m?.noServices?'neutral':m?.remaining>0?'unpaid':'neutral');
+}
+const walletLabels={overdue:'Overdue',partialPromise:'Partial / Promise',paid:'All Paid',hold:'On Hold',unpaid:'Unpaid',neutral:'Payment details'};
+function walletDeckTotals(jobs,key){
+ const matched=jobs.filter(j=>walletMatches(j,key)===true);
+ const unknown=jobs.filter(j=>!j.model||j.model.remaining===null||(!j.model.groups.length&&!j.model.noServices&&!j.model.held)).length;
+ const amounts=matched.map(j=>key==='paid'?j.model.received:j.model.remaining);
+ const valid=amounts.every(a=>Number.isSafeInteger(a)&&a>=0);
+ return {count:matched.length,unknown,total:valid?amounts.reduce((n,a)=>n+a,0):null};
+}
 function walletRefreshDeck(jobs,filters){
  for(const b of filters.querySelectorAll('.wallet-pass')){
-  const key=b.dataset.filter,matched=jobs.filter(j=>walletMatches(j,key)===true);
-  const unknown=jobs.some(j=>!j.model||j.model.remaining===null||(!j.model.groups.length&&!j.model.noServices));
-  const total=matched.reduce((n,j)=>n+(key==='paid'?j.model.received:j.model.remaining),0);
-  b.querySelector('.wallet-count').textContent=matched.length+' Customer'+(matched.length===1?'':'s');
-  b.querySelector('.wallet-amount').textContent=unknown?'Unavailable':money(total/100);
+  const {count,total,unknown}=walletDeckTotals(jobs,b.dataset.filter);
+  b.querySelector('.wallet-count').textContent=count+' Customer'+(count===1?'':'s');
+  const amount=b.querySelector('.wallet-amount');
+  amount.textContent=total===null?'—':money(total/100);
+  b.title=unknown?'Confirmed '+count+' on this page; '+unknown+' unclassified record(s) excluded':'Confirmed total on this page';
+  b.setAttribute('aria-label',b.querySelector('.wallet-pass-top').textContent+' · '+amount.textContent+(unknown?' · confirmed subtotal':''));
  }
+ const note=filters.closest('.wallet-v3-history')?.querySelector('.wallet-v3-scope');
+ if(note){const unknown=walletDeckTotals(jobs,'paid').unknown;note.textContent='Current page'+(unknown?' · '+unknown+' unclassified, totals are confirmed only':'');}
+}
+function walletCompactRow(p,state){
+ const model=swListPaymentData(p),tone=walletDisplayTone(model);
+ const card=navAnchor(r3fProjectButton(readButton('',()=>openWalletDetail(p.id)),state.view,p.id),'payment-customer:'+p.id);
+ card.className='wallet-v3-row';card.dataset.walletTone=tone;card.dataset.walletCustomer=p.id;
+ const copy=el('span','','wallet-v3-row-copy');
+ const group=model?.groups.find(g=>g.scope==='PRIMARY'&&g.recurring)||model?.groups[0];
+ const sub=[p.customer.display_name,textOrDash(p.short_code||p.project_code),group?(group.recurring?'Month '+group.number:'One-time')+': '+money(group.fee):''].filter(Boolean).join(' · ');
+ const name=el('strong',p.customer.business_name||p.customer.display_name);
+ const detail=el('small',sub);detail.title=sub;copy.append(name,detail);
+ const amount=el('strong',model?.remaining==null?'—':money((model.paid?model.received:model.remaining)/100),'wallet-v3-row-amount');
+ card.setAttribute('aria-label','Open '+name.textContent+' · '+sub+' · '+amount.textContent+' · '+walletLabels[tone]);
+ card.append(copy,amount,el('span','›','wallet-v3-chevron'));
+ return {id:p.id,card,model};
 }
 async function openWalletDetail(id){
  const state=navCopy(viewState),key='payment-sub:wallet:'+id;
@@ -1644,18 +1672,18 @@ async function openWalletDetail(id){
   return [p,ws];
  });
  navEnter(key,()=>{viewState=navCopy(state);return openWalletDetail(id);});show('core');r3fReadyRead();
- const root=$('coreBody'),m=swListPaymentData(p),tone=walletCategory(m)||'neutral',group=m?.groups.find(g=>g.scope==='PRIMARY'&&g.recurring)||m?.groups[0];
+ const root=$('coreBody'),m=swListPaymentData(p),tone=walletDisplayTone(m),group=m?.groups.find(g=>g.scope==='PRIMARY'&&g.recurring)||m?.groups[0];
  const screen=el('section','','wallet-detail'),head=el('header','','wallet-detail-head');
  const back=readButton('‹ Back',navBack);head.append(back,el('strong','Customer Detail'));
  if(!accountView&&privileged()&&!auditMode&&window.daR4Panel?.openUnifiedCorrections&&p.customer?.id){
   const corrections=el('button','Corrections');corrections.type='button';corrections.onclick=()=>void window.daR4Panel.openUnifiedCorrections(p.customer.id,()=>openWalletDetail(id));head.append(corrections);
  }
  const hero=readButton('',()=>openDetail(id,false,'overview'));hero.className='wallet-detail-hero';hero.dataset.walletTone=tone;
- const stateLabel=({overdue:'Overdue',partialPromise:'Partial / Promise',paid:'All Paid'})[tone]||'Payment details';
- hero.append(el('small',p.customer.display_name+' · '+textOrDash(p.short_code||p.project_code)+' · '+stateLabel),el('h2',p.customer.business_name||p.customer.display_name),el('strong',m?.remaining==null?'Balance unavailable':money(m.remaining/100)+' Balance due'),el('span','Open customer workspace ›','wallet-open-caption'));
+ const stateLabel=walletLabels[tone];
+ hero.append(el('small',p.customer.display_name+' · '+textOrDash(p.short_code||p.project_code)+' · '+stateLabel),el('h2',p.customer.business_name||p.customer.display_name),el('strong',m?.remaining==null?'Balance unavailable':money(m.remaining/100)+' Balance due'),el('span','›','wallet-open-caption'));
  const metrics=el('div','','wallet-detail-metrics');
  for(const [label,value] of [[group?(group.recurring?'Month '+group.number:'One-time'):'Current billing',group?money(group.fee):'—'],['Balance due',group?money(group.balance):'—'],['Next payment',m?.held?'On hold':group?dpLabel(group.nextDue):'—'],['Recorded outstanding',m?.remaining==null?'—':money(m.remaining/100)]]){
-  const cell=el('div','','wallet-detail-cell');cell.append(el('small',label),el('strong',value));metrics.append(cell);
+  const cell=el('div','','wallet-detail-cell');if(label==='Balance due')cell.dataset.walletTone=tone;cell.append(el('small',label),el('strong',value));metrics.append(cell);
  }
  screen.append(head,hero,metrics,el('h3','RECENT RECEIPTS','wallet-recent-heading'));
  const receipts=Array.isArray(ws?.receipts)?ws.receipts:null;
@@ -1682,11 +1710,10 @@ function r532PaymentFilters({jobs,filters,list,status,valid,scopeValid,getGenera
   }
   list.hidden=false;
   walletRefreshDeck(jobs,filters);
-  const label=status.parentElement?.querySelector('.r535-list-label');if(label)label.textContent=({overdue:'Overdue',partialPromise:'Partial & Promise',paid:'Paid · Complete'})[key]||'Customers';
-  status.textContent=matches+' of '+jobs.length+' on this page'+(unknown?' · '+unknown+' unavailable':'')+
-   (!matches?(unknown?' · No confirmed matches':' · No matching customers'):'');
+  const label=status.parentElement?.querySelector('.wallet-v3-label');if(label)label.textContent=(({overdue:'Overdue',partialPromise:'Partial & Promise',paid:'Paid · Complete'})[key]||'Customers')+' · TAP CUSTOMER TO OPEN ›';
+  status.textContent=!matches?(unknown?'No confirmed matches':'No matching customers'):'';status.hidden=matches>0;
   // The same compositor transition as the Customer Details tabs; never replay on initial hydration.
-  if(transition&&matches&&typeof list.animate==='function')r3fAnimatePane(list,false);
+  if(transition&&matches&&typeof list.animate==='function'&&!r3fReducedMotionMQ.matches)list.animate([{opacity:.72,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],{duration:180,easing:'ease-out'});
  }
  return async function applyFilter(key){
   if(!valid()||![...filters.querySelectorAll('button[data-filter]')].some(f=>f.dataset.filter===key)||(key==='corrections'&&!correctionAllowed()))return;
@@ -1697,7 +1724,7 @@ function r532PaymentFilters({jobs,filters,list,status,valid,scopeValid,getGenera
   if(key!=='corrections'){paint(key,transition);return;}
   const controller=new AbortController(),generation=getGeneration();correctionRead=controller;
   // Hide the old records while the authorized correction read is in progress.
-  list.hidden=true;status.textContent='Checking authorized correction history…';
+  list.hidden=true;status.hidden=false;status.textContent='Checking authorized correction history…';
   for(const j of jobs){j.card.hidden=true;j.corrections=null;}
   let i=0;
   const alive=()=>scopeValid()&&generation===getGeneration()&&v===version&&!controller.signal.aborted;
@@ -1733,21 +1760,25 @@ async function drawList(loadOptions=false){
  if(state.view==='payment'||state.view==='major'||state.kind==='major'){
   const refresh=toolbar.querySelector(':scope > button'),eyebrow=root.querySelector(':scope > .eyebrow');
   const context=ap2(state.view==='payment'?'div':'small','',eyebrow?.textContent?'Core Workspace · Staging':'');eyebrow?.remove();
-  if(state.view==='payment'){r535PaymentHeader(root,refresh,context);toolbar.className='ap2-controls';}
+  if(state.view==='payment'){toolbar.className='wallet-v3-detached-tools';}
   else ap2ReferenceHeader(root,'monitor',{context,refresh});
  }
  ap2Search(toolbar);
+ let walletHistory=null,walletTools=null;
  if(state.view==='payment'){
-  const search=toolbar.querySelector('input[type=search]');if(search)search.placeholder='Search customer or ID';deletedAction=r535PaymentToolbar(toolbar);
-  const head=root.querySelector('.r535-payment-head'),actions=toolbar.querySelector('.r535-actions'),create=actions?.querySelector('.r535-new');
-  if(head){
-   const tools=el('details','','wallet-tools'),items=el('div','','wallet-tools-items'),refresh=head.querySelector('.r535-refresh');tools.append(el('summary','Tools'),items);
-   if(refresh)items.append(refresh);if(actions)for(const b of [...actions.children])if(b!==create)items.append(b);
-   if(deletedAction){items.append(deletedAction);deletedAction=null;}
-   head.append(tools);if(create){create.replaceChildren(el('span','+ New'));create.setAttribute('aria-label','New Customer / Project');head.append(create);}actions?.remove();
-  }
- }
- root.append(toolbar);
+  const search=toolbar.querySelector('input[type=search]');if(search)search.placeholder='Search customer or ID';
+  deletedAction=r535PaymentToolbar(toolbar);
+  const actions=toolbar.querySelector('.r535-actions'),create=actions?.querySelector('.r535-new'),refresh=toolbar.querySelector(':scope > button');
+  walletHistory=el('section','','wallet-v3-history');
+  const head=el('header','','wallet-v3-header'),tools=el('details','','wallet-v3-tools');
+  walletTools=el('div','','wallet-v3-tool-items');tools.append(el('summary',state.search?'Tools • ⌄':'Tools ⌄'),walletTools);head.append(title,tools);
+  if(create){create.className='wallet-v3-new';create.replaceChildren(el('span','+ New'));create.setAttribute('aria-label','New Customer / Project');head.append(create);}
+  if(refresh){refresh.className='wallet-v3-tool';walletTools.append(refresh);}
+  if(actions)for(const b of [...actions.children]){b.className='wallet-v3-tool';walletTools.append(b);}
+  if(deletedAction){deletedAction.className='wallet-v3-tool';walletTools.append(deletedAction);deletedAction=null;}
+  const searchForm=toolbar.querySelector('form');if(searchForm)walletTools.prepend(searchForm);
+  walletHistory.append(head);root.append(walletHistory);
+ }else root.append(toolbar);
  if(state.view==='rm'&&rmOverview())root.append(r533AnalyticsEntry());
  // R5.1 Role-Scoped Service & RM Dashboards inside Primary/Major Developer & RM lists
  if(!accountView&&window.daR4Panel&&(state.view==='primary'||state.view==='major')&&me?.roles?.some(r=>r==='PRIMARY_DEV'||r==='MAJOR_DEV')){
@@ -1763,38 +1794,31 @@ async function drawList(loadOptions=false){
  registry=options;r3eRegistryScope=r3eScopeKey();
  if(!rows.length&&state.view!=='payment')root.append(el('p','No projects match this view.','muted'));
  else if(state.view==='payment'){
-  const list=el('div','','sw-list ap2-cards'),jobs=[],filters=el('div','','sw-r3-filters ap2-filters'),status=el('p','Loading payment summaries…','muted');
+  const list=el('div','','wallet-v3-list'),jobs=[],filters=el('div','','wallet-v3-deck'),status=el('p','','wallet-v3-empty');
   const filterOptions=[['overdue','Overdue'],['partialPromise','Partial & Promise'],['paid','Paid · Complete'],['all','All'],['partial','Partial'],['held','On Hold'],['promise','Promise'],['corrections','Corrections'],['noServices','No Services']];
   const correctionAllowed=()=>privileged()&&!accountView&&!auditMode&&registry?.paymentCorrectionAvailable===true;
   const activeFilter=filterOptions.some(([key])=>key===state.paymentFilter)&&(state.paymentFilter!=='corrections'||correctionAllowed())?state.paymentFilter:'overdue';
-  for(const [key,label] of filterOptions){const f=el('button',label);f.type='button';f.dataset.filter=key;f.dataset.status=({held:'hold',noServices:'noservices'})[key]||key;f.classList.add('ap2-filter');approvedAddIcon(f,({all:'layout-grid',paid:'circle-check',partial:'wallet',overdue:'triangle-alert',held:'circle-pause',promise:'calendar-check',corrections:'file-pen-line',noServices:'layers'})[key]);f.setAttribute('aria-pressed',String(key==='all'));f.disabled=true;
+  for(const [key,label] of filterOptions){const f=el('button',label);f.type='button';f.dataset.filter=key;f.dataset.status=({held:'hold',noServices:'noservices'})[key]||key;f.classList.add('wallet-v3-filter');f.setAttribute('aria-pressed',String(key==='all'));f.disabled=true;
    if(key==='corrections'&&(!privileged()||accountView||auditMode||registry?.paymentCorrectionAvailable!==true))f.title='Requires authorized Admin payment correction access';
    if(['overdue','partialPromise','paid'].includes(key)){
     f.classList.add('wallet-pass');const top=el('span','','wallet-pass-top');top.append(el('span',label),el('span','—','wallet-count'));f.replaceChildren(top,el('strong','—','wallet-amount'));
    }else f.classList.add('wallet-extra-filter');
-   f.onclick=()=>{void applyFilter(key);};filters.append(f);
+   f.onclick=()=>{if(f.classList.contains('wallet-extra-filter'))walletTools.closest('details').open=false;void applyFilter(key);};if(f.classList.contains('wallet-pass'))filters.append(f);else walletTools.append(f);
   }
   const actor=me,account=accountView,mode=auditMode,epoch=navEpoch,day=istDate();
   const scopeValid=()=>me===actor&&accountView===account&&auditMode===mode&&navEpoch===epoch&&istDate()===day;
   // Cached DOM may be mounted under an alias frame. Validate the live route + nodes, not its old object identity.
   const valid=()=>scopeValid()&&navCurrent?.key==='list:payment:'+(state.kind||'')&&root.contains(filters)&&filters.isConnected;
-  const applyFilter=r532PaymentFilters({jobs,filters,list,status,valid,scopeValid,getGeneration:()=>da90Generation,correctionAllowed,
+  const applyFilter=r532PaymentFilters({jobs,filters:walletHistory,list,status,valid,scopeValid,getGeneration:()=>da90Generation,correctionAllowed,
    remember:key=>{state.paymentFilter=key;viewState.paymentFilter=key;},
    readCorrection:async(id,signal)=>(await api('payment_correction',{op:'history',data:{id,view:state.view}},signal)).result
   });
-  for(const p of rows){
-   const card=el('article','','sw-list-row ap2-customer'),identity=el('div','','sw-list-identity ap2-identity'),summary=el('div','','sw-list-payment');
-   card.dataset.swPayTone='unavailable';
-   const copy=el('div','','approved-identity-copy ap2-who');copy.append(el('strong',p.customer.business_name||p.customer.display_name,'ap2-name'),el('small',textOrDash(p.customer.display_name)+' · '+textOrDash(p.short_code||p.project_code),'ap2-sub'));identity.append(ap2Icon('hv-business','avatar'),copy);
-   const open=navAnchor(r3fProjectButton(readButton('View Details →',()=>openWalletDetail(p.id)),state.view,p.id),'payment-customer:'+p.id);open.classList.add('sw-open');
-   open.classList.add('ap2-chevron');open.replaceChildren(ap2Icon('ap2-chevron'));open.setAttribute('aria-label','View Details: '+p.customer.display_name);identity.append(open);card.append(identity,summary);r531BindPaymentCard(card,open);list.append(card);const job={id:p.id,card,summary,model:swListPaymentData(p)};swPaintListPayment(job,p);
-   const compact=el('span','','wallet-row-amount'),group=job.model?.groups.find(g=>g.scope==='PRIMARY'&&g.recurring)||job.model?.groups[0];
-   if(group)copy.lastChild.textContent+=' · '+(group.recurring?'Month '+group.number:'One-time')+': '+money(group.fee);
-   compact.textContent=job.model?.remaining==null?'—':money((job.model.paid?job.model.received:job.model.remaining)/100);identity.insertBefore(compact,open);
-   jobs.push(job);
-  }
-  filters.classList.add('wallet-deck');const more=el('details','','wallet-more-filters'),moreBody=el('div','','wallet-extra-wrap');more.append(el('summary','More filters'),moreBody);moreBody.append(...filters.querySelectorAll('.wallet-extra-filter'));filters.append(more);toolbar.append(el('small','Current page · Due balances / paid receipts','wallet-scope'),filters);list.classList.add('wallet-list');status.classList.add('ap2-result-count');status.setAttribute('aria-live','polite');root.append(r535PaymentListHeading(status,deletedAction),list);
-  for(const f of filters.querySelectorAll('button[data-filter]'))f.disabled=f.dataset.filter==='corrections'&&!correctionAllowed();
+  for(const p of rows){const job=walletCompactRow(p,state);jobs.push(job);list.append(job.card);}
+  const sheet=el('section','','wallet-v3-sheet'),heading=el('header','','wallet-v3-list-head');
+  heading.append(el('strong','Customers','wallet-v3-label'),status);sheet.append(heading,list);
+  const scopeNote=el('small','Current page','wallet-v3-scope');heading.append(scopeNote);
+  walletHistory.append(filters,sheet);
+  for(const f of walletHistory.querySelectorAll('button[data-filter]'))f.disabled=f.dataset.filter==='corrections'&&!correctionAllowed();
   void applyFilter(activeFilter);
   if(!valid())return;
 
@@ -1943,7 +1967,12 @@ function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p){
  if(p.state==='OPERATIONAL')quick('Work progress','work',swProgressSummary(p,workNodes.some(n=>n.dataset.swProgressType==='primary'),workNodes.some(n=>n.dataset.swProgressType==='major')),'Open work');
  const main=el('div','','sw-dashboard-grid'),left=el('div','','sw-main-stack');
  if(payment){paymentHost.append(payment);left.append(paymentHost);}else left.append(metrics);
- main.append(left,grid);overview.append(main);
+ main.append(left,grid);
+ if(viewState.view==='payment'){
+  const m=swListPaymentData(p),g=m?.groups.find(x=>x.scope==='PRIMARY'&&x.recurring);
+  if(g){const pair=el('div','','wallet-v3-overview-pair');for(const [label,value,tone] of [['Month '+g.number,money(g.fee),null],['Balance due',money(g.balance),walletDisplayTone(m)]]){const cell=el('div','','wallet-detail-cell');if(tone)cell.dataset.walletTone=tone;cell.append(el('small',label),el('strong',value));pair.append(cell);}overview.append(pair);}
+ }
+ overview.append(main);
  if(p.state==='DRAFT')overview.append(el('p',intakeEnabled(p)?(intakeVerified(p)?'Next: save services, then activate and allocate advance.':'Next: add and verify the first advance.'):'Draft project: open Payments to set up advance-first if eligible.','muted'));
  for(const [name,title] of titles){const b=el('button',title,'sw-nav-button');approvedAddIcon(b,({overview:'layout-dashboard',customer:'user-round',payments:'wallet',services:'layers',team:'users-round',work:'activity',tracking:'notebook-pen'})[name]||'file-pen-line');b.type='button';b.dataset.swTab=name;b.setAttribute('aria-current',name==='overview'?'page':'false');b.onclick=()=>run(()=>select(name,true),b);b.classList.add('ap2-nav-item');if(name==='tracking')b.classList.add('ap2-long');sidebar.append(b);}
  sidebar.classList.add('ap2-navigation');profileWorkspace.remove();const shell=el('div','','sw-shell');shell.append(sidebar,content);studio.replaceChildren(shell);studio.classList.add('cp-workspace','sw-workspace');
@@ -1951,8 +1980,8 @@ function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p){
  const header=el('div','','cp-project-header');for(const node of [...root.children]){if(node===studio)break;header.append(node);}root.insertBefore(header,studio);
  {
   ap2Screen(root,1);const hero=el('div','','sw-hero ap2-hero'),identity=el('div','','sw-hero-identity ap2-person'),controls=el('div','','sw-hero-actions ap2-hero-actions');
-  identity.append(el('h2',p.customer.display_name,'ap2-person-name'),el('span',textOrDash(p.short_code||p.project_code)+' · '+textOrDash(p.customer.business_name),'ap2-person-sub'));const ident=ap2('div','identity');ident.append(ap2('span','avatar',ap2Initials(p.customer.display_name)),identity);hero.append(ident);const statuses=ap2('div','statuses');statuses.append(ap2('span','status',p.state));if(swLiveSuffix(p)){const live=ap2('span','status live',swLiveSuffix(p).slice(3));live.prepend(ap2Icon('radio'));statuses.append(live);}const walletTone=viewState.view==='payment'?walletCategory(swListPaymentData(p)):null;
-  if(walletTone){hero.dataset.walletTone=walletTone;statuses.firstChild.textContent=p.state+' · '+({overdue:'OVERDUE',partialPromise:'PARTIAL / PROMISE',paid:'ALL PAID'})[walletTone];}
+  identity.append(el('h2',p.customer.display_name,'ap2-person-name'),el('span',textOrDash(p.short_code||p.project_code)+' · '+textOrDash(p.customer.business_name),'ap2-person-sub'));const ident=ap2('div','identity');ident.append(ap2('span','avatar',ap2Initials(p.customer.display_name)),identity);hero.append(ident);const statuses=ap2('div','statuses');statuses.append(ap2('span','status',p.state));if(swLiveSuffix(p)){const live=ap2('span','status live',swLiveSuffix(p).slice(3));live.prepend(ap2Icon('radio'));statuses.append(live);}const walletTone=viewState.view==='payment'?walletDisplayTone(swListPaymentData(p)):null;
+  if(walletTone){hero.dataset.walletTone=walletTone;statuses.firstChild.textContent=p.state+' · '+walletLabels[walletTone].toUpperCase();}
   hero.append(statuses);
   if(!accountView&&privileged()&&editable()){
    const b=el('button',String(payment?.cpAddLabel||'Add Payment').replace(/^\s*\+\s*/,''),'sw-hero-add');b.type='button';

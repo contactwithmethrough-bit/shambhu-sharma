@@ -2384,7 +2384,13 @@
       projectHeading.append(el('h3', catKey === 'PRIMARY' ? 'Primary Project' : 'Major Project'),
         el('span', (period ? period + ' · ' : '') + serviceCount, 'r547-project-meta'));
       projectTitle.append(icon(catKey === 'PRIMARY' ? 'layers' : 'monitor'), projectHeading);
-      hd.append(projectTitle, badge(totOut === 0 ? 'All Paid' : 'Balance Due', totOut === 0 ? 'green' : 'orange'));
+      const hasUnknown = grpSvcs.some(s => s.remaining == null || !Number.isFinite(Number(s.remaining)) || Number(s.remaining) < 0);
+      const dueSvcs = grpSvcs.filter(s => Number(s.remaining) > 0);
+      const overdue = dueSvcs.some(s => !s.held && /^\d{4}-\d{2}-\d{2}$/.test(String(s.next_due_date||'')) && s.next_due_date < istToday());
+      const held = dueSvcs.length > 0 && dueSvcs.every(s => s.held === true);
+      const groupStatus = hasUnknown ? ['Payment details','grey','neutral'] : overdue ? ['Overdue','red','overdue'] : held ? ['On Hold','orange','hold'] : totOut === 0 ? ['All Paid','green','paid'] : totNet > 0 ? ['Partial','violet','partialPromise'] : ['Balance Due','orange','unpaid'];
+      sumCard.dataset.walletTone=groupStatus[2];
+      hd.append(projectTitle, badge(groupStatus[0], groupStatus[1]));
       sumCard.append(hd);
 
       const kg = el('div', '', 'dp-grid pv2-grid');
@@ -2453,7 +2459,7 @@
 
     renderGroupSummary('PRIMARY');
     renderGroupSummary('MAJOR');
-    overviewHost.replaceChildren(ledger);
+    const walletPair=overviewHost.querySelector('.wallet-v3-overview-pair');overviewHost.replaceChildren(...(walletPair?[walletPair,ledger]:[ledger]));
   }
 
   // Section 7 & 8 — Unified Payments Tab (zero duplicate forms, zero receiving-account admin clutter)
