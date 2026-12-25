@@ -416,7 +416,21 @@
       }
     });
 
-    head.append(copy, closeBtn);
+    const search = el("input");
+    search.id = "daWorkspaceSearch";
+    search.type = "search";
+    search.placeholder = "Find module…";
+    search.setAttribute("aria-label", "Filter workspace modules");
+    search.addEventListener("input", () => {
+      const q = (search.value || "").trim().toLowerCase();
+      Array.from(wsMenu.children).forEach((child) => {
+        if (child.tagName !== "BUTTON" || child.id === "daWorkspaceGlassClose") return;
+        const txt = (child.textContent || "").toLowerCase();
+        child.classList.toggle("da-ws-filtered-out", !!q && !txt.includes(q));
+      });
+    });
+
+    head.append(copy, closeBtn, search);
     wsMenu.insertBefore(head, wsMenu.firstChild);
   }
 
