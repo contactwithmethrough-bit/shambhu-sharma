@@ -539,6 +539,8 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) .da-biod-sub {
   font-size: 12.5px;
   line-height: 1.4;
   margin-bottom: 12px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   background: rgba(59, 130, 246, 0.08);
   border: 1px solid rgba(59, 130, 246, 0.22);
   color: #1e40af;
