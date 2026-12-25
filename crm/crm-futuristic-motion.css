@@ -410,8 +410,8 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daWorkspaceSearc
 
 /* ---------- Mobile-Only Approved Pattern 4: Clean Payment History + Status-Matched Customer Overview ---------- */
 @media (max-width: 820px) {
-  /* 1. Payment History: Collapse 8 filters into 1 sleek horizontal status pill strip (zero scrollbar) */
-  html:root body.da1573 #coreBody .sw-r3-filters.ap2-filters {
+  /* 1. Payment History: Collapse 8 filters into 1 sleek horizontal status pill strip (wins doubled-ID specificity!) */
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-r3-filters.ap2-filters {
     display: flex !important;
     flex-wrap: nowrap !important;
     gap: 7px !important;
@@ -422,13 +422,15 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daWorkspaceSearc
     margin: 4px 0 10px !important;
     grid-template-columns: none !important;
   }
-  html:root body.da1573 #coreBody .sw-r3-filters.ap2-filters::-webkit-scrollbar {
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-r3-filters.ap2-filters::-webkit-scrollbar {
     display: none !important;
     height: 0 !important;
   }
-  html:root body.da1573 #coreBody .sw-r3-filters.ap2-filters > button[data-filter] {
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-r3-filters.ap2-filters > button[data-filter] {
     flex: 0 0 auto !important;
     width: auto !important;
+    min-width: auto !important;
+    max-width: none !important;
     min-height: 36px !important;
     height: 36px !important;
     padding: 0 13px !important;
@@ -442,19 +444,22 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daWorkspaceSearc
     font-weight: 700 !important;
     white-space: nowrap !important;
     background: #ffffff !important;
+    background-image: none !important;
     color: #334155 !important;
+    -webkit-text-fill-color: #334155 !important;
     border: 1px solid #e2e8f0 !important;
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05) !important;
   }
-  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #coreBody .sw-r3-filters.ap2-filters > button[data-filter] {
-    background: rgba(255, 255, 255, 0.07) !important;
+  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-r3-filters.ap2-filters > button[data-filter] {
+    background: rgba(255, 255, 255, 0.08) !important;
     color: #e2e8f0 !important;
+    -webkit-text-fill-color: #e2e8f0 !important;
     border-color: rgba(255, 255, 255, 0.14) !important;
   }
-  html:root body.da1573 #coreBody .sw-r3-filters.ap2-filters > button[data-filter] > svg {
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-r3-filters.ap2-filters > button[data-filter] > svg {
     display: none !important;
   }
-  html:root body.da1573 #coreBody .sw-r3-filters.ap2-filters > button[data-filter]::before {
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-r3-filters.ap2-filters > button[data-filter]::before {
     content: "" !important;
     width: 7px !important;
     height: 7px !important;
@@ -462,115 +467,142 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daWorkspaceSearc
     flex-shrink: 0 !important;
     background: #64748b !important;
   }
-  html:root body.da1573 #coreBody .sw-r3-filters.ap2-filters > button[data-filter="all"]::before         { background: #2563eb !important; }
-  html:root body.da1573 #coreBody .sw-r3-filters.ap2-filters > button[data-filter="paid"]::before        { background: #059669 !important; }
-  html:root body.da1573 #coreBody .sw-r3-filters.ap2-filters > button[data-filter="partial"]::before     { background: #6d28d9 !important; }
-  html:root body.da1573 #coreBody .sw-r3-filters.ap2-filters > button[data-filter="overdue"]::before     { background: #be123c !important; }
-  html:root body.da1573 #coreBody .sw-r3-filters.ap2-filters > button[data-filter="hold"]::before        { background: #d97706 !important; }
-  html:root body.da1573 #coreBody .sw-r3-filters.ap2-filters > button[data-filter="promise"]::before     { background: #0284c7 !important; }
-  html:root body.da1573 #coreBody .sw-r3-filters.ap2-filters > button[data-filter="corrections"]::before { background: #0d9488 !important; }
-  html:root body.da1573 #coreBody .sw-r3-filters.ap2-filters > button[data-filter="noservices"]::before  { background: #64748b !important; }
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-r3-filters.ap2-filters > button[data-filter="all"]::before         { background: #2563eb !important; }
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-r3-filters.ap2-filters > button[data-filter="paid"]::before        { background: #059669 !important; }
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-r3-filters.ap2-filters > button[data-filter="partial"]::before     { background: #6d28d9 !important; }
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-r3-filters.ap2-filters > button[data-filter="overdue"]::before     { background: #be123c !important; }
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-r3-filters.ap2-filters > button[data-filter="hold"]::before        { background: #d97706 !important; }
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-r3-filters.ap2-filters > button[data-filter="promise"]::before     { background: #0284c7 !important; }
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-r3-filters.ap2-filters > button[data-filter="corrections"]::before { background: #0d9488 !important; }
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-r3-filters.ap2-filters > button[data-filter="noservices"]::before  { background: #64748b !important; }
 
-  html:root body.da1573 #coreBody .sw-r3-filters.ap2-filters > button[data-filter][aria-pressed="true"] {
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-r3-filters.ap2-filters > button[data-filter][aria-pressed="true"] {
     background: #0f172a !important;
+    background-image: none !important;
     border-color: #0f172a !important;
     color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
   }
-  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #coreBody .sw-r3-filters.ap2-filters > button[data-filter][aria-pressed="true"] {
+  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-r3-filters.ap2-filters > button[data-filter][aria-pressed="true"] {
     background: #6366f1 !important;
     border-color: #818cf8 !important;
     color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
   }
 
   /* Payment History cards: clean neutral surface + sharp 4px status accent stripe */
-  html:root body.da1573 #coreBody .sw-list.ap2-cards > :is(article, button, .sw-list-row) {
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-list.ap2-cards > :is(article, button, .sw-list-row) {
     background: #ffffff !important;
+    background-image: none !important;
     border: 1px solid #e2e8f0 !important;
     border-left: 4px solid #64748b !important;
     border-radius: 16px !important;
     box-shadow: 0 4px 14px -10px rgba(15, 23, 42, 0.12) !important;
   }
-  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #coreBody .sw-list.ap2-cards > :is(article, button, .sw-list-row) {
+  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-list.ap2-cards > :is(article, button, .sw-list-row) {
     background: #131a29 !important;
     border-color: rgba(255, 255, 255, 0.10) !important;
   }
-  html:root body.da1573 #coreBody .sw-list.ap2-cards > .ap2-paid        { border-left-color: #059669 !important; }
-  html:root body.da1573 #coreBody .sw-list.ap2-cards > .ap2-partial     { border-left-color: #6d28d9 !important; }
-  html:root body.da1573 #coreBody .sw-list.ap2-cards > .ap2-overdue     { border-left-color: #be123c !important; }
-  html:root body.da1573 #coreBody .sw-list.ap2-cards > .ap2-hold        { border-left-color: #d97706 !important; }
-  html:root body.da1573 #coreBody .sw-list.ap2-cards > .ap2-promise     { border-left-color: #6d28d9 !important; }
-  html:root body.da1573 #coreBody .sw-list.ap2-cards > .ap2-corrections { border-left-color: #0d9488 !important; }
-  html:root body.da1573 #coreBody .sw-list.ap2-cards > .ap2-noservices  { border-left-color: #64748b !important; }
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-list.ap2-cards > .ap2-paid        { border-left-color: #059669 !important; }
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-list.ap2-cards > .ap2-partial     { border-left-color: #6d28d9 !important; }
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-list.ap2-cards > .ap2-overdue     { border-left-color: #be123c !important; }
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-list.ap2-cards > .ap2-hold        { border-left-color: #d97706 !important; }
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-list.ap2-cards > .ap2-promise     { border-left-color: #6d28d9 !important; }
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-list.ap2-cards > .ap2-corrections { border-left-color: #0d9488 !important; }
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-list.ap2-cards > .ap2-noservices  { border-left-color: #64748b !important; }
 
-  /* 2. Customer Overview: All 7 tabs in 1 sleek horizontal scrolling strip */
-  html:root body.da1573 #coreBody .r4c3-tabs {
+  /* 2. Customer Overview: All 7 tabs (.ap2-navigation + .r4c3-tabs) in 1 sleek horizontal scrolling strip */
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .ap2-navigation,
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .r4c3-tabs {
     display: flex !important;
     flex-wrap: nowrap !important;
     gap: 6px !important;
     overflow-x: auto !important;
     scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
     padding: 2px 2px 8px !important;
     margin-bottom: 6px !important;
+    grid-template-columns: none !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
   }
-  html:root body.da1573 #coreBody .r4c3-tabs::-webkit-scrollbar {
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .ap2-navigation::-webkit-scrollbar,
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .r4c3-tabs::-webkit-scrollbar {
     display: none !important;
     height: 0 !important;
   }
-  html:root body.da1573 #coreBody .r4c3-tabs > .r4c3-tab {
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .ap2-navigation .ap2-nav-item,
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .r4c3-tabs > .r4c3-tab {
     flex: 0 0 auto !important;
     width: auto !important;
+    min-width: auto !important;
     min-height: 36px !important;
+    height: 36px !important;
     padding: 0 14px !important;
+    grid-column: auto !important;
     border-radius: 999px !important;
     border: 1px solid #e2e8f0 !important;
     background: #ffffff !important;
+    background-image: none !important;
     color: #475569 !important;
+    -webkit-text-fill-color: #475569 !important;
     font-size: 12px !important;
     font-weight: 700 !important;
     white-space: nowrap !important;
     flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
     gap: 6px !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05) !important;
   }
-  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #coreBody .r4c3-tabs > .r4c3-tab {
-    background: rgba(255, 255, 255, 0.07) !important;
+  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .ap2-navigation .ap2-nav-item,
+  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .r4c3-tabs > .r4c3-tab {
+    background: rgba(255, 255, 255, 0.08) !important;
     border-color: rgba(255, 255, 255, 0.14) !important;
     color: #cbd5e1 !important;
+    -webkit-text-fill-color: #cbd5e1 !important;
   }
-  html:root body.da1573 #coreBody .r4c3-tabs > .r4c3-tab[aria-current="page"] {
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .ap2-navigation .ap2-nav-item[aria-current="page"],
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .r4c3-tabs > .r4c3-tab[aria-current="page"] {
     background: #0f172a !important;
+    background-image: none !important;
     border-color: #0f172a !important;
     color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
   }
-  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #coreBody .r4c3-tabs > .r4c3-tab[aria-current="page"] {
+  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .ap2-navigation .ap2-nav-item[aria-current="page"],
+  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .r4c3-tabs > .r4c3-tab[aria-current="page"] {
     background: #6366f1 !important;
     border-color: #818cf8 !important;
     color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
   }
 
-  /* 3. Dynamic Status-Matched Hero Card inside Customer Overview */
-  html:root body.da1573 #coreBody[data-ap2="1"] [data-da-hero-tone="overdue"] {
+  /* 3. Dynamic Status-Matched Hero Card inside Customer Overview (5-ID specificity!) */
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .ap2-hero[data-da-hero-tone="overdue"] {
     background: linear-gradient(135deg, #be123c, #881337) !important;
     border-color: rgba(255, 255, 255, 0.16) !important;
   }
-  html:root body.da1573 #coreBody[data-ap2="1"] [data-da-hero-tone="partial"] {
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .ap2-hero[data-da-hero-tone="partial"] {
     background: linear-gradient(135deg, #6d28d9, #4c1d95) !important;
     border-color: rgba(255, 255, 255, 0.16) !important;
   }
-  html:root body.da1573 #coreBody[data-ap2="1"] [data-da-hero-tone="paid"] {
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .ap2-hero[data-da-hero-tone="paid"] {
     background: linear-gradient(135deg, #059669, #064e3b) !important;
     border-color: rgba(255, 255, 255, 0.16) !important;
   }
-  html:root body.da1573 #coreBody[data-ap2="1"] [data-da-hero-tone="hold"] {
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .ap2-hero[data-da-hero-tone="hold"] {
     background: linear-gradient(135deg, #d97706, #92400e) !important;
     border-color: rgba(255, 255, 255, 0.16) !important;
   }
 
-  /* Clean Project Summary & Service Cards (calm neutral surface + 4px accent border) */
-  html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .r547-service-card .pv2-head {
+  /* Clean Project Services headers (zero loud wash distraction) */
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .r547-service-card .pv2-head {
     background: transparent !important;
     border-bottom: 1px solid #f1f5f9 !important;
   }
-  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .r547-service-card .pv2-head {
+  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .r547-service-card .pv2-head {
     border-bottom-color: rgba(255, 255, 255, 0.08) !important;
   }
 }
