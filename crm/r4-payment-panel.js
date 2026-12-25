@@ -2302,20 +2302,37 @@
       .filter(rx => (rx.canonical?.verification_state || rx.verification_state) === 'VERIFIED')
       .reduce((a, rx) => a + Number(rx.balance?.remaining ?? 0), 0);
     {
-      const uBanner = el('section', '', 'dp-group r5-pay-hero cw29-receipts');
+      const uBanner = el('section', '', 'dp-group r5-pay-hero cw29-receipts r547-receipt-summary');
       uBanner.dataset.r5Tone = 'gold';
       const uh = el('div', '', 'pv2-head');
       const uInfoBtn = btn('ⓘ', () => openModal('Unallocated Customer Receipts', el('div', `Verified Customer Receipts: ${fmtINR(custVerified)} · Allocated to Services: ${fmtINR(custAllocated)} · Unallocated / Undivided: ${fmtINR(custUnalloc)}. Receipts not yet assigned to specific services remain counted in total customer cash without double counting. Open Payments → Divide Payment to assign them.`, 'r4c3-note'), { level: 3 }), 'r5-tip-btn');
       uInfoBtn.title = 'About unallocated receipts';
-      uh.append(heading('Customer Receipts','wallet')); if(custUnalloc>0)uh.append(uInfoBtn);
-      uBanner.append(uh, el('strong',fmtINR(custVerified),'cw29-receipt-total'), kvGrid([
-        ['Allocated to Services', fmtINR(custAllocated)],
-        ['Unallocated / Undivided', fmtINR(custUnalloc)]
-      ]));
+      uInfoBtn.setAttribute('aria-label', 'About unallocated receipts');
+      const receiptTotal = el('div', '', 'r547-receipt-total');
+      receiptTotal.append(el('span','Total Verified Payment'), el('strong',fmtINR(custVerified),'cw29-receipt-total'));
+      const receiptHead = el('div', '', 'cw29-ledger-title r547-receipt-heading');
+      receiptHead.append(icon('wallet'), receiptTotal);
+      uh.append(receiptHead); if(custUnalloc>0)uh.append(uInfoBtn);
+      uBanner.append(uh);
+      const split = el('div', '', 'r547-receipt-split');
+      for (const [label, amount, kind] of [['Allocated to services', custAllocated, 'allocated'], ['Unallocated', custUnalloc, 'unallocated']]) {
+        const cell = el('div', '', 'r547-receipt-cell');
+        cell.dataset.r547Allocation = kind;
+        cell.append(el('span', label), el('strong', fmtINR(amount)));
+        split.append(cell);
+      }
+      uBanner.append(split);
+      if (custVerified > 0 && custAllocated >= 0 && custUnalloc >= 0 && Math.abs(custVerified - custAllocated - custUnalloc) < 0.01) {
+        const allocation = el('progress', '', 'r547-allocation-bar');
+        allocation.max = custVerified;
+        allocation.value = custAllocated;
+        allocation.setAttribute('aria-label', 'Verified receipts allocated to services');
+        uBanner.append(allocation);
+      }
       ledger.append(uBanner);
     }
 
-    const renderGroupSummary = (catKey, titlePrefix) => {
+    const renderGroupSummary = (catKey) => {
       const grpSvcs = services.filter(s => s.category === catKey);
       if (!grpSvcs.length) return;
       const totAgreed = grpSvcs.reduce((a, s) => a + Number(s.agreed_amount || 0), 0);
@@ -2326,11 +2343,20 @@
       const mNo = grpSvcs[0]?.current_month || 1;
       const hasMonthly = grpSvcs.some(s => s.billing_type === 'MONTHLY');
 
-      const sumCard = el('section', '', 'dp-group sw-current-payment cw29-ledger-card');
+      const projectGroup = el('section', '', 'r547-project-group');
+      projectGroup.dataset.r547Category = catKey;
+      const sumCard = el('section', '', 'dp-group sw-current-payment cw29-ledger-card r547-project-summary');
       sumCard.dataset.swScope = catKey;
       sumCard.dataset.r5Tone = catKey === 'PRIMARY' ? 'emerald' : 'purple';
       const hd = el('div', '', 'pv2-head');
-      hd.append(heading(catKey === 'PRIMARY' ? `Primary${hasMonthly ? ' · Month ' + mNo : ''}` : 'Major Services','layers'), badge(totOut === 0 ? 'All Paid' : 'Balance Due', totOut === 0 ? 'green' : 'orange'));
+      const projectTitle = el('div', '', 'cw29-ledger-title');
+      const projectHeading = el('div', '', 'r547-project-heading');
+      const serviceCount = grpSvcs.length + (grpSvcs.length === 1 ? ' service' : ' services');
+      const period = catKey === 'PRIMARY' && hasMonthly ? 'Month ' + mNo : grpSvcs.every(s => s.billing_type === 'ONE_TIME') ? 'One-time' : '';
+      projectHeading.append(el('h3', catKey === 'PRIMARY' ? 'Primary Project' : 'Major Project'),
+        el('span', (period ? period + ' · ' : '') + serviceCount, 'r547-project-meta'));
+      projectTitle.append(icon(catKey === 'PRIMARY' ? 'layers' : 'monitor'), projectHeading);
+      hd.append(projectTitle, badge(totOut === 0 ? 'All Paid' : 'Balance Due', totOut === 0 ? 'green' : 'orange'));
       sumCard.append(hd);
 
       const kg = el('div', '', 'dp-grid pv2-grid');
@@ -2341,7 +2367,7 @@
         mk('Refunded', fmtINR(totRef));
         mk('Net Received', fmtINR(totNet), 'dp-paid');
       } else {
-        mk('Total Received', fmtINR(totNet), 'dp-paid');
+        mk('Received', fmtINR(totNet), 'dp-paid');
       }
       mk('Outstanding', fmtINR(totOut), totOut ? 'dp-due' : '');
       sumCard.append(kg);
@@ -2350,23 +2376,28 @@
       if (r.isAdmin && !r.isAudit) sActs.append(action('Add Payment', () => openUnifiedPaymentEntry(project, onDone),true));
       sActs.append(action('History', () => openFilteredHistoryModal(ws, project, { kind: catKey }, onDone)));
       sumCard.append(sActs);
-      ledger.append(sumCard);
+      projectGroup.append(sumCard);
 
       // Individual colored service cards directly below summary (Google Gold / Meta Blue / Primary Green / Major Purple)
-      const sGrid = el('div', '', 'r4u-grid');
+      const sGrid = el('div', '', 'r4u-grid r547-service-grid');
       for (const s of grpSvcs) {
-        const sc = el('article', '', `dp-group sw-current-payment cw29-ledger-card ${s.state === 'CLOSED' ? 'is-closed' : ''}`);
+        const sc = el('article', '', `dp-group sw-current-payment cw29-ledger-card r547-service-card ${s.state === 'CLOSED' ? 'is-closed' : ''}`);
         sc.dataset.swScope = s.state === 'CLOSED' ? 'CLOSED' : catKey;
         sc.dataset.r5Tone = toneForService(s);
         const shd = el('div', '', 'pv2-head');
         const serviceName=String(s.instance_label || s.short_code);
         const brand=/meta/i.test(serviceName)?'meta':/google/i.test(serviceName)?'google':'';
-        shd.append(heading(serviceName, s.category==='MAJOR'?'monitor':'layers',brand),svcStateBadge(s));
+        const serviceTitle = el('div', '', 'cw29-ledger-title');
+        const serviceCopy = el('div', '', 'r547-service-copy');
+        serviceCopy.append(el('h3',serviceName),el('span',s.billing_type === 'MONTHLY' ? 'Monthly service' : 'One-time service','r547-service-period'));
+        serviceTitle.append(icon(s.category==='MAJOR'?'monitor':'layers',brand),serviceCopy);
+        if (brand) serviceTitle.dataset.r547Brand = brand;
+        shd.append(serviceTitle,svcStateBadge(s));
         sc.append(shd);
 
         const skg = el('div', '', 'dp-grid pv2-grid');
         const smk = (l, v, tone = '') => { const c = el('div', '', 'dp-kpi ' + tone); c.append(el('span', l, 'dp-label'), el('strong', v)); skg.append(c); };
-        smk(`Agreed (${s.billing_type === 'MONTHLY' ? 'Monthly' : 'One-Time'})`, fmtINR(s.agreed_amount));
+        smk('Agreed', fmtINR(s.agreed_amount));
         if (Number(s.refunded_amount || 0) > 0) {
           smk('Gross / Refunded', `${fmtINR(s.gross_collected)} / ${fmtINR(s.refunded_amount)}`);
           smk('Net Received', fmtINR(s.net_collected), 'dp-paid');
@@ -2384,11 +2415,16 @@
         sc.append(sa);
         sGrid.append(sc);
       }
-      ledger.append(sGrid);
+      const serviceList = el('div', '', 'r547-service-list');
+      const serviceListHead = el('div', '', 'r547-services-head');
+      serviceListHead.append(el('h4', 'Project Services', 'r547-services-heading'), el('span', serviceCount, 'r547-service-count'));
+      serviceList.append(serviceListHead, sGrid);
+      projectGroup.append(serviceList);
+      ledger.append(projectGroup);
     };
 
-    renderGroupSummary('PRIMARY', 'PRIMARY');
-    renderGroupSummary('MAJOR', 'MAJOR SERVICES');
+    renderGroupSummary('PRIMARY');
+    renderGroupSummary('MAJOR');
     overviewHost.replaceChildren(ledger);
   }
 

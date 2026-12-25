@@ -280,7 +280,7 @@ await test('r51_ui_overview_assignments_work_notes_and_dev_isolation', async () 
   assert.ok(!crmJs.includes('Recent payments') || !crmJs.includes("className==='cp-card sw-recent'"), 'Duplicate Recent payments block must not appear in Customer Overview');
   assert.ok(crmJs.includes('r5-assignments-host') && !crmJs.includes("da157.details('Manage Project Assignments'"), 'Legacy Manage Project Assignments dropdowns must be replaced');
   assert.ok(crmJs.includes('mountRoleServiceDashboard') && crmJs.includes('mountRmDashboard'), 'Role-specific service dashboards must be wired');
-  assert.ok(r4Js.includes("' · Month '"), 'Overview must format Primary · Month N heading');
+  assert.ok(r4Js.includes("'Primary Project'") && r4Js.includes("'Month ' + mNo"), 'Overview must show Primary Project and its month separately');
   assert.ok(r4Js.includes('Design Approval (Design Only)') && r4Js.includes('isWeb'), 'Website stage must explicitly label Design Approval');
   assert.ok(r4Js.includes("'Developer Notes'") && r4Js.includes("'RM Notes'") && r4Css.includes('.r5-note-box.tone-purple') && r4Css.includes('.r5-note-box.tone-gold'));
   assert.ok(r4Js.includes('Continue Existing Campaign') && r4Js.includes('Start Fresh Campaign'));
@@ -347,8 +347,8 @@ await test('r51_ui_overview_assignments_work_notes_and_dev_isolation', async () 
     ]
   });
   const ovTxt = collectText(ovRoot);
-  assert.ok(ovTxt.includes('Customer Receipts') && ovTxt.includes('₹3,000') && ovTxt.includes('Unallocated / Undivided ₹0'),'Receipts summary remains visible with zero unallocated');
-  assert.ok(ovTxt.includes('Primary · Month 1') && ovTxt.includes('Meta Ads') && ovTxt.includes('Major Services'), 'Overview runtime must show Primary · Month 1, individual cards and Major Services');
+  assert.ok(ovTxt.includes('Total Verified Payment') && ovTxt.includes('₹3,000') && ovTxt.includes('Unallocated ₹0'),'Receipts summary remains visible with zero unallocated');
+  assert.ok(ovTxt.includes('Primary Project') && ovTxt.includes('Month 1 · 1 service') && ovTxt.includes('Meta Ads') && ovTxt.includes('Major Project'), 'Overview runtime must show both project summaries, month and individual services');
 });
 
 console.log(`\nRESULT: ${passed}/${passed} R5 checks passed, 0 failed`);
