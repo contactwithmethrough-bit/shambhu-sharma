@@ -1716,15 +1716,6 @@ function walletToolsDialog(trigger){
  items.addEventListener('submit',()=>walletDismissTools(dialog,true),true);
  return {dialog,items};
 }
-// Existing global navigation is accessible from the reference-style local Tools menu.
-function walletMobileNavigation(items){
- if(!$('workspaceBack').hidden){const back=readButton('Back',navBack);back.className='wallet-v3-tool wallet-v4-mobile-nav';items.append(back);}
- for(const [label,id] of [['Workspace menu','menuToggle'],['Global search','dockSearch'],['Account & settings','dockAccount']]){
-  const original=$(id);if(!original||original.hidden)continue;
-  const b=el('button',label,'wallet-v3-tool wallet-v4-mobile-nav');b.type='button';
-  b.addEventListener('click',event=>{event.stopPropagation();walletCloseTools(items,true);original.click();});items.append(b);
- }
-}
 async function openWalletDetail(id){
  const state=navCopy(viewState),key='payment-sub:wallet:'+id;
  const [p,ws]=await r3fPrepare(async sig=>{
@@ -1837,7 +1828,7 @@ async function drawList(loadOptions=false){
   const head=el('div','','wallet-v3-header'),tools=el('button','More','wallet-v5-tools-trigger');tools.type='button';
   const modal=walletToolsDialog(tools);walletTools=modal.items;head.append(title,tools);walletHistory.append(modal.dialog);
   if(create){create.className='wallet-v3-new';create.replaceChildren(el('span','+ New'));create.setAttribute('aria-label','New Customer / Project');head.append(create);}
-  if(refresh){refresh.className='wallet-v3-tool';walletTools.append(refresh);}walletMobileNavigation(walletTools);
+  if(refresh){refresh.className='wallet-v7-refresh-hook';refresh.hidden=true;walletHistory.append(refresh);} // retain original refresh hook outside More; global navigation uses the original dock
   if(actions)for(const b of [...actions.children]){b.className='wallet-v3-tool';walletTools.append(b);}
   if(deletedAction){deletedAction.className='wallet-v3-tool';walletTools.append(deletedAction);deletedAction=null;}
   const searchForm=toolbar.querySelector('form');if(searchForm){const box=searchForm.querySelector('.ap2-searchbox');if(box)for(const icon of box.querySelectorAll(':scope > :not(input)'))icon.remove();walletTools.prepend(searchForm);}

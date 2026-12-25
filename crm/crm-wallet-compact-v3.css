@@ -161,14 +161,14 @@ html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v4-
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v4-project-tools>button {justify-self:start!important;}
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v4-project-menu {position:relative!important;justify-self:end!important;z-index:15!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;}
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v4-project-menu>summary {list-style:none!important;border-radius:12px!important;font-size:14px!important;}
-/* On narrow screens the local Back / Tools replace the floating app dock.
+/* On narrow screens only Customer Detail uses its local Back instead of the floating app dock.
    The existing app menu, search, account panel and privileged banners remain accessible.
    Restore the original dock while any of these is open; never apply to other routes. */
 @media(max-width:700px){
- html:root body.da1572.da1573.workspace-active:has(#workspace:not([hidden]) #core:not([hidden]) #coreBody :is(.wallet-v3-history,.wallet-detail)):not(.mobile-menu-open):not(:has(>header.da1571-royal[data-search-open="true"],#dockAccountActions:not([hidden]),#auditModeBar:not([hidden]),#accountViewBar:not([hidden]))) > header.da1571-royal {
+ html:root body.da1572.da1573.workspace-active:has(#workspace:not([hidden]) #core:not([hidden]) #coreBody .wallet-detail):not(.mobile-menu-open):not(:has(>header.da1571-royal[data-search-open="true"],#dockAccountActions:not([hidden]),#auditModeBar:not([hidden]),#accountViewBar:not([hidden]))) > header.da1571-royal {
   display:none!important;
  }
- html:root body.da1572.da1573.workspace-active:has(#workspace:not([hidden]) #core:not([hidden]) #coreBody :is(.wallet-v3-history,.wallet-detail)):not(.mobile-menu-open):not(:has(>header.da1571-royal[data-search-open="true"],#dockAccountActions:not([hidden]),#auditModeBar:not([hidden]),#accountViewBar:not([hidden]))) #workspaceContent#workspaceContent {
+ html:root body.da1572.da1573.workspace-active:has(#workspace:not([hidden]) #core:not([hidden]) #coreBody .wallet-detail):not(.mobile-menu-open):not(:has(>header.da1571-royal[data-search-open="true"],#dockAccountActions:not([hidden]),#auditModeBar:not([hidden]),#accountViewBar:not([hidden]))) #workspaceContent#workspaceContent {
   padding-top:max(8px,env(safe-area-inset-top,0px))!important;
  }
  html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-detail {min-height:calc(100dvh - 48px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;}
@@ -347,4 +347,14 @@ html:root body #workspaceContent#workspaceContent #coreBody#coreBody dialog.wall
  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .wallet-v5-project-tabs.wallet-v5-project-tabs {padding:5px 5px 6px!important;scroll-padding-inline:5px!important;}
  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .wallet-v5-project-tabs .ap2-nav-item {outline-offset:0!important;}
  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .wallet-v5-project-tabs .ap2-nav-item[aria-current="page"] {outline-offset:-2px!important;}
+}
+
+/* V7: Payment History uses the same original global dock as the full workspace.
+   The original shell already reserves space for its floating controls; add a
+   small gap below that space without changing other routes or the wallet deck. */
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v7-refresh-hook[hidden] {display:none!important;}
+@media(max-width:800px){
+ html:root body #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="5"] > .wallet-v3-history {
+  padding-top:6px!important;
+ }
 }
