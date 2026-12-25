@@ -5,8 +5,8 @@ const js=fs.readFileSync('crm/crm.js','utf8');
 const css=fs.readFileSync('crm/crm-desktop-workspace.css','utf8');
 const html=fs.readFileSync('crm/index.html','utf8');
 const phase=fs.readFileSync('crm/crm-ui1575-corrections.js','utf8');
-assert.match(html,/crm\.js\?v=r539-desktop-workspace-1/);
-assert.match(html,/crm-desktop-workspace\.css\?v=r539-1/);
+assert.match(html,/crm\.js\?v=r540-desktop-density-1/);
+assert.match(html,/crm-desktop-workspace\.css\?v=r540-1/);
 assert.match(html,/crm-ui1575-corrections\.js\?v=r539-desktop-workspace-1/);
 assert.match(html,/id="dockAccountActions" class="r-menu" hidden/);
 assert.match(phase,/const menu=document\.getElementById\('dockAccountActions'\)/);
@@ -42,7 +42,7 @@ const media={matches:true};
 let mobileClosed=0;
 const c=vm.createContext({
  matchMedia:()=>media,window:{},navigator:{userAgent:'Mozilla Windows NT 10.0',platform:'Win32',maxTouchPoints:0,userAgentData:{mobile:false}},document:{body:{classList}},me:null,
- $:id=>ids[id],dockPanel:panel,dockAccount:dock,dockHeader:header,closeMobileMenu:()=>mobileClosed++,
+ $:id=>ids[id],dockPanel:panel,dockAccount:dock,dockHeader:header,closeMobileMenu:()=>mobileClosed++,resetScrollFeedback:()=>{},
  el:(tag)=>new Node(tag),da1571Royal:{icon:()=>new Node('svg')}
 });
 const start=js.indexOf('const r539DesktopMedia='),end=js.indexOf('\nfor(const [id,icon,label]',start);

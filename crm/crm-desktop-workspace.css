@@ -27,8 +27,8 @@
  }
  html:root body.da1572.da1573.workspace-active.r539-desktop.r539-sidebar-open #workspace #r539-sidebar {
   grid-column:1;grid-row:1;align-self:stretch;min-height:0;min-width:0;max-width:100%;overflow-y:auto;overflow-x:hidden;
-  overscroll-behavior:contain;scrollbar-gutter:stable;display:flex;flex-direction:column;gap:10px;
-  padding:12px 10px;margin:0;border:1px solid var(--da74-edge);border-radius:12px;
+  overscroll-behavior:contain;scrollbar-gutter:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:6px;
+  padding:10px 10px;margin:0;border:1px solid var(--da74-edge);border-radius:12px;
   background:var(--da77-menu-bg);color:var(--da77-ink);
  }
  html:root body.da1572.da1573.workspace-active.r539-desktop #r539-sidebar .r539-sidebar-title{
@@ -43,14 +43,14 @@
   display:flex!important;flex-direction:column!important;flex:0 0 auto!important;position:static!important;inset:auto!important;
   width:100%!important;max-width:none!important;max-height:none!important;height:auto!important;min-width:0!important;
   background:transparent!important;color:var(--da77-ink)!important;border:0!important;border-bottom:1px solid var(--da74-edge)!important;
-  border-radius:0!important;box-shadow:none!important;overflow:visible!important;margin:0!important;padding:0 0 10px!important;
+  border-radius:0!important;box-shadow:none!important;overflow:visible!important;margin:0!important;padding:0 0 6px!important;
   animation:none!important;
  }
  html:root body.da1572.da1573.workspace-active.r539-desktop #r539-sidebar #dockAccountActions #menuToggle {display:none!important}
  html:root body.da1572.da1573.workspace-active.r539-desktop #r539-sidebar #dockAccountActions>button:not([hidden]):not(#menuToggle){
   display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;text-align:left!important;
-  width:100%!important;min-width:0!important;max-width:none!important;min-height:42px!important;max-height:none!important;height:auto!important;
-  padding:8px 6px!important;margin:0!important;border-radius:8px!important;background:transparent!important;
+  width:100%!important;min-width:0!important;max-width:none!important;min-height:36px!important;max-height:none!important;height:auto!important;
+  padding:6px!important;margin:0!important;border-radius:8px!important;background:transparent!important;
   color:var(--da77-ink)!important;-webkit-text-fill-color:currentColor!important;white-space:normal!important;
   border:0!important;box-shadow:none!important;font-size:13px!important;font-weight:650!important;
  }
@@ -83,8 +83,8 @@
  }
  html:root body.da1572.da1573.workspace-active.r539-desktop #workspace #r539-sidebar #menu>button{
   display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;
-  width:100%!important;min-width:0!important;max-width:none!important;min-height:40px!important;height:auto!important;
-  padding:7px 8px!important;margin:0!important;text-align:left!important;white-space:normal!important;overflow-wrap:anywhere!important;
+  width:100%!important;min-width:0!important;max-width:none!important;min-height:36px!important;height:auto!important;
+  padding:6px 8px!important;margin:0!important;text-align:left!important;white-space:normal!important;overflow-wrap:anywhere!important;
   border:0!important;border-radius:8px!important;box-shadow:none!important;background:transparent!important;
   color:var(--da77-ink)!important;font-size:12px!important;line-height:1.2!important;
  }
@@ -97,17 +97,39 @@
  html:root body.da1572.da1573.workspace-active.r539-desktop #workspace #r539-sidebar #menu .nav-icon{
   width:17px!important;height:17px!important;flex-shrink:0;
  }
- /* Only desktop overview card geometry responds to the rail, never colors or ink. */
- html:root body.da1572.da1573.workspace-active.r539-desktop.r539-sidebar-open #workspaceContent #dashboard .da1573-overview-pair,
- html:root body.da1572.da1573.workspace-active.r539-desktop.r539-sidebar-open #workspaceContent #dashboard .da1573-overview-kpis {
-  grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;
+
+ /* Same original transient 2px indicator (crm-scroll-indicator), no native track or arrows. */
+ html:root body.da1572.da1573.workspace-active.r539-desktop #r539-sidebar::-webkit-scrollbar {
+  display:none;width:0;height:0;
  }
- html:root body.da1572.da1573.workspace-active.r539-desktop.r539-sidebar-open #workspaceContent #dashboard :is(.da1573-overview-pair,.da1573-overview-kpis)>* {
-  border-radius:12px!important;min-width:0!important;
+ /* Close releases the entire rail column; do not leave a phantom gap or negative offset. */
+ html:root body.da1572.da1573.workspace-active.r539-desktop:not(.r539-sidebar-open) #workspace>.layout {
+  grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;gap:0!important;
  }
-}
-@media (min-width:1450px) and (hover:hover) and (pointer:fine) {
- html:root body.da1572.da1573.workspace-active.r539-desktop.r539-sidebar-open #workspaceContent #dashboard .da1573-overview-kpis {
-  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+ html:root body.da1572.da1573.workspace-active.r539-desktop:not(.r539-sidebar-open) #workspace #workspaceContent {
+  grid-column:1!important;grid-row:1!important;min-width:0!important;max-width:100%!important;
+ }
+ /* The six overview tiles occupy the same grid with rail open OR closed.
+    Retain the original DOM, theme selectors, semantic tones, and button handlers.
+    The existing dashboard inline-size container chooses the number of columns. */
+ html:root body.da1572.da1573.workspace-active.r539-desktop #workspaceContent #dashboard #dashboardBody:has(>.da1573-overview-pair):has(>.da1573-overview-kpis) {
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch;min-width:0;max-width:100%;
+ }
+ html:root body.da1572.da1573.workspace-active.r539-desktop #workspaceContent #dashboard #dashboardBody:has(>.da1573-overview-pair):has(>.da1573-overview-kpis)>:not(.da1573-overview-pair,.da1573-overview-kpis) {
+  grid-column:1/-1;min-width:0;
+ }
+ html:root body.da1572.da1573.workspace-active.r539-desktop #workspaceContent #dashboard #dashboardBody>:is(.da1573-overview-pair,.da1573-overview-kpis) {
+  display:contents!important;
+ }
+ html:root body.da1572.da1573.workspace-active.r539-desktop #workspaceContent #dashboard #dashboardBody>:is(.da1573-overview-pair,.da1573-overview-kpis)>* {
+  grid-column:auto!important;border-radius:12px!important;min-width:0!important;
+ }
+ html:root body.da1572.da1573.workspace-active.r539-desktop #workspaceContent #dashboard #dashboardBody>.da1573-overview-pair>p {
+  grid-column:1/-1!important;
+ }
+ @container (min-width:750px) {
+  html:root body.da1572.da1573.workspace-active.r539-desktop #workspaceContent #dashboard #dashboardBody:has(>.da1573-overview-pair):has(>.da1573-overview-kpis) {
+   grid-template-columns:repeat(3,minmax(0,1fr));
+  }
  }
 }

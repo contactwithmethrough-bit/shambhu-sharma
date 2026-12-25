@@ -1053,17 +1053,18 @@ function r539Eligible(){
  return r539DesktopDevice(r539DesktopMedia.matches,navigator.userAgent||'',navigator.userAgentData?.mobile,navigator.platform||'',navigator.maxTouchPoints||0,nativePlatform);
 }
 let r539Rail=null,r539DesktopActive=false,r539Open=true;
+let r540BindRailScroll=()=>{};
 function r539SetOpen(open,focus=false){
  open=!!open&&r539DesktopActive;
  r539Open=open;
  const menu=$('menu'),layout=$('workspaceContent').parentElement;
  if(open){
   if(!r539Rail){
-   r539Rail=el('aside','','r539-sidebar da1571-royal');r539Rail.id='r539-sidebar';r539Rail.setAttribute('aria-label','Workspace');
+   r539Rail=el('aside','','r539-sidebar da1571-royal');r539Rail.id='r539-sidebar';r539Rail.setAttribute('aria-label','Workspace');r539Rail.tabIndex=0;
    const heading=el('div','','r539-sidebar-title');heading.append(el('strong','Workspace'));
    const close=el('button','', 'r539-close-rail');close.type='button';close.setAttribute('aria-label','Close workspace');close.append(da1571Royal.icon('back'));
    close.addEventListener('click',()=>r539SetOpen(false,true));heading.append(close);
-   layout.insertBefore(r539Rail,$('workspaceContent'));r539Rail.append(heading,dockPanel,menu);
+   layout.insertBefore(r539Rail,$('workspaceContent'));r539Rail.append(heading,dockPanel,menu);r540BindRailScroll(r539Rail);
   }
   dockPanel.hidden=false;
  }else{
@@ -1071,7 +1072,7 @@ function r539SetOpen(open,focus=false){
   if(r539Rail){
    // Restore exactly the original DOM positions before mobile rules resume.
    dockHeader.insertBefore(dockPanel,$('royalContext'));
-   layout.insertBefore(menu,$('workspaceContent'));r539Rail.remove();r539Rail=null;
+   layout.insertBefore(menu,$('workspaceContent'));r539Rail.remove();r539Rail=null;resetScrollFeedback();
   }
  }
  document.body.classList.toggle('r539-sidebar-open',open);
@@ -3783,10 +3784,13 @@ if(document.querySelector('link[href^="./crm-glass-theme.css"]')){
   paint=0;
   hide();
  };
- for(const pane of [$('workspaceContent'),$('menu')]){
+ const observedPanes=new WeakSet();
+ const bindPane=(pane,isRail=false)=>{
+  if(!pane||observedPanes.has(pane))return;
+  observedPanes.add(pane);
   let cachedBounds=null,cachedRange=0;
   const measurePane=()=>{cachedBounds=pane.getBoundingClientRect();cachedRange=pane.scrollHeight-pane.clientHeight;};
-  const ro=typeof ResizeObserver==='function'?new ResizeObserver(measurePane):null;
+  const ro=!isRail&&typeof ResizeObserver==='function'?new ResizeObserver(measurePane):null;
   ro?.observe(pane);
   const markIntent=()=>{
    if(!finePointer.matches)return;
@@ -3805,7 +3809,8 @@ if(document.querySelector('link[href^="./crm-glass-theme.css"]')){
    paint=requestAnimationFrame(()=>{
     paint=0;
     if(pane!==intendedPane||pending||navRestoring)return;
-    if(!cachedBounds)measurePane();
+    if(isRail&&!pane.isConnected){hide();return;}
+    if(isRail||!cachedBounds)measurePane();
     const bounds=cachedBounds,range=cachedRange;
     if(range<1||bounds.height<26){hide();return;}
     const fraction=Math.max(0,Math.min(1,pane.scrollTop/range));
@@ -3816,7 +3821,10 @@ if(document.querySelector('link[href^="./crm-glass-theme.css"]')){
     hideTimer=setTimeout(hide,450);
    });
   },{passive:true});
- }
+ };
+ for(const pane of [$('workspaceContent'),$('menu')])bindPane(pane);
+ r540BindRailScroll=pane=>bindPane(pane,true);
+ if(r539Rail)r540BindRailScroll(r539Rail);
 }
 
 // UI.15.9.0 — explicit refresh of the current route, no navigation or writes.
