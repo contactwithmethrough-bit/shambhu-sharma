@@ -1,14 +1,11 @@
-/* Digital Adbird CRM — Motion Layer v3 (Final: P2 Center Pop + iOS Blur + iOS Push)
-   - ZERO card color, gradient, or saturation changes.
-   - Crisp GPU-composited animations (translate3d/scale3d + opacity ONLY).
-   - Static iOS frosted backdrop blur ONLY behind open payment dialog (popup itself stays razor-sharp).
-   - Includes:
-     1. Live dual-ring SVG telemetry clock on .da1573-deadline + live IST ticker
-     2. Crisp zero-jitter tap feedback (soft scale3d + subtle feathered ripple)
-     3. P2 Center Pop + iOS frosted backdrop on Add Payment dialog
-     4. N1 iOS Horizontal Push on new page opens (#dashboard, #core, #users, #change, #reset)
-     5. Green Right-Check Burst universal save animation (#daFxCheckBurst)
-     6. Smooth zero-jitter reveal for Campaign Performance Cards (.pf-campaign-row) */
+/* Digital Adbird CRM — Motion Layer v4 (Ultra-Smooth Zero-Jank 60/120fps)
+   Fixes EVERY source of jerk/jitter on mobile WebViews & desktop:
+   - ZERO forced reflows, ZERO JS pointerdown ripple DOM thrashing.
+   - Pure CSS :active press feedback (never jerks when scrolling!).
+   - Smooth forward-only cumulative second hand (no 354°→0° snap-back).
+   - Static GPU-cached iOS frosted backdrop blur behind Add Payment dialog (no animated blur!).
+   - Pure CSS Campaign Performance Cards entrance (zero 1-frame opacity flicker!).
+   - ZERO card color, gradient, or saturation changes. */
 
 /* ---------- 1. Live Futuristic Deadline Clock (Exact Card Colors Untouched) ---------- */
 html body.da1573 #workspaceContent .da1573-deadline .da-fx-clock-wrap {
@@ -20,6 +17,7 @@ html body.da1573 #workspaceContent .da1573-deadline .da-fx-clock-wrap {
   flex: 0 0 48px;
   margin: 0 auto;
   pointer-events: none;
+  contain: layout style size;
 }
 @media (min-width: 801px) {
   html body.da1573 #workspaceContent .da1573-deadline .da-fx-clock-wrap {
@@ -35,17 +33,15 @@ html body.da1573 #workspaceContent .da1573-deadline .da-fx-clock-svg {
 }
 .da-fx-clock-outer {
   transform-origin: 32px 32px;
-  animation: daFxSpinCW 22s linear infinite;
-  will-change: transform;
+  animation: daFxSpinCW 24s linear infinite;
 }
 .da-fx-clock-inner {
   transform-origin: 32px 32px;
-  animation: daFxSpinCCW 10s linear infinite;
-  will-change: transform;
+  animation: daFxSpinCCW 12s linear infinite;
 }
 .da-fx-clock-sec {
   transform-origin: 32px 32px;
-  transition: transform 220ms cubic-bezier(0.28, 1.32, 0.56, 1);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .da-fx-clock-min,
 .da-fx-clock-hour {
@@ -69,55 +65,66 @@ html body.da1573 #workspaceContent .da1573-deadline .da-fx-live-ist {
   letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
+  contain: layout style;
 }
 html body.da1573 #workspaceContent .da1573-deadline .da-fx-live-dot {
   width: 5px;
   height: 5px;
   border-radius: 50%;
   background: #ffffff;
-  animation: daFxDotBlink 1.6s ease-in-out infinite;
+  animation: daFxDotBlink 1.8s ease-in-out infinite;
 }
 @keyframes daFxSpinCW  { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @keyframes daFxSpinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
 @keyframes daFxDotBlink {
-  0%, 100% { opacity: 1; transform: scale3d(1, 1, 1); }
-  50%      { opacity: 0.35; transform: scale3d(0.75, 0.75, 1); }
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.35; }
 }
 
-/* ---------- 2. Crisp Zero-Jitter Universal Click / Touch Feedback ---------- */
-.da-fx-ripple-host {
-  position: relative;
-  overflow: hidden;
+/* ---------- 2. Pure CSS Zero-Jank Tactile Press (No JS, No Scroll Jitter!) ---------- */
+html body.da1573 :is(
+  .da1573-verified,
+  .da1573-deadline,
+  .da1573-kpi,
+  .campaign-status-card,
+  .da1594-monitor-card,
+  .da1596-extra,
+  .da1576-reveal,
+  .da1576-pager button,
+  .ref-tabs button,
+  .ref-segment button,
+  .ref-campaign-controls > button,
+  #royalDock button,
+  #dockAccountActions > button,
+  .pv2-action,
+  .ap2-save
+) {
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 130ms ease !important;
+  -webkit-tap-highlight-color: transparent;
 }
-.da-fx-ripple {
-  position: absolute;
-  border-radius: 9999px;
-  background: rgba(255,255,255,0.24);
-  transform: translate3d(-50%, -50%, 0) scale3d(0, 0, 1);
-  pointer-events: none;
-  z-index: 6;
-  backface-visibility: hidden;
-  will-change: transform, opacity;
-  animation: daFxRippleOut 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-@keyframes daFxRippleOut {
-  to {
-    transform: translate3d(-50%, -50%, 0) scale3d(1, 1, 1);
-    opacity: 0;
-  }
+html body.da1573 :is(
+  .da1573-verified,
+  .da1573-deadline,
+  .da1573-kpi,
+  .campaign-status-card,
+  .da1594-monitor-card,
+  .da1596-extra,
+  .da1576-reveal,
+  .da1576-pager button,
+  .ref-tabs button,
+  .ref-segment button,
+  .ref-campaign-controls > button,
+  #royalDock button,
+  #dockAccountActions > button,
+  .pv2-action,
+  .ap2-save
+):active:not(:disabled) {
+  transform: scale3d(0.974, 0.974, 1) !important;
+  opacity: 0.92 !important;
+  transition: transform 55ms ease-out, opacity 55ms ease-out !important;
 }
 
-.da-fx-tap-rebound {
-  animation: daFxRebound 220ms cubic-bezier(0.22, 1, 0.36, 1) !important;
-  backface-visibility: hidden;
-  will-change: transform;
-}
-@keyframes daFxRebound {
-  0%   { transform: scale3d(0.97, 0.97, 1); }
-  60%  { transform: scale3d(1.005, 1.005, 1); }
-  100% { transform: scale3d(1, 1, 1); }
-}
-
+/* Gentle shimmer on form submit button while saving */
 button.da-fx-saving {
   position: relative;
   overflow: hidden;
@@ -126,39 +133,31 @@ button.da-fx-saving::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,0.28) 50%, transparent 80%);
+  background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,0.26) 50%, transparent 80%);
   transform: translate3d(-100%, 0, 0);
-  animation: daFxSavingShimmer 760ms linear infinite;
+  animation: daFxSavingShimmer 820ms linear infinite;
   pointer-events: none;
 }
 @keyframes daFxSavingShimmer {
   to { transform: translate3d(100%, 0, 0); }
 }
 
-/* ---------- 3. P2 CENTER POP + iOS FROSTED BACKDROP (Add Payment Popup) ---------- */
-html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[data-ap2-modal="4"]::backdrop,
+/* ---------- 3. P2 Center Pop + Static Cached iOS Frosted Backdrop ---------- */
+/* Backdrop is static (no animation on blur = zero WebView frame drops!) */
 html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog::backdrop {
   background: rgba(15, 23, 42, 0.34);
-  -webkit-backdrop-filter: blur(18px) saturate(165%);
-  backdrop-filter: blur(18px) saturate(165%);
-  animation: daFxBackdropIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-@keyframes daFxBackdropIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
+  -webkit-backdrop-filter: blur(12px) saturate(145%);
+  backdrop-filter: blur(12px) saturate(145%);
 }
 
-html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[data-ap2-modal="4"][open],
 html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[open] {
   transform-origin: center center;
-  backface-visibility: hidden;
-  will-change: transform, opacity;
-  animation: daFxP2Pop 260ms cubic-bezier(0.25, 1.15, 0.5, 1) both;
+  animation: daFxP2Pop 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes daFxP2Pop {
   from {
     opacity: 0;
-    transform: translate3d(0, 18px, 0) scale3d(0.92, 0.92, 1);
+    transform: translate3d(0, 14px, 0) scale3d(0.95, 0.95, 1);
   }
   to {
     opacity: 1;
@@ -166,16 +165,14 @@ html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[open] {
   }
 }
 
-/* ---------- 4. N1 iOS HORIZONTAL PUSH (New Page Opens) ---------- */
+/* ---------- 4. N1 Silky iOS Horizontal Push (Single-Fire, No Double Jerk) ---------- */
 .da-fx-ios-push {
-  animation: daFxIosPushIn 280ms cubic-bezier(0.32, 0.72, 0, 1) both;
-  backface-visibility: hidden;
-  will-change: transform, opacity;
+  animation: daFxIosPushIn 230ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes daFxIosPushIn {
   from {
-    opacity: 0.12;
-    transform: translate3d(38px, 0, 0);
+    opacity: 0.25;
+    transform: translate3d(20px, 0, 0);
   }
   to {
     opacity: 1;
@@ -183,38 +180,28 @@ html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[open] {
   }
 }
 
-/* ---------- 5. Smooth Zero-Jitter Campaign Performance Cards Reveal ---------- */
-html body.da1573 #workspaceContent #dashboard .d-campaign-preview #da1576-campaign-performance:not([hidden]).da-fx-reveal-open {
-  animation: daFxDrawerUnfold 240ms cubic-bezier(0.32, 0.72, 0, 1) both;
-  backface-visibility: hidden;
+/* ---------- 5. Pure CSS Campaign Performance Cards Reveal (Zero 1-Frame Flicker!) ---------- */
+html body.da1573 #workspaceContent #dashboard .d-campaign-preview #da1576-campaign-performance:not([hidden]) .pf-campaign-row {
+  animation: daFxCardRise 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-@keyframes daFxDrawerUnfold {
-  from { opacity: 0; transform: translate3d(0, -8px, 0); }
-  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+html body.da1573 #workspaceContent #dashboard .d-campaign-preview #da1576-campaign-performance:not([hidden]) .pf-campaign-row:nth-child(2) {
+  animation-delay: 28ms;
 }
-
-html body.da1573 #workspaceContent #dashboard .d-campaign-preview .pf-campaign-row.da-fx-card-enter {
-  overflow: hidden !important;
-  opacity: 0;
-  backface-visibility: hidden;
-  will-change: transform, opacity;
-  animation: daFxCampaignCardIn 280ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
-  animation-delay: calc(var(--da-fx-i, 0) * 40ms);
+html body.da1573 #workspaceContent #dashboard .d-campaign-preview #da1576-campaign-performance:not([hidden]) .pf-campaign-row:nth-child(3) {
+  animation-delay: 56ms;
 }
-@keyframes daFxCampaignCardIn {
+html body.da1573 #workspaceContent #dashboard .d-campaign-preview #da1576-campaign-performance:not([hidden]) .pf-campaign-row:nth-child(n+4) {
+  animation-delay: 80ms;
+}
+@keyframes daFxCardRise {
   from {
-    opacity: 0;
-    transform: translate3d(0, 14px, 0);
+    opacity: 0.2;
+    transform: translate3d(0, 10px, 0);
   }
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0);
   }
-}
-html body.da1573 #workspaceContent #dashboard .d-campaign-preview .da1576-footer.da-fx-card-enter {
-  opacity: 0;
-  backface-visibility: hidden;
-  animation: daFxCampaignCardIn 240ms 80ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
 }
 
 /* ---------- 6. Green Right-Check Burst (Universal Save Animation) ---------- */
@@ -227,7 +214,7 @@ html body.da1573 #workspaceContent #dashboard .d-campaign-preview .da1576-footer
   justify-content: center;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 160ms ease;
+  transition: opacity 150ms ease;
 }
 #daFxCheckBurst.da-fx-show {
   opacity: 1;
@@ -243,21 +230,20 @@ html body.da1573 #workspaceContent #dashboard .d-campaign-preview .da1576-footer
   max-width: min(86vw, 310px);
   padding: 20px 24px 18px;
   border-radius: 22px;
-  background: rgba(255, 255, 255, 0.98);
+  background: rgba(255, 255, 255, 0.99);
   color: #0f172a;
   border: 1px solid rgba(16, 185, 129, 0.28);
-  box-shadow: 0 24px 56px -14px rgba(15, 23, 42, 0.34);
-  transform: scale3d(0.88, 0.88, 1);
-  backface-visibility: hidden;
-  transition: transform 250ms cubic-bezier(0.25, 1.15, 0.5, 1);
+  box-shadow: 0 20px 48px -14px rgba(15, 23, 42, 0.3);
+  transform: scale3d(0.92, 0.92, 1);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 #daFxCheckBurst.da-fx-show .da-fx-burst-card {
   transform: scale3d(1, 1, 1);
 }
 #daFxCheckBurst .da-fx-burst-stage {
   position: relative;
-  width: 64px;
-  height: 64px;
+  width: 62px;
+  height: 62px;
   display: grid;
   place-items: center;
 }
@@ -267,27 +253,26 @@ html body.da1573 #workspaceContent #dashboard .d-campaign-preview .da1576-footer
   border-radius: 50%;
   border: 2.5px solid #10b981;
   opacity: 0;
-  transform: scale3d(0.85, 0.85, 1);
+  transform: scale3d(0.9, 0.9, 1);
 }
 #daFxCheckBurst.da-fx-show .da-fx-burst-ring {
-  animation: daFxRingExpand 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: daFxRingExpand 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 @keyframes daFxRingExpand {
-  0%   { opacity: 0.9; transform: scale3d(0.85, 0.85, 1); }
-  100% { opacity: 0;   transform: scale3d(2, 2, 1); }
+  0%   { opacity: 0.85; transform: scale3d(0.9, 0.9, 1); }
+  100% { opacity: 0;    transform: scale3d(1.9, 1.9, 1); }
 }
 #daFxCheckBurst .da-fx-burst-circle {
-  width: 62px;
-  height: 62px;
+  width: 60px;
+  height: 60px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   background: linear-gradient(135deg, #10b981, #059669);
-  box-shadow: 0 10px 26px -6px rgba(16, 185, 129, 0.55);
 }
 #daFxCheckBurst .da-fx-burst-svg {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
 }
 #daFxCheckBurst .da-fx-burst-path {
   fill: none;
@@ -299,7 +284,7 @@ html body.da1573 #workspaceContent #dashboard .d-campaign-preview .da1576-footer
   stroke-dashoffset: 28;
 }
 #daFxCheckBurst.da-fx-show .da-fx-burst-path {
-  animation: daFxCheckDraw 340ms 100ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: daFxCheckDraw 300ms 90ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 @keyframes daFxCheckDraw {
   to { stroke-dashoffset: 0; }
@@ -321,9 +306,9 @@ html body.da1573 #workspaceContent #dashboard .d-campaign-preview .da1576-footer
   overflow-wrap: anywhere;
 }
 
-/* Dark / Co theme adaptation ONLY for the floating save burst card */
+/* Dark / Co theme adaptation ONLY for floating save burst card */
 html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daFxCheckBurst .da-fx-burst-card {
-  background: rgba(20, 26, 42, 0.98);
+  background: rgba(20, 26, 42, 0.99);
   color: #f8fafc;
   border-color: rgba(52, 211, 153, 0.42);
 }
@@ -334,9 +319,10 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daFxCheckBurst .
   color: #6ee7b7;
 }
 
+/* Keep smooth press transitions even on older mobile overrides */
 @media (hover: none), (pointer: coarse) {
-  html.mlg-enabled.hv-enabled body.da1573 #workspaceContent .da-fx-tap-rebound {
-    animation: daFxRebound 220ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  html.mlg-enabled.hv-enabled body.da1573 #workspaceContent :is(.da1573-verified, .da1573-deadline, .da1573-kpi, .campaign-status-card, .da1594-monitor-card, .da1596-extra, .da1576-reveal) {
+    transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 130ms ease !important;
   }
 }
 
@@ -345,22 +331,13 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daFxCheckBurst .
   .da-fx-clock-outer,
   .da-fx-clock-inner,
   .da-fx-live-dot,
-  .da-fx-ripple,
-  .da-fx-tap-rebound,
   .da-fx-ios-push,
-  .da-fx-card-enter,
-  .da-fx-reveal-open,
+  html body.da1573 #workspaceContent #dashboard .d-campaign-preview #da1576-campaign-performance:not([hidden]) .pf-campaign-row,
   html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog[open],
-  html:root body.da1573 dialog.r4c3-dialog.r4c3-dialog::backdrop,
   #daFxCheckBurst .da-fx-burst-ring,
   #daFxCheckBurst .da-fx-burst-path,
   button.da-fx-saving::after {
     animation: none !important;
     transition: none !important;
-  }
-  html body.da1573 #workspaceContent #dashboard .d-campaign-preview .pf-campaign-row.da-fx-card-enter,
-  html body.da1573 #workspaceContent #dashboard .d-campaign-preview .da1576-footer.da-fx-card-enter {
-    opacity: 1 !important;
-    transform: none !important;
   }
 }

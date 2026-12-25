@@ -1,10 +1,9 @@
-/* Digital Adbird CRM — Motion Engine v3 (Final: P2 Center Pop + iOS Push)
-   CSP-safe external script. ZERO card color/saturation/permission/handler changes.
-   - Live dual-ring SVG telemetry clock on .da1573-deadline + live IST ticker
-   - Crisp zero-jitter tap feedback (soft scale3d + subtle feathered ripple)
-   - N1 iOS Horizontal Push on new page opens (#dashboard, #core, #users, #change, #reset)
-   - Green Right-Check Burst universal save animation (#daFxCheckBurst)
-   - Smooth zero-jitter reveal for Campaign Performance Cards */
+/* Digital Adbird CRM — Motion Engine v4 (Ultra-Smooth Zero-Jank 60/120fps)
+   - ZERO pointerdown listeners, ZERO ripple DOM creation, ZERO forced reflows on tap!
+   - Smooth cumulative forward-only second hand (no 354° → 0° snap-back).
+   - Single-fire debounced iOS Push (zero double-jerk on page switches).
+   - Ignores own clock text mutations so MutationObserver never loops.
+   - Green Right-Check Burst universal save animation (#daFxCheckBurst). */
 (function () {
   "use strict";
 
@@ -26,7 +25,7 @@
     return n;
   }
 
-  /* ---------- 1. Green Right-Check Burst Universal Save Animation ---------- */
+  /* ---------- 1. Green Right-Check Burst (Universal Save Animation) ---------- */
   let burst = null;
   let burstTimer = 0;
   let lastBurstAt = 0;
@@ -60,7 +59,7 @@
   function showGreenCheck(subText) {
     if (REDUCED) return;
     const now = Date.now();
-    if (now - lastBurstAt < 350) return;
+    if (now - lastBurstAt < 400) return;
     lastBurstAt = now;
 
     const b = ensureBurst();
@@ -77,15 +76,14 @@
     b.classList.remove("da-fx-show");
     ringEl.style.animation = "none";
     pathEl.style.animation = "none";
-    void b.offsetWidth;
-    ringEl.style.animation = "";
-    pathEl.style.animation = "";
-    b.classList.add("da-fx-show");
+    requestAnimationFrame(() => {
+      ringEl.style.animation = "";
+      pathEl.style.animation = "";
+      b.classList.add("da-fx-show");
+    });
 
     clearTimeout(burstTimer);
-    burstTimer = setTimeout(() => {
-      b.classList.remove("da-fx-show");
-    }, 1300);
+    burstTimer = setTimeout(() => b.classList.remove("da-fx-show"), 1300);
   }
 
   const SUCCESS_RE = /\b(saved|created|updated|recorded|verified|approved|submitted|imported|deleted|removed|restored|applied|reset|completed|copied|synced|changed|marked|added|assigned|uploaded|sent|success(?:fully)?)\b/i;
@@ -132,10 +130,29 @@
     }
   }, true);
 
-  /* ---------- 2. Live Dual-Ring Futuristic Deadline Clock ---------- */
+  /* ---------- 2. Live Futuristic Clock (Smooth Forward-Only Sweep) ---------- */
   const activeClocks = new Set();
+  const istTimeFmt = new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false
+  });
 
-  function buildClockWidget() {
+  function getIstParts() {
+    const parts = istTimeFmt.formatToParts(new Date());
+    const map = {};
+    for (const p of parts) map[p.type] = p.value;
+    return {
+      h: parseInt(map.hour || "0", 10),
+      m: parseInt(map.minute || "0", 10),
+      s: parseInt(map.second || "0", 10),
+      text: `${map.hour || "00"}:${map.minute || "00"}:${map.second || "00"}`
+    };
+  }
+
+  function buildClockWidget(ist) {
     const wrap = el("span", "da-fx-clock-wrap");
     wrap.setAttribute("aria-hidden", "true");
 
@@ -177,33 +194,12 @@
     svg.append(hourHand, minHand, secHand, svgEl("circle", { cx: "32", cy: "32", r: "2.4", fill: "#ffffff" }));
     wrap.appendChild(svg);
 
-    return { wrap, hourHand, minHand, secHand };
-  }
-
-  const istTimeFmt = new Intl.DateTimeFormat("en-IN", {
-    timeZone: "Asia/Kolkata",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false
-  });
-
-  function getIstParts() {
-    const parts = istTimeFmt.formatToParts(new Date());
-    const map = {};
-    for (const p of parts) map[p.type] = p.value;
-    return {
-      h: parseInt(map.hour || "0", 10),
-      m: parseInt(map.minute || "0", 10),
-      s: parseInt(map.second || "0", 10),
-      text: `${map.hour || "00"}:${map.minute || "00"}:${map.second || "00"}`
-    };
+    return { wrap, hourHand, minHand, secHand, lastSec: ist.s, secDeg: ist.s * 6 };
   }
 
   function tickClocks() {
-    if (!activeClocks.size) return;
+    if (!activeClocks.size || document.hidden) return;
     const ist = getIstParts();
-    const sDeg = ist.s * 6;
     const mDeg = ist.m * 6 + ist.s * 0.1;
     const hDeg = (ist.h % 12) * 30 + ist.m * 0.5;
 
@@ -212,102 +208,78 @@
         activeClocks.delete(entry);
         continue;
       }
-      entry.secHand.style.transform = `rotate(${sDeg}deg)`;
+      // Cumulative forward-only delta prevents 354° → 0° backward whip
+      let diff = ist.s - entry.lastSec;
+      if (diff < 0) diff += 60;
+      if (diff > 0) {
+        entry.secDeg += diff * 6;
+        entry.lastSec = ist.s;
+      }
+      entry.secHand.style.transform = `rotate(${entry.secDeg}deg)`;
       entry.minHand.style.transform = `rotate(${mDeg}deg)`;
       entry.hourHand.style.transform = `rotate(${hDeg}deg)`;
-      entry.liveText.textContent = ist.text;
+      if (entry.textNode.nodeValue !== ist.text) {
+        entry.textNode.nodeValue = ist.text;
+      }
     }
   }
 
   function enhanceDeadlineCards() {
-    const cards = document.querySelectorAll(".da1573-deadline");
+    const cards = document.querySelectorAll(".da1573-deadline:not([data-da-fx-clock])");
+    if (!cards.length) return;
+    const ist = getIstParts();
+
     for (const card of cards) {
-      if (card.dataset.daFxClock === "1") continue;
       const valueEl = card.querySelector(".da1573-overview-value");
       const metaEl = card.querySelector(".da1573-overview-meta");
       if (!valueEl) continue;
 
       card.dataset.daFxClock = "1";
-      const clock = buildClockWidget();
+      const clock = buildClockWidget(ist);
       card.insertBefore(clock.wrap, valueEl);
 
       const badge = el("span", "da-fx-live-ist");
       badge.setAttribute("aria-hidden", "true");
       const dot = el("span", "da-fx-live-dot");
-      const liveText = el("span");
-      liveText.textContent = getIstParts().text;
-      badge.append(dot, liveText);
+      const textNode = document.createTextNode(ist.text);
+      badge.append(dot, textNode);
       if (metaEl && metaEl.nextSibling) card.insertBefore(badge, metaEl.nextSibling);
       else card.appendChild(badge);
 
-      activeClocks.add({ card, hourHand: clock.hourHand, minHand: clock.minHand, secHand: clock.secHand, liveText });
+      clock.secHand.style.transform = `rotate(${clock.secDeg}deg)`;
+      clock.minHand.style.transform = `rotate(${ist.m * 6 + ist.s * 0.1}deg)`;
+      clock.hourHand.style.transform = `rotate(${(ist.h % 12) * 30 + ist.m * 0.5}deg)`;
+
+      activeClocks.add({ card, ...clock, textNode });
     }
-    tickClocks();
   }
 
-  /* ---------- 3. Zero-Jitter Universal Tap Ripple + Rebound ---------- */
-  const TAP_SELECTOR = [
-    ".da1573-verified",
-    ".da1573-deadline",
-    ".da1573-kpi",
-    ".campaign-status-card",
-    ".da1594-monitor-card",
-    ".da1596-extra",
-    ".da1576-reveal",
-    ".da1576-pager button",
-    ".ref-tabs button",
-    ".ref-segment button",
-    ".ref-campaign-controls > button",
-    "#menu button",
-    "#royalDock button",
-    "#dockAccountActions > button",
-    ".pv2-action",
-    ".ap2-save",
-    "#workspaceContent button.primary",
-    "#workspaceContent .d-open",
-    "#workspaceContent .pf-campaign-row td:last-child button"
-  ].join(",");
+  /* ---------- 3. Single-Fire Debounced iOS Push (Zero Double-Jerk!) ---------- */
+  let lastPushAt = 0;
+  let lastPushTarget = null;
 
-  document.addEventListener("pointerdown", (e) => {
-    if (REDUCED) return;
-    if (e.button && e.button !== 0) return;
-    const target = e.target && e.target.closest ? e.target.closest(TAP_SELECTOR) : null;
-    if (!target || target.disabled || target.getAttribute("aria-disabled") === "true") return;
-
-    const rect = target.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-
-    target.classList.add("da-fx-ripple-host");
-    const size = Math.max(rect.width, rect.height) * 1.9;
-    const ripple = el("span", "da-fx-ripple");
-    ripple.style.width = `${size}px`;
-    ripple.style.height = `${size}px`;
-    ripple.style.left = `${e.clientX - rect.left}px`;
-    ripple.style.top = `${e.clientY - rect.top}px`;
-    target.appendChild(ripple);
-    setTimeout(() => ripple.remove(), 380);
-
-    target.classList.remove("da-fx-tap-rebound");
-    void target.offsetWidth;
-    target.classList.add("da-fx-tap-rebound");
-    setTimeout(() => target.classList.remove("da-fx-tap-rebound"), 240);
-  }, { passive: true });
-
-  /* ---------- 4. N1 iOS Horizontal Push on New Page Opens ---------- */
   function runIosPush(target) {
     if (REDUCED || !target || target.hidden) return;
+    const now = Date.now();
+    // Never fire twice within 320ms on the same container (prevents double-jerk!)
+    if (target === lastPushTarget && now - lastPushAt < 320) return;
+    lastPushAt = now;
+    lastPushTarget = target;
+
     target.classList.remove("da-fx-ios-push");
-    void target.offsetWidth;
-    target.classList.add("da-fx-ios-push");
-    setTimeout(() => target.classList.remove("da-fx-ios-push"), 340);
+    requestAnimationFrame(() => {
+      if (target.hidden) return;
+      target.classList.add("da-fx-ios-push");
+      setTimeout(() => target.classList.remove("da-fx-ios-push"), 280);
+    });
   }
 
   const SECTIONS = ["dashboard", "core", "users", "change", "reset"];
-  let sectionObserversBound = false;
+  let sectionsBound = false;
 
   function bindSectionObservers() {
-    if (sectionObserversBound) return;
-    sectionObserversBound = true;
+    if (sectionsBound) return;
+    sectionsBound = true;
 
     for (const id of SECTIONS) {
       const sec = document.getElementById(id);
@@ -321,102 +293,28 @@
     }
   }
 
-  let coreHeadingKey = "";
-  let corePushTimer = 0;
-
-  function bindCoreContentObserver() {
-    const coreBody = document.getElementById("coreBody");
-    if (!coreBody || coreBody.dataset.daFxCore === "1") return;
-    coreBody.dataset.daFxCore = "1";
-
-    const obs = new MutationObserver(() => {
-      const heading = coreBody.querySelector("h1, h2");
-      const nextKey = heading ? heading.textContent.trim() : "";
-      if (!nextKey || nextKey === coreHeadingKey) return;
-      coreHeadingKey = nextKey;
-
-      const coreSec = document.getElementById("core");
-      if (coreSec && !coreSec.hidden) {
-        clearTimeout(corePushTimer);
-        corePushTimer = setTimeout(() => runIosPush(coreSec), 16);
-      }
-    });
-    obs.observe(coreBody, { childList: true });
-  }
-
-  /* ---------- 5. Smooth Zero-Jitter Campaign Performance Cards Reveal ---------- */
-  const animatedCardSet = new WeakSet();
-  let lastPerfHidden = true;
-  let observedPerf = null;
-
-  function animateCampaignCards(container) {
-    if (REDUCED || !container) return;
-    const isHidden = container.hidden === true;
-
-    if (!isHidden && lastPerfHidden) {
-      container.classList.remove("da-fx-reveal-open");
-      void container.offsetWidth;
-      container.classList.add("da-fx-reveal-open");
-    }
-    lastPerfHidden = isHidden;
-    if (isHidden) return;
-
-    const rows = container.querySelectorAll(".pf-campaign-row");
-    let idx = 0;
-    rows.forEach((row) => {
-      if (animatedCardSet.has(row)) return;
-      animatedCardSet.add(row);
-      row.style.setProperty("--da-fx-i", String(Math.min(idx, 8)));
-      row.classList.add("da-fx-card-enter");
-      idx++;
-    });
-
-    const footer = container.querySelector(".da1576-footer");
-    if (footer && !animatedCardSet.has(footer)) {
-      animatedCardSet.add(footer);
-      footer.classList.add("da-fx-card-enter");
-    }
-  }
-
-  function bindCampaignObserver() {
-    const container = document.getElementById("da1576-campaign-performance");
-    if (!container) {
-      observedPerf = null;
-      lastPerfHidden = true;
-      return;
-    }
-    if (container === observedPerf) {
-      animateCampaignCards(container);
-      return;
-    }
-    observedPerf = container;
-    lastPerfHidden = container.hidden === true;
-
-    const obs = new MutationObserver(() => animateCampaignCards(container));
-    obs.observe(container, { attributes: true, attributeFilter: ["hidden"], childList: true, subtree: true });
-    if (!container.hidden) animateCampaignCards(container);
-  }
-
-  /* ---------- 6. Bootstrap ---------- */
-  let scheduled = false;
-  function refreshHooks() {
-    if (scheduled) return;
-    scheduled = true;
-    requestAnimationFrame(() => {
-      scheduled = false;
+  /* ---------- 4. Lightweight Throttled Hook Discovery ---------- */
+  let discoverTimer = 0;
+  function scheduleDiscover() {
+    if (discoverTimer) return;
+    discoverTimer = setTimeout(() => {
+      discoverTimer = 0;
       bindMessageObserver();
       bindSectionObservers();
-      bindCoreContentObserver();
       enhanceDeadlineCards();
-      bindCampaignObserver();
-    });
+    }, 120);
   }
 
   function init() {
     ensureBurst();
-    refreshHooks();
-    const rootObs = new MutationObserver(refreshHooks);
-    rootObs.observe(document.getElementById("workspaceContent") || document.body, { childList: true, subtree: true });
+    bindMessageObserver();
+    bindSectionObservers();
+    enhanceDeadlineCards();
+
+    const target = document.getElementById("workspaceContent") || document.body;
+    const rootObs = new MutationObserver(scheduleDiscover);
+    rootObs.observe(target, { childList: true, subtree: true });
+
     setInterval(tickClocks, 1000);
   }
 
