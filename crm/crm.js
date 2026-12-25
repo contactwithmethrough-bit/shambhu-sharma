@@ -614,6 +614,7 @@ async function restoreNavFrame(prev,parents){
 }
 async function navBack(){
  if(!me)return;
+ const walletDialog=document.querySelector('dialog.wallet-v5-tools-dialog[open]');if(walletDialog){walletDialog.close();return;}
  if(window.daR4Panel?.handleBack?.())return;
  if(window.daR4Panel?.confirmLeaveDirty?.()===false)return;
  if(!navStack.length){if(accountView)await exitAccountView();return;}
@@ -1646,7 +1647,10 @@ function walletRefreshDeck(jobs,filters){
   b.setAttribute('aria-label',b.querySelector('.wallet-pass-top').textContent+' · '+amount.textContent+(unknown?' · confirmed subtotal':''));
  }
  const note=filters.closest('.wallet-v3-history')?.querySelector('.wallet-v3-scope');
- if(note){const unknown=walletDeckTotals(jobs,'paid').unknown;note.textContent='Current page'+(unknown?' · '+unknown+' unclassified, totals are confirmed only':'');}
+ if(note){const unknown=walletDeckTotals(jobs,'paid').unknown;note.textContent='Current page'+(unknown?' · '+unknown+' unclassified, totals are confirmed only':'');
+  const warning=filters.closest('.wallet-v3-history')?.querySelector('.wallet-v4-scope-warning');
+  if(warning){warning.hidden=!unknown;warning.textContent=unknown?'ⓘ '+unknown+' unclassified · confirmed totals only':'';}
+ }
 }
 function walletCompactRow(p,state){
  const model=swListPaymentData(p),tone=walletDisplayTone(model);
@@ -1662,6 +1666,46 @@ function walletCompactRow(p,state){
  card.append(copy,amount,el('span','›','wallet-v3-chevron'));
  return {id:p.id,card,model};
 }
+function walletReceiptMoney(value){
+ if(value==null||value===''||!Number.isFinite(Number(value)))return '—';
+ const n=Number(value);return new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2}).format(n);
+}
+function walletShortDate(value,monthOnly=false){
+ const date=dpDate(value);if(!date)return '—';
+ const [y,m,d]=date.split('-').map(Number);
+ const parsed=new Date(Date.UTC(y,m-1,d));
+ if(parsed.getUTCFullYear()!==y||parsed.getUTCMonth()!==m-1||parsed.getUTCDate()!==d)return '—';
+ const opts=monthOnly?{month:'short',year:'numeric',timeZone:'UTC'}:{day:'numeric',month:'short',...(date.slice(0,4)!==istDate().slice(0,4)?{year:'numeric'}:{}),timeZone:'UTC'};
+ return new Intl.DateTimeFormat('en-GB',opts).format(parsed);
+}
+// Native modal owns the top layer, backdrop and focus; no cloned CRM actions.
+function walletCloseTools(from){
+ const dialog=from?.closest?.('dialog.wallet-v5-tools-dialog');
+ if(dialog?.open)dialog.close();
+ const details=from?.closest?.('details.wallet-v3-tools');if(details)details.open=false;
+}
+function walletToolsDialog(trigger){
+ const dialog=el('dialog','','wallet-v5-tools-dialog'),title=el('h2','Tools & Filters','wallet-v5-tools-title'),close=el('button','×','wallet-v5-tools-close'),head=el('div','','wallet-v5-tools-head'),items=el('div','','wallet-v3-tool-items wallet-v5-tool-grid');
+ title.id='walletToolsModalTitle';dialog.setAttribute('aria-labelledby',title.id);close.type='button';close.setAttribute('aria-label','Close Tools & Filters');
+ close.onclick=()=>dialog.close();head.append(title,close);dialog.append(head,items);
+ trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-expanded','false');
+ trigger.onclick=()=>{if(!dialog.open){dialog.showModal();trigger.setAttribute('aria-expanded','true');}};
+ dialog.addEventListener('close',()=>trigger.setAttribute('aria-expanded','false'));
+ dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();});
+ // Close before running existing actions so any replacement screen/dialog can open normally.
+ items.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled&&b.type!=='submit')dialog.close();},true);
+ items.addEventListener('submit',()=>dialog.close(),true);
+ return {dialog,items};
+}
+// Existing global navigation is accessible from the reference-style local Tools menu.
+function walletMobileNavigation(items){
+ if(!$('workspaceBack').hidden){const back=readButton('Back',navBack);back.className='wallet-v3-tool wallet-v4-mobile-nav';items.append(back);}
+ for(const [label,id] of [['Workspace menu','menuToggle'],['Global search','dockSearch'],['Account & settings','dockAccount']]){
+  const original=$(id);if(!original||original.hidden)continue;
+  const b=el('button',label,'wallet-v3-tool wallet-v4-mobile-nav');b.type='button';
+  b.addEventListener('click',event=>{event.stopPropagation();walletCloseTools(items);original.click();});items.append(b);
+ }
+}
 async function openWalletDetail(id){
  const state=navCopy(viewState),key='payment-sub:wallet:'+id;
  const [p,ws]=await r3fPrepare(async sig=>{
@@ -1673,16 +1717,16 @@ async function openWalletDetail(id){
  });
  navEnter(key,()=>{viewState=navCopy(state);return openWalletDetail(id);});show('core');r3fReadyRead();
  const root=$('coreBody'),m=swListPaymentData(p),tone=walletDisplayTone(m),group=m?.groups.find(g=>g.scope==='PRIMARY'&&g.recurring)||m?.groups[0];
- const screen=el('section','','wallet-detail'),head=el('header','','wallet-detail-head');
+ const screen=el('section','','wallet-detail'),head=el('div','','wallet-detail-head');
  const back=readButton('‹ Back',navBack);head.append(back,el('strong','Customer Detail'));
  if(!accountView&&privileged()&&!auditMode&&window.daR4Panel?.openUnifiedCorrections&&p.customer?.id){
   const corrections=el('button','Corrections');corrections.type='button';corrections.onclick=()=>void window.daR4Panel.openUnifiedCorrections(p.customer.id,()=>openWalletDetail(id));head.append(corrections);
  }
- const hero=readButton('',()=>openDetail(id,false,'overview'));hero.className='wallet-detail-hero';hero.dataset.walletTone=tone;
+ const hero=readButton('',()=>openDetail(id,false,'overview'));hero.className='wallet-detail-hero';hero.dataset.walletTone=tone;hero.setAttribute('aria-label','Open full customer workspace: '+p.customer.display_name);
  const stateLabel=walletLabels[tone];
  hero.append(el('small',p.customer.display_name+' · '+textOrDash(p.short_code||p.project_code)+' · '+stateLabel),el('h2',p.customer.business_name||p.customer.display_name),el('strong',m?.remaining==null?'Balance unavailable':money(m.remaining/100)+' Balance due'),el('span','›','wallet-open-caption'));
  const metrics=el('div','','wallet-detail-metrics');
- for(const [label,value] of [[group?(group.recurring?'Month '+group.number:'One-time'):'Current billing',group?money(group.fee):'—'],['Balance due',group?money(group.balance):'—'],['Next payment',m?.held?'On hold':group?dpLabel(group.nextDue):'—'],['Recorded outstanding',m?.remaining==null?'—':money(m.remaining/100)]]){
+ for(const [label,value] of [[group?(group.recurring?'Month '+group.number:'One-time'):'Current billing',group?money(group.fee):'—'],['Balance due',group?money(group.balance):'—'],['Next payment',m?.held?'On hold':group?walletShortDate(group.nextDue):'—'],['Recorded outstanding',m?.remaining==null?'—':money(m.remaining/100)]]){
   const cell=el('div','','wallet-detail-cell');if(label==='Balance due')cell.dataset.walletTone=tone;cell.append(el('small',label),el('strong',value));metrics.append(cell);
  }
  screen.append(head,hero,metrics,el('h3','RECENT RECEIPTS','wallet-recent-heading'));
@@ -1690,8 +1734,8 @@ async function openWalletDetail(id){
  const recent=receipts?.filter(r=>(r.canonical?.verification_state||r.verification_state)==='VERIFIED').sort((a,b)=>String(b.canonical?.received_date||b.received_date||'').localeCompare(String(a.canonical?.received_date||a.received_date||''))).slice(0,3);
  if(recent?.length)for(const r of recent){
   const c=r.canonical||r,d=r.details||{},row=el('div','','wallet-receipt'),copy=el('div');
-  copy.append(el('strong',(d.payment_method||'Payment')+' · '+dpLabel(c.received_date)),el('small',[d.transaction_ref||c.reference,'Verified'].filter(Boolean).join(' · ')));
-  row.append(copy,el('strong',money(c.canonical_amount),'wallet-receipt-amount'));screen.append(row);
+  const receiptTitle=el('strong',(d.payment_method||'Payment')+' · '+walletShortDate(c.received_date,true));receiptTitle.title=dpLabel(c.received_date);copy.append(receiptTitle,el('small',[d.transaction_ref||c.reference,'Verified'].filter(Boolean).join(' · ')));
+  row.append(copy,el('span',walletReceiptMoney(c.canonical_amount),'wallet-receipt-amount'));screen.append(row);
  }else screen.append(el('p',receipts?'No verified receipts.':'Receipt history unavailable. Open Payments to review.','muted'));
  if(!accountView&&privileged()&&editable()){
   const add=el('button','+ Add Payment','wallet-add');add.type='button';add.onclick=()=>{if(window.daR4Panel?.openUnifiedPaymentEntry&&p.customer?.id)void window.daR4Panel.openUnifiedPaymentEntry(p,()=>openWalletDetail(id));else void runRead(()=>openDetail(id,false,'payments'),add);};screen.append(add);
@@ -1770,14 +1814,14 @@ async function drawList(loadOptions=false){
   deletedAction=r535PaymentToolbar(toolbar);
   const actions=toolbar.querySelector('.r535-actions'),create=actions?.querySelector('.r535-new'),refresh=toolbar.querySelector(':scope > button');
   walletHistory=el('section','','wallet-v3-history');
-  const head=el('header','','wallet-v3-header'),tools=el('details','','wallet-v3-tools');
-  walletTools=el('div','','wallet-v3-tool-items');tools.append(el('summary',state.search?'Tools • ⌄':'Tools ⌄'),walletTools);head.append(title,tools);
+  const head=el('div','','wallet-v3-header'),tools=el('button',state.search?'Tools • ⌄':'Tools ⌄','wallet-v5-tools-trigger');tools.type='button';
+  const modal=walletToolsDialog(tools);walletTools=modal.items;head.append(title,tools);walletHistory.append(modal.dialog);
   if(create){create.className='wallet-v3-new';create.replaceChildren(el('span','+ New'));create.setAttribute('aria-label','New Customer / Project');head.append(create);}
-  if(refresh){refresh.className='wallet-v3-tool';walletTools.append(refresh);}
+  if(refresh){refresh.className='wallet-v3-tool';walletTools.append(refresh);}walletMobileNavigation(walletTools);
   if(actions)for(const b of [...actions.children]){b.className='wallet-v3-tool';walletTools.append(b);}
   if(deletedAction){deletedAction.className='wallet-v3-tool';walletTools.append(deletedAction);deletedAction=null;}
   const searchForm=toolbar.querySelector('form');if(searchForm)walletTools.prepend(searchForm);
-  walletHistory.append(head);root.append(walletHistory);
+  walletHistory.prepend(head);root.append(walletHistory);
  }else root.append(toolbar);
  if(state.view==='rm'&&rmOverview())root.append(r533AnalyticsEntry());
  // R5.1 Role-Scoped Service & RM Dashboards inside Primary/Major Developer & RM lists
@@ -1803,7 +1847,7 @@ async function drawList(loadOptions=false){
    if(['overdue','partialPromise','paid'].includes(key)){
     f.classList.add('wallet-pass');const top=el('span','','wallet-pass-top');top.append(el('span',label),el('span','—','wallet-count'));f.replaceChildren(top,el('strong','—','wallet-amount'));
    }else f.classList.add('wallet-extra-filter');
-   f.onclick=()=>{if(f.classList.contains('wallet-extra-filter'))walletTools.closest('details').open=false;void applyFilter(key);};if(f.classList.contains('wallet-pass'))filters.append(f);else walletTools.append(f);
+   f.onclick=()=>{if(f.classList.contains('wallet-extra-filter'))walletCloseTools(walletTools);void applyFilter(key);};if(f.classList.contains('wallet-pass'))filters.append(f);else walletTools.append(f);
   }
   const actor=me,account=accountView,mode=auditMode,epoch=navEpoch,day=istDate();
   const scopeValid=()=>me===actor&&accountView===account&&auditMode===mode&&navEpoch===epoch&&istDate()===day;
@@ -1814,10 +1858,10 @@ async function drawList(loadOptions=false){
    readCorrection:async(id,signal)=>(await api('payment_correction',{op:'history',data:{id,view:state.view}},signal)).result
   });
   for(const p of rows){const job=walletCompactRow(p,state);jobs.push(job);list.append(job.card);}
-  const sheet=el('section','','wallet-v3-sheet'),heading=el('header','','wallet-v3-list-head');
+  const sheet=el('section','','wallet-v3-sheet'),heading=el('div','','wallet-v3-list-head');
   heading.append(el('strong','Customers','wallet-v3-label'),status);sheet.append(heading,list);
-  const scopeNote=el('small','Current page','wallet-v3-scope');heading.append(scopeNote);
-  walletHistory.append(filters,sheet);
+  const scopeNote=el('small','Current page','wallet-v3-scope');walletTools.append(scopeNote);
+  const warning=el('small','','wallet-v4-scope-warning');warning.hidden=true;walletHistory.append(filters,sheet,warning);
   for(const f of walletHistory.querySelectorAll('button[data-filter]'))f.disabled=f.dataset.filter==='corrections'&&!correctionAllowed();
   void applyFilter(activeFilter);
   if(!valid())return;
@@ -1837,7 +1881,7 @@ async function drawList(loadOptions=false){
  const page=el('div','','actions');
  if(state.offset>0)page.append(readButton('Previous',async()=>{viewState.offset=Math.max(0,viewState.offset-50);await drawList();}));
  if(rows.length===50)page.append(readButton('Next',async()=>{viewState.offset+=50;await drawList();}));
- page.append(el('span','Page '+(state.offset/50+1),'muted'));root.append(page);r3fWarmProjects(state.view,rows);
+ if(state.view!=='payment'||state.offset>0||rows.length===50){page.append(el('span','Page '+(state.offset/50+1),'muted'));root.append(page);}r3fWarmProjects(state.view,rows);
 }
 const identityFields=p=>[['name','Customer name',p?.customer.display_name,{required:true,max:120}],['business','Business',p?.customer.business_name,{max:240}],['mobile','Mobile',p?.customer.mobile,{max:40}],['email','Email',p?.customer.email,{type:'email',max:254}],['address','Address',p?.customer.address,{max:1000}],['partner','Partner name & ID',p?.legacy_partner_label,{max:240}],['billing','Monthly & One Time (display)',p?.billing_type_display,{max:120}]];
 function drawIntake(){const state=navCopy(viewState);navEnter('intake',async()=>{viewState=navCopy(state);registry=await core('options');show('core');drawIntake();});const root=$('coreBody');replaceTableContent(root,el('h1','New customer'),button('Back',drawList));form(root,identityFields(null),'Create customer',async d=>{const useIntake=registry?.advanceFirstAvailable===true&&!accountView&&privileged();const p=useIntake?(await api('intake_v3',{op:'create',data:d})).result:await core('create',{...d,...(registry?.paymentV2Available?{lifecycle:true}:{})});drawDetail(p,useIntake?'payments':'overview');msg(useIntake?'Customer created. Add the first advance.':'Customer created. Add services, activate, then record advance.');});}
@@ -1975,7 +2019,7 @@ function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p){
  overview.append(main);
  if(p.state==='DRAFT')overview.append(el('p',intakeEnabled(p)?(intakeVerified(p)?'Next: save services, then activate and allocate advance.':'Next: add and verify the first advance.'):'Draft project: open Payments to set up advance-first if eligible.','muted'));
  for(const [name,title] of titles){const b=el('button',title,'sw-nav-button');approvedAddIcon(b,({overview:'layout-dashboard',customer:'user-round',payments:'wallet',services:'layers',team:'users-round',work:'activity',tracking:'notebook-pen'})[name]||'file-pen-line');b.type='button';b.dataset.swTab=name;b.setAttribute('aria-current',name==='overview'?'page':'false');b.onclick=()=>run(()=>select(name,true),b);b.classList.add('ap2-nav-item');if(name==='tracking')b.classList.add('ap2-long');sidebar.append(b);}
- sidebar.classList.add('ap2-navigation');profileWorkspace.remove();const shell=el('div','','sw-shell');shell.append(sidebar,content);studio.replaceChildren(shell);studio.classList.add('cp-workspace','sw-workspace');
+ sidebar.classList.add('ap2-navigation');if(viewState.view==='payment')sidebar.classList.add('wallet-v5-project-tabs');profileWorkspace.remove();const shell=el('div','','sw-shell');shell.append(sidebar,content);studio.replaceChildren(shell);studio.classList.add('cp-workspace','sw-workspace');
  // Compact original header, preserving its buttons and status.
  const header=el('div','','cp-project-header');for(const node of [...root.children]){if(node===studio)break;header.append(node);}root.insertBefore(header,studio);
  {
@@ -2043,7 +2087,11 @@ function drawDetail(p,tab=null){const state=navCopy(viewState),base='project:'+s
  const list=readButton('',async()=>{const i=navStack.findLastIndex(f=>/^(list:|pay:|payment-sub:wallet:|payment-overview$)/.test(f.key));if(i>=0)return restoreNavFrame(navStack[i],navStack.slice(0,i));return drawList();});
  const refresh=readButton('',()=>{da88Clear();da89Clear();window.daR4Panel?.clearCustomerCache?.(p.customer?.id);return openDetail(p.id,false);});refresh.dataset.refresh='true';refresh.dataset.r3eRefresh='true';
  for(const [b,label,icon] of [[list,'Back to list','r3e-list'],[refresh,'Refresh project','r3e-refresh']]){b.className='r3e-icon-button';b.setAttribute('aria-label',label);b.title=label;b.append(uiIcon(icon,'r3e-tool-icon'));}
- header.append(list,el('p',p.short_code||p.project_code,'eyebrow'),refresh);
+ if(state.view==='payment'){
+  header.classList.add('wallet-v4-project-tools');list.replaceChildren(el('span','‹ Back'));list.setAttribute('aria-label','Back');list.title='Back';
+  const id=el('strong',p.short_code||p.project_code,'wallet-v4-project-id'),tools=el('details','','wallet-v3-tools wallet-v4-project-menu'),items=el('div','','wallet-v3-tool-items'),summary=el('summary','☰');
+  summary.setAttribute('aria-label','Customer workspace menu');refresh.replaceChildren(el('span','Refresh project'));refresh.className='wallet-v3-tool';items.append(refresh);walletMobileNavigation(items);tools.append(summary,items);header.append(list,id,tools);
+ }else header.append(list,el('p',p.short_code||p.project_code,'eyebrow'),refresh);
  replaceTableContent(root,header,daPearlFrost.heading('customer',p.customer.display_name,p.customer.business_name),el('p',p.state+swLiveSuffix(p),'muted'));
  if(accountView)root.append(button(auditMode?'Open full project':'Edit full project as owner',()=>exitAccountView(()=>openProjectFrom('payment','Payment History',p.id))));
  const studio=el('div','','da157 da1571-exact d-studio da1572-stack');root.append(studio);
@@ -3710,6 +3758,7 @@ async function openMonthlyEditor(c,month){
 
 // Android shell delegates Back to the existing CRM navigation stack.
 window.daAndroidBack=()=>{
+ const walletDialog=document.querySelector('dialog.wallet-v5-tools-dialog[open]');if(walletDialog){walletDialog.close();return true;}
  if(pending)return true;
  if(document.body.classList.contains('mobile-menu-open')){closeMobileMenu();return true;}
  if(!dockPanel.hidden){dockMore(false);return true;}

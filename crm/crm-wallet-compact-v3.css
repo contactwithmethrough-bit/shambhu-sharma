@@ -104,3 +104,221 @@ html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .r547-project-summary[data-wallet-tone] .r4c3-badge {color:var(--w3-tone,var(--w3-ink))!important;-webkit-text-fill-color:var(--w3-tone,var(--w3-ink))!important;background:color-mix(in srgb,var(--w3-tone,var(--w3-edge)) 12%,var(--w3-surface))!important;}
 @media(max-width:350px){#coreBody#coreBody .wallet-v3-header{gap:4px!important}#coreBody#coreBody .wallet-v3-header h1{font-size:16px!important}#coreBody#coreBody .wallet-v3-header :is(.wallet-v3-new,.wallet-v3-tools>summary){padding:0 7px!important;font-size:11px!important}#coreBody#coreBody .wallet-v3-row-amount{font-size:12px!important}}
 @media(prefers-reduced-motion:reduce){#coreBody#coreBody .wallet-v3-deck .wallet-pass {transition:none!important;animation:none!important}}
+
+/* V4: local page chrome is NOT the CRM's global header.
+   Scope to these three screens so no other module's header is affected. */
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody :is(.wallet-v3-header,.wallet-v3-list-head,.wallet-detail-head,.wallet-v4-project-tools) {
+ background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;
+ color:var(--w3-ink)!important;-webkit-text-fill-color:var(--w3-ink)!important;
+ position:relative!important;inset:auto!important;transform:none!important;text-align:left!important;
+}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v3-header {padding:2px 0 5px!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v3-header h1 {font-size:clamp(17px,5.6vw,25px)!important;font-weight:900!important;letter-spacing:-.035em!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v3-list-head {align-items:flex-start!important;justify-content:flex-start!important;padding:3px 0 10px!important;margin:0!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v3-list-head .wallet-v3-label {color:var(--w3-muted)!important;-webkit-text-fill-color:var(--w3-muted)!important;text-align:left!important;font-size:11px!important;line-height:1.25!important;font-weight:900!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v3-row-copy small {font-weight:400!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v4-scope-warning {font-size:10px!important;line-height:1.35!important;color:var(--w3-muted)!important;-webkit-text-fill-color:var(--w3-muted)!important;padding:0 14px 4px!important;margin:0!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v4-scope-warning[hidden] {display:none!important;}
+/* The independent, slim customer-detail header. Reserve equal side columns for a genuinely centered title. */
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-detail .wallet-detail-head {
+ grid-template-columns:minmax(70px,1fr) max-content minmax(70px,1fr)!important;
+ min-height:44px!important;padding:0 0 7px!important;margin:0!important;gap:5px!important;
+ border-bottom:1px solid var(--w3-edge)!important;
+}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-detail-head>strong {
+ color:var(--w3-ink)!important;-webkit-text-fill-color:var(--w3-ink)!important;
+ font-size:14px!important;font-weight:650!important;line-height:1.2!important;text-align:center!important;
+}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-detail-head button {
+ justify-self:start!important;background:var(--w3-surface)!important;background-image:none!important;
+ color:var(--w3-ink)!important;-webkit-text-fill-color:var(--w3-ink)!important;
+ border:1px solid var(--w3-edge)!important;font-weight:850!important;box-shadow:none!important;
+}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-detail-head button:last-child {justify-self:end!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-detail-hero small {padding-right:12px!important;font-weight:750!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-detail-cell small {font-weight:700!important;color:var(--w3-muted)!important;-webkit-text-fill-color:var(--w3-muted)!important;font-size:11px!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-receipt>div {gap:3px!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-receipt .wallet-receipt-amount {
+ color:var(--w3-green)!important;-webkit-text-fill-color:var(--w3-green)!important;
+ font-size:14px!important;font-weight:650!important;line-height:1.25!important;white-space:nowrap!important;
+}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-detail .wallet-recent-heading {
+ color:var(--w3-muted)!important;-webkit-text-fill-color:var(--w3-muted)!important;letter-spacing:.045em!important;
+}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v4-project-tools {
+ display:grid!important;grid-template-columns:1fr auto 1fr!important;align-items:center!important;gap:8px!important;
+ min-height:44px!important;padding:0 0 8px!important;border-bottom:1px solid var(--w3-edge)!important;margin:0 0 10px!important;
+}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v4-project-tools .wallet-v4-project-id {
+ text-align:center!important;color:var(--w3-muted)!important;-webkit-text-fill-color:var(--w3-muted)!important;font-size:14px!important;font-weight:900!important;letter-spacing:.025em!important;
+}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v4-project-tools>button,
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v4-project-menu>summary {
+ display:flex!important;align-items:center!important;justify-content:center!important;min-height:32px!important;height:32px!important;
+ width:auto!important;min-width:0!important;padding:0 11px!important;border:1px solid var(--w3-edge)!important;border-radius:999px!important;
+ background:var(--w3-surface)!important;background-image:none!important;color:var(--w3-ink)!important;-webkit-text-fill-color:var(--w3-ink)!important;font-size:12px!important;font-weight:850!important;box-shadow:none!important;cursor:pointer;
+}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v4-project-tools>button {justify-self:start!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v4-project-menu {position:relative!important;justify-self:end!important;z-index:15!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v4-project-menu>summary {list-style:none!important;border-radius:12px!important;font-size:14px!important;}
+/* On narrow screens the local Back / Tools replace the floating app dock.
+   The existing app menu, search, account panel and privileged banners remain accessible.
+   Restore the original dock while any of these is open; never apply to other routes. */
+@media(max-width:700px){
+ html:root body.da1572.da1573.workspace-active:has(#workspace:not([hidden]) #core:not([hidden]) #coreBody :is(.wallet-v3-history,.wallet-detail,.wallet-v4-project-tools)):not(.mobile-menu-open):not(:has(>header.da1571-royal[data-search-open="true"],#dockAccountActions:not([hidden]),#auditModeBar:not([hidden]),#accountViewBar:not([hidden]))) > header.da1571-royal {
+  display:none!important;
+ }
+ html:root body.da1572.da1573.workspace-active:has(#workspace:not([hidden]) #core:not([hidden]) #coreBody :is(.wallet-v3-history,.wallet-detail,.wallet-v4-project-tools)):not(.mobile-menu-open):not(:has(>header.da1571-royal[data-search-open="true"],#dockAccountActions:not([hidden]),#auditModeBar:not([hidden]),#accountViewBar:not([hidden]))) #workspaceContent#workspaceContent {
+  padding-top:max(8px,env(safe-area-inset-top,0px))!important;
+ }
+ html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-detail {min-height:calc(100dvh - 48px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;}
+}
+@media(max-width:350px){
+ html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v3-header h1 {font-size:16px!important;}
+ html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-detail-head>strong {font-size:12px!important;}
+ html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-detail-head button {padding:0 6px!important;font-size:10px!important;}
+}
+
+/* V5 – native top-layer Tools & Filters. Real screen remains visible behind
+   a frosted backdrop; no dropdown can be covered by the deck or list. */
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v3-header .wallet-v5-tools-trigger {
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ min-height:32px!important;height:32px!important;width:auto!important;min-width:0!important;max-width:none!important;
+ padding:0 10px!important;margin:0!important;border:1px solid var(--w3-edge)!important;border-radius:999px!important;
+ background:var(--w3-surface)!important;background-image:none!important;color:var(--w3-ink)!important;-webkit-text-fill-color:var(--w3-ink)!important;
+ font-size:12px!important;line-height:1!important;font-weight:850!important;white-space:nowrap!important;box-shadow:none!important;transform:none!important;
+}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody dialog.wallet-v5-tools-dialog:not([open]) {display:none!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody dialog.wallet-v5-tools-dialog[open] {
+ position:fixed!important;inset:0!important;margin:auto!important;transform:none!important;
+ width:min(360px,calc(100vw - 36px))!important;max-width:calc(100vw - 36px)!important;
+ min-width:0!important;height:fit-content!important;min-height:0!important;max-height:min(80dvh,560px)!important;
+ box-sizing:border-box!important;display:flex!important;flex-direction:column!important;gap:12px!important;
+ padding:18px!important;border:1px solid #e5e7eb!important;border-radius:24px!important;
+ background:#fff!important;background-image:none!important;color:#111827!important;-webkit-text-fill-color:#111827!important;
+ box-shadow:0 18px 44px #11182742!important;overflow:hidden!important;
+ color-scheme:light;animation:walletV5Pop 200ms cubic-bezier(.22,1,.36,1) both;
+}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody dialog.wallet-v5-tools-dialog::backdrop {
+ background:rgba(17,24,39,.35)!important;backdrop-filter:blur(8px)!important;-webkit-backdrop-filter:blur(8px)!important;
+ animation:walletV5Backdrop 180ms ease-out both;
+}
+@keyframes walletV5Pop {from{opacity:0;scale:.95;translate:0 7px}to{opacity:1;scale:1;translate:0 0}}
+@keyframes walletV5Backdrop {from{opacity:0}to{opacity:1}}
+html:root body #workspaceContent#workspaceContent:has(dialog.wallet-v5-tools-dialog[open]) {overflow-y:hidden!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v5-tools-head {
+ display:flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;
+ background:transparent!important;background-image:none!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important;
+}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v5-tools-head .wallet-v5-tools-title {
+ color:#111827!important;-webkit-text-fill-color:#111827!important;font-size:18px!important;font-weight:900!important;line-height:1.2!important;margin:0!important;padding:0!important;
+}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v5-tools-head .wallet-v5-tools-close {
+ display:grid!important;place-items:center!important;width:32px!important;height:32px!important;min-height:32px!important;min-width:32px!important;
+ margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;background-image:none!important;
+ color:#111827!important;-webkit-text-fill-color:#111827!important;font-size:23px!important;font-weight:700!important;box-shadow:none!important;
+}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody dialog.wallet-v5-tools-dialog .wallet-v5-tool-grid {
+ position:static!important;inset:auto!important;flex:1 1 auto!important;min-height:0!important;
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-content:start!important;gap:8px!important;
+ width:100%!important;max-width:none!important;max-height:none!important;padding:0!important;margin:0!important;overflow-y:auto!important;overflow-x:hidden!important;
+ background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;overscroll-behavior:contain;
+}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody dialog.wallet-v5-tools-dialog .wallet-v5-tool-grid :is(.wallet-v3-tool,.wallet-extra-filter) {
+ display:flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;
+ width:100%!important;min-width:0!important;max-width:100%!important;min-height:42px!important;height:auto!important;padding:9px 6px!important;margin:0!important;
+ background:#f7f8fa!important;background-image:none!important;border:1px solid #e5e7eb!important;border-radius:13px!important;
+ color:#111827!important;-webkit-text-fill-color:#111827!important;font-size:12px!important;font-weight:850!important;line-height:1.2!important;
+ text-align:center!important;white-space:normal!important;box-shadow:none!important;transform:none!important;
+}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody dialog.wallet-v5-tools-dialog .wallet-v5-tool-grid :is(.wallet-v3-tool,.wallet-extra-filter) :is(span,svg) {color:#111827!important;-webkit-text-fill-color:#111827!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody dialog.wallet-v5-tools-dialog .wallet-v5-tool-grid :is(.wallet-v3-tool,.wallet-extra-filter):disabled {opacity:.45!important;cursor:not-allowed!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody dialog.wallet-v5-tools-dialog .wallet-v5-tool-grid .wallet-extra-filter[aria-pressed="true"] {border-color:#8794a7!important;background:#e9edf3!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody dialog.wallet-v5-tools-dialog .wallet-v5-tool-grid :is(form,.wallet-v3-scope) {grid-column:1/-1!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody dialog.wallet-v5-tools-dialog .wallet-v5-tool-grid .wallet-v3-scope {color:#64748b!important;-webkit-text-fill-color:#64748b!important;text-align:left!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody dialog.wallet-v5-tools-dialog .ap2-search {display:flex!important;align-items:center!important;gap:6px!important;margin:0 0 3px!important;padding:6px!important;background:#f7f8fa!important;border:1px solid #e5e7eb!important;border-radius:13px!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody dialog.wallet-v5-tools-dialog .ap2-searchbox {flex:1!important;min-width:0!important;background:transparent!important;border:0!important;box-shadow:none!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody dialog.wallet-v5-tools-dialog .ap2-search input {width:100%!important;min-width:0!important;color:#111827!important;-webkit-text-fill-color:#111827!important;background:transparent!important;border:0!important;font-size:12px!important;box-shadow:none!important;padding:5px!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody dialog.wallet-v5-tools-dialog .ap2-search input::placeholder {color:#64748b!important;-webkit-text-fill-color:#64748b!important;opacity:1!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody dialog.wallet-v5-tools-dialog .ap2-searchbutton {flex:0 0 34px!important;background:#111827!important;background-image:none!important;border:0!important;border-radius:9px!important;color:#fff!important;-webkit-text-fill-color:#fff!important;box-shadow:none!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody dialog.wallet-v5-tools-dialog .ap2-searchbutton :is(span,svg) {color:#fff!important;-webkit-text-fill-color:#fff!important;}
+
+/* Actual Customer Detail fills the existing scroll viewport, not the device
+   height. No fixed bottom positioning behind the Android navigation bar. */
+html:root body.da1573 #workspaceContent#workspaceContent #core:not([hidden]):has(>#coreBody>.wallet-detail) {
+ display:flex!important;flex-direction:column!important;min-height:100%!important;height:auto!important;
+ max-height:none!important;padding-bottom:12px!important;box-sizing:border-box!important;
+}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody:has(>.wallet-detail) {
+ display:flex!important;flex:1 0 auto!important;flex-direction:column!important;height:auto!important;min-height:0!important;overflow:visible!important;
+}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody>.wallet-detail {
+ display:flex!important;flex:1 0 auto!important;min-height:0!important;height:auto!important;
+ padding-bottom:max(12px,env(safe-area-inset-bottom,0px))!important;box-sizing:border-box!important;
+}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody>.wallet-detail>.wallet-add {
+ flex:0 0 auto!important;position:static!important;inset:auto!important;transform:none!important;
+ margin-top:auto!important;margin-bottom:8px!important;min-height:48px!important;max-height:none!important;height:auto!important;
+}
+html:root body.da1573 #workspaceContent#workspaceContent:has(#core:not([hidden]) #coreBody :is(.wallet-detail,.wallet-v4-project-tools)) {
+ padding-bottom:max(24px,calc(env(safe-area-inset-bottom,0px) + 16px))!important;
+ scroll-padding-bottom:max(24px,calc(env(safe-area-inset-bottom,0px) + 16px))!important;
+}
+
+/* Full payment workspace: only Wallet deck intentionally overlaps. */
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"]:has(.wallet-v4-project-tools) .wallet-v3-overview-pair {
+ margin:0 0 12px!important;gap:9px!important;position:relative!important;transform:none!important;
+}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"]:has(.wallet-v4-project-tools) #overviewLedger {
+ margin-top:0!important;display:flex!important;flex-direction:column!important;gap:12px!important;min-width:0!important;
+}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"]:has(.wallet-v4-project-tools) #overviewLedger :is(.r547-project-group,.r547-service-list) {display:flex!important;flex-direction:column!important;gap:12px!important;min-width:0!important;margin:0!important;}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"]:has(.wallet-v4-project-tools) #overviewLedger :is(.r547-receipt-summary,.r547-project-summary,.r547-service-card) {
+ position:relative!important;inset:auto!important;transform:none!important;min-width:0!important;margin:0!important;
+ border-radius:19px!important;box-sizing:border-box!important;
+}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"]:has(.wallet-v4-project-tools) .ap2-hero.sw-hero {margin-bottom:12px!important;}
+@media(max-width:800px){
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .wallet-v5-project-tabs.wallet-v5-project-tabs {
+ display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:6px!important;padding:0 0 4px!important;margin:0 0 12px!important;
+ overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important;min-width:0!important;
+}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .wallet-v5-project-tabs::-webkit-scrollbar {display:none!important;}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .wallet-v5-project-tabs .ap2-nav-item {
+ display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:auto!important;min-width:0!important;max-width:none!important;
+ min-height:33px!important;height:33px!important;border-radius:999px!important;margin:0!important;padding:0 11px!important;
+ font-size:12px!important;font-weight:750!important;white-space:nowrap!important;line-height:1!important;box-shadow:none!important;
+}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .wallet-v5-project-tabs .ap2-nav-item>.approved-icon {display:none!important;}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"]:has(.wallet-v4-project-tools) #overviewLedger .r547-service-grid {display:flex!important;flex-direction:column!important;gap:12px!important;min-width:0!important;margin:0!important;}
+}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"]:has(.wallet-v4-project-tools) .ap2-hero[data-wallet-tone] .ap2-avatar {
+ background:#ffffff26!important;background-image:none!important;color:white!important;-webkit-text-fill-color:white!important;border:1px solid #ffffff40!important;box-shadow:none!important;
+}
+@media(max-width:350px){
+ html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v3-header .wallet-v5-tools-trigger{padding:0 7px!important;font-size:11px!important;}
+ html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .wallet-v5-project-tabs .ap2-nav-item{padding:0 8px!important;font-size:11px!important;}
+}
+@media(prefers-reduced-motion:reduce){
+ html:root body #workspaceContent#workspaceContent #coreBody#coreBody dialog.wallet-v5-tools-dialog[open],
+ html:root body #workspaceContent#workspaceContent #coreBody#coreBody dialog.wallet-v5-tools-dialog::backdrop {animation:none!important;}
+}
+/* Progressive exit animation on current Chromium/WebView; callback still
+   runs immediately and unsupported engines simply close the native dialog. */
+@supports (transition-behavior:allow-discrete) {
+ @media(prefers-reduced-motion:no-preference) {
+  html:root body #workspaceContent#workspaceContent #coreBody#coreBody dialog.wallet-v5-tools-dialog {
+   opacity:0;scale:.97;translate:0 5px;
+   transition:opacity 160ms ease,scale 160ms ease,translate 160ms ease,overlay 160ms allow-discrete,display 160ms allow-discrete!important;
+  }
+  html:root body #workspaceContent#workspaceContent #coreBody#coreBody dialog.wallet-v5-tools-dialog[open] {opacity:1;scale:1;translate:0 0;animation:none!important;}
+  html:root body #workspaceContent#workspaceContent #coreBody#coreBody dialog.wallet-v5-tools-dialog::backdrop {
+   opacity:0;transition:opacity 160ms ease,overlay 160ms allow-discrete,display 160ms allow-discrete!important;animation:none!important;
+  }
+  html:root body #workspaceContent#workspaceContent #coreBody#coreBody dialog.wallet-v5-tools-dialog[open]::backdrop {opacity:1;}
+  @starting-style {
+   html:root body #workspaceContent#workspaceContent #coreBody#coreBody dialog.wallet-v5-tools-dialog[open] {opacity:0;scale:.97;translate:0 5px;}
+   html:root body #workspaceContent#workspaceContent #coreBody#coreBody dialog.wallet-v5-tools-dialog[open]::backdrop {opacity:0;}
+  }
+ }
+}
