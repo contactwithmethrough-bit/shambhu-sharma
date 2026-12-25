@@ -614,7 +614,7 @@ async function restoreNavFrame(prev,parents){
 }
 async function navBack(){
  if(!me)return;
- const walletDialog=document.querySelector('dialog.wallet-v5-tools-dialog[open]');if(walletDialog){walletDialog.close();return;}
+ const walletDialog=document.querySelector('dialog.wallet-v5-tools-dialog[open]');if(walletDialog){walletDismissTools(walletDialog);return;}
  if(window.daR4Panel?.handleBack?.())return;
  if(window.daR4Panel?.confirmLeaveDirty?.()===false)return;
  if(!navStack.length){if(accountView)await exitAccountView();return;}
@@ -1622,9 +1622,18 @@ function walletCategory(m){
  if(m.partial||m.promise)return 'partialPromise';
  return null;
 }
+const walletFilterNames={overdue:'Overdue',partialPromise:'Partial & Promise',paid:'Paid · Complete',all:'All Customers',partial:'Partial',held:'On Hold',promise:'Promise',corrections:'Corrections',noServices:'No Services'};
 function walletMatches(job,key){
- return key==='all'?true:key==='corrections'?job.corrections:
- ['overdue','paid','partialPromise'].includes(key)?(!job.model||job.model.remaining===null?null:walletCategory(job.model)===key):job.model?.[key];
+ const m=job.model;
+ if(key==='all')return true;
+ if(key==='corrections')return typeof job.corrections==='boolean'?job.corrections:null;
+ // These facts can be confirmed from service/payment metadata even if periods are missing.
+ if(key==='noServices')return typeof m?.noServices==='boolean'?m.noServices:Array.isArray(job.project?.services)?!job.project.services.some(s=>s.state==='ACTIVE'):null;
+ if(key==='held')return typeof m?.held==='boolean'?m.held:typeof job.project?.payment_v2?.held==='boolean'?job.project.payment_v2.held:null;
+ if(['overdue','paid','partialPromise'].includes(key))return !m||m.remaining===null?null:walletCategory(m)===key;
+ if(key==='partial')return !m||m.remaining===null?null:m.partial===true;
+ if(key==='promise')return typeof m?.promise==='boolean'?m.promise:null;
+ return null;
 }
 function walletDisplayTone(m){
  return walletCategory(m)||(m?.held?'hold':m?.noServices?'neutral':m?.remaining>0?'unpaid':'neutral');
@@ -1664,7 +1673,7 @@ function walletCompactRow(p,state){
  const amount=el('strong',model?.remaining==null?'—':money((model.paid?model.received:model.remaining)/100),'wallet-v3-row-amount');
  card.setAttribute('aria-label','Open '+name.textContent+' · '+sub+' · '+amount.textContent+' · '+walletLabels[tone]);
  card.append(copy,amount,el('span','›','wallet-v3-chevron'));
- return {id:p.id,card,model};
+ return {id:p.id,card,model,project:p};
 }
 function walletReceiptMoney(value){
  if(value==null||value===''||!Number.isFinite(Number(value)))return '—';
@@ -1678,23 +1687,33 @@ function walletShortDate(value,monthOnly=false){
  const opts=monthOnly?{month:'short',year:'numeric',timeZone:'UTC'}:{day:'numeric',month:'short',...(date.slice(0,4)!==istDate().slice(0,4)?{year:'numeric'}:{}),timeZone:'UTC'};
  return new Intl.DateTimeFormat('en-GB',opts).format(parsed);
 }
-// Native modal owns the top layer, backdrop and focus; no cloned CRM actions.
-function walletCloseTools(from){
+// Keep modal styling and native top layer intact until the dismiss animation finishes.
+function walletDismissTools(dialog,immediate=false){
+ if(!dialog?.open)return;
+ if(immediate||r3fReducedMotionMQ.matches){
+  clearTimeout(dialog.walletCloseTimer);dialog.walletCloseTimer=null;dialog.close();dialog.classList.remove('wallet-v6-closing');return;
+ }
+ if(dialog.classList.contains('wallet-v6-closing'))return;
+ dialog.classList.add('wallet-v6-closing');
+ dialog.walletCloseTimer=setTimeout(()=>{dialog.walletCloseTimer=null;if(dialog.open)dialog.close();dialog.classList.remove('wallet-v6-closing');},180);
+}
+function walletCloseTools(from,immediate=false){
  const dialog=from?.closest?.('dialog.wallet-v5-tools-dialog');
- if(dialog?.open)dialog.close();
+ if(dialog?.open)walletDismissTools(dialog,immediate);
  const details=from?.closest?.('details.wallet-v3-tools');if(details)details.open=false;
 }
 function walletToolsDialog(trigger){
- const dialog=el('dialog','','wallet-v5-tools-dialog'),title=el('h2','Tools & Filters','wallet-v5-tools-title'),close=el('button','×','wallet-v5-tools-close'),head=el('div','','wallet-v5-tools-head'),items=el('div','','wallet-v3-tool-items wallet-v5-tool-grid');
- title.id='walletToolsModalTitle';dialog.setAttribute('aria-labelledby',title.id);close.type='button';close.setAttribute('aria-label','Close Tools & Filters');
- close.onclick=()=>dialog.close();head.append(title,close);dialog.append(head,items);
+ const dialog=el('dialog','','wallet-v5-tools-dialog'),title=el('h2','More & Filters','wallet-v5-tools-title'),close=el('button','×','wallet-v5-tools-close'),head=el('div','','wallet-v5-tools-head'),items=el('div','','wallet-v3-tool-items wallet-v5-tool-grid');
+ title.id='walletToolsModalTitle';dialog.setAttribute('aria-labelledby',title.id);close.type='button';close.setAttribute('aria-label','Close More & Filters');
+ close.onclick=()=>walletDismissTools(dialog);head.append(title,close);dialog.append(head,items);
  trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-expanded','false');
- trigger.onclick=()=>{if(!dialog.open){dialog.showModal();trigger.setAttribute('aria-expanded','true');}};
- dialog.addEventListener('close',()=>trigger.setAttribute('aria-expanded','false'));
- dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();});
- // Close before running existing actions so any replacement screen/dialog can open normally.
- items.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled&&b.type!=='submit')dialog.close();},true);
- items.addEventListener('submit',()=>dialog.close(),true);
+ trigger.onclick=()=>{if(!dialog.open){dialog.classList.remove('wallet-v6-closing');dialog.showModal();trigger.setAttribute('aria-expanded','true');}};
+ dialog.addEventListener('close',()=>{if(!dialog.open){clearTimeout(dialog.walletCloseTimer);dialog.walletCloseTimer=null;dialog.classList.remove('wallet-v6-closing');trigger.setAttribute('aria-expanded','false');}});
+ dialog.addEventListener('cancel',e=>{e.preventDefault();walletDismissTools(dialog);});
+ dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)walletDismissTools(dialog);});
+ // Filters execute their own handler before animated close; navigation actions must close first.
+ items.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled&&b.type!=='submit'&&!b.matches('[data-filter]'))walletDismissTools(dialog,true);},true);
+ items.addEventListener('submit',()=>walletDismissTools(dialog,true),true);
  return {dialog,items};
 }
 // Existing global navigation is accessible from the reference-style local Tools menu.
@@ -1703,7 +1722,7 @@ function walletMobileNavigation(items){
  for(const [label,id] of [['Workspace menu','menuToggle'],['Global search','dockSearch'],['Account & settings','dockAccount']]){
   const original=$(id);if(!original||original.hidden)continue;
   const b=el('button',label,'wallet-v3-tool wallet-v4-mobile-nav');b.type='button';
-  b.addEventListener('click',event=>{event.stopPropagation();walletCloseTools(items);original.click();});items.append(b);
+  b.addEventListener('click',event=>{event.stopPropagation();walletCloseTools(items,true);original.click();});items.append(b);
  }
 }
 async function openWalletDetail(id){
@@ -1754,8 +1773,8 @@ function r532PaymentFilters({jobs,filters,list,status,valid,scopeValid,getGenera
   }
   list.hidden=false;
   walletRefreshDeck(jobs,filters);
-  const label=status.parentElement?.querySelector('.wallet-v3-label');if(label)label.textContent=(({overdue:'Overdue',partialPromise:'Partial & Promise',paid:'Paid · Complete'})[key]||'Customers')+' · TAP CUSTOMER TO OPEN ›';
-  status.textContent=!matches?(unknown?'No confirmed matches':'No matching customers'):'';status.hidden=matches>0;
+  const label=status.parentElement?.querySelector('.wallet-v3-label');if(label)label.textContent=(walletFilterNames[key]||'Customers')+' · TAP CUSTOMER TO OPEN ›';
+  status.textContent=!matches?(unknown?'No confirmed matches on this page':'No matching customers on this page'):'';status.hidden=matches>0;
   // The same compositor transition as the Customer Details tabs; never replay on initial hydration.
   if(transition&&matches&&typeof list.animate==='function'&&!r3fReducedMotionMQ.matches)list.animate([{opacity:.72,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],{duration:180,easing:'ease-out'});
  }
@@ -1764,6 +1783,7 @@ function r532PaymentFilters({jobs,filters,list,status,valid,scopeValid,getGenera
   const transition=selectedKey!==null&&selectedKey!==key;selectedKey=key;
   const v=++version;correctionRead?.abort();correctionRead=null;
   remember(key);
+  const label=status.parentElement?.querySelector('.wallet-v3-label');if(label)label.textContent=(walletFilterNames[key]||'Customers')+' · TAP CUSTOMER TO OPEN ›';
   for(const f of filters.querySelectorAll('button[data-filter]'))f.setAttribute('aria-pressed',String(f.dataset.filter===key));
   if(key!=='corrections'){paint(key,transition);return;}
   const controller=new AbortController(),generation=getGeneration();correctionRead=controller;
@@ -1814,13 +1834,13 @@ async function drawList(loadOptions=false){
   deletedAction=r535PaymentToolbar(toolbar);
   const actions=toolbar.querySelector('.r535-actions'),create=actions?.querySelector('.r535-new'),refresh=toolbar.querySelector(':scope > button');
   walletHistory=el('section','','wallet-v3-history');
-  const head=el('div','','wallet-v3-header'),tools=el('button',state.search?'Tools • ⌄':'Tools ⌄','wallet-v5-tools-trigger');tools.type='button';
+  const head=el('div','','wallet-v3-header'),tools=el('button','More','wallet-v5-tools-trigger');tools.type='button';
   const modal=walletToolsDialog(tools);walletTools=modal.items;head.append(title,tools);walletHistory.append(modal.dialog);
   if(create){create.className='wallet-v3-new';create.replaceChildren(el('span','+ New'));create.setAttribute('aria-label','New Customer / Project');head.append(create);}
   if(refresh){refresh.className='wallet-v3-tool';walletTools.append(refresh);}walletMobileNavigation(walletTools);
   if(actions)for(const b of [...actions.children]){b.className='wallet-v3-tool';walletTools.append(b);}
   if(deletedAction){deletedAction.className='wallet-v3-tool';walletTools.append(deletedAction);deletedAction=null;}
-  const searchForm=toolbar.querySelector('form');if(searchForm)walletTools.prepend(searchForm);
+  const searchForm=toolbar.querySelector('form');if(searchForm){const box=searchForm.querySelector('.ap2-searchbox');if(box)for(const icon of box.querySelectorAll(':scope > :not(input)'))icon.remove();walletTools.prepend(searchForm);}
   walletHistory.prepend(head);root.append(walletHistory);
  }else root.append(toolbar);
  if(state.view==='rm'&&rmOverview())root.append(r533AnalyticsEntry());
@@ -1847,7 +1867,7 @@ async function drawList(loadOptions=false){
    if(['overdue','partialPromise','paid'].includes(key)){
     f.classList.add('wallet-pass');const top=el('span','','wallet-pass-top');top.append(el('span',label),el('span','—','wallet-count'));f.replaceChildren(top,el('strong','—','wallet-amount'));
    }else f.classList.add('wallet-extra-filter');
-   f.onclick=()=>{if(f.classList.contains('wallet-extra-filter'))walletCloseTools(walletTools);void applyFilter(key);};if(f.classList.contains('wallet-pass'))filters.append(f);else walletTools.append(f);
+   f.onclick=e=>{e.preventDefault();e.stopPropagation();if(f.disabled)return;void applyFilter(key);if(f.classList.contains('wallet-extra-filter'))walletCloseTools(walletTools);};if(f.classList.contains('wallet-pass'))filters.append(f);else walletTools.append(f);
   }
   const actor=me,account=accountView,mode=auditMode,epoch=navEpoch,day=istDate();
   const scopeValid=()=>me===actor&&accountView===account&&auditMode===mode&&navEpoch===epoch&&istDate()===day;
@@ -1861,7 +1881,7 @@ async function drawList(loadOptions=false){
   const sheet=el('section','','wallet-v3-sheet'),heading=el('div','','wallet-v3-list-head');
   heading.append(el('strong','Customers','wallet-v3-label'),status);sheet.append(heading,list);
   const scopeNote=el('small','Current page','wallet-v3-scope');walletTools.append(scopeNote);
-  const warning=el('small','','wallet-v4-scope-warning');warning.hidden=true;walletHistory.append(filters,sheet,warning);
+  const warning=el('small','','wallet-v4-scope-warning');warning.hidden=true;sheet.append(warning);walletHistory.append(filters,sheet);
   for(const f of walletHistory.querySelectorAll('button[data-filter]'))f.disabled=f.dataset.filter==='corrections'&&!correctionAllowed();
   void applyFilter(activeFilter);
   if(!valid())return;
@@ -1965,7 +1985,13 @@ function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p){
   };
   if(tabSameTheme&&window.da77Contrast?.withSuspended)window.da77Contrast.withSuspended(applyTabDOM);
   else {applyTabDOM();if(nextPane)nextPane._da77Theme=curTheme;}
-  if(user&&previous!==name){if(navCurrent)da89RememberControls(navCurrent);r3fAnimatePane(panels.get(name),false);}
+  if(user&&previous!==name){
+   if(sidebar.classList.contains('wallet-v5-project-tabs')){
+    const selected=sidebar.querySelector('[aria-current="page"]');
+    if(selected){const row=sidebar.getBoundingClientRect(),tab=selected.getBoundingClientRect(),pad=5;if(tab.left<row.left+pad)sidebar.scrollLeft-=row.left+pad-tab.left;else if(tab.right>row.right-pad)sidebar.scrollLeft+=tab.right-row.right+pad;}
+   }
+   if(navCurrent)da89RememberControls(navCurrent);r3fAnimatePane(panels.get(name),false);
+  }
   else if(!user&&navRestoring&&previous!==name){r3fAnimatePane(panels.get(name),true);}
  }
  // R5 Exact 3-Row Workflow Tab Order:
@@ -2088,9 +2114,8 @@ function drawDetail(p,tab=null){const state=navCopy(viewState),base='project:'+s
  const refresh=readButton('',()=>{da88Clear();da89Clear();window.daR4Panel?.clearCustomerCache?.(p.customer?.id);return openDetail(p.id,false);});refresh.dataset.refresh='true';refresh.dataset.r3eRefresh='true';
  for(const [b,label,icon] of [[list,'Back to list','r3e-list'],[refresh,'Refresh project','r3e-refresh']]){b.className='r3e-icon-button';b.setAttribute('aria-label',label);b.title=label;b.append(uiIcon(icon,'r3e-tool-icon'));}
  if(state.view==='payment'){
-  header.classList.add('wallet-v4-project-tools');list.replaceChildren(el('span','‹ Back'));list.setAttribute('aria-label','Back');list.title='Back';
-  const id=el('strong',p.short_code||p.project_code,'wallet-v4-project-id'),tools=el('details','','wallet-v3-tools wallet-v4-project-menu'),items=el('div','','wallet-v3-tool-items'),summary=el('summary','☰');
-  summary.setAttribute('aria-label','Customer workspace menu');refresh.replaceChildren(el('span','Refresh project'));refresh.className='wallet-v3-tool';items.append(refresh);walletMobileNavigation(items);tools.append(summary,items);header.append(list,id,tools);
+  header.classList.add('wallet-v4-project-tools');header.hidden=true;
+  header.append(refresh); // original refresh hook, not a visible duplicate header
  }else header.append(list,el('p',p.short_code||p.project_code,'eyebrow'),refresh);
  replaceTableContent(root,header,daPearlFrost.heading('customer',p.customer.display_name,p.customer.business_name),el('p',p.state+swLiveSuffix(p),'muted'));
  if(accountView)root.append(button(auditMode?'Open full project':'Edit full project as owner',()=>exitAccountView(()=>openProjectFrom('payment','Payment History',p.id))));
@@ -3758,7 +3783,7 @@ async function openMonthlyEditor(c,month){
 
 // Android shell delegates Back to the existing CRM navigation stack.
 window.daAndroidBack=()=>{
- const walletDialog=document.querySelector('dialog.wallet-v5-tools-dialog[open]');if(walletDialog){walletDialog.close();return true;}
+ const walletDialog=document.querySelector('dialog.wallet-v5-tools-dialog[open]');if(walletDialog){walletDismissTools(walletDialog);return true;}
  if(pending)return true;
  if(document.body.classList.contains('mobile-menu-open')){closeMobileMenu();return true;}
  if(!dockPanel.hidden){dockMore(false);return true;}
