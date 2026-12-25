@@ -15,7 +15,7 @@ assert.match(css,/#dashboardBody>:is\(\.da1573-overview-pair,\.da1573-overview-k
 assert.match(glass,/\.crm-scroll-indicator\s*\{[^}]*width: 2px;[^}]*background: #899adb/);
 assert.match(theme,/--da77-menu-active:light-dark\(#e4e8ef,#363e4b\)/);
 assert.match(co,/--da77-menu-active:#353a57/);
-assert.match(css,/background:var\(--da77-menu-active\)!important;color:var\(--da77-ink\)!important/);
+assert.match(css,/background:var\(--da74-primary\)!important;color:var\(--da74-on-primary\)!important/);
 // Run the actual original indicator handler with a newly created rail, no extra native scroll.
 const pane=()=>({events:{},scrollHeight:1000,clientHeight:500,scrollTop:250,isConnected:true,addEventListener(k,fn){this.events[k]=fn},getBoundingClientRect(){return {top:80,right:280,height:500}}});
 const workspace=pane(),menu=pane(),rail=pane(),thumb={style:{},setAttribute(){}};
@@ -30,4 +30,4 @@ assert.equal(thumb.hidden,false);
 assert.equal(thumb.style.transform,'translate3d(277px,319px,0)');
 timer();assert.equal(thumb.hidden,true);
 rail.events.wheel();rail.events.scroll();rail.isConnected=false;raf();assert.equal(thumb.hidden,true);
-console.log('PASS: original transient 2px rail feedback, no native track; compact two/three-column geometry independent of rail state; theme tokens retained.');
+console.log('PASS: original transient 2px rail feedback, no native track; compact two/three-column geometry independent of rail state; theme primary tokens retained.');

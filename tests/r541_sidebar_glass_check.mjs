@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const css = fs.readFileSync('crm/crm-desktop-workspace.css','utf8');
+const satin = fs.readFileSync('crm/crm-ui1574-satin-gemstone.css','utf8');
+const co = fs.readFileSync('crm/crm-ui1592-co-theme.css','utf8');
+assert.match(css, /grid-template-columns:clamp\(180px,16vw,218px\) minmax\(0,1fr\)/);
+assert.match(css, /align-self:start;box-sizing:border-box;min-height:0;max-height:100%/);
+assert.match(css, /#menu>button\{[^}]*min-height:32px!important;[^}]*white-space:normal!important;overflow-wrap:anywhere!important/);
+assert.match(css, /#menu>button\[aria-current="page"\]\{[^}]*background:var\(--da74-primary\)!important;color:var\(--da74-on-primary\)!important/);
+assert.match(css, /#dockAccountActions>button:not\(\[hidden\]\):not\(#menuToggle\)\[aria-pressed="true"\]\{[^}]*background:var\(--da74-primary\)!important;color:var\(--da74-on-primary\)!important/);
+assert.match(css, /#r539-sidebar \{[^}]*box-shadow:var\(--da74-shadow\),inset/);
+assert.match(css, /data-da77-theme="co"[^{}]*#r539-sidebar \{[^}]*background:var\(--da1596-sheen\),linear-gradient\(145deg,#1c2032f0,#20172df0\)/);
+assert.match(satin, /--da74-primary:light-dark\(#212a3c,#e3e9f6\)/);
+assert.match(satin, /--da74-on-primary:light-dark\(#ffffff,#20283b\)/);
+assert.match(co, /--da74-primary:#fafbff;--da74-on-primary:#11172b/);
+assert.match(css, /@media \(min-width:900px\) and \(hover:hover\) and \(pointer:fine\)/);
+console.log('PASS: compact desktop rail, readable wrap, theme-specific original active-pill tokens and glass depth; prior desktop-only gate retained.');
