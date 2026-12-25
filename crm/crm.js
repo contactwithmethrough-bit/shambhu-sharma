@@ -1573,7 +1573,7 @@ function swListPaymentData(p,today=istDate()){
  const overdue=valid&&p.periods.some(x=>dpBalance(x)>0&&dpDate(x.due)&&x.due<today);
  const noServices=Array.isArray(p.services)&&!p.services.some(s=>s.state==='ACTIVE');
  const tone=held?'hold':overdue?'overdue':paid?'paid':partial?'part':remaining>0?'unpaid':'unavailable';
- return {groups,tone,remaining,paid,partial,held,promise:!!promise&&promise>=today,overdue,noServices};
+ return {groups,tone,remaining,received,paid,partial,held,promise:!!promise&&promise>=today,overdue,noServices};
 }
 // Keep the actual accessible arrow button as the single navigation action.
 function r531BindPaymentCard(card,open){
@@ -1613,28 +1613,87 @@ async function swHydratePaymentList(jobs,state,complete){
  await Promise.all(Array.from({length:Math.min(3,jobs.length)},worker));
  parentSignal?.removeEventListener('abort',abort);if(valid())complete();
 }
+// Status decks use the same authorized billing model as the current list.
+function walletCategory(m){
+ if(!m||m.remaining===null||!m.groups.length||m.noServices||m.held)return null;
+ if(m.overdue)return 'overdue';
+ if(m.paid)return 'paid';
+ if(m.partial||m.promise)return 'partialPromise';
+ return null;
+}
+function walletMatches(job,key){
+ return key==='all'?true:key==='corrections'?job.corrections:
+ ['overdue','paid','partialPromise'].includes(key)?(!job.model||job.model.remaining===null?null:walletCategory(job.model)===key):job.model?.[key];
+}
+function walletRefreshDeck(jobs,filters){
+ for(const b of filters.querySelectorAll('.wallet-pass')){
+  const key=b.dataset.filter,matched=jobs.filter(j=>walletMatches(j,key)===true);
+  const unknown=jobs.some(j=>!j.model||j.model.remaining===null||(!j.model.groups.length&&!j.model.noServices));
+  const total=matched.reduce((n,j)=>n+(key==='paid'?j.model.received:j.model.remaining),0);
+  b.querySelector('.wallet-count').textContent=matched.length+' Customer'+(matched.length===1?'':'s');
+  b.querySelector('.wallet-amount').textContent=unknown?'Unavailable':money(total/100);
+ }
+}
+async function openWalletDetail(id){
+ const state=navCopy(viewState),key='payment-sub:wallet:'+id;
+ const [p,ws]=await r3fPrepare(async sig=>{
+  const p=await r3fReadProject(state.view,id,sig);
+  if(p?.id!==id)throw Error('Project unavailable.');
+  let ws=null;
+  if(!accountView&&privileged()&&p.customer?.id)try{ws=(await api('r5',{op:'customer_workspace',data:{customer_id:p.customer.id}},sig)).result;}catch(e){sig?.throwIfAborted();}
+  return [p,ws];
+ });
+ navEnter(key,()=>{viewState=navCopy(state);return openWalletDetail(id);});show('core');r3fReadyRead();
+ const root=$('coreBody'),m=swListPaymentData(p),tone=walletCategory(m)||'neutral',group=m?.groups.find(g=>g.scope==='PRIMARY'&&g.recurring)||m?.groups[0];
+ const screen=el('section','','wallet-detail'),head=el('header','','wallet-detail-head');
+ const back=readButton('‹ Back',navBack);head.append(back,el('strong','Customer Detail'));
+ if(!accountView&&privileged()&&!auditMode&&window.daR4Panel?.openUnifiedCorrections&&p.customer?.id){
+  const corrections=el('button','Corrections');corrections.type='button';corrections.onclick=()=>void window.daR4Panel.openUnifiedCorrections(p.customer.id,()=>openWalletDetail(id));head.append(corrections);
+ }
+ const hero=readButton('',()=>openDetail(id,false,'overview'));hero.className='wallet-detail-hero';hero.dataset.walletTone=tone;
+ const stateLabel=({overdue:'Overdue',partialPromise:'Partial / Promise',paid:'All Paid'})[tone]||'Payment details';
+ hero.append(el('small',p.customer.display_name+' · '+textOrDash(p.short_code||p.project_code)+' · '+stateLabel),el('h2',p.customer.business_name||p.customer.display_name),el('strong',m?.remaining==null?'Balance unavailable':money(m.remaining/100)+' Balance due'),el('span','Open customer workspace ›','wallet-open-caption'));
+ const metrics=el('div','','wallet-detail-metrics');
+ for(const [label,value] of [[group?(group.recurring?'Month '+group.number:'One-time'):'Current billing',group?money(group.fee):'—'],['Balance due',group?money(group.balance):'—'],['Next payment',m?.held?'On hold':group?dpLabel(group.nextDue):'—'],['Recorded outstanding',m?.remaining==null?'—':money(m.remaining/100)]]){
+  const cell=el('div','','wallet-detail-cell');cell.append(el('small',label),el('strong',value));metrics.append(cell);
+ }
+ screen.append(head,hero,metrics,el('h3','RECENT RECEIPTS','wallet-recent-heading'));
+ const receipts=Array.isArray(ws?.receipts)?ws.receipts:null;
+ const recent=receipts?.filter(r=>(r.canonical?.verification_state||r.verification_state)==='VERIFIED').sort((a,b)=>String(b.canonical?.received_date||b.received_date||'').localeCompare(String(a.canonical?.received_date||a.received_date||''))).slice(0,3);
+ if(recent?.length)for(const r of recent){
+  const c=r.canonical||r,d=r.details||{},row=el('div','','wallet-receipt'),copy=el('div');
+  copy.append(el('strong',(d.payment_method||'Payment')+' · '+dpLabel(c.received_date)),el('small',[d.transaction_ref||c.reference,'Verified'].filter(Boolean).join(' · ')));
+  row.append(copy,el('strong',money(c.canonical_amount),'wallet-receipt-amount'));screen.append(row);
+ }else screen.append(el('p',receipts?'No verified receipts.':'Receipt history unavailable. Open Payments to review.','muted'));
+ if(!accountView&&privileged()&&editable()){
+  const add=el('button','+ Add Payment','wallet-add');add.type='button';add.onclick=()=>{if(window.daR4Panel?.openUnifiedPaymentEntry&&p.customer?.id)void window.daR4Panel.openUnifiedPaymentEntry(p,()=>openWalletDetail(id));else void runRead(()=>openDetail(id,false,'payments'),add);};screen.append(add);
+ }
+ replaceTableContent(root,screen);
+}
 function r532PaymentFilters({jobs,filters,list,status,valid,scopeValid,getGeneration,readCorrection,correctionAllowed,remember}){
  let version=0,correctionRead=null,selectedKey=null;
  function paint(key,transition=false){
   let matches=0,unknown=0;
   for(const j of jobs){
-   const value=key==='all'?true:key==='corrections'?j.corrections:j.model?.[key];
+   const value=walletMatches(j,key);
    j.card.hidden=value!==true;
    j.card.classList.toggle('ap2-corrections',key==='corrections'&&value===true);
    if(value===true)matches++;if(value==null)unknown++;
   }
   list.hidden=false;
+  walletRefreshDeck(jobs,filters);
+  const label=status.parentElement?.querySelector('.r535-list-label');if(label)label.textContent=({overdue:'Overdue',partialPromise:'Partial & Promise',paid:'Paid · Complete'})[key]||'Customers';
   status.textContent=matches+' of '+jobs.length+' on this page'+(unknown?' · '+unknown+' unavailable':'')+
    (!matches?(unknown?' · No confirmed matches':' · No matching customers'):'');
   // The same compositor transition as the Customer Details tabs; never replay on initial hydration.
   if(transition&&matches&&typeof list.animate==='function')r3fAnimatePane(list,false);
  }
  return async function applyFilter(key){
-  if(!valid()||![...filters.children].some(f=>f.dataset.filter===key)||(key==='corrections'&&!correctionAllowed()))return;
+  if(!valid()||![...filters.querySelectorAll('button[data-filter]')].some(f=>f.dataset.filter===key)||(key==='corrections'&&!correctionAllowed()))return;
   const transition=selectedKey!==null&&selectedKey!==key;selectedKey=key;
   const v=++version;correctionRead?.abort();correctionRead=null;
   remember(key);
-  for(const f of filters.children)f.setAttribute('aria-pressed',String(f.dataset.filter===key));
+  for(const f of filters.querySelectorAll('button[data-filter]'))f.setAttribute('aria-pressed',String(f.dataset.filter===key));
   if(key!=='corrections'){paint(key,transition);return;}
   const controller=new AbortController(),generation=getGeneration();correctionRead=controller;
   // Hide the old records while the authorized correction read is in progress.
@@ -1678,7 +1737,16 @@ async function drawList(loadOptions=false){
   else ap2ReferenceHeader(root,'monitor',{context,refresh});
  }
  ap2Search(toolbar);
- if(state.view==='payment'){const search=toolbar.querySelector('input[type=search]');if(search)search.placeholder='Search customer or ID';deletedAction=r535PaymentToolbar(toolbar);}
+ if(state.view==='payment'){
+  const search=toolbar.querySelector('input[type=search]');if(search)search.placeholder='Search customer or ID';deletedAction=r535PaymentToolbar(toolbar);
+  const head=root.querySelector('.r535-payment-head'),actions=toolbar.querySelector('.r535-actions'),create=actions?.querySelector('.r535-new');
+  if(head){
+   const tools=el('details','','wallet-tools'),items=el('div','','wallet-tools-items'),refresh=head.querySelector('.r535-refresh');tools.append(el('summary','Tools'),items);
+   if(refresh)items.append(refresh);if(actions)for(const b of [...actions.children])if(b!==create)items.append(b);
+   if(deletedAction){items.append(deletedAction);deletedAction=null;}
+   head.append(tools);if(create){create.replaceChildren(el('span','+ New'));create.setAttribute('aria-label','New Customer / Project');head.append(create);}actions?.remove();
+  }
+ }
  root.append(toolbar);
  if(state.view==='rm'&&rmOverview())root.append(r533AnalyticsEntry());
  // R5.1 Role-Scoped Service & RM Dashboards inside Primary/Major Developer & RM lists
@@ -1696,11 +1764,14 @@ async function drawList(loadOptions=false){
  if(!rows.length&&state.view!=='payment')root.append(el('p','No projects match this view.','muted'));
  else if(state.view==='payment'){
   const list=el('div','','sw-list ap2-cards'),jobs=[],filters=el('div','','sw-r3-filters ap2-filters'),status=el('p','Loading payment summaries…','muted');
-  const filterOptions=[['all','All'],['paid','Paid'],['partial','Partial'],['overdue','Overdue'],['held','On Hold'],['promise','Promise'],['corrections','Corrections'],['noServices','No Services']];
+  const filterOptions=[['overdue','Overdue'],['partialPromise','Partial & Promise'],['paid','Paid · Complete'],['all','All'],['partial','Partial'],['held','On Hold'],['promise','Promise'],['corrections','Corrections'],['noServices','No Services']];
   const correctionAllowed=()=>privileged()&&!accountView&&!auditMode&&registry?.paymentCorrectionAvailable===true;
-  const activeFilter=filterOptions.some(([key])=>key===state.paymentFilter)&&(state.paymentFilter!=='corrections'||correctionAllowed())?state.paymentFilter:'all';
+  const activeFilter=filterOptions.some(([key])=>key===state.paymentFilter)&&(state.paymentFilter!=='corrections'||correctionAllowed())?state.paymentFilter:'overdue';
   for(const [key,label] of filterOptions){const f=el('button',label);f.type='button';f.dataset.filter=key;f.dataset.status=({held:'hold',noServices:'noservices'})[key]||key;f.classList.add('ap2-filter');approvedAddIcon(f,({all:'layout-grid',paid:'circle-check',partial:'wallet',overdue:'triangle-alert',held:'circle-pause',promise:'calendar-check',corrections:'file-pen-line',noServices:'layers'})[key]);f.setAttribute('aria-pressed',String(key==='all'));f.disabled=true;
    if(key==='corrections'&&(!privileged()||accountView||auditMode||registry?.paymentCorrectionAvailable!==true))f.title='Requires authorized Admin payment correction access';
+   if(['overdue','partialPromise','paid'].includes(key)){
+    f.classList.add('wallet-pass');const top=el('span','','wallet-pass-top');top.append(el('span',label),el('span','—','wallet-count'));f.replaceChildren(top,el('strong','—','wallet-amount'));
+   }else f.classList.add('wallet-extra-filter');
    f.onclick=()=>{void applyFilter(key);};filters.append(f);
   }
   const actor=me,account=accountView,mode=auditMode,epoch=navEpoch,day=istDate();
@@ -1715,11 +1786,15 @@ async function drawList(loadOptions=false){
    const card=el('article','','sw-list-row ap2-customer'),identity=el('div','','sw-list-identity ap2-identity'),summary=el('div','','sw-list-payment');
    card.dataset.swPayTone='unavailable';
    const copy=el('div','','approved-identity-copy ap2-who');copy.append(el('strong',p.customer.business_name||p.customer.display_name,'ap2-name'),el('small',textOrDash(p.customer.display_name)+' · '+textOrDash(p.short_code||p.project_code),'ap2-sub'));identity.append(ap2Icon('hv-business','avatar'),copy);
-   const open=navAnchor(r3fProjectButton(readButton('View Details →',()=>openDetail(p.id)),state.view,p.id),'payment-customer:'+p.id);open.classList.add('sw-open');
-   open.classList.add('ap2-chevron');open.replaceChildren(ap2Icon('ap2-chevron'));open.setAttribute('aria-label','View Details: '+p.customer.display_name);identity.append(open);card.append(identity,summary);r531BindPaymentCard(card,open);list.append(card);const job={id:p.id,card,summary,model:swListPaymentData(p)};swPaintListPayment(job,p);jobs.push(job);
+   const open=navAnchor(r3fProjectButton(readButton('View Details →',()=>openWalletDetail(p.id)),state.view,p.id),'payment-customer:'+p.id);open.classList.add('sw-open');
+   open.classList.add('ap2-chevron');open.replaceChildren(ap2Icon('ap2-chevron'));open.setAttribute('aria-label','View Details: '+p.customer.display_name);identity.append(open);card.append(identity,summary);r531BindPaymentCard(card,open);list.append(card);const job={id:p.id,card,summary,model:swListPaymentData(p)};swPaintListPayment(job,p);
+   const compact=el('span','','wallet-row-amount'),group=job.model?.groups.find(g=>g.scope==='PRIMARY'&&g.recurring)||job.model?.groups[0];
+   if(group)copy.lastChild.textContent+=' · '+(group.recurring?'Month '+group.number:'One-time')+': '+money(group.fee);
+   compact.textContent=job.model?.remaining==null?'—':money((job.model.paid?job.model.received:job.model.remaining)/100);identity.insertBefore(compact,open);
+   jobs.push(job);
   }
-  toolbar.append(filters);status.classList.add('ap2-result-count');status.setAttribute('aria-live','polite');root.append(r535PaymentListHeading(status,deletedAction),list);
-  for(const f of filters.children)f.disabled=f.dataset.filter==='corrections'&&!correctionAllowed();
+  filters.classList.add('wallet-deck');const more=el('details','','wallet-more-filters'),moreBody=el('div','','wallet-extra-wrap');more.append(el('summary','More filters'),moreBody);moreBody.append(...filters.querySelectorAll('.wallet-extra-filter'));filters.append(more);toolbar.append(el('small','Current page · Due balances / paid receipts','wallet-scope'),filters);list.classList.add('wallet-list');status.classList.add('ap2-result-count');status.setAttribute('aria-live','polite');root.append(r535PaymentListHeading(status,deletedAction),list);
+  for(const f of filters.querySelectorAll('button[data-filter]'))f.disabled=f.dataset.filter==='corrections'&&!correctionAllowed();
   void applyFilter(activeFilter);
   if(!valid())return;
 
@@ -1876,7 +1951,9 @@ function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p){
  const header=el('div','','cp-project-header');for(const node of [...root.children]){if(node===studio)break;header.append(node);}root.insertBefore(header,studio);
  {
   ap2Screen(root,1);const hero=el('div','','sw-hero ap2-hero'),identity=el('div','','sw-hero-identity ap2-person'),controls=el('div','','sw-hero-actions ap2-hero-actions');
-  identity.append(el('h2',p.customer.display_name,'ap2-person-name'),el('span',textOrDash(p.short_code||p.project_code)+' · '+textOrDash(p.customer.business_name),'ap2-person-sub'));const ident=ap2('div','identity');ident.append(ap2('span','avatar',ap2Initials(p.customer.display_name)),identity);hero.append(ident);const statuses=ap2('div','statuses');statuses.append(ap2('span','status',p.state));if(swLiveSuffix(p)){const live=ap2('span','status live',swLiveSuffix(p).slice(3));live.prepend(ap2Icon('radio'));statuses.append(live);}hero.append(statuses);
+  identity.append(el('h2',p.customer.display_name,'ap2-person-name'),el('span',textOrDash(p.short_code||p.project_code)+' · '+textOrDash(p.customer.business_name),'ap2-person-sub'));const ident=ap2('div','identity');ident.append(ap2('span','avatar',ap2Initials(p.customer.display_name)),identity);hero.append(ident);const statuses=ap2('div','statuses');statuses.append(ap2('span','status',p.state));if(swLiveSuffix(p)){const live=ap2('span','status live',swLiveSuffix(p).slice(3));live.prepend(ap2Icon('radio'));statuses.append(live);}const walletTone=viewState.view==='payment'?walletCategory(swListPaymentData(p)):null;
+  if(walletTone){hero.dataset.walletTone=walletTone;statuses.firstChild.textContent=p.state+' · '+({overdue:'OVERDUE',partialPromise:'PARTIAL / PROMISE',paid:'ALL PAID'})[walletTone];}
+  hero.append(statuses);
   if(!accountView&&privileged()&&editable()){
    const b=el('button',String(payment?.cpAddLabel||'Add Payment').replace(/^\s*\+\s*/,''),'sw-hero-add');b.type='button';
    b.onclick=()=>{
@@ -1934,7 +2011,7 @@ function renderIntakeServices(editor,p){
  if(p.state==='DRAFT'&&active.length)editor.append(button('Activate project & allocate advance',async()=>{if(!confirm('Activate the saved services and create their billing periods?'))return;await core('sync',{id:p.id,view:viewState.view,version:p.version});await openDetail(p.id,false,'payments');msg('Services activated. Allocate the verified advance.');}));
 }
 function drawDetail(p,tab=null){const state=navCopy(viewState),base='project:'+state.view+':'+(state.kind||'')+':'+p.id;tab=tab||'overview';navEnter(base,()=>{viewState=navCopy(state);return openDetail(p.id,true,cpRemember.tab||tab);});const root=$('coreBody');const header=el('div','','r3e-project-tools');
- const list=readButton('',async()=>{const i=navStack.findLastIndex(f=>/^(list:|pay:|payment-overview$)/.test(f.key));if(i>=0)return restoreNavFrame(navStack[i],navStack.slice(0,i));return drawList();});
+ const list=readButton('',async()=>{const i=navStack.findLastIndex(f=>/^(list:|pay:|payment-sub:wallet:|payment-overview$)/.test(f.key));if(i>=0)return restoreNavFrame(navStack[i],navStack.slice(0,i));return drawList();});
  const refresh=readButton('',()=>{da88Clear();da89Clear();window.daR4Panel?.clearCustomerCache?.(p.customer?.id);return openDetail(p.id,false);});refresh.dataset.refresh='true';refresh.dataset.r3eRefresh='true';
  for(const [b,label,icon] of [[list,'Back to list','r3e-list'],[refresh,'Refresh project','r3e-refresh']]){b.className='r3e-icon-button';b.setAttribute('aria-label',label);b.title=label;b.append(uiIcon(icon,'r3e-tool-icon'));}
  header.append(list,el('p',p.short_code||p.project_code,'eyebrow'),refresh);

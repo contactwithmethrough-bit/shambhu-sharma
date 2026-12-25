@@ -3661,20 +3661,25 @@
       });
   }
 
+  let r5MountSeq = 0;
+
   // Complete R5.1 Customer Workspace Orchestrator inside drawDetail
   function mountR5CustomerWorkspace({ root, p, registry, servicesHost, teamHost, workHost, trackingHost, paymentHost, overviewHost, refreshProject }) {
     if (!host || !p?.customer?.id) return;
     const r = roleInfo(host.getUser());
     if (!r.isAdmin && !r.isRM && !r.isDev) return;
 
+    const mountToken = ++r5MountSeq;
     const coreBody = root?.closest?.('#coreBody') || root;
     const assignTarget = teamHost?.querySelector?.('.r5-assignments-host') || teamHost;
     const ledgerEl = root?.querySelector?.('#paymentLedger') || paymentHost?.querySelector?.('#paymentLedger');
     let paymentArea = ledgerEl?.querySelector?.('.pv2-body') || paymentHost?.querySelector?.('.pv2-body') || paymentHost;
     if (coreBody?.dataset) coreBody.dataset.r5Busy = 'true';
 
+    const isStale = () => mountToken !== r5MountSeq || !overviewHost?.isConnected;
+
     const showPanelError = (target, label, err, retryFn) => {
-      if (!target || !target.isConnected) return;
+      if (!target || !target.isConnected || isStale()) return;
       target.replaceChildren(
         el('div', `${label}: ${err?.message || 'Unable to load section.'}`, 'r4c3-note err'),
         btn('Retry', () => retryFn(), 'r4c3-btn primary')
@@ -3682,9 +3687,9 @@
     };
 
     const loadAll = (force = false) => readWorkspace(p.customer.id, force).then(async ws => {
-      if (!ws) return;
+      if (!ws || isStale()) return;
       const safeMount = async (target, label, fn) => {
-        if (!target || !target.isConnected) return;
+        if (!target || !target.isConnected || isStale()) return;
         try { await fn(); }
         catch (panelErr) { showPanelError(target, label, panelErr, () => loadAll(true)); }
       };
@@ -3703,6 +3708,7 @@
       safeMount(workHost, 'Work progress', () => mountR5WorkProgress(workHost, p, ws, refreshProject));
       safeMount(trackingHost, 'Tracking & notes', () => mountR5TrackingAndNotes(trackingHost, p, ws, refreshProject));
     }).catch(err => {
+      if (isStale()) return;
       if (overviewHost?.isConnected && err?.message && !String(err.message).includes('Access denied')) {
         overviewHost.prepend(el('div', `Workspace refresh note: ${err.message}`, 'r4c3-note warn'));
       }
@@ -3710,7 +3716,7 @@
       if (r.isAdmin || r.isRM) showPanelError(paymentArea, 'Payments', err, () => loadAll(true));
       showPanelError(workHost, 'Work progress', err, () => loadAll(true));
     }).finally(() => {
-      if (coreBody?.dataset) coreBody.dataset.r5Busy = 'false';
+      if (mountToken === r5MountSeq && coreBody?.dataset) coreBody.dataset.r5Busy = 'false';
     });
 
     return loadAll(false);

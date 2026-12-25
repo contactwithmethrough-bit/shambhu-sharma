@@ -154,3 +154,20 @@ Date: 2026-12-24 03:22:41
 - Actual outer card removal pending live verification.
 - Light, Dark and Co visual verification pending.
 - Rollback baseline: 078b4d5.
+
+
+# R5.2.5 - Customer Workspace Stabilization & Final UI Polish
+
+Date: 2026-12-25
+
+- Previous baseline: `281350bd0f5d37a9e304a5e9a8192f5083588fa8`
+- Pre-R5.2.5 backup: `C:\DigitalAdbird-App\R525_PRE_BACKUP_281350bd.zip`
+- Confirmed `section#core.panel`, `#coreBody`, `.cp-workspace.sw-workspace` transparent across Light/Dark/Co via Edge CDP.
+- Fixed unified R5 `#paymentLedger` DOM detachment on tab switch in `crm/crm.js` and added `r5MountSeq` stale-response guard in `crm/r4-payment-panel.js`.
+- Redesigned Customer tab into 6 independent Business-Overview-styled cards (`Customer Profile`, `Contact Details`, `Business Information`, `Lead Management Source`, `Leads Mode`, `Customer Login`) with all fields/actions/permissions preserved.
+- Polished Overview & Payments `12px` card spacing, `tabular-nums` currency alignment, and responsive button grids.
+- Asset cache version: `r525-1` for modified assets.
+- Automated validation: 30/30 PASS (`r4c2_api_test.mjs` 12/12, `r4c3_check.mjs` 9/9, `r5_checks.mjs` 9/9) + `git diff --check` PASS.
+- Headless Edge CDP matrix (Light/Dark/Co, `1280x900`, `390x844`, `844x390`, rapid tab switch, 10x toggle, error state, Back nav): PASS (`0` JS errors).
+- Live deployed authenticated acceptance & physical Android testing: PENDING owner approval and deployment.
+- No database migration, financial calculation change, or email dispatch enabled.

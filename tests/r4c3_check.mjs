@@ -22,11 +22,18 @@ const crmIdx = deferScripts.findIndex(s => /\/crm\.js(\?|$)/.test(s));
 assert.ok(r4Idx !== -1 && crmIdx !== -1 && r4Idx < crmIdx, `Load order bug: ${r4Idx} < ${crmIdx}`);
 console.log('PASS: script_defer_order_r4_before_crm', `(${r4Idx} < ${crmIdx})`);
 
-// 3. Cache-busting version tags (?v=r524-1)
-for (const tag of ['r4-payment-panel.js?v=r548-service-payment-1', 'crm.js?v=r546-brand-visibility-1', 'crm-approved-mobile.css?v=1','crm-exact-ui.css?v=r527-customer-1', 'r4-payment-panel.css?v=r524-1', 'smart-workspace.css?v=r524-1', 'crm-ui1577-contrast.js?v=r542-rail-contrast-1']) {
+// 3. Cache-busting version tags (?v=r525-1 for R5.2.5 modified assets)
+for (const tag of ['r4-payment-panel.js?v=r525-1', 'crm.js?v=wallet-deck-2', 'crm-customer-workspace.css?v=r525-1', 'crm-approved-mobile.css?v=1','crm-exact-ui.css?v=r527-customer-1', 'r4-payment-panel.css?v=r524-1', 'smart-workspace.css?v=r524-1', 'crm-ui1577-contrast.js?v=r542-rail-contrast-1']) {
   assert.ok(html.includes(tag), 'Missing cache tag: ' + tag);
 }
-console.log('PASS: cache_version_tags_r524_approved');
+console.log('PASS: cache_version_tags_r525_1');
+
+// 3b. R5.2.5 Customer workspace cards & payment mount lifecycle invariants
+assert.ok(crmJs.includes('r525-customer-cards') && crmJs.includes('r525-cust-card'), 'R5.2.5 independent customer cards required');
+assert.ok(crmJs.includes('Customer Profile') && crmJs.includes('Contact Details') && crmJs.includes('Business Information') && crmJs.includes('Lead Management Source') && crmJs.includes('Leads Mode') && crmJs.includes('Customer Login'), 'All 6 customer workspace cards required');
+assert.ok(crmJs.includes('else if(!unifiedR5){paymentHost.append(payment)'), 'Unified R5 mode must not detach #paymentLedger on tab switch');
+assert.ok(r4Js.includes('r5MountSeq') && r4Js.includes('isStale'), 'R5 mount sequence guard against stale async responses required');
+console.log('PASS: r525_customer_cards_and_payment_lifecycle');
 
 // 4. Single Payment History & no standalone Payment Management module
 assert.ok(!crmJs.includes("readButton('Payment Management'"), 'No standalone Payment Management nav allowed');

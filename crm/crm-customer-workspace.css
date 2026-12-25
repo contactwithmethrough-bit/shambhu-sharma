@@ -64,3 +64,132 @@ html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-l
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .r5-card-actions .pv2-action svg{width:17px!important;height:17px!important;flex:0 0 17px!important;}
 html:root:not([data-da77-theme=co]):not([data-da77-theme=dark]) body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"]{--cp527-gold:#f8e4b9;--cp527-blue:#c4dff9;--cp527-violet:#e0cef5;--cp527-mint:#b6e6d6}
 @media(max-width:340px){html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .dp-grid.pv2-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+
+/* R5.2.5 - Independent Business-Overview-styled Customer cards + Overview & Payments polish */
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-customer,
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .r525-customer-cards {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 12px !important;
+  min-width: 0 !important;
+}
+@media (min-width: 760px) {
+  html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-customer {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    align-items: start !important;
+  }
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .r525-cust-card {
+  display: grid !important;
+  gap: 10px !important;
+  min-width: 0 !important;
+  padding: 14px !important;
+  border-radius: 19px !important;
+  border: 1px solid var(--r525-edge, var(--da74-edge)) !important;
+  background: linear-gradient(145deg, var(--r525-a, var(--da74-panel)), var(--r525-b, var(--da74-soft))) !important;
+  color: var(--r525-ink, var(--da74-text)) !important;
+  box-shadow: var(--da74-shadow), inset 0 1px 0 #ffffff30 !important;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .r525-cust-card[data-r525-tone="gold"] {
+  --r525-a: var(--da74-gold-a);
+  --r525-b: var(--da74-gold-b);
+  --r525-ink: var(--da74-gold-ink);
+  --r525-val: var(--da74-gold-value);
+  --r525-edge: var(--rg-gold-edge, var(--da74-edge));
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .r525-cust-card[data-r525-tone="blue"] {
+  --r525-a: var(--da74-sky-a);
+  --r525-b: var(--da74-sky-b);
+  --r525-ink: var(--da74-sky-ink);
+  --r525-val: var(--da74-sky-value);
+  --r525-edge: var(--rg-sky-edge, var(--da74-edge));
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .r525-cust-card[data-r525-tone="green"] {
+  --r525-a: var(--da74-mint-a);
+  --r525-b: var(--da74-mint-b);
+  --r525-ink: var(--da74-mint-ink);
+  --r525-val: var(--da74-mint-value);
+  --r525-edge: var(--rg-teal-edge, var(--da74-edge));
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .r525-cust-card[data-r525-tone="purple"] {
+  --r525-a: var(--da74-due-a);
+  --r525-b: var(--da74-due-b);
+  --r525-ink: #ffffff;
+  --r525-val: #ffffff;
+  --r525-edge: var(--rg-violet-edge, var(--da74-edge));
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .r525-cust-card .d-title,
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .r525-cust-card .d-title span,
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .r525-cust-card .d-title svg {
+  color: var(--r525-ink) !important;
+  -webkit-text-fill-color: currentColor !important;
+  margin: 0 !important;
+  font-size: 16px !important;
+  font-weight: 750 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .r525-cust-card .d-ids {
+  gap: 8px !important;
+  margin: 0 !important;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .r525-cust-card .d-id,
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .r525-cust-card .cw29-contact-rows {
+  background: light-dark(rgba(255, 255, 255, 0.72), rgba(10, 15, 26, 0.36)) !important;
+  border: 1px solid light-dark(rgba(15, 23, 42, 0.12), rgba(255, 255, 255, 0.16)) !important;
+  border-radius: 12px !important;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .r525-cust-card .d-id :is(.d-label, .d-value),
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .r525-cust-card .cw29-contact-copy :is(small, strong) {
+  color: light-dark(#152237, #f5f8ff) !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .r525-cust-card .cw29-contact-rows {
+  padding: 0 10px !important;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .r525-cust-card .cw29-contact-row {
+  border-bottom-color: light-dark(rgba(15, 23, 42, 0.10), rgba(255, 255, 255, 0.12)) !important;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .r525-cust-card .cw29-edit-button {
+  background: light-dark(rgba(255, 255, 255, 0.85), rgba(10, 15, 26, 0.42)) !important;
+  color: light-dark(#152237, #ffffff) !important;
+  -webkit-text-fill-color: currentColor !important;
+  border-color: light-dark(rgba(15, 23, 42, 0.16), rgba(255, 255, 255, 0.24)) !important;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .r525-cust-card .cw29-setting {
+  background: light-dark(rgba(255, 255, 255, 0.86), rgba(10, 15, 26, 0.42)) !important;
+  color: light-dark(#152237, #ffffff) !important;
+  -webkit-text-fill-color: currentColor !important;
+  border: 1px solid light-dark(rgba(15, 23, 42, 0.15), rgba(255, 255, 255, 0.22)) !important;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .r525-cust-card .cw29-edit > summary {
+  background: light-dark(rgba(255, 255, 255, 0.86), rgba(10, 15, 26, 0.42)) !important;
+  color: light-dark(#152237, #ffffff) !important;
+  border: 1px solid light-dark(rgba(15, 23, 42, 0.15), rgba(255, 255, 255, 0.22)) !important;
+}
+
+/* Overview & Payments card spacing, currency tabular alignment & button polish */
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] :is(#overviewLedger, #paymentLedger > .pv2-body) {
+  gap: 12px !important;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] :is(#overviewLedger, #paymentLedger) :is(.dp-kpi strong, .r547-receipt-cell > strong, .cw29-receipt-total) {
+  font-variant-numeric: tabular-nums;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] #paymentLedger .r5-cat-section {
+  display: grid !important;
+  gap: 10px !important;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] #paymentLedger .r4u-grid,
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] #paymentLedger .r5-receipts-stack {
+  gap: 12px !important;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] #paymentLedger .r5-card-actions {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  align-items: stretch !important;
+}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] #paymentLedger .r5-card-actions > :only-child {
+  grid-column: 1 / -1 !important;
+}
