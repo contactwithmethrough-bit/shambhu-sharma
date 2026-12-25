@@ -231,16 +231,35 @@
     }
   }
 
-  /* ---------- 3. Synchronous Pre-Paint Original Page Open (Zero Flash, Zero Double-Jerk) ---------- */
+  /* ---------- 3. Refresh-Rate Adaptive Pre-Paint Page Open (60Hz / 90Hz / 120Hz) ---------- */
   let lastOpenAt = 0;
+
+  function tuneRefreshRate() {
+    if (REDUCED || typeof requestAnimationFrame !== "function") return;
+    let count = 0;
+    let last = 0;
+    let minDelta = 999;
+    function sample(now) {
+      if (last > 0) {
+        const d = now - last;
+        if (d > 4 && d < minDelta) minDelta = d;
+      }
+      last = now;
+      if (++count < 6) { requestAnimationFrame(sample); return; }
+      // 120Hz (~8.3ms) / 90Hz (~11.1ms) get crisper 290ms; 60Hz (~16.7ms) stays silky 340ms
+      const ms = minDelta <= 12 ? "290ms" : "340ms";
+      document.documentElement.style.setProperty("--da-fx-expand-ms", ms);
+    }
+    requestAnimationFrame(sample);
+  }
 
   function firePageOpenSync(target) {
     if (REDUCED || !target || target.hidden) return;
     const now = Date.now();
-    if (now - lastOpenAt < 250) return;
+    if (now - lastOpenAt < 220) return;
     lastOpenAt = now;
 
-    // Microtask runs BEFORE first browser paint — zero 1-frame jump or flicker!
+    // Microtask runs BEFORE first browser paint; will-change auto-releases on animationend (zero idle RAM)
     target.classList.remove("da-fx-page-enter");
     target.classList.add("da-fx-page-enter");
     target.addEventListener("animationend", function done() {
@@ -303,6 +322,7 @@
     ensureBurst();
     bindMessageObserver();
     enhanceDeadlineCard();
+    tuneRefreshRate();
     initObservers();
     setInterval(tickClock, 1000);
   }

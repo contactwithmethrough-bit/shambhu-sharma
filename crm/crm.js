@@ -299,7 +299,8 @@ document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&me&&!me.mustChangePassword&&!pending)r3fWarmMenuViews(60);
 });
 
-const da88MaxEntries=140,da88MaxBytes=8*1024*1024;
+const da88MaxEntries=200,da88MaxBytes=12*1024*1024;
+let da88LastPrune=0;
 const da88ReadOps={
  core:['options','list','detail','summary','directory'],
  campaigns:['list','summary','detail','history'],
@@ -328,9 +329,11 @@ function da88Ticket(action,body){
 function da88Valid(ticket){return ticket&&ticket.generation===da88Generation&&ticket.actor===me&&ticket.ctx===accountView&&ticket.mode===auditMode&&!document.hidden}
 function da88Get(ticket){
  if(!da88Valid(ticket))return null;
- da88Prune(Date.now());
+ const now=Date.now();
+ if(now-da88LastPrune>30000){da88Prune(now);da88LastPrune=now;}
  const entry=da88Ram.get(ticket.key);
  if(!entry)return null;
+ if(entry.expires<=now){da88Delete(ticket.key);return null;}
  da88Ram.delete(ticket.key);da88Ram.set(ticket.key,entry);
  return JSON.parse(entry.json);
 }

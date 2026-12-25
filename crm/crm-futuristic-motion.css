@@ -82,10 +82,14 @@ html:root body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) {
   }
 }
 
-/* ---------- 4. iOS 26 · Fluid Card Expand (Try 3/3 — Single GPU Layer, Spring Focus Zoom) ---------- */
+/* ---------- 4. Locked: iOS 26 · Fluid Card Expand (Refresh-Rate Adaptive, 1 GPU Layer) ---------- */
+:root {
+  --da-fx-expand-ms: 320ms;
+}
 .da-fx-page-enter {
   transform-origin: center 38%;
-  animation: daFxIos26Expand 340ms cubic-bezier(0.22, 1.06, 0.32, 1) both !important;
+  will-change: transform, opacity;
+  animation: daFxIos26Expand var(--da-fx-expand-ms) cubic-bezier(0.22, 1.06, 0.32, 1) both !important;
 }
 @keyframes daFxIos26Expand {
   from {
