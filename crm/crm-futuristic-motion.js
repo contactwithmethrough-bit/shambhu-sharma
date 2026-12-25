@@ -318,6 +318,76 @@
     }
   }
 
+  /* ---------- One UI Logical Grouping + Solid Colored Circular Icon Badges ---------- */
+  function classifyMenuItem(text) {
+    const t = (text || "").trim().toLowerCase();
+    if (!t) return { group: 9, order: 99, tone: "slate" };
+    if (t === "workspace") return { group: 0, order: 1, tone: "blue" };
+    if (t.includes("audit")) return { group: 1, order: 10, tone: "amber" };
+    if (t.includes("biometric")) return { group: 1, order: 11, tone: "green" };
+    if (t.includes("theme")) return { group: 2, order: 20, tone: "violet" };
+    if (t.includes("phase")) return { group: 2, order: 21, tone: "slate" };
+    if (t.includes("sign out") || t.includes("logout")) return { group: 3, order: 90, tone: "red" };
+    // Workspace modules grouped logically
+    if (t === "dashboard" || t === "my services") return { group: 0, order: 1, tone: "green" };
+    if (t === "team" || t === "customers" || t.includes("director")) return { group: 1, order: t === "team" ? 10 : t === "customers" ? 11 : 12, tone: "blue" };
+    if (t.includes("payment analytics")) return { group: 2, order: 20, tone: "green" };
+    if (t.includes("payment")) return { group: 2, order: 21, tone: "teal" };
+    if (t.includes("monthly primary") || t === "primary project") return { group: 3, order: 30, tone: "violet" };
+    if (t.includes("major project")) return { group: 3, order: 31, tone: "violet" };
+    if (t.includes("continuity")) return { group: 3, order: 32, tone: "amber" };
+    if (t.includes("meta ads")) return { group: 4, order: 40, tone: "orange" };
+    if (t.includes("google ads")) return { group: 4, order: 41, tone: "orange" };
+    if (t.includes("campaign management")) return { group: 4, order: 42, tone: "orange" };
+    if (t.includes("performance report")) return { group: 5, order: 50, tone: "pink" };
+    if (t.includes("report")) return { group: 5, order: 51, tone: "pink" };
+    if (t.includes("lead")) return { group: 5, order: 52, tone: "teal" };
+    if (t.includes("user management")) return { group: 6, order: 60, tone: "slate" };
+    return { group: 6, order: 65, tone: "blue" };
+  }
+
+  function applyOneUiGrouping(container, ignoreId) {
+    if (!container) return;
+    const btns = Array.from(container.children).filter(
+      el => el.tagName === "BUTTON" && !el.hidden && el.id !== ignoreId
+    );
+    const items = btns.map(btn => {
+      const meta = classifyMenuItem(btn.textContent);
+      btn.dataset.daTone = meta.tone;
+      btn.style.order = String(meta.order);
+      return { btn, ...meta };
+    });
+    const byGroup = new Map();
+    items.sort((a, b) => a.order - b.order).forEach(it => {
+      if (!byGroup.has(it.group)) byGroup.set(it.group, []);
+      byGroup.get(it.group).push(it);
+    });
+    for (const list of byGroup.values()) {
+      list.forEach((it, idx) => {
+        if (list.length === 1) it.btn.dataset.daPos = "solo";
+        else if (idx === 0) it.btn.dataset.daPos = "first";
+        else if (idx === list.length - 1) it.btn.dataset.daPos = "last";
+        else it.btn.dataset.daPos = "mid";
+      });
+    }
+  }
+
+  function refreshMenuProfile() {
+    const titleEl = document.querySelector("#daGlassMenuHead .da-gm-title");
+    const subEl = document.querySelector("#daGlassMenuHead .da-gm-sub");
+    const avatarEl = document.querySelector("#daGlassMenuHead .da-gm-avatar");
+    const welcome = document.getElementById("welcome");
+    const role = document.getElementById("roleText");
+    const rawName = welcome ? welcome.textContent.replace(/^welcome,\s*/i, "").trim() : "";
+    const name = rawName || "Digital Adbird";
+    if (titleEl) titleEl.textContent = name;
+    if (subEl) subEl.textContent = (role && role.textContent.trim()) || "CRM Account & Security";
+    if (avatarEl) {
+      const parts = name.split(/\s+/).filter(Boolean);
+      avatarEl.textContent = ((parts[0]?.[0] || "D") + (parts[1]?.[0] || parts[0]?.[1] || "A")).toUpperCase();
+    }
+  }
+
   function ensureWorkspaceGlassHead() {
     const wsMenu = document.getElementById("menu");
     if (!wsMenu || document.getElementById("daWorkspaceGlassHead")) return;
@@ -360,8 +430,11 @@
       const title = el("h2", "da-gm-title");
       title.textContent = "Menu";
       const sub = el("p", "da-gm-sub");
-      sub.textContent = "Digital Adbird CRM · Workspace & Security";
+      sub.textContent = "Digital Adbird CRM · Account & Security";
       copy.append(title, sub);
+
+      const avatar = el("div", "da-gm-avatar");
+      avatar.textContent = "DA";
 
       const closeBtn = el("button");
       closeBtn.id = "daGlassMenuClose";
@@ -377,22 +450,83 @@
         }
       });
 
-      head.append(copy, closeBtn);
+      head.append(copy, avatar, closeBtn);
       menu.insertBefore(head, menu.firstChild);
+
+      const dockObs = new MutationObserver(() => {
+        if (!menu.hidden) {
+          refreshMenuProfile();
+          applyOneUiGrouping(menu, "daGlassMenuClose");
+        }
+      });
+      dockObs.observe(menu, { attributes: true, attributeFilter: ["hidden"], childList: true });
+      applyOneUiGrouping(menu, "daGlassMenuClose");
     }
 
     ensureWorkspaceGlassHead();
+    const wsMenuInit = document.getElementById("menu");
+    if (wsMenuInit) applyOneUiGrouping(wsMenuInit, "daWorkspaceGlassClose");
 
     // Keep Workspace glass head pinned at top whenever crm.js re-renders #menu items
     const wsMenu = document.getElementById("menu");
     if (wsMenu && !wsMenu.dataset.daFxWsObs) {
       wsMenu.dataset.daFxWsObs = "1";
+      let returnToWs = false;
+      let wsReturnPos = null;
+      let wsSavedScroll = 0;
+
       const wsObs = new MutationObserver(() => {
         const existing = document.getElementById("daWorkspaceGlassHead");
-        if (!existing) { ensureWorkspaceGlassHead(); return; }
-        if (wsMenu.firstChild !== existing) wsMenu.insertBefore(existing, wsMenu.firstChild);
+        if (!existing) { ensureWorkspaceGlassHead(); }
+        else if (wsMenu.firstChild !== existing) wsMenu.insertBefore(existing, wsMenu.firstChild);
+        applyOneUiGrouping(wsMenu, "daWorkspaceGlassClose");
       });
       wsObs.observe(wsMenu, { childList: true });
+
+      // Remember that the user navigated from the full-screen Workspace menu
+      wsMenu.addEventListener("click", (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        if (btn.id === "daWorkspaceGlassClose") {
+          returnToWs = false;
+          wsReturnPos = null;
+          return;
+        }
+        if (!document.body.classList.contains("mobile-menu-open")) return;
+        const label = (btn.textContent || "").trim().toLowerCase();
+        if (label === "dashboard") {
+          returnToWs = false;
+          wsReturnPos = null;
+          return;
+        }
+        returnToWs = true;
+        wsReturnPos = (window.history.state && typeof window.history.state.position === "number")
+          ? window.history.state.position
+          : 0;
+        wsSavedScroll = wsMenu.scrollTop || 0;
+      }, true);
+
+      const maybeReopenWs = (nextPos) => {
+        if (!returnToWs) return;
+        if (nextPos !== null && wsReturnPos !== null && nextPos > wsReturnPos) return;
+        returnToWs = false;
+        wsReturnPos = null;
+        if (document.body.classList.contains("mobile-menu-open")) return;
+        const toggle = document.getElementById("menuToggle");
+        if (toggle && !toggle.hidden) {
+          setTimeout(() => {
+            if (!document.body.classList.contains("mobile-menu-open")) {
+              toggle.click();
+              requestAnimationFrame(() => { wsMenu.scrollTop = wsSavedScroll; });
+            }
+          }, 80);
+        }
+      };
+
+      window.addEventListener("popstate", (ev) => {
+        const pos = (ev.state && typeof ev.state.position === "number") ? ev.state.position : 0;
+        maybeReopenWs(pos);
+      });
     }
   }
 

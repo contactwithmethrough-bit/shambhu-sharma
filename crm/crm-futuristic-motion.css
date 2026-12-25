@@ -83,23 +83,23 @@ html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu {
   min-height: 100vh !important;
   max-height: none !important;
   margin: 0 !important;
-  padding: max(20px, env(safe-area-inset-top)) 18px max(30px, env(safe-area-inset-bottom)) !important;
+  padding: max(20px, env(safe-area-inset-top)) 16px max(74px, calc(env(safe-area-inset-bottom) + 56px)) !important;
   border-radius: 0 !important;
   border: 0 !important;
   box-shadow: none !important;
   z-index: 10300 !important;
   display: flex !important;
   flex-direction: column !important;
-  gap: 8px !important;
+  gap: 0 !important;
   overflow-y: auto !important;
-  background: rgba(244, 247, 251, 0.80) !important;
+  background: rgba(242, 244, 248, 0.88) !important;
   -webkit-backdrop-filter: blur(26px) saturate(165%) !important;
   backdrop-filter: blur(26px) saturate(165%) !important;
   transform-origin: 50% 18% !important;
   animation: daFxOneUiWsOpen 320ms cubic-bezier(0.22, 1.04, 0.32, 1) both !important;
 }
 html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1572.da1573.workspace-active.mobile-menu-open #menu {
-  background: rgba(10, 15, 29, 0.72) !important;
+  background: rgba(10, 15, 29, 0.78) !important;
 }
 @keyframes daFxOneUiWsOpen {
   from {
@@ -113,13 +113,18 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1572.da157
     transform: scale3d(1, 1, 1) translate3d(0, 0, 0);
   }
 }
+/* Hide old small "Workspace" heading above our One UI big title */
+html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > :is(h2, h3, .eyebrow, .menu-head, .da-ws-label):not(#daWorkspaceGlassHead) {
+  display: none !important;
+}
 html:root body.da1572.da1573.workspace-active.mobile-menu-open #daWorkspaceGlassHead {
   display: flex !important;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: 6px 2px 14px;
+  padding: 6px 4px 16px;
   flex-shrink: 0;
+  order: -10;
 }
 #daWorkspaceGlassHead .da-gm-title {
   margin: 0;
@@ -142,7 +147,7 @@ html:root body.da1572.da1573.workspace-active.mobile-menu-open #daWorkspaceGlass
   padding: 0 !important;
   border-radius: 50% !important;
   border: 1px solid rgba(15, 23, 42, 0.14) !important;
-  background: rgba(255, 255, 255, 0.72) !important;
+  background: rgba(255, 255, 255, 0.78) !important;
   color: #0f172a !important;
   font-size: 22px !important;
   line-height: 1 !important;
@@ -152,44 +157,136 @@ html:root body.da1572.da1573.workspace-active.mobile-menu-open #daWorkspaceGlass
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08) !important;
 }
-html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daWorkspaceGlassHead .da-gm-title {
-  color: #f8fafc;
-}
-html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daWorkspaceGlassHead .da-gm-sub {
-  color: rgba(226, 232, 240, 0.68);
-}
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daWorkspaceGlassHead .da-gm-title { color: #f8fafc; }
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daWorkspaceGlassHead .da-gm-sub { color: rgba(226, 232, 240, 0.68); }
 html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daWorkspaceGlassClose {
   background: rgba(255, 255, 255, 0.12) !important;
   border-color: rgba(255, 255, 255, 0.22) !important;
   color: #ffffff !important;
 }
-/* Glass card rows for all workspace items on mobile full-screen menu */
-html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button:not([hidden]) {
+
+/* ---------- One UI Profile Card inside `...` Menu ---------- */
+#daGlassMenuHead {
+  order: -20;
+  margin-bottom: 14px;
+  padding: 14px 16px !important;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 6px 18px -12px rgba(15, 23, 42, 0.12);
+  align-items: center !important;
+}
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daGlassMenuHead {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+.da-gm-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #2563eb, #6366f1 55%, #ec4899);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-right: 4px;
+  box-shadow: 0 6px 16px -6px rgba(79, 70, 229, 0.55);
+}
+
+/* ---------- One UI Grouped Cards (Solo / First / Mid / Last) ---------- */
+html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button:not([hidden]),
+html:root body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button:not([hidden]):not(#daGlassMenuClose) {
   width: 100% !important;
-  min-height: 50px !important;
-  padding: 13px 16px !important;
-  border-radius: 18px !important;
-  border: 1px solid rgba(15, 23, 42, 0.10) !important;
-  background: rgba(255, 255, 255, 0.70) !important;
+  min-height: 56px !important;
+  padding: 12px 16px !important;
+  border-radius: 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.07) !important;
+  background: rgba(255, 255, 255, 0.84) !important;
   color: #0f172a !important;
-  font-size: 14.5px !important;
+  font-size: 15px !important;
   font-weight: 700 !important;
   justify-content: flex-start !important;
   align-items: center !important;
-  gap: 12px !important;
-  box-shadow: 0 4px 14px -10px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+  gap: 14px !important;
+  box-shadow: none !important;
+  margin: 0 !important;
   flex-shrink: 0;
 }
-html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1572.da1573.workspace-active.mobile-menu-open #menu > button:not([hidden]) {
-  background: rgba(255, 255, 255, 0.08) !important;
-  border-color: rgba(255, 255, 255, 0.14) !important;
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1572.da1573.workspace-active.mobile-menu-open #menu > button:not([hidden]),
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button:not([hidden]):not(#daGlassMenuClose) {
+  background: rgba(255, 255, 255, 0.09) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.08) !important;
   color: #f8fafc !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+/* Rounded ends & breathing gaps between grouped cards */
+html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-pos="solo"]:not([hidden]),
+html:root body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button[data-da-pos="solo"]:not([hidden]) {
+  border-radius: 26px !important;
+  border-bottom: 0 !important;
+  margin: 0 0 12px !important;
+}
+html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-pos="first"]:not([hidden]),
+html:root body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button[data-da-pos="first"]:not([hidden]) {
+  border-radius: 26px 26px 0 0 !important;
+  margin-top: 0 !important;
+}
+html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-pos="last"]:not([hidden]),
+html:root body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button[data-da-pos="last"]:not([hidden]) {
+  border-radius: 0 0 26px 26px !important;
+  border-bottom: 0 !important;
+  margin-bottom: 12px !important;
 }
 html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[aria-current="page"],
 html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button.active {
+  background: rgba(99, 102, 241, 0.16) !important;
+}
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[aria-current="page"],
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1572.da1573.workspace-active.mobile-menu-open #menu > button.active {
   background: rgba(99, 102, 241, 0.24) !important;
-  border-color: rgba(129, 140, 248, 0.55) !important;
+}
+/* Vibrant solid circular One UI colored icon badges */
+html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone] > svg:first-of-type,
+html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone] > span:first-child:not(.r-label):not(.da-label),
+html:root body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button[data-da-tone] > svg:first-of-type,
+html:root body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button[data-da-tone] > span:first-child:not(.r-label) {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  padding: 7px !important;
+  border-radius: 50% !important;
+  color: #ffffff !important;
+  stroke: #ffffff !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  box-shadow: 0 3px 8px -2px rgba(15, 23, 42, 0.22);
+}
+html:root body [data-da-tone="green"]  > svg:first-of-type,
+html:root body [data-da-tone="green"]  > span:first-child:not(.r-label) { background: linear-gradient(145deg, #34d399, #16a34a) !important; }
+html:root body [data-da-tone="teal"]   > svg:first-of-type,
+html:root body [data-da-tone="teal"]   > span:first-child:not(.r-label) { background: linear-gradient(145deg, #2dd4bf, #0d9488) !important; }
+html:root body [data-da-tone="blue"]   > svg:first-of-type,
+html:root body [data-da-tone="blue"]   > span:first-child:not(.r-label) { background: linear-gradient(145deg, #60a5fa, #2563eb) !important; }
+html:root body [data-da-tone="violet"] > svg:first-of-type,
+html:root body [data-da-tone="violet"] > span:first-child:not(.r-label) { background: linear-gradient(145deg, #a78bfa, #7c3aed) !important; }
+html:root body [data-da-tone="orange"] > svg:first-of-type,
+html:root body [data-da-tone="orange"] > span:first-child:not(.r-label) { background: linear-gradient(145deg, #fb923c, #ea580c) !important; }
+html:root body [data-da-tone="pink"]   > svg:first-of-type,
+html:root body [data-da-tone="pink"]   > span:first-child:not(.r-label) { background: linear-gradient(145deg, #f472b6, #db2777) !important; }
+html:root body [data-da-tone="amber"]  > svg:first-of-type,
+html:root body [data-da-tone="amber"]  > span:first-child:not(.r-label) { background: linear-gradient(145deg, #fbbf24, #d97706) !important; }
+html:root body [data-da-tone="slate"]  > svg:first-of-type,
+html:root body [data-da-tone="slate"]  > span:first-child:not(.r-label) { background: linear-gradient(145deg, #94a3b8, #475569) !important; }
+html:root body [data-da-tone="red"]    > svg:first-of-type,
+html:root body [data-da-tone="red"]    > span:first-child:not(.r-label) { background: linear-gradient(145deg, #f87171, #dc2626) !important; }
+html:root body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button[data-da-tone] > svg:first-of-type *,
+html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone] > svg:first-of-type * {
+  stroke: #ffffff !important;
 }
 
 /* ---------- 3b. Full-Screen One UI Liquid Glass `...` Menu (#dockAccountActions) ---------- */
