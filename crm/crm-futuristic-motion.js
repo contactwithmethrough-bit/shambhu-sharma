@@ -268,6 +268,25 @@
     }, { once: true });
   }
 
+  /* ---------- 4. Dynamic Status-Matched Hero Tone on Customer Overview ---------- */
+  function syncCustomerHeroTone() {
+    const coreBody = document.getElementById("coreBody");
+    if (!coreBody || coreBody.dataset.ap2 !== "1") return;
+    const hero = coreBody.querySelector(".cw29-hero, .ap2-hero, .r4c3-hero, .sw-hero");
+    if (!hero) return;
+    const ledger = document.getElementById("overviewLedger") || coreBody;
+    const badges = Array.from(ledger.querySelectorAll(".r4c3-badge, .r547-project-summary .r4c3-badge"))
+      .map(n => (n.textContent || "").trim().toLowerCase())
+      .join(" ");
+    let tone = "";
+    if (/overdue|late/.test(badges)) tone = "overdue";
+    else if (/partial|promise/.test(badges)) tone = "partial";
+    else if (/hold|paused/.test(badges)) tone = "hold";
+    else if (/all paid|paid/.test(badges)) tone = "paid";
+    if (tone) hero.dataset.daHeroTone = tone;
+    else delete hero.dataset.daHeroTone;
+  }
+
   function initObservers() {
     let pairObs = null;
     const watchPair = () => {
@@ -296,6 +315,7 @@
         if (wasHidden && !sec.hidden) {
           firePageOpenSync(sec);
           if (id === "dashboard") watchPair();
+          if (id === "core") syncCustomerHeroTone();
         }
         wasHidden = sec.hidden;
       });
@@ -308,6 +328,7 @@
     if (coreBody && coreSec) {
       const coreObs = new MutationObserver(() => {
         if (coreSec.hidden) return;
+        syncCustomerHeroTone();
         const h = coreBody.querySelector("h1, h2");
         const key = (coreBody.dataset.ap2 || "") + "|" + (h ? h.textContent.trim().slice(0, 40) : "");
         if (!key || key === "|" || key === lastCoreKey) return;
