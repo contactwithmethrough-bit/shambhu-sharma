@@ -1208,6 +1208,33 @@ function r533AnalyticsEntry(){
  const copy=el('span','','r533-entry-copy');copy.append(el('strong','Payment Analytics'),el('small','Monthly & lifetime performance'));
  link.append(approvedIcon('chart-column'),copy,approvedIcon('ap2-chevron'));return link;
 }
+// R535: compact Payment History chrome only; reuse the original authorized actions.
+function r535PaymentHeader(root,refresh,context){
+ const title=root.querySelector(':scope > h1');if(!title)return;
+ const head=el('div','','r535-payment-head'),copy=el('div','','r535-heading');
+ title.classList.add('r535-title');context.classList.add('r535-context');
+ root.insertBefore(head,title);copy.append(context,title);
+ refresh.classList.add('r535-refresh');refresh.replaceChildren(approvedIcon('refresh-cw'));
+ refresh.dataset.refresh='true';refresh.setAttribute('aria-label','Refresh');
+ head.append(copy,refresh);
+}
+function r535PaymentToolbar(toolbar){
+ const buttons=[...toolbar.querySelectorAll(':scope > button')],tools=el('div','','r535-actions');
+ const create=buttons.find(b=>b.textContent==='New customer / project');
+ const deleted=buttons.find(b=>b.textContent==='Deleted');
+ if(create){create.classList.add('r535-action','r535-new');create.replaceChildren(approvedIcon('user-round-plus'),el('span','New Customer / Project'));tools.append(create);}
+ if(canOverview()){
+  const link=r533AnalyticsEntry();link.className='r535-action r535-analytics';
+  link.replaceChildren(approvedIcon('chart-column'),el('span','Payment Analytics'));tools.append(link);
+ }
+ if(deleted){deleted.classList.add('r535-deleted');deleted.replaceChildren(approvedIcon('trash-2'),el('span','Deleted'));deleted.remove();}
+ if(tools.children.length)toolbar.prepend(tools);
+ return deleted;
+}
+function r535PaymentListHeading(status,deleted){
+ const head=el('div','','r535-list-heading'),copy=el('div','','r535-list-copy');
+ copy.append(el('span','Customers','r535-list-label'),status);head.append(copy);if(deleted)head.append(deleted);return head;
+}
 function ap2Icon(key,cls=''){const x=approvedIcon(key);if(cls)x.classList.add('ap2-'+cls);return x;}
 function ap2Add(node,cls){node.classList.add(...cls.split(' ').map(x=>'ap2-'+x));return node;}
 function ap2Platform(platform,cls='brand'){const box=ap2('span',cls);const google=String(platform).toUpperCase().includes('GOOGLE');box.classList.add(google?'ap2-google':'ap2-meta');if(window.daReferenceIcons?.appendBrand)return window.daReferenceIcons.appendBrand(box,google?'google':'meta',google?'chart-no-axes-combined':'infinity');box.append(ap2Icon(google?'ap2-google':'ap2-meta'));return box;}
@@ -1498,7 +1525,7 @@ async function drawList(loadOptions=false){
  const title=el('h1',state.label);
  replaceTableContent(root,el('p','CORE WORKSPACE · STAGING','eyebrow'),liveTone?da157.grid('da157 da1571-exact',da157.grid('d-platform-banner d-'+liveTone,title)):title);
  if(state.view==='payment')ap2Screen(root,5);else if(state.view==='major'||state.kind==='major')ap2Screen(root,8);
- const toolbar=el('div','','da157 d-toolbar');
+ const toolbar=el('div','','da157 d-toolbar');let deletedAction=null;
  toolbar.append(button('Refresh',drawList));
  form(toolbar,[['search','Search customer / business / mobile / project',state.search]],'Search',async d=>{viewState.search=d.search;viewState.offset=0;await drawList();},true);
  if(editable()&&privileged()&&state.view==='payment')toolbar.append(readButton('Deleted',()=>r3dDeleted(navBack)),button('New customer / project',()=>drawIntake()));
@@ -1506,19 +1533,12 @@ async function drawList(loadOptions=false){
  if(state.view==='payment'||state.view==='major'||state.kind==='major'){
   const refresh=toolbar.querySelector(':scope > button'),eyebrow=root.querySelector(':scope > .eyebrow');
   const context=ap2(state.view==='payment'?'div':'small','',eyebrow?.textContent?'Core Workspace · Staging':'');eyebrow?.remove();
-  if(state.view==='payment'&&privileged())r533PaymentHeader(root,refresh);
-  else ap2ReferenceHeader(root,state.view==='payment'?'history':'monitor',{context,refresh,payment:state.view==='payment'});
-  if(state.view==='payment'){
-   toolbar.className='ap2-controls';
-   const buttons=[...toolbar.querySelectorAll(':scope > button')],tools=ap2('div','tools');
-   for(const [text,cls,icon] of [['New customer / project','new','user-round-plus'],['Deleted','deleted','trash-2']]){
-    const b=buttons.find(n=>n.textContent===text);if(!b)continue;
-    b.classList.add('ap2-tool','ap2-'+cls);b.replaceChildren(approvedIcon(icon),el('span',text==='New customer / project'?'New Customer / Project':text));tools.append(b);
-   }
-   if(tools.children.length)toolbar.append(tools);
-  }
+  if(state.view==='payment'){r535PaymentHeader(root,refresh,context);toolbar.className='ap2-controls';}
+  else ap2ReferenceHeader(root,'monitor',{context,refresh});
  }
- ap2Search(toolbar);root.append(toolbar);
+ ap2Search(toolbar);
+ if(state.view==='payment'){const search=toolbar.querySelector('input[type=search]');if(search)search.placeholder='Search customer or ID';deletedAction=r535PaymentToolbar(toolbar);}
+ root.append(toolbar);
  if(state.view==='rm'&&rmOverview())root.append(r533AnalyticsEntry());
  // R5.1 Role-Scoped Service & RM Dashboards inside Primary/Major Developer & RM lists
  if(!accountView&&window.daR4Panel&&(state.view==='primary'||state.view==='major')&&me?.roles?.some(r=>r==='PRIMARY_DEV'||r==='MAJOR_DEV')){
@@ -1557,7 +1577,7 @@ async function drawList(loadOptions=false){
    const open=navAnchor(r3fProjectButton(readButton('View Details →',()=>openDetail(p.id)),state.view,p.id),'payment-customer:'+p.id);open.classList.add('sw-open');
    open.classList.add('ap2-chevron');open.replaceChildren(ap2Icon('ap2-chevron'));open.setAttribute('aria-label','View Details: '+p.customer.display_name);identity.append(open);card.append(identity,summary);r531BindPaymentCard(card,open);list.append(card);const job={id:p.id,card,summary,model:swListPaymentData(p)};swPaintListPayment(job,p);jobs.push(job);
   }
-  toolbar.append(filters);if(canOverview())root.append(r533AnalyticsEntry());status.classList.add('ap2-result-count');status.setAttribute('aria-live','polite');root.append(status,list);
+  toolbar.append(filters);status.classList.add('ap2-result-count');status.setAttribute('aria-live','polite');root.append(r535PaymentListHeading(status,deletedAction),list);
   for(const f of filters.children)f.disabled=f.dataset.filter==='corrections'&&!correctionAllowed();
   void applyFilter(activeFilter);
   if(!valid())return;

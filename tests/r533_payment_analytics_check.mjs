@@ -20,7 +20,7 @@ assert.equal(ctx.r533Change(13630,10000).text,'↑ +36.3%');assert.equal(ctx.r53
 assert.equal(ctx.r533RingShare(7658000,1750000),7658000/9408000*100);assert.equal(ctx.r533RingShare(0,0),null);assert.equal(ctx.r533RingShare(100,null),null);
 assert.doesNotMatch(js,/r532-payment-tabs|r532OpenPaymentTab/);assert.doesNotMatch(css,/\.r532-payment-tabs/);
 assert.match(js,/readButton\('',\(\)=>openPaymentOverview\(\)\),'payment-analytics'/);
-assert.match(js,/toolbar.append\(filters\);if\(canOverview\(\)\)root.append\(r533AnalyticsEntry\(\)\);status/);
+assert.match(js,/if\(canOverview\(\)\)\{\s*const link=r533AnalyticsEntry\(\)/);
 assert.match(js,/state.view==='rm'&&rmOverview\(\)\)root.append\(r533AnalyticsEntry\(\)\)/);
 assert.match(js,/const route=filter==='all'\?'payment-overview':filter==='leaderboard'\?'payment-leaderboard':'pay:'\+filter/);
 assert.match(js,/if\(!canOverview\(\)\|\|\(filter==='record'&&\(!privileged\(\)\|\|auditMode\)\)\)/);
