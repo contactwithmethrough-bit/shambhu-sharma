@@ -318,10 +318,43 @@
     }
   }
 
+  function enhanceGlassMenu() {
+    const menu = document.getElementById("dockAccountActions");
+    if (!menu || document.getElementById("daGlassMenuHead")) return;
+
+    const head = el("div");
+    head.id = "daGlassMenuHead";
+
+    const copy = el("div");
+    const title = el("h2", "da-gm-title");
+    title.textContent = "Menu";
+    const sub = el("p", "da-gm-sub");
+    sub.textContent = "Digital Adbird CRM · Workspace & Security";
+    copy.append(title, sub);
+
+    const closeBtn = el("button");
+    closeBtn.id = "daGlassMenuClose";
+    closeBtn.type = "button";
+    closeBtn.setAttribute("aria-label", "Close menu");
+    closeBtn.textContent = "×";
+    closeBtn.addEventListener("click", () => {
+      const dockToggle = document.getElementById("dockAccount");
+      if (dockToggle && dockToggle.getAttribute("aria-expanded") === "true") {
+        dockToggle.click();
+      } else {
+        menu.hidden = true;
+      }
+    });
+
+    head.append(copy, closeBtn);
+    menu.insertBefore(head, menu.firstChild);
+  }
+
   function init() {
     ensureBurst();
     bindMessageObserver();
     enhanceDeadlineCard();
+    enhanceGlassMenu();
     tuneRefreshRate();
     initObservers();
     setInterval(tickClock, 1000);
