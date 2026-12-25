@@ -119,6 +119,9 @@
      cache.set(n,base);return base;
    }
    function checkNode(n){
+     // The desktop rail has explicit state-aware foreground tokens. A heuristic
+     // override on a nested label can outlive aria-current during cached navigation.
+     if(n.closest('body.r539-desktop #r539-sidebar'))return;
      if(seen.has(n)||n.closest(skipped))return;seen.add(n);
      if(!n.matches('input,select,textarea')&&![...n.childNodes].some(x=>x.nodeType===3&&x.nodeValue.trim()))return;
      const cs=style(n);
@@ -168,7 +171,7 @@
      if(!target)continue;
      if(target===body){
        if(r.type==='attributes'&&r.attributeName==='class'&&
-         /\bworkspace-active\b/.test(r.oldValue||'')!==body.classList.contains('workspace-active')){needFull=true;hit=true;break;}
+         ['workspace-active','r539-desktop'].some(k=>String(r.oldValue||'').split(/\s+/).includes(k)!==body.classList.contains(k))){needFull=true;hit=true;break;}
        continue;
      }
      const scope=target.closest(scopeSelector);

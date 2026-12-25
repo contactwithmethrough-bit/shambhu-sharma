@@ -844,10 +844,10 @@ html:root:is([data-da77-theme="dark"],[data-da77-theme="co"]) body.da1573 #works
 html:root:is([data-da77-theme="dark"],[data-da77-theme="co"]) body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="5"] .r535-analytics{
  background:linear-gradient(145deg,var(--da74-due-a),var(--da74-due-b))!important;color:#fff!important;border-color:var(--ap-violet-edge)!important;
 }
-html:root body:is(.da1573,#da537-contrast) :is([data-da77-contrast="black"],#da537-a#da537-b#da537-c#da537-d#da537-e#da537-f){
+html:root body:is(.da1573,#da537-contrast) :is([data-da77-contrast="black"],#da537-a#da537-b#da537-c#da537-d#da537-e#da537-f):where(:not(body.r539-desktop #r539-sidebar,body.r539-desktop #r539-sidebar *)){
  color:black!important;-webkit-text-fill-color:currentColor!important;
 }
-html:root body:is(.da1573,#da537-contrast) :is([data-da77-contrast="white"],#da537-a#da537-b#da537-c#da537-d#da537-e#da537-f){
+html:root body:is(.da1573,#da537-contrast) :is([data-da77-contrast="white"],#da537-a#da537-b#da537-c#da537-d#da537-e#da537-f):where(:not(body.r539-desktop #r539-sidebar,body.r539-desktop #r539-sidebar *)){
  color:white!important;-webkit-text-fill-color:currentColor!important;
 }
 /* The previous green highlight (#118e60) gave white text only 4.15:1.

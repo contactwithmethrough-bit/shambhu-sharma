@@ -6,7 +6,7 @@ const js=fs.readFileSync('crm/crm.js','utf8');
 const start=css.indexOf('/* R538 —');
 assert.ok(start>=0);
 const source=css.slice(start);
-assert.match(html,/crm-master-ui\.css\?v=r538-master-colour-1/);
+assert.match(html,/crm-master-ui\.css\?v=r542-rail-contrast-1/);
 for(const tone of ['gold','sky','mint','rose','due']){
  assert.ok(source.includes('--r538-'+tone+'-fill:linear-gradient(145deg,var(--da74-'+tone+'-a),var(--da74-'+tone+'-b))'));
  assert.ok(source.includes('--r538-'+tone+'-ink:'+(tone==='due'?'#fff':'var(--da74-'+tone+'-ink)')));

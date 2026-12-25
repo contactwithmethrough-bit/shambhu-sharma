@@ -81,5 +81,5 @@ html body:is(.da1573,#da1577-specificity) #workspaceContent :is(.da1573-overview
 html body:is(.da1573,#da1577-specificity) #workspaceContent .pf-campaign-row .d-id .d-value{font-size:clamp(13px,3.5vw,16px)!important;line-height:1.35!important}
 html body:is(.da1573,#da1577-specificity) #workspaceContent .pf-campaign-row>td:nth-child(n+4):nth-child(-n+13){font-size:clamp(13px,3.5vw,16px)!important;line-height:1.35!important}
 /* Last-resort contrast correction only where a measured opaque/composited background is legible. */
-html:root body:is(.da1573,#da77x) :is([data-da77-contrast="black"],#da77x#da77y#da77z) {color:#000!important;-webkit-text-fill-color:#000!important}
-html:root body:is(.da1573,#da77x) :is([data-da77-contrast="white"],#da77x#da77y#da77z) {color:#fff!important;-webkit-text-fill-color:#fff!important}
+html:root body:is(.da1573,#da77x) :is([data-da77-contrast="black"],#da77x#da77y#da77z):where(:not(body.r539-desktop #r539-sidebar,body.r539-desktop #r539-sidebar *)) {color:#000!important;-webkit-text-fill-color:#000!important}
+html:root body:is(.da1573,#da77x) :is([data-da77-contrast="white"],#da77x#da77y#da77z):where(:not(body.r539-desktop #r539-sidebar,body.r539-desktop #r539-sidebar *)) {color:#fff!important;-webkit-text-fill-color:#fff!important}

@@ -6,7 +6,7 @@ const css=fs.readFileSync('crm/crm-desktop-workspace.css','utf8');
 const html=fs.readFileSync('crm/index.html','utf8');
 const phase=fs.readFileSync('crm/crm-ui1575-corrections.js','utf8');
 assert.match(html,/crm\.js\?v=r540-desktop-density-1/);
-assert.match(html,/crm-desktop-workspace\.css\?v=r541-1/);
+assert.match(html,/crm-desktop-workspace\.css\?v=r542-1/);
 assert.match(html,/crm-ui1575-corrections\.js\?v=r539-desktop-workspace-1/);
 assert.match(html,/id="dockAccountActions" class="r-menu" hidden/);
 assert.match(phase,/const menu=document\.getElementById\('dockAccountActions'\)/);
