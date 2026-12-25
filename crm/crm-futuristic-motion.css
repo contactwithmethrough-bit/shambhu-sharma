@@ -82,17 +82,20 @@ html:root body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) {
   }
 }
 
-/* ---------- 4. Ultra-Light Luxury Silk Glide (1 GPU Layer, Zero First-Open Jerk, Zero Text Pop) ---------- */
+/* ---------- 4. G1 · Smooth Sheet Rise (Single GPU Layer, Continuous Bottom-to-Top Glide) ---------- */
 .da-fx-page-enter {
-  animation: daFxSilkOpen 240ms cubic-bezier(0.16, 1, 0.3, 1) both !important;
+  box-shadow: 0 -18px 42px rgba(15, 23, 42, 0.12);
+  animation: daFxG1SheetRise 440ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
 }
-@keyframes daFxSilkOpen {
+@keyframes daFxG1SheetRise {
   from {
-    opacity: 0.72;
-    transform: translate3d(0, 12px, 0);
+    opacity: 0.38;
+    border-radius: 26px 26px 0 0;
+    transform: translate3d(0, 116px, 0);
   }
   to {
     opacity: 1;
+    border-radius: 0;
     transform: translate3d(0, 0, 0);
   }
 }
