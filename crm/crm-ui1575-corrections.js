@@ -87,7 +87,7 @@
  function enhanceChrome(){
    const h=header(), footer=document.querySelector('body > footer');
    if(!h || !footer){if(document.body.classList.contains('da1575-phase-ready'))document.body.classList.remove('da1575-phase-ready','da1575-edge-ready');return;}
-   const menu=h.querySelector('.r-menu');
+   const menu=document.getElementById('dockAccountActions');
    if(!menu){if(document.body.classList.contains('da1575-phase-ready'))document.body.classList.remove('da1575-phase-ready','da1575-edge-ready');return;} // leave original footer visible if real menu not found
    let dialog=document.getElementById('da1575-phase-dialog');
    if(!dialog){

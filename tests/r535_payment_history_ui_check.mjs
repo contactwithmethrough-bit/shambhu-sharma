@@ -37,5 +37,5 @@ for(const key of ['paid','partial','overdue','held','promise','corrections','noS
 assert.match(block,/\.ap2-filters\{[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
 assert.match(block,/\.ap2-customer\{[^}]*padding:9px 10px/);
 assert.doesNotMatch(block,/--(?:light1|light2|cardbg1|cardbg2|signal1|signal2):/);
-assert.match(html,/crm\.js\?v=r536-stable-analytics-1/);assert.match(html,/crm-master-ui\.css\?v=r538-master-colour-1/);
+assert.match(html,/crm\.js\?v=r539-desktop-workspace-1/);assert.match(html,/crm-master-ui\.css\?v=r538-master-colour-1/);
 console.log('PASS: header refresh retains handler, equal actions preserve routing, deleted is moved not duplicated, visible customer label/count, permission-gated actions, distinct rich palette, compact records, original customer colors preserved.');

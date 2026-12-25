@@ -1038,6 +1038,60 @@ $('cancelReset').addEventListener('click',()=>run(()=>navParent(async()=>{target
 const dockMobile=matchMedia('(max-width:700px)');
 const dockSearchButton=$('dockSearch'),dockAccount=$('dockAccount'),dockPanel=$('dockAccountActions');
 const dockHeader=dockAccount.closest('header');
+// R539: desktop-only workspace. Move the actual role-authorized nodes, never clone their actions.
+const r539DesktopMedia=matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)');
+function r539DesktopDevice(media,ua,mobile,platform,touch,nativePlatform){
+ // A wide phone or a native mobile WebView is never a desktop.
+ if(!media||mobile===true||/Android|iPhone|iPad|iPod|Windows Phone|Mobile|Opera Mini/i.test(ua)||/^(android|ios)$/i.test(nativePlatform))return false;
+ // iPadOS and desktop-site mobile user agents must fail closed when touch is present.
+ if(touch>1&&!/^Win/i.test(platform))return false;
+ return /Windows|Macintosh|X11|Linux|CrOS/i.test(ua);
+}
+function r539Eligible(){
+ let nativePlatform='';
+ try{nativePlatform=window.Capacitor?.getPlatform?.()||'';}catch{}
+ return r539DesktopDevice(r539DesktopMedia.matches,navigator.userAgent||'',navigator.userAgentData?.mobile,navigator.platform||'',navigator.maxTouchPoints||0,nativePlatform);
+}
+let r539Rail=null,r539DesktopActive=false,r539Open=true;
+function r539SetOpen(open,focus=false){
+ open=!!open&&r539DesktopActive;
+ r539Open=open;
+ const menu=$('menu'),layout=$('workspaceContent').parentElement;
+ if(open){
+  if(!r539Rail){
+   r539Rail=el('aside','','r539-sidebar da1571-royal');r539Rail.id='r539-sidebar';r539Rail.setAttribute('aria-label','Workspace');
+   const heading=el('div','','r539-sidebar-title');heading.append(el('strong','Workspace'));
+   const close=el('button','', 'r539-close-rail');close.type='button';close.setAttribute('aria-label','Close workspace');close.append(da1571Royal.icon('back'));
+   close.addEventListener('click',()=>r539SetOpen(false,true));heading.append(close);
+   layout.insertBefore(r539Rail,$('workspaceContent'));r539Rail.append(heading,dockPanel,menu);
+  }
+  dockPanel.hidden=false;
+ }else{
+  dockPanel.hidden=true;
+  if(r539Rail){
+   // Restore exactly the original DOM positions before mobile rules resume.
+   dockHeader.insertBefore(dockPanel,$('royalContext'));
+   layout.insertBefore(menu,$('workspaceContent'));r539Rail.remove();r539Rail=null;
+  }
+ }
+ document.body.classList.toggle('r539-sidebar-open',open);
+ dockAccount.setAttribute('aria-expanded',String(open));
+ dockAccount.setAttribute('aria-controls',open?'r539-sidebar':'dockAccountActions');
+ if(focus){if(open)r539Rail.querySelector('button:not([hidden]):not(:disabled)')?.focus({preventScroll:true});else dockAccount.focus({preventScroll:true});}
+}
+function r539SyncDesktop(){
+ const enable=!!me&&!me.mustChangePassword&&r539Eligible();
+ if(enable!==r539DesktopActive){
+  if(enable){
+   closeMobileMenu();r539DesktopActive=true;document.body.classList.add('r539-desktop');
+   r539SetOpen(true); // default open; user can close it with More.
+  }else{
+   r539SetOpen(false);r539DesktopActive=false;document.body.classList.remove('r539-desktop');
+   r539Open=true; // next eligible desktop session starts open.
+  }
+ }
+}
+
 for(const [id,icon,label] of [
  ['dockSearch','search','Open global search'],['auditModeToggle','audit','Audit Mode'],['dockAccount','more','More options'],
  ['menuToggle','menu','Workspace'],['logout','logout','Sign out'],['workspaceBack','back','Back']
@@ -1054,13 +1108,15 @@ function dockSearch(open,restoreFocus=false){
  else if(restoreFocus&&!dockSearchButton.hidden)dockSearchButton.focus();
 }
 function dockMore(open,restoreFocus=false){
+ if(r539DesktopActive){r539SetOpen(open,restoreFocus);return;}
  dockPanel.hidden=!open;
  dockAccount.setAttribute('aria-expanded',String(open));
  if(open)dockPanel.querySelector('button:not([hidden]):not(:disabled)')?.focus();
  else if(restoreFocus&&!dockAccount.hidden)dockAccount.focus();
 }
 function syncDock(){
- dockSearchButton.hidden=!me||$('globalSearch').hidden||!dockMobile.matches;
+ r539SyncDesktop();
+ dockSearchButton.hidden=!me||$('globalSearch').hidden||!(dockMobile.matches||r539DesktopActive);
  dockAccount.hidden=!me;
  $('royalDock').hidden=!me;
  if(dockSearchButton.hidden)dockSearch(false);
@@ -1068,17 +1124,20 @@ function syncDock(){
 }
 dockSearchButton.addEventListener('click',()=>dockSearch(dockSearchButton.getAttribute('aria-expanded')!=='true',true));
 dockAccount.addEventListener('pointerdown',()=>{if(me&&!me.mustChangePassword)r3fWarmMenuViews(0);},{passive:true});
-dockAccount.addEventListener('click',()=>{if(document.body.classList.contains('mobile-menu-open')){closeMobileMenu();return;}if(me&&!me.mustChangePassword)r3fWarmMenuViews(0);dockMore(dockPanel.hidden);});
+dockAccount.addEventListener('click',()=>{if(document.body.classList.contains('mobile-menu-open')){closeMobileMenu();return;}if(me&&!me.mustChangePassword)r3fWarmMenuViews(0);if(r539DesktopActive){dockSearch(false);r539SetOpen(!r539Open,true);return;}dockMore(dockPanel.hidden);});
 dockMobile.addEventListener('change',syncDock);
-$('menuToggle').addEventListener('click',()=>dockMore(false,true));
+r539DesktopMedia.addEventListener('change',syncDock);
+$('menuToggle').addEventListener('click',()=>{if(!r539DesktopActive)dockMore(false,true);});
 document.addEventListener('click',event=>{
- if(!dockPanel.hidden&&!dockPanel.contains(event.target)&&!dockAccount.contains(event.target))dockMore(false);
+ if(!r539DesktopActive&&!dockPanel.hidden&&!dockPanel.contains(event.target)&&!dockAccount.contains(event.target))dockMore(false);
  if(document.body.classList.contains('mobile-menu-open')&&!$('menu').contains(event.target)&&!dockAccount.contains(event.target)&&!$('menuToggle').contains(event.target))closeMobileMenu();
  if(dockHeader.dataset.searchOpen==='true'&&!dockHeader.contains(event.target))dockSearch(false);
 });
 document.addEventListener('keydown',event=>{
  if(event.key!=='Escape')return;
- if(!dockPanel.hidden)dockMore(false,true);
+ if(r539DesktopActive&&document.querySelector('dialog[open]'))return;
+ if(r539DesktopActive&&dockHeader.dataset.searchOpen==='true')dockSearch(false,true);
+ else if(!dockPanel.hidden)dockMore(false,true);
  else if(dockHeader.dataset.searchOpen==='true')dockSearch(false,true);
  else return;
  event.preventDefault();event.stopPropagation();
@@ -2560,6 +2619,7 @@ function syncMenuToggle(){
 function closeMobileMenu(){if(document.body.classList.contains('mobile-menu-open'))document.body.classList.remove('mobile-menu-open');syncMenuToggle();}
 $('menuToggle').addEventListener('pointerdown',()=>{if(me&&!me.mustChangePassword)r3fWarmMenuViews(0);},{passive:true});
 $('menuToggle').addEventListener('click',()=>{
+ if(r539DesktopActive)return;
  const opened=document.body.classList.toggle('mobile-menu-open');
  syncMenuToggle();
  if(opened){r3fWarmMenuViews(0);$('menu').querySelector('button[aria-current="page"]:not(:disabled), button:not(:disabled)')?.focus({preventScroll:true});}
