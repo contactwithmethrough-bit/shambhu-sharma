@@ -82,24 +82,42 @@ html:root body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) {
   }
 }
 
-/* ---------- 4. Original Vertical Rise + Scale + Gentle Focus Blur (Low-Flicker, Pre-Paint) ---------- */
+/* ---------- 4. L1 · Velvet Mask Wipe (Silky Curtain + Hairline Specular Sheen) ---------- */
 .da-fx-page-enter {
-  transform-origin: 50% 18px;
+  position: relative;
+  transform-origin: top center;
   backface-visibility: hidden;
-  will-change: transform, opacity, filter;
-  animation: daFxPageIn 300ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+  will-change: transform, opacity, clip-path;
+  animation: daFxL1Velvet 420ms cubic-bezier(0.19, 1, 0.22, 1) both !important;
 }
-@keyframes daFxPageIn {
+.da-fx-page-enter::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, rgba(99, 102, 241, 0.72), rgba(233, 0, 172, 0.62), transparent);
+  pointer-events: none;
+  z-index: 12;
+  opacity: 0;
+  animation: daFxL1Sheen 480ms cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+@keyframes daFxL1Velvet {
   from {
-    opacity: 0.72;
-    filter: blur(2.5px);
-    transform: translate3d(0, 12px, 0) scale3d(0.985, 0.985, 1);
+    opacity: 0.42;
+    clip-path: inset(0 0 88% 0 round 16px);
+    transform: translate3d(0, 16px, 0);
   }
   to {
     opacity: 1;
-    filter: blur(0);
-    transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+    clip-path: inset(0 0 0% 0 round 0px);
+    transform: translate3d(0, 0, 0);
   }
+}
+@keyframes daFxL1Sheen {
+  0%   { opacity: 0.9; transform: translate3d(0, 0, 0); }
+  100% { opacity: 0;   transform: translate3d(0, 220px, 0); }
 }
 
 /* ---------- 5. Pure CSS Frame-0 Reveals (Original Campaign Cards Rise + Gentle Blur, Low-Flicker) ---------- */
