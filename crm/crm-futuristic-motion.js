@@ -1,8 +1,7 @@
-/* Digital Adbird CRM — Universal Motion Engine v5 (Max-Optimized)
-   - ZERO subtree MutationObservers (cuts observer overhead by ~95%!).
-   - ZERO pointerdown JS listeners, ZERO forced reflows, ZERO ripple DOM thrashing.
-   - Universal single-fire iOS Push for BOTH top-level sections AND #coreBody sub-page switches.
-   - Smooth cumulative forward-only live dual-ring clock on .da1573-deadline.
+/* Digital Adbird CRM — Universal Motion Engine v6 (Zero-Latency, Pre-Paint)
+   - Synchronous microtask class apply on MutationObserver = ZERO 1-frame flash!
+   - ZERO subtree MutationObservers, ZERO pointerdown listeners, ZERO forced reflows.
+   - Crisp mechanical tick on live IST clock (zero wasted per-second transition layers).
    - Green Right-Check Burst universal save animation (#daFxCheckBurst).
    - ZERO card color, gradient, saturation, permission, or handler changes. */
 (function () {
@@ -83,7 +82,7 @@
     });
 
     clearTimeout(burstTimer);
-    burstTimer = setTimeout(() => b.classList.remove("da-fx-show"), 1250);
+    burstTimer = setTimeout(() => b.classList.remove("da-fx-show"), 1200);
   }
 
   const SUCCESS_RE = /\b(saved|created|updated|recorded|verified|approved|submitted|imported|deleted|removed|restored|applied|reset|completed|copied|synced|changed|marked|added|assigned|uploaded|sent|success(?:fully)?)\b/i;
@@ -106,7 +105,6 @@
     if (!msgEl || msgEl.dataset.daFxObserved === "1") return;
     msgEl.dataset.daFxObserved = "1";
 
-    // Scoped strictly to #message (tiny single-line node, zero subtree overhead!)
     const obs = new MutationObserver(() => {
       const text = (msgEl.textContent || "").trim();
       if (!text || text === lastMsgText) return;
@@ -131,7 +129,7 @@
     }
   }, true);
 
-  /* ---------- 2. Live Dual-Ring Futuristic Clock (Smooth Forward-Only) ---------- */
+  /* ---------- 2. Live Dual-Ring Futuristic Clock (Precision Zero-Thrash Tick) ---------- */
   let clockEntry = null;
   const istTimeFmt = new Intl.DateTimeFormat("en-IN", {
     timeZone: "Asia/Kolkata",
@@ -214,25 +212,18 @@
     if (metaEl && metaEl.nextSibling) card.insertBefore(badge, metaEl.nextSibling);
     else card.appendChild(badge);
 
-    const secDeg = ist.s * 6;
-    secHand.style.transform = `rotate(${secDeg}deg)`;
+    secHand.style.transform = `rotate(${ist.s * 6}deg)`;
     minHand.style.transform = `rotate(${ist.m * 6 + ist.s * 0.1}deg)`;
     hourHand.style.transform = `rotate(${(ist.h % 12) * 30 + ist.m * 0.5}deg)`;
 
-    clockEntry = { card, hourHand, minHand, secHand, textNode, lastSec: ist.s, secDeg };
+    clockEntry = { card, hourHand, minHand, secHand, textNode };
   }
 
   function tickClock() {
     if (document.hidden || !clockEntry) return;
     if (!clockEntry.card.isConnected) { clockEntry = null; return; }
     const ist = getIstParts();
-    let diff = ist.s - clockEntry.lastSec;
-    if (diff < 0) diff += 60;
-    if (diff > 0) {
-      clockEntry.secDeg += diff * 6;
-      clockEntry.lastSec = ist.s;
-    }
-    clockEntry.secHand.style.transform = `rotate(${clockEntry.secDeg}deg)`;
+    clockEntry.secHand.style.transform = `rotate(${ist.s * 6}deg)`;
     clockEntry.minHand.style.transform = `rotate(${ist.m * 6 + ist.s * 0.1}deg)`;
     clockEntry.hourHand.style.transform = `rotate(${(ist.h % 12) * 30 + ist.m * 0.5}deg)`;
     if (clockEntry.textNode.nodeValue !== ist.text) {
@@ -240,29 +231,25 @@
     }
   }
 
-  /* ---------- 3. Universal Single-Fire iOS Push (All Sections + #coreBody Sub-Pages) ---------- */
+  /* ---------- 3. Synchronous Pre-Paint iOS Push (Zero Flash, Zero Double-Jerk) ---------- */
   let lastPushAt = 0;
 
-  function fireIosPush(target) {
+  function fireIosPushSync(target) {
     if (REDUCED || !target || target.hidden) return;
     const now = Date.now();
-    // Global cooldown guarantees zero double-jerk when section + coreBody update together!
-    if (now - lastPushAt < 260) return;
+    if (now - lastPushAt < 250) return;
     lastPushAt = now;
 
+    // Microtask runs BEFORE first browser paint — zero 1-frame jump or dim flash!
     target.classList.remove("da-fx-ios-push");
-    requestAnimationFrame(() => {
-      if (target.hidden) return;
-      target.addEventListener("animationend", function done() {
-        target.classList.remove("da-fx-ios-push");
-        target.removeEventListener("animationend", done);
-      });
-      target.classList.add("da-fx-ios-push");
-    });
+    target.classList.add("da-fx-ios-push");
+    target.addEventListener("animationend", function done() {
+      target.classList.remove("da-fx-ios-push");
+      target.removeEventListener("animationend", done);
+    }, { once: true });
   }
 
   function initObservers() {
-    // 1. Direct children only on #dashboardBody & .da1573-overview-pair (NO subtree!) to attach clock instantly
     let pairObs = null;
     const watchPair = () => {
       enhanceDeadlineCard();
@@ -270,39 +257,32 @@
       if (pair && !pair.dataset.daFxPair) {
         pair.dataset.daFxPair = "1";
         if (pairObs) pairObs.disconnect();
-        pairObs = new MutationObserver(() => enhanceDeadlineCard());
+        pairObs = new MutationObserver(enhanceDeadlineCard);
         pairObs.observe(pair, { childList: true });
       }
     };
+
     const dashBody = document.getElementById("dashboardBody");
     if (dashBody) {
       const dashObs = new MutationObserver(watchPair);
       dashObs.observe(dashBody, { childList: true });
     }
-    const dashSec = document.getElementById("dashboard");
-    if (dashSec) {
-      const topObs = new MutationObserver(() => {
-        if (!dashSec.hidden) watchPair();
-      });
-      topObs.observe(dashSec, { attributes: true, attributeFilter: ["hidden"] });
-    }
+    watchPair();
 
-    // 2. Top-level section switches (#dashboard, #core, #users, #change, #reset)
     for (const id of ["dashboard", "core", "users", "change", "reset"]) {
       const sec = document.getElementById(id);
       if (!sec) continue;
       let wasHidden = sec.hidden;
       const obs = new MutationObserver(() => {
         if (wasHidden && !sec.hidden) {
-          fireIosPush(sec);
-          if (id === "dashboard") setTimeout(enhanceDeadlineCard, 80);
+          fireIosPushSync(sec);
+          if (id === "dashboard") watchPair();
         }
         wasHidden = sec.hidden;
       });
       obs.observe(sec, { attributes: true, attributeFilter: ["hidden"] });
     }
 
-    // 3. Direct children ONLY on #coreBody (no subtree!) — fires on every sub-page switch!
     const coreBody = document.getElementById("coreBody");
     const coreSec = document.getElementById("core");
     let lastCoreKey = "";
@@ -313,17 +293,10 @@
         const key = (coreBody.dataset.ap2 || "") + "|" + (h ? h.textContent.trim().slice(0, 40) : "");
         if (!key || key === "|" || key === lastCoreKey) return;
         lastCoreKey = key;
-        fireIosPush(coreSec);
+        fireIosPushSync(coreSec);
       });
       coreObs.observe(coreBody, { childList: true });
     }
-
-    // Catch late-rendered .da1573-deadline (e.g. after async API resolves) cleanly via light check
-    let retries = 0;
-    const bootPoll = setInterval(() => {
-      watchPair();
-      if (clockEntry || ++retries > 15) clearInterval(bootPoll);
-    }, 500);
   }
 
   function init() {
