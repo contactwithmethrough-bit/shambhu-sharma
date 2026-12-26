@@ -805,9 +805,18 @@ html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .w
 /* V109: compact workspace cards are the only section selector.
    Group the deck and details sheet in one stack so outer host row gaps cannot add space. */
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#coreBody#coreBody .wallet-ws-stack {
- display:flex!important;flex-direction:column!important;gap:6px!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;margin:0!important;padding:0!important;
+ display:flex!important;flex-direction:column!important;gap:6px!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;margin:0!important;padding:0 7px 0 2px!important;overflow:visible!important;
 }
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#coreBody#coreBody .wallet-ws-stack>.wallet-ws-deck,
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#coreBody#coreBody .wallet-ws-stack>.wallet-ws-sheet {
  margin:0!important;
+}
+
+/* V110: shared horizontal insets align the open details sheet with every workspace pass.
+   Move the old deck's 2px/7px gutters to the stack, retaining badge room and the 6px vertical gap. */
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#coreBody#coreBody .wallet-ws-stack>.wallet-ws-deck[data-wallet-morph] {
+ padding:8px 0 0!important;
+}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#coreBody#coreBody .wallet-ws-stack>:is(.wallet-ws-deck,.wallet-ws-sheet) {
+ width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;align-self:stretch!important;
 }
