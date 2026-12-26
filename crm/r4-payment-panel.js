@@ -2468,6 +2468,19 @@
     if (!hostNode?._walletWorkspaceRestore) return;
     hostNode._walletWorkspaceRestore();
   }
+  // Group contiguous unselected passes without moving any DOM nodes.
+  function syncWalletGroups(deck) {
+    if (!deck) return;
+    const passes=[...deck.children].filter(node=>node.classList.contains('wallet-pass'));
+    const selected=passes.findIndex(node=>node.getAttribute('aria-pressed')==='true');
+    deck.dataset.walletMorph=selected<0?'merged':'selected';
+    for(const [i,pass] of passes.entries()){
+      const joinsPrev=i>0&&i!==selected&&i-1!==selected;
+      const joinsNext=i+1<passes.length&&i!==selected&&i+1!==selected;
+      pass.dataset.walletGroup=joinsPrev?(joinsNext?'middle':'end'):(joinsNext?'start':'single');
+      pass.dataset.walletGap=String(i>0&&!joinsPrev);
+    }
+  }
   function mountWorkspaceDeck(hostNode, entries) {
     if (!hostNode || !entries.length) return null;
     restoreWorkspaceDeck(hostNode);
@@ -2477,11 +2490,13 @@
     const nav=el('nav','','wallet-ws-nav');nav.setAttribute('aria-label','Section details');
     const shortTitles={'Customer Profile':'Profile','Contact Details':'Contact','Business Information':'Business','Lead Management Source':'Lead Source','Leads Mode':'Leads Mode','Customer Login':'Login','Customer Payment Summary':'Summary','Customer Payment History':'History','Primary Services':'Primary','Major Services':'Major','Primary Service Payments':'Primary','Major Service Payments':'Major','Relationship Manager':'RM','Primary Developer':'Primary','Major Developer':'Major','Assignment Summary':'Summary','Project Summary':'Summary','Developer Notes':'Developer','RM Notes':'RM Notes','Project Tracking':'Tracking'};
     const uid = 'wallet-ws-'+(++walletWorkspaceSeq), moves = [], records = [];
-    let active = valid.some(e=>e.id===hostNode.dataset.walletWsSelected) ? hostNode.dataset.walletWsSelected : valid[0].id;
+    let active=valid.some(e=>e.id===hostNode.dataset.walletWsSelected)?hostNode.dataset.walletWsSelected:null;
     const pick = (id) => {
-      active=id;hostNode.dataset.walletWsSelected=id;
+      active=valid.some(e=>e.id===id)?id:null;
+      if(active===null)delete hostNode.dataset.walletWsSelected;else hostNode.dataset.walletWsSelected=active;
+      sheet.hidden=active===null;
       for (const {entry,button,tab,pane} of records) {
-        const selected=entry.id===id;
+        const selected=entry.id===active;
         button.setAttribute('aria-pressed',String(selected));
         button.setAttribute('aria-expanded',String(selected));
         tab.setAttribute('aria-pressed',String(selected));
@@ -2489,6 +2504,7 @@
         if(selected && tab.offsetLeft<nav.scrollLeft)nav.scrollLeft=tab.offsetLeft;
         else if(selected && tab.offsetLeft+tab.offsetWidth>nav.scrollLeft+nav.clientWidth)nav.scrollLeft=tab.offsetLeft+tab.offsetWidth-nav.clientWidth;
       }
+      syncWalletGroups(deck);
     };
     for (const [i,entry] of valid.entries()) {
       const button=el('button','','wallet-pass wallet-ws-pass');button.type='button';
@@ -2502,14 +2518,14 @@
       button.setAttribute('aria-controls',pane.id);
       const tab=el('button',entry.shortTitle||shortTitles[entry.title]||entry.title,'wallet-ws-nav-tab');
       tab.type='button';tab.setAttribute('aria-controls',pane.id);tab.setAttribute('aria-label',entry.title);
-      tab.addEventListener('click',()=>pick(entry.id));nav.append(tab);
+      tab.addEventListener('click',()=>pick(active===entry.id?null:entry.id));nav.append(tab);
       for(const node of entry.nodes.filter(Boolean)){
         if(!node.parentNode) continue;
         const marker=document.createComment('wallet-workspace-node');
         node.before(marker);moves.push({node,marker});pane.append(node);
         if(node.tagName==='DETAILS')node.open=true;
       }
-      button.addEventListener('click',()=>pick(entry.id));
+      button.addEventListener('click',()=>pick(active===entry.id?null:entry.id));
       deck.append(button);sheet.append(pane);records.push({entry,button,tab,pane,sub});
     }
     hostNode.prepend(deck,nav,sheet);
@@ -3887,6 +3903,7 @@
     mountRoleServiceDashboard,
     mountRmDashboard,
     mountWorkspaceDeck,
+    syncWalletGroups,
     mountUnifiedPayments,
     mountUnifiedAssignments,
     mountR5Overview,

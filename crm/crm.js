@@ -1949,11 +1949,14 @@ function r532PaymentFilters({jobs,filters,list,status,valid,scopeValid,getGenera
  }
  return async function applyFilter(key,event){
   if(!valid()||![...filters.querySelectorAll('button[data-filter]')].some(f=>f.dataset.filter===key)||(key==='corrections'&&!correctionAllowed()))return;
-  const transition=selectedKey!==null&&selectedKey!==key;const motion=walletCardMotion(selectedKey,key);selectedKey=key;
+  const previous=selectedKey??'all';
+  if(event&&selectedKey===key&&['overdue','partialPromise','received'].includes(key))key='all';
+  const transition=Boolean(event)&&previous!==key;const motion=walletCardMotion(previous,key);selectedKey=key==='all'?null:key;
   const v=++version;correctionRead?.abort();correctionRead=null;
-  remember(key);
+  remember(selectedKey);
   const label=status.parentElement?.querySelector('.wallet-v3-label');if(label)label.textContent=(walletFilterNames[key]||'Customers');
   for(const f of filters.querySelectorAll('button[data-filter]'))f.setAttribute('aria-pressed',String(f.dataset.filter===key));
+  window.daR4Panel?.syncWalletGroups?.(filters.querySelector('.wallet-v3-deck'));
   walletSound(event,motion);
   if(key!=='corrections'){paint(key,transition);return;}
   const controller=new AbortController(),generation=getGeneration();correctionRead=controller;
@@ -2032,7 +2035,7 @@ async function drawList(loadOptions=false){
   const list=el('div','','wallet-v3-list'),jobs=[],filters=el('div','','wallet-v3-deck'),status=el('p','','wallet-v3-empty');
   const filterOptions=Object.entries(walletFilterNames);
   const correctionAllowed=()=>privileged()&&!accountView&&!auditMode&&registry?.paymentCorrectionAvailable===true;
-  const activeFilter=filterOptions.some(([key])=>key===state.paymentFilter)&&(state.paymentFilter!=='corrections'||correctionAllowed())?state.paymentFilter:'overdue';
+  const activeFilter=filterOptions.some(([key])=>key===state.paymentFilter)&&(state.paymentFilter!=='corrections'||correctionAllowed())?state.paymentFilter:'all';
   for(const [key,label] of filterOptions){const f=el('button',label);f.type='button';f.dataset.filter=key;f.dataset.status=({held:'hold',noServices:'noservices'})[key]||key;f.classList.add('wallet-v3-filter');f.setAttribute('aria-pressed',String(key==='all'));f.disabled=true;
    if(key==='corrections'&&(!privileged()||accountView||auditMode||registry?.paymentCorrectionAvailable!==true))f.title='Requires authorized Admin payment correction access';
    if(['overdue','partialPromise','received'].includes(key)){
@@ -2053,7 +2056,7 @@ async function drawList(loadOptions=false){
   heading.append(el('strong','Customers','wallet-v3-label'),status);sheet.append(heading,list);
   const deletedTool=[...walletTools.children].find(x=>x.classList.contains('r535-deleted'));if(deletedTool)walletTools.append(deletedTool);
   const scopeNote=el('small','Checking payment and closure records…','wallet-v3-scope');walletTools.append(scopeNote);
-  const warning=el('small','','wallet-v4-scope-warning');warning.hidden=true;sheet.append(warning);walletHistory.append(filters,sheet);
+  const warning=el('small','','wallet-v4-scope-warning');warning.hidden=true;sheet.append(warning);walletHistory.append(filters,sheet);window.daR4Panel?.syncWalletGroups?.(filters);
   for(const j of jobs)j.card.hidden=true;
   status.textContent='Checking payment and closure records…';root.dataset.walletV9Loading='true';
   const controller=new AbortController(),signal=readNavigation?.signal,abort=()=>controller.abort();
