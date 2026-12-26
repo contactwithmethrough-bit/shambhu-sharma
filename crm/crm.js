@@ -1954,6 +1954,8 @@ function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p){
  const all=[...studio.children],serviceNodes=[...profileWorkspace.children].filter(n=>n!==profile),workNodes=all.filter(n=>n!==profileWorkspace&&n!==team),payment=root.querySelector('#paymentLedger');
  // Capture existing DOM before any move; all auth conditions remain in drawDetail.
 
+ const workspacePaymentModel=swListPaymentData(p);
+ const workspaceWalletTone=viewState.view==='payment'||workspacePaymentModel?.remaining!=null?walletDisplayTone(workspacePaymentModel):null;
  const overview=el('section','','cp-overview'),panels=new Map(),titles=new Map(),paymentHost=el('div','','sw-payment-host'),sidebar=el('nav','','sw-sidebar'),content=el('div','','sw-inline-content');sidebar.setAttribute('aria-label','Project navigation');
  let active='overview';
  const baseKey='project:'+viewState.view+':'+(viewState.kind||'')+':'+p.id;
@@ -2029,19 +2031,19 @@ function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p){
  const main=el('div','','sw-dashboard-grid'),left=el('div','','sw-main-stack');
  if(payment){paymentHost.append(payment);left.append(paymentHost);}else left.append(metrics);
  main.append(left,grid);
- if(viewState.view==='payment'){
-  const m=swListPaymentData(p),g=m?.groups.find(x=>x.scope==='PRIMARY'&&x.recurring);
+ if(workspaceWalletTone){
+  const m=workspacePaymentModel,g=m?.groups.find(x=>x.scope==='PRIMARY'&&x.recurring);
   if(g){const pair=el('div','','wallet-v3-overview-pair');for(const [label,value,tone] of [['Month '+g.number,money(g.fee),null],['Balance due',money(g.balance),walletDisplayTone(m)]]){const cell=el('div','','wallet-detail-cell');if(tone)cell.dataset.walletTone=tone;cell.append(el('small',label),el('strong',value));pair.append(cell);}overview.append(pair);}
  }
  overview.append(main);
  if(p.state==='DRAFT')overview.append(el('p',intakeEnabled(p)?(intakeVerified(p)?'Next: save services, then activate and allocate advance.':'Next: add and verify the first advance.'):'Draft project: open Payments to set up advance-first if eligible.','muted'));
  for(const [name,title] of titles){const b=el('button',title,'sw-nav-button');approvedAddIcon(b,({overview:'layout-dashboard',customer:'user-round',payments:'wallet',services:'layers',team:'users-round',work:'activity',tracking:'notebook-pen'})[name]||'file-pen-line');b.type='button';b.dataset.swTab=name;b.setAttribute('aria-current',name==='overview'?'page':'false');b.onclick=()=>run(()=>select(name,true),b);b.classList.add('ap2-nav-item');if(name==='tracking')b.classList.add('ap2-long');sidebar.append(b);}
- sidebar.classList.add('ap2-navigation');if(viewState.view==='payment')sidebar.classList.add('wallet-v5-project-tabs');profileWorkspace.remove();const shell=el('div','','sw-shell');shell.append(sidebar,content);studio.replaceChildren(shell);studio.classList.add('cp-workspace','sw-workspace');
+ sidebar.classList.add('ap2-navigation','wallet-v5-project-tabs');profileWorkspace.remove();const shell=el('div','','sw-shell');shell.append(sidebar,content);studio.replaceChildren(shell);studio.classList.add('cp-workspace','sw-workspace');
  // Compact original header, preserving its buttons and status.
  const header=el('div','','cp-project-header');for(const node of [...root.children]){if(node===studio)break;header.append(node);}root.insertBefore(header,studio);
  {
   ap2Screen(root,1);const hero=el('div','','sw-hero ap2-hero'),identity=el('div','','sw-hero-identity ap2-person'),controls=el('div','','sw-hero-actions ap2-hero-actions');
-  identity.append(el('h2',p.customer.display_name,'ap2-person-name'),el('span',textOrDash(p.short_code||p.project_code)+' · '+textOrDash(p.customer.business_name),'ap2-person-sub'));const ident=ap2('div','identity');ident.append(ap2('span','avatar',ap2Initials(p.customer.display_name)),identity);hero.append(ident);const statuses=ap2('div','statuses');statuses.append(ap2('span','status',p.state));if(swLiveSuffix(p)){const live=ap2('span','status live',swLiveSuffix(p).slice(3));live.prepend(ap2Icon('radio'));statuses.append(live);}const walletTone=viewState.view==='payment'?walletDisplayTone(swListPaymentData(p)):null;
+  identity.append(el('h2',p.customer.display_name,'ap2-person-name'),el('span',textOrDash(p.short_code||p.project_code)+' · '+textOrDash(p.customer.business_name),'ap2-person-sub'));const ident=ap2('div','identity');ident.append(ap2('span','avatar',ap2Initials(p.customer.display_name)),identity);hero.append(ident);const statuses=ap2('div','statuses');statuses.append(ap2('span','status',p.state));if(swLiveSuffix(p)){const live=ap2('span','status live',swLiveSuffix(p).slice(3));live.prepend(ap2Icon('radio'));statuses.append(live);}const walletTone=workspaceWalletTone;
   if(walletTone){hero.dataset.walletTone=walletTone;statuses.firstChild.textContent=p.state+' · '+walletLabels[walletTone].toUpperCase();}
   hero.append(statuses);
   if(!accountView&&privileged()&&editable()){

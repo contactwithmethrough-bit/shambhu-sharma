@@ -277,18 +277,18 @@ html:root body.da1573 #workspaceContent#workspaceContent:has(#core:not([hidden])
 }
 
 /* Full payment workspace: only Wallet deck intentionally overlaps. */
-html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"]:has(.wallet-v4-project-tools) .wallet-v3-overview-pair {
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"]:has(.wallet-v5-project-tabs) .wallet-v3-overview-pair {
  margin:0 0 12px!important;gap:9px!important;position:relative!important;transform:none!important;
 }
-html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"]:has(.wallet-v4-project-tools) #overviewLedger {
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"]:has(.wallet-v5-project-tabs) #overviewLedger {
  margin-top:0!important;display:flex!important;flex-direction:column!important;gap:12px!important;min-width:0!important;
 }
-html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"]:has(.wallet-v4-project-tools) #overviewLedger :is(.r547-project-group,.r547-service-list) {display:flex!important;flex-direction:column!important;gap:12px!important;min-width:0!important;margin:0!important;}
-html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"]:has(.wallet-v4-project-tools) #overviewLedger :is(.r547-receipt-summary,.r547-project-summary,.r547-service-card) {
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"]:has(.wallet-v5-project-tabs) #overviewLedger :is(.r547-project-group,.r547-service-list) {display:flex!important;flex-direction:column!important;gap:12px!important;min-width:0!important;margin:0!important;}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"]:has(.wallet-v5-project-tabs) #overviewLedger :is(.r547-receipt-summary,.r547-project-summary,.r547-service-card) {
  position:relative!important;inset:auto!important;transform:none!important;min-width:0!important;margin:0!important;
  border-radius:19px!important;box-sizing:border-box!important;
 }
-html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"]:has(.wallet-v4-project-tools) .ap2-hero.sw-hero {margin-bottom:12px!important;}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"]:has(.wallet-v5-project-tabs) .ap2-hero.sw-hero {margin-bottom:12px!important;}
 @media(max-width:800px){
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .wallet-v5-project-tabs.wallet-v5-project-tabs {
  display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:6px!important;padding:5px 5px 6px!important;margin:0 0 12px!important;
@@ -301,9 +301,9 @@ html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data
  font-size:12px!important;font-weight:750!important;white-space:nowrap!important;line-height:1!important;box-shadow:none!important;
 }
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .wallet-v5-project-tabs .ap2-nav-item>.approved-icon {display:none!important;}
-html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"]:has(.wallet-v4-project-tools) #overviewLedger .r547-service-grid {display:flex!important;flex-direction:column!important;gap:12px!important;min-width:0!important;margin:0!important;}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"]:has(.wallet-v5-project-tabs) #overviewLedger .r547-service-grid {display:flex!important;flex-direction:column!important;gap:12px!important;min-width:0!important;margin:0!important;}
 }
-html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"]:has(.wallet-v4-project-tools) .ap2-hero[data-wallet-tone] .ap2-avatar {
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"]:has(.wallet-v5-project-tabs) .ap2-hero[data-wallet-tone] .ap2-avatar {
  background:#ffffff26!important;background-image:none!important;color:white!important;-webkit-text-fill-color:white!important;border:1px solid #ffffff40!important;box-shadow:none!important;
 }
 @media(max-width:350px){
@@ -357,4 +357,182 @@ html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v7-
  html:root body #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="5"] > .wallet-v3-history {
   padding-top:6px!important;
  }
+}
+
+/* V8: extend the existing approved mobile customer design to desktop only.
+   Payment History, global rail, and other desktop pages are not restyled. */
+@media(min-width:821px){
+  /* ============ 2. CUSTOMER OVERVIEW: SHARED CARD STYLE ============ */
+  /* Dynamic Status-Matched Hero Card */
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .ap2-hero {
+    border-radius: 22px !important;
+    box-shadow: 0 14px 28px -14px rgba(15, 23, 42, 0.45) !important;
+  }
+
+  /* Shared compact navigation pills */
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .ap2-navigation {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+    padding: 4px 2px 10px !important;
+    margin: 0 0 6px !important;
+    grid-template-columns: none !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .ap2-navigation::-webkit-scrollbar {
+    display: none !important;
+    height: 0 !important;
+  }
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .ap2-navigation .ap2-nav-item {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: auto !important;
+    min-height: 36px !important;
+    height: 36px !important;
+    padding: 0 15px !important;
+    grid-column: auto !important;
+    border-radius: 999px !important;
+    border: 1px solid #e2e8f0 !important;
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #334155 !important;
+    -webkit-text-fill-color: #334155 !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05) !important;
+  }
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .ap2-navigation .ap2-nav-item > svg {
+    display: none !important;
+  }
+  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .ap2-navigation .ap2-nav-item {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+    color: #cbd5e1 !important;
+    -webkit-text-fill-color: #cbd5e1 !important;
+  }
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .ap2-navigation .ap2-nav-item[aria-current="page"] {
+    background: #0f172a !important;
+    background-image: none !important;
+    border-color: #0f172a !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+  }
+  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .ap2-navigation .ap2-nav-item[aria-current="page"] {
+    background: #6366f1 !important;
+    border-color: #818cf8 !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+  }
+
+  /* Primary Project Card — theme surface and status stripe */
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .r547-project-summary {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #0f172a !important;
+    -webkit-text-fill-color: #0f172a !important;
+    border: 1px solid #e2e8f0 !important;
+    border-left: 4px solid #059669 !important;
+    border-radius: 18px !important;
+    padding: 14px !important;
+    box-shadow: 0 4px 14px -10px rgba(15, 23, 42, 0.14) !important;
+  }
+  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .r547-project-summary {
+    background: #131a29 !important;
+    color: #f8fafc !important;
+    -webkit-text-fill-color: #f8fafc !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+  }
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .r547-project-summary .cw29-symbol {
+    background: #dcfce7 !important;
+    color: #059669 !important;
+    border: 0 !important;
+  }
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .r547-project-summary .cw29-symbol svg {
+    color: #059669 !important;
+    stroke: #059669 !important;
+  }
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .r547-project-summary .cw29-ledger-title h3,
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .r547-project-summary .dp-kpi strong {
+    color: #0f172a !important;
+    -webkit-text-fill-color: #0f172a !important;
+  }
+  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .r547-project-summary .cw29-ledger-title h3,
+  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .r547-project-summary .dp-kpi strong {
+    color: #f8fafc !important;
+    -webkit-text-fill-color: #f8fafc !important;
+  }
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .r547-project-summary .r547-project-meta,
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .r547-project-summary .dp-kpi .dp-label {
+    color: #64748b !important;
+    -webkit-text-fill-color: #64748b !important;
+  }
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .r547-project-summary .dp-grid.pv2-grid {
+    background: #f8fafc !important;
+    border: 1px solid #f1f5f9 !important;
+    border-radius: 12px !important;
+    padding: 9px 10px !important;
+  }
+  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .r547-project-summary .dp-grid.pv2-grid {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+  }
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .r547-project-summary .r5-card-actions .pv2-action.sw-primary {
+    background: #0f172a !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    border: 0 !important;
+    border-radius: 11px !important;
+  }
+  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .r547-project-summary .r5-card-actions .pv2-action.sw-primary {
+    background: #6366f1 !important;
+  }
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .r547-project-summary .r5-card-actions .pv2-action:not(.sw-primary) {
+    background: #ffffff !important;
+    color: #334155 !important;
+    -webkit-text-fill-color: #334155 !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 11px !important;
+  }
+  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .r547-project-summary .r5-card-actions .pv2-action:not(.sw-primary) {
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: #e2e8f0 !important;
+    -webkit-text-fill-color: #e2e8f0 !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+  }
+
+  /* Clean Project Services cards (zero heavy wash distraction) */
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .r547-service-card .pv2-head {
+    background: transparent !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+  }
+  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .r547-service-card .pv2-head {
+    border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+  }
+
+  /* Desktop has room to wrap tabs instead of cutting labels. */
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .wallet-v5-project-tabs.wallet-v5-project-tabs {
+    display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;gap:6px!important;padding:5px!important;overflow:visible!important;min-width:0!important;
+  }
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .wallet-v5-project-tabs .ap2-nav-item {
+    display:flex!important;flex:0 0 auto!important;min-width:0!important;max-width:100%!important;outline-offset:-2px!important;
+  }
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .wallet-v5-project-tabs .ap2-nav-item>.approved-icon {display:none!important;}
+  /* Keep the status stripe adaptive even in Co/Dark, after surface borders. */
+  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .r547-project-summary[data-wallet-tone],
+  html:root:is([data-da77-theme="co"],[data-da77-theme="dark"]) body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .r547-project-summary[data-wallet-tone] {
+    border-left:4px solid var(--w3-tone,var(--w3-edge))!important;
+  }
+  html:root:is([data-da77-theme="co"],[data-da77-theme="dark"]) body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .r547-project-summary :is(.r547-project-meta,.dp-kpi .dp-label) {
+    color:var(--w3-muted)!important;-webkit-text-fill-color:var(--w3-muted)!important;
+  }
 }
