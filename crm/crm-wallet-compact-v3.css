@@ -812,11 +812,27 @@ html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#co
  margin:0!important;
 }
 
-/* V110: shared horizontal insets align the open details sheet with every workspace pass.
-   Move the old deck's 2px/7px gutters to the stack, retaining badge room and the 6px vertical gap. */
+/* V110: deck and sheet share the stack width. V112 removes its horizontal gutters on mobile only. */
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#coreBody#coreBody .wallet-ws-stack>.wallet-ws-deck[data-wallet-morph] {
  padding:8px 0 0!important;
 }
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#coreBody#coreBody .wallet-ws-stack>:is(.wallet-ws-deck,.wallet-ws-sheet) {
  width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;align-self:stretch!important;
+}
+
+/* Mobile customer details only. Remove extra inline gutters on the layout chain
+   above a Wallet workspace stack, not on any actual card or its inner contents.
+   The top customer hero and all lower decks/sheets use the same outer edges.
+   The standalone Payment History deck is deliberately excluded. */
+@media(max-width:820px){
+ html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#coreBody#coreBody .wallet-ws-stack {padding-inline:0!important;}
+ html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#coreBody#coreBody .sw-workspace:has(.wallet-ws-stack),
+ html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#coreBody#coreBody .sw-workspace :is(.sw-shell,.sw-inline-content,.cp-pane):has(.wallet-ws-stack),
+ html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#coreBody#coreBody .sw-workspace .cp-pane :has(.wallet-ws-stack) {
+  width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;
+  margin-inline:0!important;padding-inline:0!important;border-inline-width:0!important;
+ }
+ html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#coreBody#coreBody .wallet-ws-stack>.wallet-ws-deck[data-wallet-morph]>.wallet-ws-pass[aria-pressed="true"]::after {
+  right:0!important;
+ }
 }

@@ -325,7 +325,7 @@
     const activeTab = tab || defaultTab;
 
     const tabs = r.isAdmin
-      ? [['overview', 'Overview'], ['billing', 'Customer Billing'], ['overdue', 'Outstanding'], ['renewals', 'Renewals'], ['promises', 'Promises'], ['history', 'Payment History']]
+      ? [['overview', 'Overview'], ['billing', 'Customer Billing'], ['overdue', 'Amount Due'], ['renewals', 'Renewals'], ['promises', 'Promises'], ['history', 'Payment History']]
       : r.isRM
         ? [['overdue', 'Assigned Overdue'], ['renewals', 'Renewals'], ['promises', 'Promises']]
         : [['dev_services', 'Assigned Services']];
@@ -435,7 +435,7 @@
     const pv = ov.pending_verification || {};
     const uv = ov.unallocated_verified || {};
     add('Verified Payment', fmtINR(pc.verified_received_total), `Last ${days}d (${pc.verified_receipt_count ?? 0} receipts)`, 'green', 'history');
-    add('Total Outstanding', fmtINR(cb.total_outstanding), 'Current balance due', 'violet', 'overdue');
+    add('Total Pending Payment', fmtINR(cb.total_outstanding), 'Current balance due', 'violet', 'overdue');
     add('Overdue Payments', fmtINR(cb.overdue_total), 'Past original due date', 'red', 'overdue');
     add('Due Today', fmtINR(cb.due_today_total), fmtDate(ov.as_of_date), 'sky', 'overdue');
     add('Pending Verification', fmtINR(pv.total), `${pv.count ?? 0} awaiting bank check`, 'orange', 'history');
@@ -496,13 +496,13 @@
       return;
     }
 
-    body.append(buildTable(['Customer', 'Business', 'Billed', 'Verified Rcvd', 'Allocated', 'Outstanding', 'Overdue', 'Services', 'Status', 'Action'], rows.map(row => [
+    body.append(buildTable(['Customer', 'Business', 'Billed', 'Verified Rcvd', 'Allocated', 'Amount Due', 'Overdue', 'Services', 'Status', 'Action'], rows.map(row => [
       { label: 'Customer', val: row.display_name, span: true },
       { label: 'Business', val: row.business_name },
       { label: 'Billed', val: fmtINR(row.billed), cls: 'num' },
       { label: 'Verified Rcvd', val: fmtINR(row.verified_received), cls: 'num' },
       { label: 'Allocated', val: fmtINR(row.allocated), cls: 'num' },
-      { label: 'Outstanding', val: fmtINR(row.outstanding), cls: 'num' },
+      { label: 'Amount Due', val: fmtINR(row.outstanding), cls: 'num' },
       { label: 'Overdue', val: fmtINR(row.overdue), cls: 'num' },
       { label: 'Services', val: `${row.active_services} / ${row.total_services}` },
       { label: 'Status', node: badge(String(row.payment_status || '').toUpperCase(), row.payment_status === 'paid' ? 'green' : row.payment_status === 'overdue' ? 'red' : row.payment_status === 'partial' ? 'orange' : 'sky') },
@@ -1339,7 +1339,7 @@
       }
       for (const t of targets) {
         const row = el('div', '', 'r4u-alloc-row ap2-allocation-item ap2-allocrow');
-        row.append(r530ServiceTitle(t.label,'Outstanding: '+fmtINR(t.rem))); row.dataset.r530Tone=r530ServiceTone({label:t.label});
+        row.append(r530ServiceTitle(t.label,'Amount Due: '+fmtINR(t.rem))); row.dataset.r530Tone=r530ServiceTone({label:t.label});
         const inp = document.createElement('input');
         inp.type = 'number'; inp.min = '0'; inp.step = '0.01';
         inp.value = previous.get(t.key) ?? '0'; inp.setAttribute('aria-label','Allocation for '+t.label);
@@ -1382,7 +1382,7 @@
       const direct = el('section', '', 'r548-direct-service');
       direct.dataset.r530Tone = r530ServiceTone(directService);
       direct.append(r530ServiceTitle(directService.instance_label || directService.short_code,
-        'Outstanding: ' + fmtINR(directService.remaining ?? 0)),
+        'Amount Due: ' + fmtINR(directService.remaining ?? 0)),
         el('small', 'Full payment will be allocated to this service only.', 'r548-direct-note'));
       form.append(direct);
       const rem = Number(directService.remaining ?? 0);
@@ -1399,6 +1399,8 @@
     }
     form.append(panel('Remarks','ap2-remarks-panel',fieldWrap('Remarks',remarksInp)),
       el('div','Save updates customer payment summaries immediately while keeping bank check status accurate.','r4c3-note ap2-notice'));
+    const advanceAfter=document.createElement('input');advanceAfter.type='checkbox';
+    if(!serviceScoped)form.append(fieldWrap('Reserve remaining verified cash for future months after saving',advanceAfter));
     if (isFirstPayment) form.append(errBox,submitBtn);
     else {
       const footer = el('div', '', 'r548-payment-footer');
@@ -1463,12 +1465,20 @@
         if (accSel.value) payload.receiving_account_id = accSel.value;
         else payload.destination = destInp.value.trim() || 'Manual entry';
 
-        await r5Call(isFirstPayment ? 'first_payment_save' : 'payment_save', payload);
+        const saved=await r5Call(isFirstPayment ? 'first_payment_save' : 'payment_save', payload);
         invalidateWorkspace(customerId);
         form.dataset.r5Dirty = 'false';
         closeTopModal(true);
         host.showMessage?.('Payment saved and summaries updated.');
-        if (onDone) await onDone();
+        try{
+         if (onDone) await onDone();
+         if(advanceAfter.checked&&!serviceScoped){
+          const fresh=await r5Call('customer_workspace',{customer_id:customerId});
+          const rx=(fresh.receipts||[]).find(x=>x.canonical?.id===saved?.canonical?.id);
+          if(rx?.canonical?.verification_state==='VERIFIED'&&Number(rx.balance?.remaining||0)>0)openR6AdvanceModal(rx,fresh,onDone);
+          else host.showMessage?.('Payment saved. Verify bank and leave undivided cash before reserving advance from Payment History.');
+         }
+        }catch{host.showMessage?.('Payment saved. Open Payment History to continue advance reservation. Do not resubmit this payment.');}
       } catch (err) {
         const message = err?.message || 'Unable to save payment.';
         errBox.textContent = serviceScoped && /exceeds service balance for this period/i.test(message)
@@ -1481,6 +1491,50 @@
     openModal(isFirstPayment ? 'Add First Payment' : 'Add Payment', form);
   }
 
+  const r6AdvanceCall = (op,data) => host.api('r6_advance',{op,data}).then(x=>x.result);
+  function openR6AdvanceModal(rx,ws,onDone) {
+    const role=roleInfo(host.getUser()),c=rx?.canonical||{},b=rx?.balance||{};
+    if(!role.isAdmin||role.isAudit||c.verification_state!=='VERIFIED'||Number(b.remaining||0)<=0)return;
+    const available=Number(b.remaining),services=(ws.services||[]).filter(s=>s.state==='ACTIVE'&&s.billing_type==='MONTHLY'&&Number(s.agreed_amount)>0);
+    const form=trackDirty(document.createElement('form'));form.className='r4u-form';
+    if(!services.length){form.append(el('p','No active monthly service available. Set up the first billing period before reserving advance.','r4c3-note'));openModal('Reserve Advance',form);return;}
+    const select=document.createElement('select');
+    for(const s of services){const o=el('option',s.instance_label);o.value=s.id;select.append(o);}
+    const months=document.createElement('select');
+    for(const n of [2,3,6,12,'custom']){const o=el('option',n==='custom'?'Custom':n+' future months');o.value=String(n);months.append(o);}
+    const custom=document.createElement('input');custom.type='number';custom.min='1';custom.max='24';custom.step='1';custom.value='1';
+    const fee=document.createElement('input');fee.type='number';fee.min='0.01';fee.step='0.01';fee.required=true;
+    const reason=document.createElement('textarea');reason.required=true;reason.maxLength=1000;reason.placeholder='Advance plan / discount reason';
+    const summary=el('p','','r4c3-note'),error=el('p','','r4c3-error'),customWrap=fieldWrap('Custom months (1–24)',custom);
+    const save=btn('Reserve Advance',()=>{},'r4c3-btn primary');save.type='submit';const request_key=newIdemKey('r6advance');
+    const svc=()=>services.find(s=>s.id===select.value),count=()=>Number(months.value==='custom'?custom.value:months.value);
+    function update(){customWrap.hidden=months.value!=='custom';const total=count()*Number(fee.value),discount=count()*(Number(svc().agreed_amount)-Number(fee.value));summary.textContent='Available: '+fmtINR(available)+' · Reserve: '+fmtINR(total)+' · Package-only discount: '+fmtINR(discount);save.disabled=!(Number.isInteger(count())&&count()>=1&&count()<=24&&Number(fee.value)>0&&Number(fee.value)<=Number(svc().agreed_amount)&&total<=available+0.001);}
+    function selectFee(){fee.value=String(svc().agreed_amount);update();}
+    select.addEventListener('change',selectFee);form.addEventListener('input',update);form.addEventListener('change',update);
+    form.append(el('p','Reserve verified undivided cash for future, not yet posted billing months. The current period and original service price stay unchanged.','r4c3-note'),fieldWrap('Monthly service',select),fieldWrap('Future months',months),customWrap,fieldWrap('Agreed advance fee per future month',fee),fieldWrap('Reason',reason),summary,error,save);
+    selectFee();
+    form.addEventListener('submit',async e=>{e.preventDefault();if(save.disabled)return;save.disabled=true;error.textContent='';try{
+     await r6AdvanceCall('reserve',{receipt_id:c.id,r4_service_id:select.value,months:count(),monthly_fee:Number(fee.value),reason:reason.value.trim(),request_key});
+    }catch(err){error.textContent=err.message||'Unable to reserve advance';update();return;}
+    invalidateWorkspace(ws.customer_id);form.dataset.r5Dirty='false';closeTopModal(true);host.showMessage?.('Advance reserved. No extra receipt was created.');if(onDone)await onDone();
+    });
+    openModal('Reserve Advance',form);
+  }
+  async function openR6AdvanceHistory(ws,onDone){
+   const role=roleInfo(host.getUser());if(!role.isAdmin)return;
+   const rows=await r6AdvanceCall('list',{customer_id:ws.customer_id}),box=el('div','','r4u-form');
+   const groups=new Map();for(const a of rows||[]){if(!groups.has(a.plan_id))groups.set(a.plan_id,[]);groups.get(a.plan_id).push(a);}
+   if(!groups.size)box.append(el('p','No advance reservations yet.','r4c3-note'));
+   for(const [id,items] of groups){
+    const a=items[0],s=(ws.services||[]).find(x=>x.id===a.r4_service_id),card=el('section','','r4c3-card');
+    card.append(el('h3',s?.instance_label||'Monthly service'),el('p',a.reason,'r4c3-note'));
+    for(const x of items)card.append(el('p','Month '+x.sequence_no+' · '+fmtINR(x.amount)+' · '+x.state+(x.cancel_reason?' · '+x.cancel_reason:'')));
+    if(!role.isAudit&&items.some(x=>x.state==='RESERVED'))card.append(btn('Release unused advance',async()=>{const reason=window.prompt('Reason for releasing unused advance to unallocated balance');if(!reason?.trim())return;await r6AdvanceCall('cancel',{plan_id:id,reason:reason.trim()});invalidateWorkspace(ws.customer_id);closeTopModal(true);if(onDone)await onDone();},'r4c3-btn'));
+    box.append(card);
+   }
+   openModal('Advance History',box);
+  }
+
   // Divide unallocated credit OR adjust existing receipt split across same-customer services
   function openDivideModal(receiptSnap, ledger, onDone, opts = {}) {
     const user = host.getUser();
@@ -1490,7 +1544,7 @@
     const redistribute = opts?.redistribute === true;
     const refunded = Number(receiptSnap?.refunded_total || 0);
     const avail = redistribute
-      ? Math.max(0, Number(c.canonical_amount || 0) - refunded)
+      ? Math.max(0, Number(c.canonical_amount || 0) - refunded - Number(receiptSnap?.balance?.reserved_advance||0))
       : Math.max(0, Number(receiptSnap?.balance?.remaining || 0) - refunded);
     const services = Array.isArray(ledger?.services) ? ledger.services.filter(s => s.state !== 'CLOSED') : [];
 
@@ -1743,28 +1797,80 @@
     openModal('Receiving Accounts', box);
   }
 
+  // R113: promise changes use the exact unpaid billing period, not the first-balance
+  // period for every renewal. Keep the existing authorized RPC and audit trail.
+  function servicePromisePeriods(s) {
+    const rows = Array.isArray(s.periods) ? s.periods : [];
+    return rows.filter(p => p.period_id && p.remaining != null &&
+      Number.isFinite(Number(p.remaining)) && Number(p.remaining) > 0);
+  }
+  function canEditServicePromise(s, r) {
+    return !!(r.isAdmin || r.isRM) && !r.isAudit && s.state === 'ACTIVE' && !s.waived &&
+      Number(s.remaining) > 0;
+  }
+  function currentServicePromise(s, periodId) {
+    return (s.promises || []).filter(p => p.r4_period_id === periodId && p.status === 'ACTIVE')
+      .sort((a,b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))[0] || null;
+  }
+  function openServicePromise(s, r, onDone) {
+    if (!canEditServicePromise(s,r)) return;
+    const form = document.createElement('form'); form.className = 'r4u-form';
+    const periods = servicePromisePeriods(s);
+    if (!periods.length) {
+      form.append(el('p','No confirmed unpaid billing period is available for this service. Refresh or review its billing history before entering a promise.','r4c3-note'));
+      return openModal('Payment Promise — ' + s.instance_label, form);
+    }
+    const periodSelect = makeSelect(periods.map(p => [p.period_id,
+      (Number(p.sequence_no) === 0 ? 'One-Time' : 'Month ' + p.sequence_no) +
+      ' · ' + fmtINR(p.remaining) + ' · Due ' + fmtDate(p.due_date)]), periods[0].period_id);
+    const dInp = document.createElement('input'); dInp.type = 'date'; dInp.required = true;
+    const kSel = makeSelect([['FIRST_BALANCE','First balance'],['RENEWAL','Renewal'],['INSTALLMENT','Installment']], 'FIRST_BALANCE');
+    const reason = document.createElement('input'); reason.placeholder = 'Reason'; reason.required = true; reason.maxLength = 1000;
+    const current = el('p','','r4c3-note'), errEl = el('div','','r4u-err');
+    const save = btn('Save Promise', () => {}, 'r4c3-btn primary'); save.type = 'submit';
+    const sync = () => {
+      const p = periods.find(x => x.period_id === periodSelect.value);
+      const active = currentServicePromise(s,p.period_id);
+      const today = istToday();
+      dInp.min = today;
+      dInp.value = active?.promise_date >= today ? active.promise_date : today;
+      kSel.value = active?.promise_kind || (Number(p.sequence_no) > 1 ? 'RENEWAL' : 'FIRST_BALANCE');
+      current.textContent = 'Original due: ' + fmtDate(p.due_date) +
+        (active ? ' · Existing promise: ' + fmtDate(active.promise_date) : '');
+      save.textContent = active ? 'Update Promise Date' : 'Save Promise';
+      errEl.textContent = '';
+    };
+    periodSelect.addEventListener('change',sync); sync();
+    form.append(el('div','Changing a promise date does not alter the original billing due date.','r4c3-note'),
+      fieldWrap('Billing period',periodSelect), current, fieldWrap('Promised date',dInp),
+      fieldWrap('Type',kSel), fieldWrap('Reason',reason), errEl, save);
+    form.addEventListener('submit',async e => {
+      e.preventDefault();
+      const p = periods.find(x => x.period_id === periodSelect.value), active = currentServicePromise(s,periodSelect.value);
+      if (!p || !reason.value.trim() || !dInp.value || dInp.value < istToday() || (active && dInp.value === active.promise_date)) {
+        errEl.textContent = 'Choose a valid new promise date and enter a reason.'; return;
+      }
+      save.disabled = true;
+      try {
+        await payCall('service_promise_set',{r4_service_id:s.id,r4_period_id:p.period_id,promise_date:dInp.value,promise_kind:kSel.value,
+          reason:reason.value.trim(),idempotency_key:newIdemKey('prm')});
+        document.getElementById('r4c3Dialog')?.close(); host.showMessage?.('Promise date saved.'); if(onDone)await onDone();
+      } catch(err){errEl.textContent=err?.message || 'Unable to save promise.';save.disabled=false;}
+    });
+    if ((s.promises || []).length) {
+      const history = document.createElement('details'); history.append(el('summary','Promise History'));
+      for(const p of s.promises) history.append(el('p',fmtDate(p.promise_date)+' · '+p.status+' · '+textOrDash(p.reason),'r4c3-sub'));
+      form.append(history);
+    }
+    openModal('Payment Promise — '+s.instance_label,form);
+  }
+
   // Three-dot menu lifecycle operations (promises, fee revision, hold/resume, early-start, installments, history)
   function openServiceLifecycleMenu(s, r, onDone) {
     const box = el('div', '', 'r4u-form');
     box.append(btn('Service Details & History', () => openServiceDetailModal(s.id, r)));
-    if ((r.isAdmin || r.isRM) && !r.isAudit && s.first_balance?.period_id) {
-      box.append(btn('Set Payment Promise Date', () => {
-        const form = document.createElement('form'); form.className = 'r4u-form';
-        const dInp = document.createElement('input'); dInp.type = 'date'; dInp.value = istToday(); dInp.required = true;
-        const kSel = makeSelect([['FIRST_BALANCE', 'First balance'], ['RENEWAL', 'Renewal'], ['INSTALLMENT', 'Installment']], 'FIRST_BALANCE');
-        const whyInp = document.createElement('input'); whyInp.placeholder = 'Reason'; whyInp.required = true;
-        const errEl = el('div', '', 'r4u-err');
-        const sb = btn('Save Promise', () => {}, 'r4c3-btn primary'); sb.type = 'submit';
-        form.append(el('div', 'Changing a promise date does not alter the original billing due date.', 'r4c3-note'), fieldWrap('Promised date', dInp), fieldWrap('Type', kSel), fieldWrap('Reason', whyInp), errEl, sb);
-        form.addEventListener('submit', async e => {
-          e.preventDefault(); sb.disabled = true;
-          try {
-            await payCall('service_promise_set', { r4_service_id: s.id, r4_period_id: s.first_balance.period_id, promise_date: dInp.value, promise_kind: kSel.value, reason: whyInp.value.trim(), idempotency_key: newIdemKey('prm') });
-            document.getElementById('r4c3Dialog')?.close(); host.showMessage?.('Promise date saved.'); if (onDone) await onDone();
-          } catch (err) { errEl.textContent = err?.message || 'Unable to save promise.'; sb.disabled = false; }
-        });
-        openModal(`Promise Date — ${s.short_code}`, form);
-      }));
+    if (canEditServicePromise(s, r)) {
+      box.append(btn('Payment Promise Date', () => openServicePromise(s, r, onDone), 'pv2-action'));
     }
     if (r.isAdmin && !r.isAudit) {
       if (!s.original_live) {
@@ -2111,6 +2217,7 @@
           );
           const acts = el('div', '', 'r4c3-actions');
           if (!r.isAudit && c.verification_state !== 'VOID') {
+            if (c.verification_state==='VERIFIED'&&Number(b.remaining||0)>0) acts.append(btn('Reserve Advance',()=>openR6AdvanceModal(rx,ws,onDone),'r4c3-btn'));
             if (Number(b.remaining || 0) > 0) acts.append(btn('Divide Payment', () => openDivideModal(rx, ws, onDone), 'r4c3-btn primary'));
             if (Number(b.allocated || 0) > 0) acts.append(btn('Adjust Split', () => openDivideModal(rx, ws, onDone, { redistribute: true }), 'r4c3-btn'));
             if (d.bank_verified === false) {
@@ -2403,7 +2510,7 @@
       } else {
         mk('Received', fmtINR(totNet), 'dp-paid');
       }
-      mk('Outstanding', fmtINR(totOut), totOut ? 'dp-due' : '');
+      mk('Amount Due', fmtINR(totOut), totOut ? 'dp-due' : '');
       sumCard.append(kg);
 
       const sActs = el('div', '', 'pv2-controls r5-card-actions');
@@ -2438,7 +2545,7 @@
         } else {
           smk('Received', fmtINR(s.net_collected), 'dp-paid');
         }
-        smk('Outstanding', s.waived ? '₹0 (Waived)' : fmtINR(s.remaining), Number(s.remaining || 0) ? 'dp-due' : '');
+        smk('Amount Due', s.waived ? '₹0 (Waived)' : fmtINR(s.remaining), Number(s.remaining || 0) ? 'dp-due' : '');
         sc.append(skg);
 
         const sa = el('div', '', 'pv2-controls r5-card-actions');
@@ -2560,7 +2667,7 @@
       const body=el('section','','r5-services-stack');area.append(body);
       for(const svc of list){
         const card=el('article','','r4c3-card');
-        card.append(el('h3',svc.label),r530Metrics([['Agreed Service Fee',show(svc.agreed)],['Total Billed',show(svc.billed)],['Received for Service',show(svc.received)],['Outstanding',show(svc.outstanding)]]));
+        card.append(el('h3',svc.label),r530Metrics([['Agreed Service Fee',show(svc.agreed)],['Total Billed',show(svc.billed)],['Received for Service',show(svc.received)],['Amount Due',show(svc.outstanding)]]));
         const hist=el('div','','r4u-form');hist.append(el('h4','Service Payment History'));
         const rows=Array.isArray(svc.history)?svc.history:[];
         if(!rows.length)hist.append(el('p','No service payment history available.','r4c3-sub'));
@@ -2638,6 +2745,8 @@
         mkHero('Customer Receipts', fmtINR(custVerified));
         mkHero('Allocated to Services', fmtINR(custAllocated), custAllocated > 0 ? 'dp-paid' : '');
         mkHero('Unallocated Balance', fmtINR(custUnalloc), custUnalloc > 0 ? 'dp-due' : '');
+        const reserved=receipts.reduce((a,rx)=>a+Number(rx.balance?.reserved_advance||0),0);
+        if(reserved>0)mkHero('Advance Reserved',fmtINR(reserved),'dp-paid');
         if (custRefunded > 0) {
           mkHero('Refunded', fmtINR(custRefunded));
           mkHero('Net Receipts', fmtINR(Math.max(0, custVerified - custRefunded)), 'dp-paid');
@@ -2648,7 +2757,8 @@
           const heroActs = el('div', '', 'pv2-controls r5-card-actions');
           heroActs.append(
             r530Action(btn('+ Add Payment', () => openUnifiedPaymentEntry(project, afterWrite), 'pv2-action sw-primary'),'plus'),
-            r530Action(btn('Refund Payment', () => openRefundModal(ws, null, afterWrite), 'pv2-action'),'undo-2')
+            r530Action(btn('Refund Payment', () => openRefundModal(ws, null, afterWrite), 'pv2-action'),'undo-2'),
+            r530Action(btn('Advance History',()=>openR6AdvanceHistory(ws,afterWrite),'pv2-action'),'history')
           );
           hero.append(heroActs);
         }
@@ -2681,7 +2791,7 @@
                   ? badge('Paid', 'green')
                   : net > 0
                     ? badge('Part Paid', 'violet')
-                    : badge('Awaiting Payment', 'sky');
+                    : badge('Payment Pending', 'sky');
 
             const card = el('article', '', `dp-group sw-current-payment ${s.state === 'CLOSED' ? 'is-closed' : ''}`);
             card.dataset.swScope = s.state === 'CLOSED' ? 'CLOSED' : (s.category || 'PRIMARY');
@@ -2697,10 +2807,16 @@
             const mk = (l, v, tone = '') => { const c = el('div', '', 'dp-kpi ' + tone); c.append(el('span', l, 'dp-label'), el('strong', v)); kg.append(c); };
             mk('Agreed', fmtINR(fee));
             mk(refAmt > 0 ? 'Net Received' : 'Allocated', fmtINR(net), 'dp-paid');
-            mk('Outstanding', s.waived ? '₹0 (Waived)' : fmtINR(rem), rem ? 'dp-due' : '');
+            mk('Amount Due', s.waived ? '₹0 (Waived)' : fmtINR(rem), rem ? 'dp-due' : '');
             card.append(kg);
 
             const acts = el('div', '', 'pv2-controls r5-card-actions');
+            if (canEditServicePromise(s,r)) {
+              const active=(s.promises || []).filter(p=>p.status==='ACTIVE');
+              if(active.length)card.append(el('p','Payment Promise: '+active.map(p=>fmtDate(p.promise_date)).filter((v,i,a)=>a.indexOf(v)===i).join(' / '),'r4c3-note'));
+              acts.append(r530Action(btn(active.length?'Change Promise Date':'Set Promise Date',()=>openServicePromise(s,r,afterWrite),'pv2-action'),'calendar'));
+            }
+
             if (r.isAdmin && !r.isAudit && s.state !== 'CLOSED') {
               acts.append(r530Action(btn('+ Add Payment', () => openUnifiedPaymentEntry(project, afterWrite, s.id), 'pv2-action sw-primary'),'plus'));
             }
@@ -2786,6 +2902,7 @@
 
               if (!r.isAudit && c.verification_state !== 'VOID' && (Number(b.remaining || 0) > 0 || Number(b.allocated || 0) > 0)) {
                 const ctr = el('div', '', 'pv2-controls r5-card-actions');
+                if (c.verification_state==='VERIFIED'&&Number(b.remaining||0)>0) ctr.append(r530Action(btn('Reserve Advance',()=>openR6AdvanceModal(rx,ws,afterWrite),'pv2-action'),'wallet'));
                 if (Number(b.remaining || 0) > 0) ctr.append(r530Action(btn('Divide Payment', () => openDivideModal(rx, ws, afterWrite), 'pv2-action sw-primary'),'split'));
                 if (Number(b.allocated || 0) > 0) ctr.append(r530Action(btn('Adjust Split', () => openDivideModal(rx, ws, afterWrite, { redistribute: true }), 'pv2-action'),'split'));
                 row.append(ctr);
@@ -3883,7 +4000,7 @@
       if (r.isAdmin || r.isRM || r.isDev) showPanelError(paymentArea, 'Payments', err, () => loadAll(true));
       showPanelError(workHost, 'Work progress', err, () => loadAll(true));
     }).finally(() => {
-      if (mountToken === r5MountSeq && coreBody?.dataset) coreBody.dataset.r5Busy = 'false';
+      if (mountToken === r5MountSeq && overviewHost?.isConnected && coreBody?.contains(overviewHost)) coreBody.dataset.r5Busy = 'false';
     });
 
     return loadAll(false);

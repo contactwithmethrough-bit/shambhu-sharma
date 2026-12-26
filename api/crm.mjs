@@ -58,6 +58,13 @@ const r4ErrorMap = {
  R4_PERIOD_NOT_FOUND:[404,'Billing period not found'],
  R4_CROSS_CUSTOMER_ALLOCATION:[403,'Cannot allocate across customers or mismatched services'],
  R4_SERVICE_NOT_IN_PERIOD:[400,'Service is not part of this billing period'],
+ R6_ADVANCE_APPLIED_USE_REFUND:[400,'An applied prepaid month must be refunded through the refund workflow'],
+ R6_RESERVED_FUNDS:[400,'Amount exceeds available unallocated cash after advance reservation'],
+ R6_CANCEL_RESERVATION_FIRST:[409,'Cancel unused advance reservations before changing this receipt or service'],
+ R6_ACTIVE_MONTHLY_ONLY:[400,'Choose an active monthly service'],
+ R6_REFUND_REVIEW_REQUIRED:[409,'Existing refunds require ledger reconciliation before reserving advance'],
+ R6_REVIEW_FEE_SCHEDULE:[409,'Review the service fee schedule before reserving or posting advance'],
+ R6_INITIAL_PERIOD_REQUIRED:[400,'Create the first billing period before reserving future months'],
  R4_VERIFIED_RECEIPT_REQUIRED:[403,'Only verified receipts can be allocated'],
  R4_PENDING_CORRECTION_BLOCKS_ALLOCATION:[409,'Pending correction blocks new allocations on this receipt'],
  R4_EXCEEDS_RECEIPT_BALANCE:[400,'Allocation exceeds available receipt balance'],
@@ -167,7 +174,7 @@ function client(c,fetcher) {
    if(data.message==='VERIFY_INTAKE_ADVANCE_FIRST')throw fail(403,'Verify the first advance before adding services or activating.');
    if(data.message==='LINKED_ADVANCE_REQUIRES_COORDINATED_CORRECTION')throw fail(409,'Allocated advance needs a coordinated correction. This is not available yet.');
    if(data.message==='ADVANCE_EXCEEDS_UNALLOCATED')throw fail(400,'Amount exceeds the unallocated verified advance.');
-   if(path.endsWith('/da_crm_r4_foundation')||path.endsWith('/da_crm_r4_payments')||path.endsWith('/da_crm_r4_payment_views')||path.endsWith('/da_crm_r5_operations')||path.endsWith('/da_crm_r5_developer_payment_history')){
+   if(path.endsWith('/da_crm_r4_foundation')||path.endsWith('/da_crm_r4_payments')||path.endsWith('/da_crm_r4_payment_views')||path.endsWith('/da_crm_r5_operations')||path.endsWith('/da_crm_r5_developer_payment_history')||path.endsWith('/da_crm_r6_wallet')||path.endsWith('/da_crm_r6_advance')){
     if(Object.hasOwn(r4ErrorMap,data.message)){const [st,msg]=r4ErrorMap[data.message];throw fail(st,msg);}
     if(data.code==='42501')throw fail(403,'Access denied');
     if(data.code==='40001'||data.code==='23505')throw fail(409,'Record changed or duplicate entry detected');
@@ -614,6 +621,18 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     if(op==='receipt_register_legacy'&&(!['LEGACY_TX','INTAKE_V3'].includes(d.source_type)||!uuid(d.source_id)))return reply(400,{error:'Invalid legacy receipt reference'});
     if(op==='installment_define'&&(!uuid(d.r4_service_id)||!uuid(d.r4_period_id)||!Array.isArray(d.installments)||!d.installments.length||d.installments.length>24))return reply(400,{error:'Invalid installment definition'});
     return reply(200,{result:await db.rpc('r4_payments',{p_hash,p_action:op,p_data:d})});
+   }
+   if(b.action==='r6_wallet'||b.action==='r6_advance'){
+    if(!v2Available||b.targetId!==undefined||b.module!==undefined||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Invalid payment request'});
+    const d=b.data,op=b.op,admin=me.roles?.some(r=>r==='ADMIN'||r==='SUPER_ADMIN');
+    if(b.action==='r6_wallet'){
+     if(!me.roles?.some(r=>['ADMIN','SUPER_ADMIN','RM','PRIMARY_DEV','MAJOR_DEV','CUSTOMER'].includes(r)))return reply(403,{error:'Access denied'});
+     if(!['list','version','detail'].includes(op)||Object.keys(d).some(k=>k!=='customer_id')||(op==='detail'?!uuid(d.customer_id):Object.keys(d).length!==0))return reply(400,{error:'Invalid wallet request'});
+     return reply(200,{result:await db.rpc('r6_wallet',{p_hash,p_action:op,p_data:d})});
+    }
+    if(!admin||me.auditMode===true&&op!=='list')return reply(403,{error:'Admin payment access required'});
+    if(op==='list'?!uuid(d.customer_id):op==='cancel'?(!uuid(d.plan_id)||!validReason(d.reason)):op==='reserve'?(!uuid(d.receipt_id)||!uuid(d.r4_service_id)||!Number.isInteger(d.months)||d.months<1||d.months>24||!validMoney(d.monthly_fee)||!validReason(d.reason)||typeof d.request_key!=='string'||d.request_key.length<8||d.request_key.length>128):true)return reply(400,{error:'Invalid advance request'});
+    return reply(200,{result:await db.rpc('r6_advance',{p_hash,p_action:op,p_data:d})});
    }
    if(b.action==='r5'){
     if(!v2Available||b.targetId!==undefined||b.module!==undefined||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Invalid R5 request'});
