@@ -638,3 +638,58 @@ html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#co
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#coreBody#coreBody .wallet-ws-pane .pv2-action:not(.sw-primary) {background:var(--w3-surface)!important;background-image:none!important;border:1px solid var(--w3-edge)!important;color:var(--w3-ink)!important;-webkit-text-fill-color:var(--w3-ink)!important;box-shadow:none!important;}
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#coreBody#coreBody .wallet-ws-pane .pv2-action.sw-primary {background:var(--w3-button)!important;background-image:none!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid var(--w3-button)!important;box-shadow:none!important;}
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#coreBody#coreBody .wallet-ws-pane .r4c3-btn.wallet-ws-all-notes:not(.primary):not(.danger):not(.red):not(.warn) {background:var(--w3-panel)!important;}
+
+/* V10.3: Payment History only, mobile balanced stack + S8 selection badge.
+   Reserve the 12px underlap in addition to normal bottom padding.
+   2px top-row guard protects the next card while selection margins animate.
+   Grow instead of clipping when a label/count/amount needs more room. */
+@media(max-width:820px){
+ html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v3-history>.wallet-v3-deck {
+  padding:6px 4px 0 0!important;overflow:visible!important;
+ }
+ html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v3-history>.wallet-v3-deck>.wallet-pass {
+  height:auto!important;min-height:78px!important;flex:0 0 auto!important;
+  padding:11px 16px 23px!important;border-radius:19px!important;overflow:hidden!important;
+  transition:height 260ms cubic-bezier(.22,1,.36,1),min-height 260ms cubic-bezier(.22,1,.36,1),margin 260ms cubic-bezier(.22,1,.36,1),box-shadow 260ms cubic-bezier(.22,1,.36,1)!important;
+ }
+ html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v3-history>.wallet-v3-deck>.wallet-pass+.wallet-pass {margin-top:-12px!important;}
+ html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v3-history>.wallet-v3-deck>.wallet-pass .wallet-pass-top {
+  flex:0 0 auto!important;min-width:0!important;align-items:baseline!important;gap:8px!important;padding-top:2px!important;
+  font-size:10.5px!important;letter-spacing:.04em!important;line-height:1.2!important;white-space:normal!important;
+ }
+ html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v3-history>.wallet-v3-deck>.wallet-pass .wallet-pass-top>span:first-child {
+  flex:1 1 0%!important;min-width:0!important;font-size:inherit!important;line-height:inherit!important;white-space:normal!important;overflow-wrap:anywhere!important;
+ }
+ html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v3-history>.wallet-v3-deck>.wallet-pass .wallet-count {
+  flex:0 1 auto!important;min-width:0!important;max-width:48%!important;font-size:inherit!important;letter-spacing:0!important;line-height:1.2!important;white-space:normal!important;overflow-wrap:anywhere!important;text-align:right!important;
+ }
+ html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v3-history>.wallet-v3-deck>.wallet-pass .wallet-v9-pass-bottom {
+  display:flex!important;flex:0 0 auto!important;flex-wrap:wrap!important;align-items:baseline!important;justify-content:space-between!important;gap:4px 8px!important;min-width:0!important;margin-top:5px!important;
+ }
+ html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v3-history>.wallet-v3-deck>.wallet-pass .wallet-amount {
+  flex:0 1 auto!important;min-width:0!important;max-width:100%!important;font-size:clamp(19px,5vw,23px)!important;line-height:1.15!important;margin:0!important;white-space:normal!important;overflow-wrap:anywhere!important;
+ }
+ html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v3-history>.wallet-v3-deck>.wallet-pass .wallet-v9-pass-desc {
+  flex:0 1 auto!important;min-width:0!important;max-width:100%!important;max-inline-size:100%!important;margin:0 0 0 auto!important;font-size:9.5px!important;line-height:1.2!important;opacity:.88!important;white-space:normal!important;overflow-wrap:anywhere!important;
+ }
+ html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v3-history>.wallet-v3-deck>.wallet-pass[aria-pressed="true"] {
+  z-index:10!important;margin-top:2px!important;margin-bottom:16px!important;overflow:visible!important;
+  box-shadow:0 10px 22px -10px rgba(15,23,42,.38)!important;
+ }
+ html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v3-history>.wallet-v3-deck>.wallet-pass:last-child[aria-pressed="true"] {margin-bottom:4px!important;}
+ html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v3-history>.wallet-v3-deck>.wallet-pass[aria-pressed="true"] .wallet-pass-top {padding-inline-end:6px!important;box-sizing:border-box!important;}
+ html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v3-history>.wallet-v3-deck>.wallet-pass[aria-pressed="true"]::after {
+  content:"✓"!important;position:absolute!important;top:-6px!important;right:-4px!important;
+  width:22px!important;height:22px!important;border-radius:50%!important;background:#fff!important;
+  color:#0f172a!important;-webkit-text-fill-color:#0f172a!important;font-size:12px!important;font-weight:900!important;line-height:1!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  box-shadow:0 4px 10px rgba(15,23,42,.28)!important;pointer-events:none!important;z-index:20!important;
+ }
+}
+@media(max-width:350px){
+ html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v3-history>.wallet-v3-deck>.wallet-pass .wallet-pass-top {font-size:9.5px!important;gap:6px!important;}
+ html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v3-history>.wallet-v3-deck>.wallet-pass .wallet-amount {font-size:18px!important;}
+}
+@media(max-width:820px) and (prefers-reduced-motion:reduce){
+ html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v3-history>.wallet-v3-deck>.wallet-pass {transition:none!important;}
+}
