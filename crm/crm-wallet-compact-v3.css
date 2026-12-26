@@ -555,3 +555,51 @@ html:root body #workspaceContent#workspaceContent #coreBody#coreBody dialog.wall
 
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-v3-deck .wallet-v9-pass-bottom .wallet-amount {margin-top:4px!important;}
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody dialog.wallet-v5-tools-dialog .r535-deleted {grid-column:1/-1!important;}
+
+/* V10 — one common Wallet deck for customer workspace sections, all themes. */
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-ws-deck {width:100%!important;margin:0 0 10px!important;isolation:isolate!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-ws-deck .wallet-ws-pass {
+ background:linear-gradient(125deg,var(--ws-from,#385276),var(--ws-to,#24334f))!important;
+ background-image:linear-gradient(125deg,var(--ws-from,#385276),var(--ws-to,#24334f))!important;
+ color:#fff!important;-webkit-text-fill-color:#fff!important;
+ padding:10px 15px!important;
+}
+#coreBody#coreBody [data-ws-tone=customer]{--ws-from:#245fc2;--ws-to:#153b85}
+#coreBody#coreBody [data-ws-tone=meta]{--ws-from:#0866c5;--ws-to:#143d88}
+#coreBody#coreBody [data-ws-tone=google],#coreBody#coreBody [data-ws-tone=gold]{--ws-from:#9b6415;--ws-to:#72450d}
+#coreBody#coreBody [data-ws-tone=teal]{--ws-from:#087d86;--ws-to:#07565e}
+#coreBody#coreBody [data-ws-tone=indigo]{--ws-from:#5745b7;--ws-to:#353078}
+#coreBody#coreBody [data-ws-tone=overdue]{--ws-from:#c20e40;--ws-to:#85143b}
+#coreBody#coreBody [data-ws-tone=partialPromise]{--ws-from:#7028d9;--ws-to:#471b88}
+#coreBody#coreBody [data-ws-tone=paid]{--ws-from:#078d65;--ws-to:#084e3f}
+#coreBody#coreBody [data-ws-tone=hold]{--ws-from:#a56b15;--ws-to:#70430c}
+#coreBody#coreBody [data-ws-tone=unpaid]{--ws-from:#337ab6;--ws-to:#244876}
+#coreBody#coreBody [data-ws-tone=slate],#coreBody#coreBody [data-ws-tone=neutral]{--ws-from:#475a7b;--ws-to:#27344c}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-ws-title {
+ display:flex!important;align-items:center!important;gap:7px!important;min-width:0!important;
+ font-size:clamp(12px,3.55vw,16px)!important;line-height:1.15!important;font-weight:850!important;text-align:left!important;
+}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-ws-title .wallet-ws-name {flex:1!important;min-width:0!important;white-space:normal!important;overflow-wrap:anywhere!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-ws-title :is(.r530-icon,svg) {width:19px!important;height:19px!important;min-width:19px!important;flex:none!important;background:transparent!important;border:0!important;box-shadow:none!important;color:white!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-ws-deck .wallet-ws-pass :is(span,strong,small){color:#fff!important;-webkit-text-fill-color:#fff!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-ws-arrow {font-size:17px!important;line-height:1!important;flex:none!important;transition:transform .2s!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-ws-pass[aria-pressed=true] .wallet-ws-arrow {transform:rotate(180deg)!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-ws-sub {display:block!important;font-size:clamp(10px,2.9vw,12px)!important;line-height:1.1!important;font-weight:650!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;margin-top:4px!important;text-align:left!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-ws-sub:empty{display:none!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-ws-deck .wallet-ws-pass:focus-visible{outline:3px solid #aaccff!important;outline-offset:-5px!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-ws-sheet {display:block!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;background:var(--w3-surface)!important;border-radius:22px!important;margin:0 0 10px!important;padding:10px!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-ws-pane {display:flex!important;flex-direction:column!important;gap:8px!important;width:100%!important;min-width:0!important;margin:0!important;padding:0!important;background:transparent!important;border:0!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody :is(.wallet-ws-pane[hidden],.wallet-ws-legacy-hidden){display:none!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-ws-pane > *{min-width:0!important;max-width:100%!important;box-sizing:border-box!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-ws-pane > .r525-cust-card {
+ background:color-mix(in srgb,var(--ws-from) 9%,var(--w3-surface))!important;background-image:none!important;border-color:var(--w3-edge)!important;color:var(--w3-ink)!important;
+}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-ws-pane > .r5-pay-hero {
+ background:color-mix(in srgb,var(--ws-from) 12%,var(--w3-surface))!important;background-image:none!important;border-color:var(--ws-from)!important;
+}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-ws-pane :is(.sw-current-payment,.r5-receipt-card){
+ background:color-mix(in srgb,var(--ws-from) 9%,var(--w3-surface))!important;background-image:none!important;border-color:var(--w3-edge)!important;
+}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-ws-pane > .r525-cust-card .d-title,
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-ws-pane > .r5-pay-hero h3 {color:var(--w3-ink)!important;-webkit-text-fill-color:var(--w3-ink)!important;}
+@media(prefers-reduced-motion:reduce){#coreBody#coreBody .wallet-ws-arrow{transition:none!important}}

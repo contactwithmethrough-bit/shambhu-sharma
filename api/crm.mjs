@@ -167,7 +167,7 @@ function client(c,fetcher) {
    if(data.message==='VERIFY_INTAKE_ADVANCE_FIRST')throw fail(403,'Verify the first advance before adding services or activating.');
    if(data.message==='LINKED_ADVANCE_REQUIRES_COORDINATED_CORRECTION')throw fail(409,'Allocated advance needs a coordinated correction. This is not available yet.');
    if(data.message==='ADVANCE_EXCEEDS_UNALLOCATED')throw fail(400,'Amount exceeds the unallocated verified advance.');
-   if(path.endsWith('/da_crm_r4_foundation')||path.endsWith('/da_crm_r4_payments')||path.endsWith('/da_crm_r4_payment_views')||path.endsWith('/da_crm_r5_operations')){
+   if(path.endsWith('/da_crm_r4_foundation')||path.endsWith('/da_crm_r4_payments')||path.endsWith('/da_crm_r4_payment_views')||path.endsWith('/da_crm_r5_operations')||path.endsWith('/da_crm_r5_developer_payment_history')){
     if(Object.hasOwn(r4ErrorMap,data.message)){const [st,msg]=r4ErrorMap[data.message];throw fail(st,msg);}
     if(data.code==='42501')throw fail(403,'Access denied');
     if(data.code==='40001'||data.code==='23505')throw fail(409,'Record changed or duplicate entry detected');
@@ -446,7 +446,7 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     return reply(200,{result:await db.rpc('daily_entry',{p_hash,p_target:b.targetId??null,p_action:b.op,p_data:b.data})});
    }
    if(me.auditMode===true){
-    const reads={core:['options','list','detail','summary','directory','payment_log'],campaigns:['list','summary','detail','history'],reports:['list','detail'],leads:['list','detail','history','portal_links'],payment_planner:['read'],payment_correction:['history'],customer_workspace:['list','read','read_project'],r3d_customer:['source_read','deleted_list'],r4_foundation:['audit_summary','check_service_access'],r4_payments:['accounts_list','service_detail','package_detail','receipt_detail','customer_ledger','list_overdue','audit_log','correction_history'],r4_payment_views:['overview_summary','customers_billing_list','receipts_list','list_upcoming_renewals','promises_list','service_reminder_read','developer_services_list'],r5:['customer_workspace','notifications_list','developer_dashboard','rm_dashboard','accounts_public','proof_signed_url']};
+    const reads={core:['options','list','detail','summary','directory','payment_log'],campaigns:['list','summary','detail','history'],reports:['list','detail'],leads:['list','detail','history','portal_links'],payment_planner:['read'],payment_correction:['history'],customer_workspace:['list','read','read_project'],r3d_customer:['source_read','deleted_list'],r4_foundation:['audit_summary','check_service_access'],r4_payments:['accounts_list','service_detail','package_detail','receipt_detail','customer_ledger','list_overdue','audit_log','correction_history'],r4_payment_views:['overview_summary','customers_billing_list','receipts_list','list_upcoming_renewals','promises_list','service_reminder_read','developer_services_list'],r5:['customer_workspace','developer_payment_history','notifications_list','developer_dashboard','rm_dashboard','accounts_public','proof_signed_url']};
     const viewReads={profile:['open'],core:['options','list','detail','summary'],campaigns:['list','summary','detail','history'],reports:['list','detail'],leads:['list','detail','history']};
     const read=b.action==='listUsers'||(Object.hasOwn(reads,b.action)&&reads[b.action].includes(b.op))||(b.action==='accountView'&&Object.hasOwn(viewReads,b.module)&&viewReads[b.module].includes(b.op));
     if(!read)return reply(403,{error:'Audit Mode is read-only. Switch to Super Admin Mode to make changes.'});
@@ -620,7 +620,7 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     const d=b.data,op=b.op,admin=me.roles?.some(r=>r==='ADMIN'||r==='SUPER_ADMIN');
     const staff=admin||me.roles?.some(r=>['RM','PRIMARY_DEV','MAJOR_DEV'].includes(r));
     if(!staff)return reply(403,{error:'Access denied'});
-    const r5ReadOps=['customer_workspace','notifications_list','developer_dashboard','rm_dashboard','accounts_public','proof_signed_url'];
+    const r5ReadOps=['customer_workspace','developer_payment_history','notifications_list','developer_dashboard','rm_dashboard','accounts_public','proof_signed_url'];
     const r5AdminWriteOps=['first_payment_save','services_sync','payment_save','payment_divide','payment_redistribute','receipt_confirm_bank','receipt_edit','receipt_cancel','refund_save','service_close','assignments_save'];
     const r5StaffWriteOps=['primary_work_save','creative_save','creative_edit','creative_approve','creative_delete','major_work_save','campaign_cycle_select','note_add','note_edit','notifications_mark_read','proof_upload'];
     if(!r5ReadOps.includes(op)&&!r5AdminWriteOps.includes(op)&&!r5StaffWriteOps.includes(op))return reply(400,{error:'Unsupported R5 operation'});
@@ -645,6 +645,11 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     }
     if(op==='accounts_public'&&!admin)return reply(403,{error:'Only Admin or Super Admin may view receiving accounts'});
     if(op==='creative_approve'&&!admin&&!me.roles?.includes('RM'))return reply(403,{error:'Only Admin or RM may approve creatives'});
+    if(op==='developer_payment_history'){
+     if(admin||me.roles?.includes('RM')||!me.roles?.some(r=>r==='PRIMARY_DEV'||r==='MAJOR_DEV'))return reply(403,{error:'Developer access only'});
+     if(!uuid(d.customer_id)||Object.keys(d).some(k=>k!=='customer_id'))return reply(400,{error:'Invalid customer_id'});
+     return reply(200,{result:await db.rpc('r5_developer_payment_history',{p_hash,p_customer_id:d.customer_id})});
+    }
     if(op==='customer_workspace'&&!uuid(d.customer_id))return reply(400,{error:'Invalid customer_id'});
     if(['first_payment_save','payment_save'].includes(op)){
      if(!uuid(d.customer_id)||!validMoney(d.amount)||!validDate(d.received_date))return reply(400,{error:'Enter valid customer, positive amount and payment date'});

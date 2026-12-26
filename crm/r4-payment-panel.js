@@ -2463,6 +2463,96 @@
   }
 
   // Section 7 & 8 — Unified Payments Tab (zero duplicate forms, zero receiving-account admin clutter)
+  let walletWorkspaceSeq = 0;
+  function restoreWorkspaceDeck(hostNode) {
+    if (!hostNode?._walletWorkspaceRestore) return;
+    hostNode._walletWorkspaceRestore();
+  }
+  function mountWorkspaceDeck(hostNode, entries) {
+    if (!hostNode || !entries.length) return null;
+    restoreWorkspaceDeck(hostNode);
+    const valid = entries.filter(e => e.nodes?.some(Boolean));
+    if (!valid.length) return null;
+    const deck = el('div','','wallet-ws-deck wallet-v3-deck'), sheet = el('div','','wallet-ws-sheet');
+    const uid = 'wallet-ws-'+(++walletWorkspaceSeq), moves = [], records = [];
+    let active = valid.some(e=>e.id===hostNode.dataset.walletWsSelected) ? hostNode.dataset.walletWsSelected : valid[0].id;
+    const pick = (id) => {
+      active=id;hostNode.dataset.walletWsSelected=id;
+      for (const {entry,button,pane} of records) {
+        const selected=entry.id===id;
+        button.setAttribute('aria-pressed',String(selected));
+        button.setAttribute('aria-expanded',String(selected));
+        pane.hidden=!selected;
+      }
+    };
+    for (const [i,entry] of valid.entries()) {
+      const button=el('button','','wallet-pass wallet-ws-pass');button.type='button';
+      button.dataset.wsTone=entry.tone||'slate';button.style.zIndex=String(i+1);
+      const row=el('span','','wallet-ws-title'), label=el('span',entry.title,'wallet-ws-name');
+      if(entry.icon)row.append(entry.icon);else if(entry.iconKey)row.append(r530Icon(entry.iconKey));
+      row.append(label,el('span','⌄','wallet-ws-arrow'));
+      button.append(row);
+      const sub=el('span',entry.sub||'','wallet-ws-sub');button.append(sub);
+      const pane=el('section','','wallet-ws-pane');pane.id=uid+'-'+i;pane.dataset.wsTone=entry.tone||'slate';
+      button.setAttribute('aria-controls',pane.id);
+      for(const node of entry.nodes.filter(Boolean)){
+        if(!node.parentNode) continue;
+        const marker=document.createComment('wallet-workspace-node');
+        node.before(marker);moves.push({node,marker});pane.append(node);
+        if(node.tagName==='DETAILS')node.open=true;
+      }
+      button.addEventListener('click',()=>pick(entry.id));
+      deck.append(button);sheet.append(pane);records.push({entry,button,pane,sub});
+    }
+    hostNode.prepend(deck,sheet);
+    pick(active);
+    hostNode._walletWorkspaceRestore=()=>{
+      for(const {node,marker} of moves){if(marker.parentNode)marker.replaceWith(node);}
+      deck.remove();sheet.remove();delete hostNode._walletWorkspaceRestore;
+    };
+    return {select:pick,update:(id,value)=>{const r=records.find(x=>x.entry.id===id);if(r)r.sub.textContent=value;}};
+  }
+  function workspaceServiceTone(s) {
+    const n=String(s.instance_label||s.label||s.short_code||'').toLowerCase();
+    if(/meta|facebook|instagram/.test(n))return 'meta';
+    if(/google/.test(n))return 'google';
+    if(/whatsapp/.test(n))return 'paid';
+    if(/website|web design/.test(n))return 'indigo';
+    if(/crm/.test(n))return 'slate';
+    if(/app/.test(n))return 'partialPromise';
+    if(/seo/.test(n))return 'gold';
+    return 'teal';
+  }
+  function workspaceServiceIcon(s) {
+    return r530ServiceTitle(s.instance_label||s.short_code||'Service').firstElementChild;
+  }
+  // The server checks the session and exact service assignment. Never use customer receipts here.
+  async function mountDeveloperPaymentHistory(area,project,stillCurrent) {
+    area.replaceChildren(el('p','Loading your assigned service payments…','r4c3-sub'));
+    const scoped=await r5Call('developer_payment_history',{customer_id:project.customer.id});
+    if(!area.isConnected||!stillCurrent())return;
+    area.replaceChildren();
+    const services=Array.isArray(scoped?.services)?scoped.services:[];
+    const show=v=>v===null||v===undefined?'Not available':fmtINR(v);
+    const entries=[];
+    for(const [cat,title,tone] of [['PRIMARY','Primary Service Payments','teal'],['MAJOR','Major Service Payments','partialPromise']]){
+      const list=services.filter(s=>s.category===cat);
+      if(!list.length)continue;
+      const body=el('section','','r5-services-stack');area.append(body);
+      for(const svc of list){
+        const card=el('article','','r4c3-card');
+        card.append(el('h3',svc.label),r530Metrics([['Agreed Service Fee',show(svc.agreed)],['Total Billed',show(svc.billed)],['Received for Service',show(svc.received)],['Outstanding',show(svc.outstanding)]]));
+        const hist=el('div','','r4u-form');hist.append(el('h4','Service Payment History'));
+        const rows=Array.isArray(svc.history)?svc.history:[];
+        if(!rows.length)hist.append(el('p','No service payment history available.','r4c3-sub'));
+        for(const row of rows)hist.append(el('div',fmtDate(row.date)+' · '+(row.kind==='REFUND'?'Refund: ':'Received: ')+show(row.amount),'r4c3-card'));
+        card.append(hist);body.append(card);
+      }
+      entries.push({id:cat,title,sub:list.length+' assigned services · Read only',tone,iconKey:'wallet',nodes:[body]});
+    }
+    if(entries.length)mountWorkspaceDeck(area,entries);
+    else area.append(el('p','No assigned service payment records available.','r4c3-note'));
+  }
   function mountUnifiedPayments(area, project, onReloadProject, preloadedWs = null) {
     if (!host || !area || !project?.customer?.id) return;
     const r = roleInfo(host.getUser());
@@ -2498,6 +2588,7 @@
           return;
         }
 
+        restoreWorkspaceDeck(area);
         area.replaceChildren();
         if (ws.lifecycle?.lifecycle_state === 'CLOSED') {
           area.append(el('div', `Permanently Closed · ${textOrDash(ws.lifecycle.closure_reason)} (All records & history preserved safely)`, 'r5-closed-banner'));
@@ -2543,6 +2634,8 @@
           hero.append(heroActs);
         }
         area.append(hero);
+        const heroTone=area.closest('#coreBody')?.querySelector('.ap2-hero[data-wallet-tone]')?.dataset.walletTone||'neutral';
+        const payEntries=[{id:'summary',title:'Customer Payment Summary',sub:fmtINR(custVerified)+' received',tone:heroTone,iconKey:'wallet',nodes:[hero]}];
 
         // Categorized Service Payment Cards (Primary Services & Major Services)
         const renderSvcCategory = (catKey, heading) => {
@@ -2624,6 +2717,7 @@
           }
           catWrap.append(grid);
           area.append(catWrap);
+          payEntries.push({id:catKey,title:heading,sub:catSvcs.length+' services',tone:heroTone,iconKey:'layers',nodes:[catWrap]});
         };
 
         renderSvcCategory('PRIMARY', 'Primary Services');
@@ -2715,6 +2809,7 @@
           }
           rec.append(stack);
           area.append(rec);
+          payEntries.push({id:'history',title:'Customer Payment History',sub:receipts.length+' receipts',tone:heroTone,iconKey:'history',nodes:[rec]});
         }
 
         if (refunds.length) {
@@ -2729,7 +2824,14 @@
             rbox.append(line);
           }
           area.append(rbox);
+          const history=payEntries.find(e=>e.id==='history');
+          if(history)history.nodes.push(rbox);else payEntries.push({id:'history',title:'Customer Payment History',sub:'Refund history',tone:heroTone,iconKey:'history',nodes:[rbox]});
         }
+        if(!payEntries.some(e=>e.id==='history')){
+          const empty=el('section','','r4c3-card');empty.append(el('h3','Customer Payment History'),el('p','No recorded receipts.','r4c3-sub'));area.append(empty);
+          payEntries.push({id:'history',title:'Customer Payment History',sub:'0 receipts',tone:heroTone,iconKey:'history',nodes:[empty]});
+        }
+        mountWorkspaceDeck(area,payEntries);
       })
       .catch(err => {
         if (!area.isConnected) return;
@@ -2744,8 +2846,8 @@
     const r = roleInfo(host.getUser());
     if (!servicesHost || !Array.isArray(catalog)) return;
 
-    const existing = Array.isArray(ws?.services) ? ws.services : [];
-    const wrap = el('div', '', 'r5-services-stack');
+    const existing = (Array.isArray(ws?.services) ? ws.services : []).filter(s=>!r.isDev||(s.assigned_dev?.assignee_id===host.getUser()?.id&&r.roles.includes(s.category==='MAJOR'?'MAJOR_DEV':'PRIMARY_DEV')));
+    const wrap = el('div', '', 'r5-services-stack'), serviceEntries=[];
 
     // 10.1 Existing selected service cards grouped Primary Green & Major Purple using native CRM cp-card styling
     for (const [grpCat, title, tone, cpTone] of [['PRIMARY', 'Primary Services', 'tone-green', 'mint'], ['MAJOR', 'Major Services', 'tone-purple', 'rose']]) {
@@ -2760,11 +2862,12 @@
         const hd = el('div', '', 'cp-card-head');
         hd.append(el('h3', s.instance_label || s.short_code), svcStateBadge(s));
         card.append(hd);
-        card.append(
+        if(!r.isDev)card.append(
           r530Metrics([['Service Amount',dsc.origLabel],['Agreed',fmtINR(s.agreed_amount)]]),
           el('div', `Discount: ${dsc.discLabel}`, 'cp-row')
-        );
+        );else card.append(el('p','View your service value in Payments.','r4c3-sub'));
         gGrid.append(card);
+        serviceEntries.push({id:s.id,title:s.instance_label||s.short_code,sub:(s.state==='CLOSED'?'Permanently Closed':s.state==='PAUSED'?'On Hold':'Active')+' · '+(s.billing_type==='MONTHLY'?'Monthly':'One-Time'),tone:workspaceServiceTone(s),icon:workspaceServiceIcon(s),nodes:[card]});
       }
       wrap.append(gGrid);
     }
@@ -2871,6 +2974,8 @@
     }
 
     servicesHost.replaceChildren(wrap);
+    mountWorkspaceDeck(wrap,serviceEntries);
+    for(const n of wrap.querySelectorAll(':scope > .r5-group-lbl,:scope > .r4u-grid'))n.classList.add('wallet-ws-legacy-hidden');
   }
 
   // Section 11 & 12 — Assignments Dashboard (Clickable grouped existing cards + Clean Manage Assignments + Handover)
@@ -2894,6 +2999,7 @@
         // 11.1 & 11.2 Clickable grouped existing assignment cards
         const existingWrap = el('div', '', 'r5-services-stack');
         const focusControls = new Map();
+        const roleNodes={RM:[],PRIMARY:[],MAJOR:[]};
 
         // Common RM Card (Golden)
         const rmDet = document.createElement('details'); rmDet.className = 'r5-assign-card tone-gold';
@@ -2906,7 +3012,7 @@
           for (const rh of ws.rm_history.slice(0, 5)) rmBody.append(el('small', `${textOrDash(rh.previous_rm)} → ${textOrDash(rh.new_rm)} (${rh.reason}) · ${fmtStamp(rh.changed_at)}`, 'r4c3-sub'));
         }
         rmDet.append(rmBody);
-        existingWrap.append(rmDet);
+        existingWrap.append(rmDet);roleNodes.RM.push(rmDet);
 
         // Grouped Developer Cards per Category (Primary Green / Major Purple)
         for (const [catKey, title, tone] of [['PRIMARY', 'PRIMARY DEVELOPER', 'tone-green'], ['MAJOR', 'MAJOR DEVELOPER', 'tone-purple']]) {
@@ -2958,10 +3064,17 @@
               body.append(sRow);
             }
             det.append(body);
-            existingWrap.append(det);
+            existingWrap.append(det);roleNodes[catKey].push(det);
           }
         }
         container.append(existingWrap);
+        const roleEntries=()=>[
+          {id:'RM',title:'Relationship Manager',sub:ws.common_rm?.name||'Unassigned',tone:'gold',iconKey:'user-round',nodes:roleNodes.RM},
+          ...[['PRIMARY','Primary Developer','teal'],['MAJOR','Major Developer','partialPromise']].filter(([cat])=>roleNodes[cat].length).map(([cat,title,tone])=>{
+            const list=services.filter(x=>x.category===cat),names=[...new Set(list.map(x=>x.assigned_dev?.name||'Unassigned'))];
+            return {id:cat,title,sub:names.join(', '),tone,iconKey:'users-round',nodes:roleNodes[cat]};
+          })
+        ];
 
         if (!services.length) {
           container.append(el('p', 'Select customer services first before assigning service-wise developers.', 'r4c3-note'));
@@ -2979,7 +3092,7 @@
           rmCard.append(el('h4', 'Relationship Manager'));
           const rmSel = makeSelect([['', 'Unassigned'], ...assignees.filter(a => a.role === 'RM').map(a => [a.id, a.name])], ws.common_rm?.rm_user_id || '');
           rmCard.append(fieldWrap('Select RM', rmSel));
-          form.append(rmCard);
+          form.append(rmCard);roleNodes.RM.push(rmCard);
 
           const rowCtrls = [];
           for (const [catKey, title, tone] of [['PRIMARY', 'Primary Services', 'tone-green'], ['MAJOR', 'Major Services', 'tone-purple']]) {
@@ -3044,14 +3157,19 @@
               bulkRow.append(fieldWrap('Assign Multiple Services', bSel), bBtn);
               card.append(bulkRow);
             }
-            form.append(card);
+            form.append(card);roleNodes[catKey].push(card);
           }
 
           const sumBox = el('div', '', 'r4c3-note');
+          let assignmentDeck;
           function updSummary() {
             const pList = rowCtrls.filter(x => x.service.category === 'PRIMARY');
             const mList = rowCtrls.filter(x => x.service.category === 'MAJOR');
-            sumBox.replaceChildren(el('strong','Assignment Summary'),r530Metrics([['RM',rmSel.value?'Assigned':'Unassigned'],['Primary',pList.filter(x=>x.devSel.value).length+'/'+pList.length],['Major',mList.filter(x=>x.devSel.value).length+'/'+mList.length]],3));
+            const active=rowCtrls.filter(x=>x.service.state!=='CLOSED'),assigned=active.filter(x=>x.devSel.value).length;
+            sumBox.replaceChildren(el('strong','Assignment Summary'),r530Metrics([['RM',rmSel.value?'Assigned':'Unassigned'],['Assigned',assigned],['Remaining',active.length-assigned],...['PRIMARY','MAJOR'].filter(cat=>active.some(x=>x.service.category===cat)).map(cat=>{const group=active.filter(x=>x.service.category===cat),n=group.filter(x=>x.devSel.value).length;return [cat==='PRIMARY'?'Primary':'Major',n+' assigned / '+(group.length-n)+' remaining'];})],3));
+            assignmentDeck?.update('summary',assigned+' assigned · '+(active.length-assigned)+' remaining');
+            assignmentDeck?.update('RM',rmSel.selectedOptions[0]?.textContent||'Unassigned');
+            for(const [cat,list] of [['PRIMARY',pList],['MAJOR',mList]])assignmentDeck?.update(cat,[...new Set(list.map(x=>x.devSel.selectedOptions[0]?.textContent||'Unassigned'))].join(', '));
           }
           rmSel.addEventListener('change', updSummary);
           updSummary();
@@ -3085,6 +3203,14 @@
           });
 
           container.append(form);
+          const entries=roleEntries();entries.push({id:'summary',title:'Assignment Summary',tone:'slate',iconKey:'clipboard-list',nodes:[sumBox]});
+          assignmentDeck=mountWorkspaceDeck(form,entries);updSummary();
+          existingWrap.classList.add('wallet-ws-legacy-hidden');
+          form.querySelector(':scope > h3')?.remove();
+        } else {
+          const active=services.filter(s=>s.state!=='CLOSED'),assigned=active.filter(s=>s.assigned_dev?.assignee_id).length;
+          const sb=el('div','','r4c3-card');sb.append(r530Metrics([['Assigned',assigned],['Remaining',active.length-assigned],...['PRIMARY','MAJOR'].filter(cat=>active.some(x=>x.category===cat)).map(cat=>{const group=active.filter(x=>x.category===cat),n=group.filter(x=>x.assigned_dev?.assignee_id).length;return [cat==='PRIMARY'?'Primary':'Major',n+' assigned / '+(group.length-n)+' remaining'];})]));existingWrap.append(sb);
+          mountWorkspaceDeck(existingWrap,[...roleEntries(),{id:'summary',title:'Assignment Summary',sub:assigned+' assigned · '+(active.length-assigned)+' remaining',tone:'slate',iconKey:'clipboard-list',nodes:[sb]}]);
         }
 
         const hist = ws.assignment_history || [];
@@ -3132,6 +3258,8 @@
 
   function mountR5WorkProgress(workHost, project, ws, onDone) {
     if (!workHost) return;
+    restoreWorkspaceDeck(workHost);
+    for(const p of workHost.querySelectorAll(':scope > [data-sw-progress-type]'))p.classList.remove('wallet-ws-legacy-hidden');
     for (const stale of workHost.querySelectorAll('.r5-work-ext')) stale.remove();
 
     const svcs = Array.isArray(ws?.services) ? ws.services : [];
@@ -3156,6 +3284,9 @@
       r530Metrics([['Primary',primList.length],['Live',liveCnt],['In Progress',Math.max(0,primList.length-liveCnt)],['Major',svcs.length-primList.length]])
     );
     workHost.prepend(sumCard);
+    const workEntries=[{id:'summary',title:'Project Summary',sub:liveCnt+' live · '+Math.max(0,primList.length-liveCnt)+' in progress',tone:'slate',iconKey:'activity',nodes:[sumCard]}];
+    const usedGroups=new Set();
+    const legacyGroups=[...workHost.querySelectorAll('.d-group')];
 
     // Index existing crm.js platform cards so we extend IN PLACE rather than deleting original controls!
     const findOriginalGroupCard = (svc) => {
@@ -3164,7 +3295,7 @@
       if (lbl.includes('google')) return cards.find(c => /Google Ads Workspace/i.test(c.textContent || ''));
       if (lbl.includes('meta')) return cards.find(c => /Meta Ads Workspace/i.test(c.textContent || ''));
       const prefix = lbl.split(' ')[0];
-      return cards.find(c => new RegExp(`${prefix}.*Workspace`, 'i').test(c.textContent || ''));
+      return prefix ? cards.find(c => {const t=(c.querySelector('summary,h3,h4')?.textContent||'').toLowerCase();return t.includes(prefix)&&t.includes('workspace');}) : null;
     };
 
     for (const s of svcs) {
@@ -3360,9 +3491,19 @@
 
       ext.append(body);
       const origCard = findOriginalGroupCard(s);
-      if (origCard) origCard.append(ext);
-      else workHost.append(ext);
+      if (origCard&&!usedGroups.has(origCard)) {
+        origCard.append(ext);usedGroups.add(origCard);
+        if(origCard.tagName==='DETAILS')origCard.open=true;
+      } else workHost.append(ext);
+      workEntries.push({id:s.id,title:s.instance_label||s.short_code,sub:(s.assigned_dev?.name||'Unassigned')+' · '+statusLabel,tone:workspaceServiceTone(s),icon:workspaceServiceIcon(s),nodes:[origCard&&origCard.contains(ext)?origCard:ext]});
     }
+    mountWorkspaceDeck(workHost,workEntries);
+    for(const group of legacyGroups){
+      if(usedGroups.has(group))continue;
+      const title=group.querySelector('summary,h3,h4')?.textContent||'';
+      if(/Workspace/i.test(title))group.classList.add('wallet-ws-legacy-hidden');
+    }
+    for(const p of workHost.querySelectorAll(':scope > [data-sw-progress-type]'))p.classList.add('wallet-ws-legacy-hidden');
   }
 
   // Sections 16 — Restore & Extend Green Project Tracking + Purple Developer Notes / Golden RM Notes
@@ -3370,7 +3511,8 @@
     if (!trackingHost || !ws) return;
     const r = roleInfo(host.getUser());
     const services = Array.isArray(ws.services) ? ws.services : [];
-    const notes = Array.isArray(ws.notes) ? ws.notes : [];
+    const notes = Array.isArray(ws.notes) ? [...ws.notes].sort((a,b)=>String(b.updated_at||b.created_at||'').localeCompare(String(a.updated_at||a.created_at||''))) : [];
+    restoreWorkspaceDeck(trackingHost);
     for (const stale of trackingHost.querySelectorAll('.r5-track-ext')) stale.remove();
 
     // 16A. Compact Green Project Tracking Card (honest start date from real campaign/service state)
@@ -3487,27 +3629,21 @@
 
     const origTrack = trackingHost.querySelector('[data-cp-group="tracking"]');
     const origNotes = trackingHost.querySelector('[data-cp-group="notes"]');
-    if (origTrack) {
-      const preservedLinks = [...origTrack.querySelectorAll('.sw-progress-row')].filter(r => /Sheet/i.test(r.textContent || ''));
-      const tBody = origTrack.querySelector('.d-groupbody') || origTrack;
-      if (origTrack.querySelector('.d-groupbody')) th.querySelector('h3')?.remove();
-      tBody.replaceChildren(...preservedLinks, ...trackCard.children);
-      tBody.classList.add('r5-track-ext-host');
-    }
-    if (origNotes) {
-      const nBody = origNotes.querySelector('.d-groupbody') || origNotes;
-      if (origNotes.querySelector('.d-groupbody')) nh.querySelector('h3')?.remove();
-      nBody.replaceChildren(...noteOuter.children);
-    }
-    if (!origTrack && !origNotes) {
-      const extSlot = el('div', '', 'r5-track-notes-slot r5-track-ext');
-      extSlot.append(trackCard, noteOuter);
-      trackingHost.append(extSlot);
-    } else if (!origTrack) {
-      trackingHost.prepend(trackCard);
-    } else if (!origNotes) {
-      trackingHost.append(noteOuter);
-    }
+    const trackBody=origTrack?.querySelector('.d-groupbody')||origTrack;
+    if(trackBody){
+      const preservedLinks=[...trackBody.querySelectorAll('.sw-progress-row')].filter(row=>/Sheet/i.test(row.textContent||''));
+      trackBody.replaceChildren(...preservedLinks,trackCard);
+    }else trackingHost.append(trackCard);
+    if(origNotes)origNotes.classList.add('wallet-ws-legacy-hidden');
+    trackingHost.append(noteOuter);
+    const [devBox,rmBox]=[...splitGrid.children];
+    const noteSub=list=>list.length+' notes'+(list[0]?' · '+fmtDate(list[0].updated_at||list[0].created_at):'');
+    mountWorkspaceDeck(trackingHost,[
+      {id:'developer',title:'Developer Notes',sub:noteSub(devNotes),tone:'partialPromise',iconKey:'notebook-pen',nodes:[devBox]},
+      {id:'rm',title:'RM Notes',sub:noteSub(rmNotes),tone:'gold',iconKey:'notebook-pen',nodes:[rmBox]},
+      {id:'tracking',title:'Project Tracking',sub:services.length+' services',tone:'slate',iconKey:'activity',nodes:[origTrack||trackCard]}
+    ]);
+    splitGrid.classList.add('wallet-ws-legacy-hidden');
   }
 
   function openAllNotesModal(ws, project, initialFilter = 'ALL', onDone = null) {
@@ -3681,6 +3817,7 @@
     const ledgerEl = root?.querySelector?.('#paymentLedger') || paymentHost?.querySelector?.('#paymentLedger');
     let paymentArea = ledgerEl?.querySelector?.('.pv2-body') || paymentHost?.querySelector?.('.pv2-body') || paymentHost;
     if (coreBody?.dataset) coreBody.dataset.r5Busy = 'true';
+    if(r.isDev&&paymentArea)paymentArea.replaceChildren(el('p','Loading assigned service payments…','r4c3-sub'));
 
     const isStale = () => mountToken !== r5MountSeq || !overviewHost?.isConnected;
 
@@ -3706,6 +3843,7 @@
       paymentArea = ledgerEl?.querySelector?.('.pv2-body') || paymentHost?.querySelector?.('.pv2-body') || paymentHost;
       await safeMount(paymentArea, 'Payments', () => {
         if (r.isAdmin || r.isRM) return mountUnifiedPayments(paymentArea, p, refreshProject, ws);
+        if (r.isDev) return mountDeveloperPaymentHistory(paymentArea,p,()=>!isStale());
       });
       safeMount(servicesHost, 'Services', () => {
         if (registry?.catalog) mountR5Services(servicesHost, p, registry.catalog, ws, refreshProject);
@@ -3719,7 +3857,7 @@
         overviewHost.prepend(el('div', `Workspace refresh note: ${err.message}`, 'r4c3-note warn'));
       }
       showPanelError(assignTarget, 'Assignments', err, () => loadAll(true));
-      if (r.isAdmin || r.isRM) showPanelError(paymentArea, 'Payments', err, () => loadAll(true));
+      if (r.isAdmin || r.isRM || r.isDev) showPanelError(paymentArea, 'Payments', err, () => loadAll(true));
       showPanelError(workHost, 'Work progress', err, () => loadAll(true));
     }).finally(() => {
       if (mountToken === r5MountSeq && coreBody?.dataset) coreBody.dataset.r5Busy = 'false';
@@ -3736,6 +3874,7 @@
     mountDeveloperEligibility,
     mountRoleServiceDashboard,
     mountRmDashboard,
+    mountWorkspaceDeck,
     mountUnifiedPayments,
     mountUnifiedAssignments,
     mountR5Overview,
