@@ -738,26 +738,26 @@ html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#co
 }
 
 /* V10.5 Smart Grouping Morph: shared, ordered Wallet groups; no gradient or font overrides.
-   Horizontal-only contraction keeps attached seams touching. No negative margins. */
+   V106: fixed card size in every selection state; only groups, fade and badge change. */
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .wallet-v3-deck[data-wallet-morph] {
  box-sizing:border-box!important;padding:8px 7px 0 2px!important;overflow:visible!important;isolation:isolate!important;gap:0!important;
 }
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .wallet-v3-deck[data-wallet-morph]>.wallet-pass {
  flex:0 0 auto!important;height:auto!important;min-height:78px!important;max-height:none!important;padding:11px 16px!important;
- margin:0!important;border:0!important;border-radius:0!important;overflow:hidden!important;opacity:1!important;transform:none!important;box-shadow:none!important;
- transition:margin 420ms cubic-bezier(.22,1,.36,1),border-radius 380ms cubic-bezier(.22,1,.36,1),transform 420ms cubic-bezier(.22,1,.36,1),opacity 300ms ease,box-shadow 420ms cubic-bezier(.22,1,.36,1)!important;
+ margin:0!important;border:0!important;border-top:1px solid transparent!important;border-radius:0!important;overflow:hidden!important;opacity:1!important;transform:none!important;box-shadow:none!important;
+ transition:margin 420ms cubic-bezier(.22,1,.36,1),border-radius 380ms cubic-bezier(.22,1,.36,1),opacity 300ms ease,box-shadow 420ms cubic-bezier(.22,1,.36,1)!important;
 }
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .wallet-v3-deck[data-wallet-morph]>.wallet-pass[data-wallet-group="start"] {border-radius:22px 22px 0 0!important;}
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .wallet-v3-deck[data-wallet-morph]>.wallet-pass[data-wallet-group="end"] {border-radius:0 0 22px 22px!important;}
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .wallet-v3-deck[data-wallet-morph]>.wallet-pass[data-wallet-group="single"] {border-radius:19px!important;}
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .wallet-v3-deck[data-wallet-morph]>.wallet-pass:is([data-wallet-group="middle"],[data-wallet-group="end"]) {border-top:1px solid rgba(255,255,255,.18)!important;}
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .wallet-v3-deck[data-wallet-morph]>.wallet-pass[data-wallet-gap="true"] {margin-top:6px!important;}
-html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .wallet-v3-deck[data-wallet-morph="selected"]>.wallet-pass[aria-pressed="false"] {opacity:.86!important;transform:scale(.996,1)!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .wallet-v3-deck[data-wallet-morph="selected"]>.wallet-pass[aria-pressed="false"] {opacity:.86!important;transform:none!important;}
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .wallet-v3-deck[data-wallet-morph]>.wallet-pass[data-filter="overdue"] {--wallet-morph-tone:#85143b;}
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .wallet-v3-deck[data-wallet-morph]>.wallet-pass[data-filter="partialPromise"] {--wallet-morph-tone:#471b88;}
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .wallet-v3-deck[data-wallet-morph]>.wallet-pass[data-filter="received"] {--wallet-morph-tone:#084e3f;}
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .wallet-v3-deck[data-wallet-morph]>.wallet-pass[aria-pressed="true"] {
- z-index:2147483647!important;border-radius:19px!important;overflow:visible!important;transform:scale(1.008)!important;
+ z-index:2147483647!important;border-radius:19px!important;overflow:visible!important;transform:none!important;
  box-shadow:0 0 0 1px rgba(255,255,255,.28) inset,0 8px 18px -10px rgba(15,23,42,.38)!important;
  box-shadow:0 0 0 1px rgba(255,255,255,.28) inset,0 8px 18px -10px color-mix(in srgb,var(--wallet-morph-tone,var(--ws-to,#0f172a)) 55%,transparent)!important;
 }
@@ -773,7 +773,7 @@ html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .w
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .wallet-v3-deck[data-wallet-morph]>.wallet-pass :is(.wallet-pass-top,.wallet-ws-title) {
  box-sizing:border-box!important;flex:0 0 auto!important;min-width:0!important;max-width:100%!important;overflow:hidden!important;align-items:center!important;
 }
-html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .wallet-v3-deck[data-wallet-morph]>.wallet-pass[aria-pressed="true"] :is(.wallet-pass-top,.wallet-ws-title) {padding-inline-end:8px!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .wallet-v3-deck[data-wallet-morph]>.wallet-pass :is(.wallet-pass-top,.wallet-ws-title) {padding-inline-end:8px!important;}
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .wallet-v3-deck[data-wallet-morph]>.wallet-pass :is(.wallet-pass-top>span:first-child,.wallet-ws-name) {
  display:block!important;flex:1 1 0%!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
 }
@@ -791,7 +791,7 @@ html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .w
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .wallet-v3-deck[data-wallet-morph]>.wallet-pass .wallet-ws-sub:not(:empty) {
  flex:0 0 auto!important;max-width:100%!important;min-width:0!important;overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important;
 }
-html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .wallet-v3-deck[data-wallet-morph]>.wallet-pass[aria-pressed="true"] .wallet-ws-arrow {visibility:hidden!important;}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .wallet-v3-deck[data-wallet-morph]>.wallet-pass .wallet-ws-arrow {display:none!important;}
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .wallet-ws-sheet[hidden] {display:none!important;}
 @media(prefers-reduced-motion:reduce){
  html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .wallet-v3-deck[data-wallet-morph]>.wallet-pass,
