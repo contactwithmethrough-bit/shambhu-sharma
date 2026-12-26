@@ -594,11 +594,6 @@ html:root body #workspaceContent#workspaceContent #coreBody#coreBody .wallet-ws-
 @media(prefers-reduced-motion:reduce){#coreBody#coreBody .wallet-ws-arrow{transition:none!important}}
 
 /* V10.1 — only lower workspace detail panels; upper Wallet passes and other pages unchanged. */
-html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#coreBody#coreBody .wallet-ws-nav {position:relative!important;display:flex!important;gap:4px!important;align-items:center!important;overflow-x:auto!important;scrollbar-width:none!important;min-width:0!important;width:100%!important;margin:5px 0 9px!important;padding:0 2px!important;box-sizing:border-box!important;}
-html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#coreBody#coreBody .wallet-ws-nav::-webkit-scrollbar {display:none!important;}
-html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#coreBody#coreBody .wallet-ws-nav .wallet-ws-nav-tab {flex:0 0 auto!important;width:auto!important;max-width:70%!important;min-width:0!important;min-height:38px!important;padding:8px 11px!important;background:transparent!important;background-image:none!important;border:1px solid transparent!important;border-radius:9px!important;color:var(--w3-muted)!important;-webkit-text-fill-color:var(--w3-muted)!important;box-shadow:none!important;font-size:12px!important;font-weight:600!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;margin:0!important;}
-html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#coreBody#coreBody .wallet-ws-nav .wallet-ws-nav-tab[aria-pressed=true] {background:var(--w3-panel)!important;border-color:var(--w3-edge)!important;color:var(--w3-ink)!important;-webkit-text-fill-color:var(--w3-ink)!important;font-weight:800!important;}
-html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#coreBody#coreBody .wallet-ws-nav .wallet-ws-nav-tab:focus-visible {outline:2px solid var(--w3-blue)!important;outline-offset:-2px!important;}
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#coreBody#coreBody .wallet-ws-sheet {background:var(--w3-surface)!important;background-image:none!important;border:1px solid var(--w3-edge)!important;border-radius:17px!important;padding:12px!important;box-shadow:0 2px 8px #11182707!important;}
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#coreBody#coreBody .wallet-ws-pane {--r530-bg:var(--w3-surface)!important;--r530-ink:var(--w3-ink)!important;--r530-edge:var(--w3-edge)!important;color:var(--w3-ink)!important;gap:10px!important;}
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#coreBody#coreBody .wallet-ws-pane :is(.r525-cust-card,.dp-group,.cp-card,.d-group,.r5-assign-card,.r5-work-card,.r5-track-card,.r5-track-row,.r5-note-box,.r5-notes-card,.r4c3-card,.r5-cat-section,.r5-cat-box,.r5-major-box,.r5-creatives-box,.r5-svc-item,.r5-cycle-row,.r4u-bulk-bar,.r5-card-more,.r5-card-more-body) {--r530-bg:var(--w3-surface)!important;--r530-ink:var(--w3-ink)!important;--r530-edge:var(--w3-edge)!important;background:var(--w3-surface)!important;background-image:none!important;border:1px solid var(--w3-edge)!important;color:var(--w3-ink)!important;-webkit-text-fill-color:var(--w3-ink)!important;box-shadow:none!important;border-radius:12px!important;min-width:0!important;}
@@ -805,4 +800,14 @@ html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .w
 }
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .wallet-v3-deck.wallet-ws-deck[data-wallet-morph]>.wallet-pass.wallet-ws-pass:has(>.wallet-ws-sub:not(:empty)) {
  min-height:60px!important;
+}
+
+/* V109: compact workspace cards are the only section selector.
+   Group the deck and details sheet in one stack so outer host row gaps cannot add space. */
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#coreBody#coreBody .wallet-ws-stack {
+ display:flex!important;flex-direction:column!important;gap:6px!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;margin:0!important;padding:0!important;
+}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#coreBody#coreBody .wallet-ws-stack>.wallet-ws-deck,
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#coreBody#coreBody .wallet-ws-stack>.wallet-ws-sheet {
+ margin:0!important;
 }

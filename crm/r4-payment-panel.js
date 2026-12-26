@@ -2487,22 +2487,20 @@
     const valid = entries.filter(e => e.nodes?.some(Boolean));
     if (!valid.length) return null;
     const deck = el('div','','wallet-ws-deck wallet-v3-deck'), sheet = el('div','','wallet-ws-sheet');
-    const nav=el('nav','','wallet-ws-nav');nav.setAttribute('aria-label','Section details');
-    const shortTitles={'Customer Profile':'Profile','Contact Details':'Contact','Business Information':'Business','Lead Management Source':'Lead Source','Leads Mode':'Leads Mode','Customer Login':'Login','Customer Payment Summary':'Summary','Customer Payment History':'History','Primary Services':'Primary','Major Services':'Major','Primary Service Payments':'Primary','Major Service Payments':'Major','Relationship Manager':'RM','Primary Developer':'Primary','Major Developer':'Major','Assignment Summary':'Summary','Project Summary':'Summary','Developer Notes':'Developer','RM Notes':'RM Notes','Project Tracking':'Tracking'};
+    const stack = el('div','','wallet-ws-stack');
     const uid = 'wallet-ws-'+(++walletWorkspaceSeq), moves = [], records = [];
-    let active=valid.some(e=>e.id===hostNode.dataset.walletWsSelected)?hostNode.dataset.walletWsSelected:null;
+    const remembered=hostNode.dataset.walletWsSelected;
+    // Fresh customer workspace: open the first available section. Explicit collapse survives a same-host refresh.
+    let active=remembered===''?null:(valid.some(e=>e.id===remembered)?remembered:valid[0].id);
     const pick = (id) => {
       active=valid.some(e=>e.id===id)?id:null;
-      if(active===null)delete hostNode.dataset.walletWsSelected;else hostNode.dataset.walletWsSelected=active;
+      hostNode.dataset.walletWsSelected=active===null?'':active;
       sheet.hidden=active===null;
-      for (const {entry,button,tab,pane} of records) {
+      for (const {entry,button,pane} of records) {
         const selected=entry.id===active;
         button.setAttribute('aria-pressed',String(selected));
         button.setAttribute('aria-expanded',String(selected));
-        tab.setAttribute('aria-pressed',String(selected));
         pane.hidden=!selected;
-        if(selected && tab.offsetLeft<nav.scrollLeft)nav.scrollLeft=tab.offsetLeft;
-        else if(selected && tab.offsetLeft+tab.offsetWidth>nav.scrollLeft+nav.clientWidth)nav.scrollLeft=tab.offsetLeft+tab.offsetWidth-nav.clientWidth;
       }
       syncWalletGroups(deck);
     };
@@ -2516,9 +2514,6 @@
       const sub=el('span',entry.sub||'','wallet-ws-sub');button.append(sub);
       const pane=el('section','','wallet-ws-pane');pane.id=uid+'-'+i;pane.dataset.wsTone=entry.tone||'slate';
       button.setAttribute('aria-controls',pane.id);
-      const tab=el('button',entry.shortTitle||shortTitles[entry.title]||entry.title,'wallet-ws-nav-tab');
-      tab.type='button';tab.setAttribute('aria-controls',pane.id);tab.setAttribute('aria-label',entry.title);
-      tab.addEventListener('click',()=>pick(active===entry.id?null:entry.id));nav.append(tab);
       for(const node of entry.nodes.filter(Boolean)){
         if(!node.parentNode) continue;
         const marker=document.createComment('wallet-workspace-node');
@@ -2526,13 +2521,13 @@
         if(node.tagName==='DETAILS')node.open=true;
       }
       button.addEventListener('click',()=>pick(active===entry.id?null:entry.id));
-      deck.append(button);sheet.append(pane);records.push({entry,button,tab,pane,sub});
+      deck.append(button);sheet.append(pane);records.push({entry,button,pane,sub});
     }
-    hostNode.prepend(deck,nav,sheet);
+    stack.append(deck,sheet);hostNode.prepend(stack);
     pick(active);
     hostNode._walletWorkspaceRestore=()=>{
       for(const {node,marker} of moves){if(marker.parentNode)marker.replaceWith(node);}
-      deck.remove();nav.remove();sheet.remove();delete hostNode._walletWorkspaceRestore;
+      stack.remove();delete hostNode._walletWorkspaceRestore;
     };
     return {select:pick,update:(id,value)=>{const r=records.find(x=>x.entry.id===id);if(r)r.sub.textContent=value;}};
   }
