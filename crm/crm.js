@@ -2334,7 +2334,7 @@ function drawDetail(p,tab=null){const state=navCopy(viewState),base='project:'+s
  }
  // 1. Golden Customer Profile
  const cardProfile=mkCustCard('gold','Customer Profile','contact',editBtn);
- cardProfile.append(da157.identities(p.customer.display_name,p.customer.business_name));
+ cardProfile.append(mkCustRows([['Customer Name',p.customer.display_name,'users-round'],['Business Name',p.customer.business_name,'building-2']]));
  cardProfile.append(mkCustRows([['Project ID',p.short_code||p.project_code,'layers'],['Project State',p.state,'settings-2']]));
  if(disclosure)cardProfile.append(disclosure);
  if(editable()&&privileged()&&viewState.view==='payment'&&!accountView){

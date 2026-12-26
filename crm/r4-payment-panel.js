@@ -2474,15 +2474,20 @@
     const valid = entries.filter(e => e.nodes?.some(Boolean));
     if (!valid.length) return null;
     const deck = el('div','','wallet-ws-deck wallet-v3-deck'), sheet = el('div','','wallet-ws-sheet');
+    const nav=el('nav','','wallet-ws-nav');nav.setAttribute('aria-label','Section details');
+    const shortTitles={'Customer Profile':'Profile','Contact Details':'Contact','Business Information':'Business','Lead Management Source':'Lead Source','Leads Mode':'Leads Mode','Customer Login':'Login','Customer Payment Summary':'Summary','Customer Payment History':'History','Primary Services':'Primary','Major Services':'Major','Primary Service Payments':'Primary','Major Service Payments':'Major','Relationship Manager':'RM','Primary Developer':'Primary','Major Developer':'Major','Assignment Summary':'Summary','Project Summary':'Summary','Developer Notes':'Developer','RM Notes':'RM Notes','Project Tracking':'Tracking'};
     const uid = 'wallet-ws-'+(++walletWorkspaceSeq), moves = [], records = [];
     let active = valid.some(e=>e.id===hostNode.dataset.walletWsSelected) ? hostNode.dataset.walletWsSelected : valid[0].id;
     const pick = (id) => {
       active=id;hostNode.dataset.walletWsSelected=id;
-      for (const {entry,button,pane} of records) {
+      for (const {entry,button,tab,pane} of records) {
         const selected=entry.id===id;
         button.setAttribute('aria-pressed',String(selected));
         button.setAttribute('aria-expanded',String(selected));
+        tab.setAttribute('aria-pressed',String(selected));
         pane.hidden=!selected;
+        if(selected && tab.offsetLeft<nav.scrollLeft)nav.scrollLeft=tab.offsetLeft;
+        else if(selected && tab.offsetLeft+tab.offsetWidth>nav.scrollLeft+nav.clientWidth)nav.scrollLeft=tab.offsetLeft+tab.offsetWidth-nav.clientWidth;
       }
     };
     for (const [i,entry] of valid.entries()) {
@@ -2495,6 +2500,9 @@
       const sub=el('span',entry.sub||'','wallet-ws-sub');button.append(sub);
       const pane=el('section','','wallet-ws-pane');pane.id=uid+'-'+i;pane.dataset.wsTone=entry.tone||'slate';
       button.setAttribute('aria-controls',pane.id);
+      const tab=el('button',entry.shortTitle||shortTitles[entry.title]||entry.title,'wallet-ws-nav-tab');
+      tab.type='button';tab.setAttribute('aria-controls',pane.id);tab.setAttribute('aria-label',entry.title);
+      tab.addEventListener('click',()=>pick(entry.id));nav.append(tab);
       for(const node of entry.nodes.filter(Boolean)){
         if(!node.parentNode) continue;
         const marker=document.createComment('wallet-workspace-node');
@@ -2502,13 +2510,13 @@
         if(node.tagName==='DETAILS')node.open=true;
       }
       button.addEventListener('click',()=>pick(entry.id));
-      deck.append(button);sheet.append(pane);records.push({entry,button,pane,sub});
+      deck.append(button);sheet.append(pane);records.push({entry,button,tab,pane,sub});
     }
-    hostNode.prepend(deck,sheet);
+    hostNode.prepend(deck,nav,sheet);
     pick(active);
     hostNode._walletWorkspaceRestore=()=>{
       for(const {node,marker} of moves){if(marker.parentNode)marker.replaceWith(node);}
-      deck.remove();sheet.remove();delete hostNode._walletWorkspaceRestore;
+      deck.remove();nav.remove();sheet.remove();delete hostNode._walletWorkspaceRestore;
     };
     return {select:pick,update:(id,value)=>{const r=records.find(x=>x.entry.id===id);if(r)r.sub.textContent=value;}};
   }
@@ -2860,7 +2868,7 @@
         const card = el('article', '', `cp-card r5-assign-card ${s.state === 'CLOSED' ? 'tone-red' : tone}`);
         card.dataset.cpTone = cpTone; card.dataset.r530Tone = r530ServiceTone(s);
         const hd = el('div', '', 'cp-card-head');
-        hd.append(el('h3', s.instance_label || s.short_code), svcStateBadge(s));
+        hd.append(r530ServiceTitle(s.instance_label || s.short_code), svcStateBadge(s));
         card.append(hd);
         if(!r.isDev)card.append(
           r530Metrics([['Service Amount',dsc.origLabel],['Agreed',fmtINR(s.agreed_amount)]]),
@@ -3559,9 +3567,6 @@
 
     // 16B. Purple Project Notes & Coordination Outer Card -> Purple Developer Notes + Golden RM Notes
     const noteOuter = el('section', '', 'r5-notes-card r5-track-ext');
-    const nh = el('div', '', 'pv2-head');
-    nh.append(el('h3', 'Project Notes & Coordination'), btn(`All Notes History (${notes.length})`, () => openAllNotesModal(ws, project, 'ALL', onDone), 'r4c3-btn'));
-    noteOuter.append(nh);
 
     const openAddNoteModal = (channelHint) => {
       const form = trackDirty(document.createElement('form')); form.className = 'r4u-form';
@@ -3602,21 +3607,28 @@
     const renderNoteSummaryCard = (title, cls, list, channel) => {
       const latest = list[0];
       const box = el('div', '', `r5-note-box ${cls}`);
-      box.append(el('h4', `${title} — ${list.length} Note${list.length === 1 ? '' : 's'}`));
+      const head=el('div','','wallet-ws-note-head');
+      const icon=r530Icon(channel==='RM'?'user-round':'notebook-pen');
+      icon.classList.add('wallet-ws-note-icon');
+      head.append(icon,el('h4',title),el('span',list.length+' Note'+(list.length===1?'':'s'),'wallet-ws-note-count'));
+      box.append(head);
+      const content=el('div','','wallet-ws-note-content');
       if (latest) {
-        box.append(
+        content.append(
           el('strong', `${latest.author_name} · ${latest.service_label || 'General'}`),
           el('p', latest.note_text),
           el('small', fmtStamp(latest.updated_at || latest.created_at), 'r4c3-sub')
         );
       } else {
-        box.append(el('small', 'No notes yet.', 'r4c3-sub'));
+        content.classList.add('wallet-ws-note-empty');
+        content.append(r530Icon('notebook-pen'),el('span', 'No notes yet.'));
       }
-      const ctr = el('div', '', 'r4c3-actions');
+      box.append(content);
+      const ctr = el('div', '', 'r4c3-actions wallet-ws-note-actions');
       const canAddThis = !r.isAudit && (r.isAdmin || (channel === 'RM' && r.isRM) || (channel === 'DEVELOPER' && r.isDev && services.some(s => s.state !== 'CLOSED' && s.assigned_dev?.assignee_id === host.getUser()?.id)));
       if (canAddThis) ctr.append(r530Action(btn('Add Note', () => openAddNoteModal(channel), 'r4c3-btn primary'),'plus'));
       ctr.append(r530Action(btn(`History (${list.length})`, () => openAllNotesModal(ws, project, channel, onDone), 'r4c3-btn'),'history'));
-      box.append(ctr);
+      box.append(ctr,r530Action(btn(`All Notes History (${notes.length})`, () => openAllNotesModal(ws, project, 'ALL', onDone), 'r4c3-btn wallet-ws-all-notes'),'history'));
       return box;
     };
 
@@ -3643,7 +3655,7 @@
       {id:'rm',title:'RM Notes',sub:noteSub(rmNotes),tone:'gold',iconKey:'notebook-pen',nodes:[rmBox]},
       {id:'tracking',title:'Project Tracking',sub:services.length+' services',tone:'slate',iconKey:'activity',nodes:[origTrack||trackCard]}
     ]);
-    splitGrid.classList.add('wallet-ws-legacy-hidden');
+    noteOuter.classList.add('wallet-ws-legacy-hidden');
   }
 
   function openAllNotesModal(ws, project, initialFilter = 'ALL', onDone = null) {
