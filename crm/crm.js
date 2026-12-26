@@ -1187,7 +1187,7 @@ function dockSearch(open,restoreFocus=false){
 }
 const walletSoundSetting=el('button','');walletSoundSetting.type='button';
 function walletSoundSettingText(){walletSoundSetting.textContent='UI Sounds: '+(walletSoundsEnabled()?'On':'Off');walletSoundSetting.setAttribute('aria-pressed',String(walletSoundsEnabled()));}
-walletSoundSetting.onclick=e=>{try{localStorage.setItem('da-wallet-sounds',walletSoundsEnabled()?'off':'on');}catch{return;}walletSoundSettingText();walletSound(e);};
+walletSoundSetting.onclick=e=>{try{localStorage.setItem('da-wallet-sounds',walletSoundsEnabled()?'off':'on');}catch{return;}walletSoundSettingText();};
 walletSoundSettingText();dockPanel.insertBefore(walletSoundSetting,$('logout'));
 function dockMore(open,restoreFocus=false){
  walletSoundSettingText();dockPanel.hidden=!open;
@@ -1824,22 +1824,62 @@ function walletShortDate(value,monthOnly=false){
  const opts=monthOnly?{month:'short',year:'numeric',timeZone:'UTC'}:{day:'numeric',month:'short',...(date.slice(0,4)!==istDate().slice(0,4)?{year:'numeric'}:{}),timeZone:'UTC'};
  return new Intl.DateTimeFormat('en-GB',opts).format(parsed);
 }
-// Quiet, original UI feedback: one short decaying sine transient per trusted input.
-let walletAudioContext=null,walletAudioLast=-Infinity;
+// Original, quiet movement texture for the Wallet deck only (no generic button click).
+let walletAudioContext=null,walletAudioNoise=null,walletAudioVoice=null,walletAudioSerial=0;
 function walletSoundsEnabled(){try{return localStorage.getItem('da-wallet-sounds')!=='off';}catch{return true;}}
-function walletSound(event,kind='tap'){
- if(!event?.isTrusted||!walletSoundsEnabled())return;
+function walletCardMotion(previous,next){
+ const passes=['overdue','partialPromise','received'];
+ if(previous===null||previous===next)return null;
+ const from=passes.indexOf(previous),to=passes.indexOf(next);
+ if(from<0&&to<0)return null;
+ if(from<0)return 'expand';
+ if(to<0)return 'collapse';
+ return to>from?'forward':'backward';
+}
+function walletSound(event,kind){
+ if(!event?.isTrusted||!kind||!walletSoundsEnabled())return;
  try{
   const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;
-  const now=performance.now();if(now-walletAudioLast<100)return;walletAudioLast=now;
   const ctx=walletAudioContext||(walletAudioContext=new Audio());
-  const play=()=>{if(ctx.state!=='running'||document.hidden||!walletSoundsEnabled())return;
-   const t=ctx.currentTime,osc=ctx.createOscillator(),gain=ctx.createGain();
-   osc.type='sine';osc.frequency.setValueAtTime(kind==='close'?420:kind==='open'?670:550,t);osc.frequency.exponentialRampToValueAtTime(kind==='close'?290:390,t+.038);
-   gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime(.018,t+.005);gain.gain.exponentialRampToValueAtTime(.0001,t+.048);
-   osc.connect(gain);gain.connect(ctx.destination);osc.start(t);osc.stop(t+.05);osc.onended=()=>{osc.disconnect();gain.disconnect();};
+  const serial=++walletAudioSerial;
+  const play=()=>{
+   if(serial!==walletAudioSerial||ctx.state!=='running'||document.hidden||!walletSoundsEnabled())return;
+   const profiles={
+    expand:[.21,470,1150,175,245],
+    collapse:[.19,1000,340,220,145],
+    forward:[.23,540,1420,185,250],
+    backward:[.23,1250,440,250,185]
+   };
+   const profile=profiles[kind];if(!profile)return;
+   const [duration,low,high,toneStart,toneEnd]=profile,t=ctx.currentTime;
+   if(walletAudioVoice){
+    const prior=walletAudioVoice;
+    if(!prior.ended){
+     prior.master.gain.cancelScheduledValues(t);
+     prior.master.gain.setTargetAtTime(.00001,t,.006);
+     try{prior.noise.stop(t+.025);prior.tone.stop(t+.025);}catch{}
+    }
+   }
+   if(!walletAudioNoise){
+    const n=Math.ceil(ctx.sampleRate*.25);walletAudioNoise=ctx.createBuffer(1,n,ctx.sampleRate);
+    const data=walletAudioNoise.getChannelData(0);
+    let seed=0x3854ac17;
+    for(let i=0;i<n;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;data[i]=(seed/4294967296)*2-1;}
+   }
+   const noise=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),air=ctx.createGain();
+   const tone=ctx.createOscillator(),body=ctx.createGain(),master=ctx.createGain();
+   noise.buffer=walletAudioNoise;filter.type='bandpass';filter.Q.value=.8;
+   filter.frequency.setValueAtTime(low,t);filter.frequency.exponentialRampToValueAtTime(high,t+duration*.81);
+   air.gain.setValueAtTime(.00001,t);air.gain.linearRampToValueAtTime(.027,t+duration*.25);air.gain.exponentialRampToValueAtTime(.00001,t+duration);
+   tone.type='sine';tone.frequency.setValueAtTime(toneStart,t);tone.frequency.exponentialRampToValueAtTime(toneEnd,t+duration*.72);
+   body.gain.setValueAtTime(.00001,t);body.gain.linearRampToValueAtTime(.012,t+duration*.31);body.gain.exponentialRampToValueAtTime(.00001,t+duration*.92);
+   master.gain.value=.7;
+   noise.connect(filter);filter.connect(air);air.connect(master);tone.connect(body);body.connect(master);master.connect(ctx.destination);
+   const voice={master,noise,tone,ended:false};walletAudioVoice=voice;
+   let remaining=2;const cleanup=()=>{if(--remaining)return;voice.ended=true;for(const node of [noise,filter,air,tone,body,master])node.disconnect();if(walletAudioVoice===voice)walletAudioVoice=null;};
+   noise.onended=tone.onended=cleanup;noise.start(t);tone.start(t);noise.stop(t+duration);tone.stop(t+duration);
   };
-  if(ctx.state==='suspended')ctx.resume().then(play).catch(()=>{});else play();
+  if(ctx.state==='suspended')ctx.resume().then(()=>{try{play();}catch{}}).catch(()=>{});else play();
  }catch{/* Sound never blocks the action. */}
 }
 function walletFilterIcon(key){
@@ -1867,12 +1907,12 @@ function walletCloseTools(from,immediate=false){
 function walletToolsDialog(trigger){
  const dialog=el('dialog','','wallet-v5-tools-dialog'),title=el('h2','More & Filters','wallet-v5-tools-title'),close=el('button','×','wallet-v5-tools-close'),head=el('div','','wallet-v5-tools-head'),items=el('div','','wallet-v3-tool-items wallet-v5-tool-grid');
  title.id='walletToolsModalTitle';dialog.setAttribute('aria-labelledby',title.id);close.type='button';close.setAttribute('aria-label','Close More & Filters');
- close.onclick=e=>{walletSound(e,'close');walletDismissTools(dialog);};head.append(title,close);dialog.append(head,items);
+ close.onclick=()=>{walletDismissTools(dialog);};head.append(title,close);dialog.append(head,items);
  trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-expanded','false');
- trigger.onclick=e=>{if(!dialog.open){walletSound(e,'open');dialog.classList.remove('wallet-v6-closing');dialog.showModal();trigger.setAttribute('aria-expanded','true');}};
+ trigger.onclick=e=>{if(!dialog.open){dialog.classList.remove('wallet-v6-closing');dialog.showModal();trigger.setAttribute('aria-expanded','true');}};
  dialog.addEventListener('close',()=>{if(!dialog.open){clearTimeout(dialog.walletCloseTimer);dialog.walletCloseTimer=null;dialog.classList.remove('wallet-v6-closing');trigger.setAttribute('aria-expanded','false');}});
- dialog.addEventListener('cancel',e=>{e.preventDefault();walletSound(e,'close');walletDismissTools(dialog);});
- dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){walletSound(e,'close');walletDismissTools(dialog);}});
+ dialog.addEventListener('cancel',e=>{e.preventDefault();walletDismissTools(dialog);});
+ dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){walletDismissTools(dialog);}});
  // Filters execute their own handler before animated close; navigation actions must close first.
  items.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled&&b.type!=='submit'&&!b.matches('[data-filter]'))walletDismissTools(dialog,true);},true);
  items.addEventListener('submit',()=>walletDismissTools(dialog,true),true);
@@ -1932,13 +1972,14 @@ function r532PaymentFilters({jobs,filters,list,status,valid,scopeValid,getGenera
   // The same compositor transition as the Customer Details tabs; never replay on initial hydration.
   if(transition&&matches&&typeof list.animate==='function'&&!r3fReducedMotionMQ.matches)list.animate([{opacity:.72,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],{duration:180,easing:'ease-out'});
  }
- return async function applyFilter(key){
+ return async function applyFilter(key,event){
   if(!valid()||![...filters.querySelectorAll('button[data-filter]')].some(f=>f.dataset.filter===key)||(key==='corrections'&&!correctionAllowed()))return;
-  const transition=selectedKey!==null&&selectedKey!==key;selectedKey=key;
+  const transition=selectedKey!==null&&selectedKey!==key;const motion=walletCardMotion(selectedKey,key);selectedKey=key;
   const v=++version;correctionRead?.abort();correctionRead=null;
   remember(key);
   const label=status.parentElement?.querySelector('.wallet-v3-label');if(label)label.textContent=(walletFilterNames[key]||'Customers');
   for(const f of filters.querySelectorAll('button[data-filter]'))f.setAttribute('aria-pressed',String(f.dataset.filter===key));
+  walletSound(event,motion);
   if(key!=='corrections'){paint(key,transition);return;}
   const controller=new AbortController(),generation=getGeneration();correctionRead=controller;
   // Hide the old records while the authorized correction read is in progress.
@@ -2022,7 +2063,7 @@ async function drawList(loadOptions=false){
    if(['overdue','partialPromise','received'].includes(key)){
     f.classList.add('wallet-pass');const top=el('span','','wallet-pass-top');top.append(el('span',label),el('span','—','wallet-count'));const lower=el('span','','wallet-v9-pass-bottom');lower.append(el('strong','—','wallet-amount'),el('small',({overdue:'Due date passed',partialPromise:'Part-paid or promised',received:'All verified payments'})[key],'wallet-v9-pass-desc'));f.replaceChildren(top,lower);
    }else{f.classList.add('wallet-extra-filter');f.replaceChildren(walletFilterIcon(key),el('span',label));}
-   f.onclick=e=>{e.preventDefault();e.stopPropagation();if(f.disabled)return;walletSound(e,'open');void applyFilter(key);if(f.classList.contains('wallet-extra-filter'))walletCloseTools(walletTools);};if(f.classList.contains('wallet-pass'))filters.append(f);else walletTools.append(f);
+   f.onclick=e=>{e.preventDefault();e.stopPropagation();if(f.disabled)return;void applyFilter(key,e);if(f.classList.contains('wallet-extra-filter'))walletCloseTools(walletTools);};if(f.classList.contains('wallet-pass'))filters.append(f);else walletTools.append(f);
   }
   const actor=me,account=accountView,mode=auditMode,epoch=navEpoch,day=istDate();
   const scopeValid=()=>me===actor&&accountView===account&&auditMode===mode&&navEpoch===epoch&&istDate()===day;
