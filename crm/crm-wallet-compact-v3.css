@@ -797,3 +797,12 @@ html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .w
  html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .wallet-v3-deck[data-wallet-morph]>.wallet-pass,
  html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .wallet-v3-deck[data-wallet-morph]>.wallet-pass::after {transition:none!important;animation:none!important;}
 }
+
+/* V107: compact workspace-only bands, with stable selected/unselected dimensions.
+   Standalone Payment History has no wallet-ws-deck class and is excluded. */
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .wallet-v3-deck.wallet-ws-deck[data-wallet-morph]>.wallet-pass.wallet-ws-pass {
+ min-height:48px!important;padding-block:8px!important;justify-content:center!important;
+}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody .wallet-v3-deck.wallet-ws-deck[data-wallet-morph]>.wallet-pass.wallet-ws-pass:has(>.wallet-ws-sub:not(:empty)) {
+ min-height:60px!important;
+}
