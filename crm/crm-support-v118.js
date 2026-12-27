@@ -1,35 +1,88 @@
 /* V118 — real support and monitoring over session-authorized R7 RPC.
    No browser-side permissions are relied upon for server access. */
 const r7ReadOps=['catalog','tickets','detail','notifications','counts','monitor','performance','campaign_metrics'];
-let r7PollTimer=null,r7PollScope=null,r7Unread=null;
+let r7PollTimer=null,r7PollScope=null,r7Unread=null,r7PollController=null;
+let r7LastActivity=Date.now();
 function r7CanWrite(){return !!me&&!auditMode&&!accountView&&!me.mustChangePassword;}
 function r7Role(){return me?.roles.some(r=>r==='ADMIN'||r==='SUPER_ADMIN')?'ADMIN':me?.roles.includes('RM')?'RM':me?.roles.some(r=>r==='PRIMARY_DEV'||r==='MAJOR_DEV')?'DEV':'CUSTOMER';}
 async function r7Api(op,data={}){
  const ctx=accountView,actor=me,mode=auditMode;
  if(!actor||actor.mustChangePassword)throw Error('Sign in first');
- if(!r7ReadOps.includes(op)&&!r7CanWrite())throw Error('Read-only workspace');
- const {result}=await rawApi('r7_support',{op,data,...(ctx?{targetId:ctx.user.id}:{})});
+ const read=r7ReadOps.includes(op);
+ if(!read&&!r7CanWrite())throw Error('Read-only workspace');
+ const body={op,data,...(ctx?{targetId:ctx.user.id}:{})};
+ // R7 foreground reads do not evict all other screen caches on a support-only error.
+ // Keep the existing write pipeline, invalidation and read-only guards unchanged.
+ let result;
+ if(!read){({result}=await rawApi('r7_support',body));}
+ else{
+  const outer=readNavigation?.signal,controller=new AbortController();
+  const abort=()=>controller.abort(outer?.reason);
+  if(outer?.aborted)abort();else outer?.addEventListener('abort',abort,{once:true});
+  const timeout=setTimeout(()=>controller.abort(),15000);
+  try{
+   const response=await fetch('/api/crm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'r7_support',...body}),credentials:'same-origin',cache:'no-store',signal:controller.signal});
+   const payload=await response.json();
+   controller.signal.throwIfAborted();
+   if(!response.ok){
+    if(response.status===401&&actor===me&&ctx===accountView&&mode===auditMode)signedOut();
+    throw Object.assign(Error(payload.error||'Request failed'),{status:response.status});
+   }
+   result=payload.result;
+  }catch(e){
+   if(controller.signal.aborted&&!outer?.aborted)throw Error('Request timed out. Please try again.');
+   throw e;
+  }finally{clearTimeout(timeout);outer?.removeEventListener('abort',abort);}
+ }
  if(actor!==me||ctx!==accountView||mode!==auditMode)throw Error('Workspace changed. Reopen this view.');
  return result;
 }
-function r7StopPoll(){clearTimeout(r7PollTimer);r7PollTimer=null;r7PollScope=null;r7Unread=null;}
+function r7PausePoll(){
+ r7LastActivity=Date.now();
+ r7PollController?.abort();
+}
+function r7StopPoll(){clearTimeout(r7PollTimer);r7PollTimer=null;r7PollScope=null;r7PollController?.abort();r7PollController=null;r7Unread=null;}
 function r7PaintBadge(){
- for(const node of document.querySelectorAll('[data-r7-unread]')){node.textContent=r7Unread===null?'—':String(r7Unread);if(node.classList.contains('r5-bell-count'))node.hidden=!r7Unread;}
+ const label=r7Unread===null?'—':String(r7Unread);
+ for(const node of document.querySelectorAll('[data-r7-unread]')){
+  if(node.textContent!==label)node.textContent=label;
+  if(node.classList.contains('r5-bell-count')&&node.hidden!==!r7Unread)node.hidden=!r7Unread;
+ }
+}
+function r7HasVisibleBadge(){
+ return [...document.querySelectorAll('[data-r7-unread]')].some(n=>n.isConnected&&!n.parentElement?.closest('[hidden]'));
 }
 function r7StartPoll(){
  r7StopPoll();
  if(!me||me.mustChangePassword)return;
  const scope={actor:me,ctx:accountView,mode:auditMode};r7PollScope=scope;
+ const valid=()=>r7PollScope===scope&&me===scope.actor&&accountView===scope.ctx&&auditMode===scope.mode;
+ const schedule=delay=>{if(valid())r7PollTimer=setTimeout(go,delay);};
  const go=async()=>{
-  if(r7PollScope!==scope||me!==scope.actor||accountView!==scope.ctx||auditMode!==scope.mode)return;
-  if(!document.hidden&&!pending){try{
-   const d=await r7Api('counts');
-   if(r7PollScope===scope){r7Unread=d.unread;r7PaintBadge();}
-  }catch{/* Existing workspace stays usable if R7 is not yet deployed. */}}
-  if(r7PollScope===scope)r7PollTimer=setTimeout(go,60000);
+  r7PollTimer=null;
+  if(!valid())return;
+  // Idle-only background requests; never compete with opening a page or editing.
+  if(document.hidden||pending||Date.now()-r7LastActivity<8000||!r7HasVisibleBadge()){schedule(60000);return;}
+  const controller=new AbortController();r7PollController=controller;
+  const timeout=setTimeout(()=>controller.abort(),8000);
+  try{
+   // Intentionally bypass rawApi/navigation/cache state. Authentication still
+   // uses the same session-protected server endpoint and scoped RPC.
+   const response=await fetch('/api/crm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'r7_support',op:'counts',data:{},...(scope.ctx?{targetId:scope.ctx.user.id}:{})}),credentials:'same-origin',cache:'no-store',signal:controller.signal});
+   if(!response.ok)return;
+   const d=(await response.json()).result;
+   if(valid()&&!controller.signal.aborted&&Number.isSafeInteger(d?.unread)&&d.unread>=0&&d.unread!==r7Unread){r7Unread=d.unread;r7PaintBadge();}
+  }catch{/* A failed background badge request cannot disrupt the current page. */}
+  finally{
+   clearTimeout(timeout);
+   if(r7PollController===controller)r7PollController=null;
+   schedule(60000);
+  }
  };
- r7PollTimer=setTimeout(go,1200);
+ schedule(15000);
 }
+for(const event of ['pointerdown','keydown','wheel','touchmove'])document.addEventListener(event,r7PausePoll,{passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)r7PausePoll();});
 function r7CustomerBell(slot){
  const bell=readButton('In-app Notifications',()=>r7Notifications());bell.className='r5-bell-btn';bell.setAttribute('aria-label','In-app Notifications');
  const icon=window.daReferenceIcons?.create('bell')||uiIcon('r7-bell','v116-icon'),badge=el('span',r7Unread===null?'':String(r7Unread),'r5-bell-count');

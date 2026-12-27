@@ -50,7 +50,7 @@ assert.ok(groups.some(x=>x.name==='Customer Support'&&x.direct));
 for(const token of ['FOR UPDATE','t.reschedules>=2','crm.r6_reminder_eligible','crm.c2_access(u,c.project_id,false)','ON CONFLICT(created_by,request_key)','NOT audit_mode','ENABLE ROW LEVEL SECURITY','TO service_role','r7_alert_reads','t.first_due_on'])assert.ok(sql.includes(token),token);
 assert.ok(!/\b(DROP TABLE|TRUNCATE|DELETE FROM)\b/i.test(sql));
 assert.ok(ui.includes('60000')&&ui.includes('document.hidden')&&ui.includes('r7CanWrite'));
-assert.equal((html.match(/crm-support-v118\.js\?v=118/g)||[]).length,1);
+assert.equal((html.match(/crm-support-v118\.js\?v=119/g)||[]).length,1);
 assert.equal((html.match(/crm-support-v118\.css\?v=118/g)||[]).length,1);
 console.log('PASS: V118 mocked API auth, input validation, scope routing, audit, version conflicts, navigation, assets and additive SQL contracts.');
 console.log('NOTE: database execution, production roles, and device layout require post-migration smoke testing.');

@@ -107,12 +107,16 @@ const r3fWarmReads=new Map(),r3fBackgroundSignals=new WeakSet();
 let r3fWarmQueue=[],r3fWarmTimer=0,r3fQuiet=0,r3fViewportObs=null;
 let r3fMenuQueue=[],r3fMenuTimer=0;
 const r3fMenuInFlight=new Map(),r3fMenuMaxConcurrent=1;
+// V119: foreground-first. Do not fetch unopened pages in the background.
+// Normal reads and retained snapshot/cache restoration remain enabled.
+const da119SpeculativeReads=false;
 function r3fMenuHasId(id){for(const job of r3fMenuInFlight.values())if(job.id===id)return true;return false;}
 function r3fClearWarm(){clearTimeout(r3fWarmTimer);r3fWarmTimer=0;r3fWarmQueue=[];clearTimeout(r3fMenuTimer);r3fMenuTimer=0;r3fMenuQueue=[];for(const job of r3fMenuInFlight.values())job.controller.abort();r3fMenuInFlight.clear();r3fViewportObs?.disconnect();r3fViewportObs=null;for(const job of r3fWarmReads.values())job.controller.abort();r3fWarmReads.clear();}
 function r3fScope(){return {actor:me,ctx:accountView,mode:auditMode,epoch:navEpoch,generation:da88Generation};}
 function r3fValid(q){return !!me&&q.actor===me&&q.ctx===accountView&&q.mode===auditMode&&q.epoch===navEpoch&&q.generation===da88Generation;}
 function r3fProjectKey(view,id){return JSON.stringify([view,id]);}
 function r3fWarmOne(view,id){
+ if(!da119SpeculativeReads)return;
  const key=r3fProjectKey(view,id);
  if(r3fWarmReads.has(key)||r3fWarmReads.size>=2||!me||document.hidden)return;
  const scope=r3fScope(),controller=new AbortController();
@@ -123,6 +127,7 @@ function r3fWarmOne(view,id){
  job.promise.catch(()=>{}).finally(()=>{if(r3fWarmReads.get(key)===job)r3fWarmReads.delete(key);r3fPumpWarm();});
 }
 function r3fPumpWarm(){
+ if(!da119SpeculativeReads)return;
  if(r3fWarmTimer||!r3fWarmQueue.length)return;
  r3fWarmTimer=setTimeout(()=>{r3fWarmTimer=0;
   while(r3fWarmQueue.length&&(!r3fValid(r3fWarmQueue[0].scope)||navCurrent!==r3fWarmQueue[0].frame))r3fWarmQueue.shift();
@@ -132,6 +137,7 @@ function r3fPumpWarm(){
  },120);
 }
 function r3fEnqueueWarm(view,id,priority=false){
+ if(!da119SpeculativeReads)return;
  if(!me||document.hidden||!navCurrent)return;
  const key=r3fProjectKey(view,id);
  if(r3fWarmReads.has(key))return;
@@ -143,11 +149,13 @@ function r3fEnqueueWarm(view,id,priority=false){
  r3fPumpWarm();
 }
 function r3fWarmProjects(view,rows){
+ if(!da119SpeculativeReads)return;
  if(!me||document.hidden||!navCurrent)return;
  const scope=r3fScope(),frame=navCurrent;
  r3fWarmQueue=rows.slice(0,6).map(p=>({view,id:p.id,scope,frame}));r3fPumpWarm();
 }
 function r3fObserveButton(b,view,id){
+ if(!da119SpeculativeReads)return;
  if(typeof IntersectionObserver!=='function')return;
  if(!r3fViewportObs){
   const root=$('workspaceContent');
@@ -165,6 +173,7 @@ function r3fObserveButton(b,view,id){
  r3fViewportObs.observe(b);
 }
 function r3fProjectButton(b,view,id){
+ if(!da119SpeculativeReads)return b;
  const scope=r3fScope();
  const warm=()=>{if(b.isConnected&&r3fValid(scope)&&!pending)r3fWarmOne(view,id);};
  b.addEventListener('pointerenter',warm,{passive:true});
@@ -252,6 +261,7 @@ function r3fBuildMenuQueue(){
  return out;
 }
 function r3fPumpMenu(delay=30){
+ if(!da119SpeculativeReads)return;
  if(r3fMenuTimer||r3fMenuInFlight.size>=r3fMenuMaxConcurrent||!r3fMenuQueue.length)return;
  r3fMenuTimer=setTimeout(()=>{
   r3fMenuTimer=0;
@@ -274,6 +284,7 @@ function r3fPumpMenu(delay=30){
  },delay);
 }
 function r3fWarmMenuViews(delay=60){
+ if(!da119SpeculativeReads)return;
  if(!me||me.mustChangePassword||document.hidden)return;
  const queuedIds=new Set(r3fMenuQueue.map(x=>x.id));
  for(const item of r3fBuildMenuQueue()){
@@ -284,6 +295,7 @@ function r3fWarmMenuViews(delay=60){
  r3fPumpMenu(delay);
 }
 function r3fPrioritizeMenu(name){
+ if(!da119SpeculativeReads)return;
  if(!name||!me||me.mustChangePassword||document.hidden)return;
  const matches=r3fBuildMenuQueue().filter(item=>item.menus.includes(name)||(item.id==='core:options'&&r3eNeedOptions()));
  if(!matches.length)return;
@@ -761,6 +773,20 @@ function button(text,fn,readOnly=false){
  return b;
 }
 const readButton=(text,fn)=>button(text,fn,true);
+async function da119ReadFetch(url,options){
+ const outer=options.signal,controller=new AbortController();
+ const abort=()=>controller.abort(outer?.reason);
+ if(outer?.aborted)abort();else outer?.addEventListener('abort',abort,{once:true});
+ const timeout=setTimeout(()=>controller.abort(),20000);
+ try{
+  const r=await fetch(url,{...options,signal:controller.signal}),data=await r.json();
+  controller.signal.throwIfAborted();
+  return {r,data};
+ }catch(e){
+  if(controller.signal.aborted&&!outer?.aborted)throw Error('Request timed out. Please try again.');
+  throw e;
+ }finally{clearTimeout(timeout);outer?.removeEventListener('abort',abort);}
+}
 async function rawApi(action,body={},signal){
  const read=keepDashboardSnapshot(action,body);
  if(!read){
@@ -783,10 +809,13 @@ async function rawApi(action,body={},signal){
    if(da88Valid(da88Read)){da89Record(da89Read,shared);return navCopy(shared);}
   }catch(e){signal?.throwIfAborted();}
  }
- const r=await fetch('/api/crm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...body}),credentials:'same-origin',cache:'no-store',...(signal?{signal}:{})});
- const data=await r.json();
+ const options={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...body}),credentials:'same-origin',cache:'no-store',...(signal?{signal}:{})};
+ // Bound the wait for reads only. Never time out an edit at the UI layer and
+ // accidentally invite the user to repeat a potentially committed payment.
+ const response=read?await da119ReadFetch('/api/crm',options):await fetch('/api/crm',options).then(async r=>({r,data:await r.json()}));
+ const {r,data}=response;
  signal?.throwIfAborted();
- if(!r.ok){if(da89Read)da89Read.frame.da89Bad=true;if(r.status===401||r.status===403){da89Clear();da88Clear();dashboardRevision++;}if(r.status===401&&action!=='login'&&action!=='changePassword')signedOut();throw Object.assign(Error(data.error||'Request failed'),{status:r.status});}
+ if(!r.ok){const background=!!signal&&r3fBackgroundSignals.has(signal);if(da89Read)da89Read.frame.da89Bad=true;if(!background&&(r.status===401||r.status===403)){da89Clear();da88Clear();dashboardRevision++;}if(!background&&r.status===401&&action!=='login'&&action!=='changePassword')signedOut();throw Object.assign(Error(data.error||'Request failed'),{status:r.status});}
  da88Put(da88Read,data);
  da89Record(da89Read,data);
  return data;
@@ -814,12 +843,15 @@ const editable=()=>!auditMode;
 function syncAuditMode(){
  const b=$('auditModeToggle'),bar=$('auditModeBar');
  b.hidden=!ownerIsSuper()||!!(accountView?.owner||me)?.mustChangePassword;
- b.disabled=pending;b.querySelector('.r-label').textContent=auditMode?'Super Admin Mode':'Audit Mode';b.setAttribute('aria-pressed',String(auditMode));
- b.setAttribute('aria-label',auditMode?'Switch to Super Admin Mode':'Switch to Audit Mode');
+ if(b.disabled!==pending)b.disabled=pending;
+ const label=b.querySelector('.r-label'),labelText=auditMode?'Super Admin Mode':'Audit Mode',pressed=String(auditMode),ariaLabel=auditMode?'Switch to Super Admin Mode':'Switch to Audit Mode';
+ if(label.textContent!==labelText)label.textContent=labelText;
+ if(b.getAttribute('aria-pressed')!==pressed)b.setAttribute('aria-pressed',pressed);
+ if(b.getAttribute('aria-label')!==ariaLabel)b.setAttribute('aria-label',ariaLabel);
  b.classList.toggle('primary',auditMode);bar.hidden=!auditMode||!me;
  document.body.classList.toggle('audit-mode',auditMode&&!!me);
  $('createForm').hidden=auditMode||r3dUserTab!=='staff';
- $('accountViewManage').textContent=auditMode?'Account details':'Manage account';
+ const manage=$('accountViewManage'),manageText=auditMode?'Account details':'Manage account';if(manage.textContent!==manageText)manage.textContent=manageText;
 }
 async function toggleAuditMode(){
  if(!ownerIsSuper())throw Error('Audit Mode is restricted.');
@@ -863,6 +895,7 @@ function runRead(fn,source,browserRestore=false){
 }
 async function run(fn,source,controller=null,browserRestore=false){
  if(pending)return;
+ r7PausePoll();
  da89Save();
  const refresh=source?.dataset.refresh==='true'||/^(refresh|reload)\b/i.test(source?.textContent?.trim()||'');
  if(refresh){da88Clear();da89Clear();dashboardRevision++;if(navCurrent){navCurrent.da90ReadGeneration=-1;navCurrent.da89Bad=false;}}
@@ -3343,10 +3376,10 @@ function v117Sync(){
  if(!host)return;
  const selection=navCurrent?.v117Root;
  const valid=v116Scope()&&selection?.scope===v116Workspace;
- host.hidden=!valid;
+ if(host.hidden===!!valid)host.hidden=!valid;
  $('workspaceContent').classList.toggle('v117-module-active',!!valid);
  $('workspaceContent').classList.toggle('v117-campaign-active',!!valid&&selection.group.name==='Campaign Management');
- if(!valid){v117Rendered=null;host.replaceChildren();return;}
+ if(!valid){v117Rendered=null;if(host.hasChildNodes())host.replaceChildren();return;}
  if(v117Rendered===selection)return;
  if(v117Rendered?.scope===selection.scope&&v117Rendered.group.name===selection.group.name&&v117Rendered.tab.name===selection.tab.name){
   for(const b of host.querySelectorAll('.v117-deck > button'))b.setAttribute('aria-pressed',String(b.dataset.v117Card===selection.card.id));
@@ -3519,7 +3552,7 @@ function v116Open(name){
  if(name==='Account & Settings')v116AccountUtilities(deck,group.tone);
  replaceTableContent(root,page);
 }
-function syncMenu(){const k=navCurrent?.key||'';let label=k==='r7-notifications'?'Notifications':k.startsWith('r7-ticket')||k.startsWith('r7-create:')?'Customer Support':k==='r7-monitor:payments'?'Upcoming Payments':k==='r7-monitor:projects'?'Project Monitoring':k==='r7-performance:RM'?'RM Performance':k==='r7-performance:DEVELOPER'?(privileged()||rmOverview()?'Developer Performance':'My Performance'):k==='dashboard'?'Dashboard':k.startsWith('r4-')?'Payment History':k==='daily-entry'?dailyEntryMenu():k.startsWith('team-')?'Team':k.startsWith('customers-')?'Customers':k.startsWith('continuity')?'Project Continuity':(k==='payment-overview'||k==='payment-leaderboard')?'Payment Analytics':k.startsWith('pay:')?'Payment Analytics':k==='directory'?'Developer & RM Directories':k==='users'||k==='reset'?'User Management':(k==='change'||k==='view-password')?'Change Password':k.startsWith('campaign')?'Campaign Management':(k.startsWith('weekly-')||k.startsWith('monthly-'))?'Campaign Performance Reports':k.startsWith('report')?'Weekly & Monthly Reports (legacy)':(k.startsWith('followup-'))?(me?.roles.includes('CUSTOMER')?'My Follow-ups':'Follow-up Monitoring'):k==='scoreboard'?(me?.roles.includes('CUSTOMER')?'My Performance Scoreboard':'Customer Scoreboard'):k.startsWith('lead')?(me?.roles.includes('CUSTOMER')?'My Leads':'Customer Leads'):k==='portal-links'?'Customer Login Linking':k==='my-services'?'My Services':k.startsWith('list:')||k.startsWith('project:')||k==='intake'?viewState.label:'';label=v116GroupFor(label,k);for(const b of $('menu').querySelectorAll('button[data-menu]')){if(b.dataset.menu===label)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}}
+function syncMenu(){const k=navCurrent?.key||'';let label=k==='r7-notifications'?'Notifications':k.startsWith('r7-ticket')||k.startsWith('r7-create:')?'Customer Support':k==='r7-monitor:payments'?'Upcoming Payments':k==='r7-monitor:projects'?'Project Monitoring':k==='r7-performance:RM'?'RM Performance':k==='r7-performance:DEVELOPER'?(privileged()||rmOverview()?'Developer Performance':'My Performance'):k==='dashboard'?'Dashboard':k.startsWith('r4-')?'Payment History':k==='daily-entry'?dailyEntryMenu():k.startsWith('team-')?'Team':k.startsWith('customers-')?'Customers':k.startsWith('continuity')?'Project Continuity':(k==='payment-overview'||k==='payment-leaderboard')?'Payment Analytics':k.startsWith('pay:')?'Payment Analytics':k==='directory'?'Developer & RM Directories':k==='users'||k==='reset'?'User Management':(k==='change'||k==='view-password')?'Change Password':k.startsWith('campaign')?'Campaign Management':(k.startsWith('weekly-')||k.startsWith('monthly-'))?'Campaign Performance Reports':k.startsWith('report')?'Weekly & Monthly Reports (legacy)':(k.startsWith('followup-'))?(me?.roles.includes('CUSTOMER')?'My Follow-ups':'Follow-up Monitoring'):k==='scoreboard'?(me?.roles.includes('CUSTOMER')?'My Performance Scoreboard':'Customer Scoreboard'):k.startsWith('lead')?(me?.roles.includes('CUSTOMER')?'My Leads':'Customer Leads'):k==='portal-links'?'Customer Login Linking':k==='my-services'?'My Services':k.startsWith('list:')||k.startsWith('project:')||k==='intake'?viewState.label:'';label=v116GroupFor(label,k);for(const b of $('menu').querySelectorAll('button[data-menu]')){if(b.dataset.menu===label){if(b.getAttribute('aria-current')!=='page')b.setAttribute('aria-current','page');}else if(b.hasAttribute('aria-current'))b.removeAttribute('aria-current');}}
 const mobileLayout=matchMedia('(max-width:800px)');
 function syncMenuToggle(){
  const mobileOpen=document.body.classList.contains('mobile-menu-open');
