@@ -174,6 +174,12 @@ function client(c,fetcher) {
    if(data.message==='VERIFY_INTAKE_ADVANCE_FIRST')throw fail(403,'Verify the first advance before adding services or activating.');
    if(data.message==='LINKED_ADVANCE_REQUIRES_COORDINATED_CORRECTION')throw fail(409,'Allocated advance needs a coordinated correction. This is not available yet.');
    if(data.message==='ADVANCE_EXCEEDS_UNALLOCATED')throw fail(400,'Amount exceeds the unallocated verified advance.');
+   if(path.endsWith('/da_crm_r7_support')){
+    if(data.code==='42501')throw fail(403,'Access denied');
+    if(data.code==='40001'||data.code==='23505')throw fail(409,'Ticket changed. Reopen the ticket and try again.');
+    if(['22023','22P02','22003','22007','22008','23502','23514'].includes(data.code))throw fail(400,'Invalid support details or resolution date.');
+    throw fail(503,'Support unavailable. Verify the V118 database migration.');
+   }
    if(path.endsWith('/da_crm_r4_foundation')||path.endsWith('/da_crm_r4_payments')||path.endsWith('/da_crm_r4_payment_views')||path.endsWith('/da_crm_r5_operations')||path.endsWith('/da_crm_r5_developer_payment_history')||path.endsWith('/da_crm_r6_wallet')||path.endsWith('/da_crm_r6_advance')){
     if(Object.hasOwn(r4ErrorMap,data.message)){const [st,msg]=r4ErrorMap[data.message];throw fail(st,msg);}
     if(data.code==='42501')throw fail(403,'Access denied');
@@ -407,6 +413,28 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     if(!me.roles?.includes('SUPER_ADMIN'))return reply(403,{error:'Audit Mode is restricted to Super Admin'});
     if(typeof b.enabled!=='boolean')return reply(400,{error:'Invalid mode'});
     return reply(200,{user:withAssignmentEmailFlag(await db.rpc('set_audit_mode',{p_hash,p_enabled:b.enabled}))});
+   }
+   // V118 — independently authorized support RPC. Never trust browser role or customer scope.
+   if(b.action==='r7_support'){
+    const reads=['catalog','tickets','detail','notifications','counts','monitor','performance','campaign_metrics'];
+    const writes=['create','update','mark_read'],op=b.op,d=b.data;
+    if(!v2Available||!d||typeof d!=='object'||Array.isArray(d)||b.module!==undefined||!reads.concat(writes).includes(op))return reply(400,{error:'Invalid support request'});
+    if(!me.roles?.some(r=>['ADMIN','SUPER_ADMIN','RM','PRIMARY_DEV','MAJOR_DEV','CUSTOMER'].includes(r)))return reply(403,{error:'Access denied'});
+    if(b.targetId!==undefined&&(!uuid(b.targetId)||!me.roles.some(r=>r==='ADMIN'||r==='SUPER_ADMIN')||!reads.includes(op)))return reply(403,{error:'Account view is read-only for support'});
+    if(me.auditMode===true&&writes.includes(op))return reply(403,{error:'Audit Mode is read-only'});
+    const allowed={catalog:['search','offset'],tickets:['search','offset','status','kind'],detail:['ticket_id'],notifications:['offset'],counts:[],monitor:['search','offset'],performance:['role'],campaign_metrics:['month','search','offset'],create:['customer_id','service_id','kind','subject','description','attachment_url','request_key'],update:['ticket_id','version','action','message','due_on'],mark_read:['key']};
+    const str=(x,min,max)=>typeof x==='string'&&x.trim().length>=min&&x.length<=max;
+    const link=x=>{if(x==null||x==='')return true;try{const url=new URL(x);return str(x,1,1000)&&url.protocol==='https:'&&!url.username&&!url.password&&!/\s/.test(x);}catch{return false;}};
+    if(Object.keys(d).some(k=>!allowed[op].includes(k))||(d.search!==undefined&&!str(d.search,0,200))||
+       (d.offset!==undefined&&(!Number.isSafeInteger(d.offset)||d.offset<0||d.offset>1000000))||
+       (op==='tickets'&&((d.status!==undefined&&!['all','OPEN','IN_PROGRESS','RESOLVED','CLOSED'].includes(d.status))||(d.kind!==undefined&&!['all','TICKET','QUERY'].includes(d.kind))))||
+       (op==='detail'&&!uuid(d.ticket_id))||
+       (op==='performance'&&!['RM','DEVELOPER'].includes(d.role))||
+       (op==='campaign_metrics'&&(typeof d.month!=='string'||!/^20[0-9]{2}-(0[1-9]|1[0-2])$/.test(d.month)))||
+       (op==='create'&&(!uuid(d.customer_id)||(d.service_id!==null&&!uuid(d.service_id))||!['TICKET','QUERY'].includes(d.kind)||(d.kind==='TICKET'&&!d.service_id)||!str(d.subject,1,160)||!str(d.description,1,2000)||!link(d.attachment_url)||!str(d.request_key,8,128)))||
+       (op==='update'&&(!uuid(d.ticket_id)||!validVersion(d.version)||!['set_date','reschedule','resolve','confirm','reopen','reply'].includes(d.action)||!str(d.message,1,2000)||(['set_date','reschedule'].includes(d.action)?!validDate(d.due_on):d.due_on!==undefined)))||
+       (op==='mark_read'&&!str(d.key,1,250)))return reply(400,{error:'Check support request details'});
+    return reply(200,{result:await db.rpc('r7_support',{p_hash,p_action:op,p_data:d,p_target:b.targetId??null})});
    }
    // Additive read-only scoreboard. The database independently authorizes the actual session and optional view target.
    if(b.action==='scoreboard'||b.action==='followup_monitor'){

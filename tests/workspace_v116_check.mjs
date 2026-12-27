@@ -95,7 +95,7 @@ assert.match(js,/readButton\('Payment History',\(\)=>openCore\('scoped_payment',
 assert.match(js,/el\('h1','Active Customers'\)/);
 assert.match(js,/rows\.filter\(p=>p\.state==='OPERATIONAL'\)/);
 assert.match(js,/v116Workspace=null;readNavigation/);
-for(const asset of ['crm.js?v=workspace-117','crm-workspace-v116.css?v=116','crm-futuristic-motion.js?v=26-workspace','crm-wallet-compact-v3.css?v=115'])assert.equal(html.split(asset).length-1,1);
+for(const asset of ['crm.js?v=workspace-118','crm-workspace-v116.css?v=116','crm-futuristic-motion.js?v=26-workspace','crm-wallet-compact-v3.css?v=115'])assert.equal(html.split(asset).length-1,1);
 const urls=[...html.matchAll(/(?:src|href)="(\.\/[^"?]+)\?[^"]*"/g)].map(m=>m[1]).filter(x=>/\.(css|js)$/.test(x));
 assert.equal(new Set(urls).size,urls.length,'duplicate asset tags');
 assert.equal((css.match(/\{/g)||[]).length,(css.match(/\}/g)||[]).length);

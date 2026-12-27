@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {makeHandler} from '../api/crm.mjs';
+import vm from 'node:vm';
+const js=fs.readFileSync('crm/crm.js','utf8'),ui=fs.readFileSync('crm/crm-support-v118.js','utf8'),html=fs.readFileSync('crm/index.html','utf8');
+const sql=fs.readFileSync('supabase/migrations/20261227120000_r7_support_monitoring.sql','utf8');
+const env={CRM_SUPABASE_URL:'https://kudegfuoyuvneflouozl.supabase.co',CRM_SUPABASE_SERVICE_ROLE_KEY:'mock',CRM_SUPABASE_ANON_KEY:'mock',CRM_ORIGIN:'https://app.digitaladbird.com'};
+const id='12345678-1234-1234-1234-123456789abc';
+let me={roles:['CUSTOMER'],id,auditMode:false},rpcError=null,calls=[];
+const handler=makeHandler({env,fetcher:async(url,opts)=>{
+ const body=JSON.parse(opts.body);calls.push({url,body});
+ if(url.endsWith('/da_crm_me'))return Response.json(me);
+ assert.ok(url.endsWith('/da_crm_r7_support'),url);
+ return rpcError?Response.json(rpcError,{status:400}):Response.json({ok:true});
+}});
+async function check(op,data,status,extra={},auth=true){
+ calls=[];const res=await handler(new Request(env.CRM_ORIGIN+'/api/crm',{method:'POST',headers:{origin:env.CRM_ORIGIN,'content-type':'application/json',...(auth?{cookie:'__Host-da-crm='+ 'A'.repeat(43)}:{})},body:JSON.stringify({action:'r7_support',op,data,...extra})}));
+ assert.equal(res.status,status,op+' '+JSON.stringify(await res.json()));
+ return calls.filter(x=>x.url.endsWith('/da_crm_r7_support'));
+}
+const create={customer_id:id,service_id:id,kind:'TICKET',subject:'Video change',description:'Please correct the video',attachment_url:null,request_key:'test-12345678'};
+assert.equal((await check('create',create,200)).length,1);
+assert.equal((await check('create',{...create,attachment_url:'javascript:alert(1)'},400)).length,0);
+await check('create',{...create,customer_id:'wrong'},400);
+await check('create',{...create,service_id:null},400);
+await check('create',{...create,owner_role:'ADMIN'},400);
+await check('detail',{ticket_id:id},200);
+await check('notifications',{offset:0},200);
+await check('counts',{},401,{},false);
+await check('counts',{offset:9},400);
+await check('detail',{ticket_id:id},403,{targetId:id});
+await check('update',{ticket_id:id,version:1,action:'reschedule',message:'New edit',due_on:'2026-13-01'},400);
+me={...me,roles:['ADMIN']};
+assert.equal((await check('detail',{ticket_id:id},200,{targetId:id}))[0].body.p_target,id);
+await check('create',create,403,{targetId:id});
+me={...me,auditMode:true};await check('create',create,403);await check('counts',{},200);
+me={...me,auditMode:false};await check('campaign_metrics',{month:'2026-12',search:'',offset:0},200);
+await check('campaign_metrics',{month:'2026-13'},400);
+rpcError={code:'42501'};await check('detail',{ticket_id:id},403);
+rpcError={code:'40001'};await check('update',{ticket_id:id,version:1,action:'reply',message:'Update'},409);
+rpcError=null;me={...me,mustChangePassword:true};await check('counts',{},403);
+me={...me,mustChangePassword:false,roles:['COUNSELLOR']};await check('counts',{},403);
+const context=vm.createContext({});
+vm.runInContext(js.slice(js.indexOf('function v116Plan('),js.indexOf('function v116Scope()'))+js.slice(js.indexOf('function v117Tabs('),js.indexOf('async function v117Open(')),context);
+const labels=['Dashboard','Notifications','Customer Support','Project Monitoring','Upcoming Payments','RM Performance','Developer Performance','Metrics Overview','Payment History','Change Password'];
+const groups=context.v116Plan(labels,true,false);
+for(const g of groups){if(g.direct||g.name==='Account & Settings')continue;const tabs=context.v117Tabs(g,new Map(labels.map(x=>[x,{}])));assert.equal(tabs.flatMap(x=>x.cards).length,g.items.length);}
+assert.ok(groups.some(x=>x.name==='Notifications'&&x.direct));
+assert.ok(groups.some(x=>x.name==='Customer Support'&&x.direct));
+for(const token of ['FOR UPDATE','t.reschedules>=2','crm.r6_reminder_eligible','crm.c2_access(u,c.project_id,false)','ON CONFLICT(created_by,request_key)','NOT audit_mode','ENABLE ROW LEVEL SECURITY','TO service_role','r7_alert_reads','t.first_due_on'])assert.ok(sql.includes(token),token);
+assert.ok(!/\b(DROP TABLE|TRUNCATE|DELETE FROM)\b/i.test(sql));
+assert.ok(ui.includes('60000')&&ui.includes('document.hidden')&&ui.includes('r7CanWrite'));
+assert.equal((html.match(/crm-support-v118\.js\?v=118/g)||[]).length,1);
+assert.equal((html.match(/crm-support-v118\.css\?v=118/g)||[]).length,1);
+console.log('PASS: V118 mocked API auth, input validation, scope routing, audit, version conflicts, navigation, assets and additive SQL contracts.');
+console.log('NOTE: database execution, production roles, and device layout require post-migration smoke testing.');

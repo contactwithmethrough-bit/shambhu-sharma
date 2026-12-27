@@ -85,6 +85,7 @@ let readNavigation=null, interruptedFrame=null;
 let dashboardPreview=null, dashboardRevision=0, renderedDashboardFrame=null;
 let stopDashboardTabs=()=>{};
 const dashboardReads={
+ r7_support:['catalog','tickets','detail','notifications','counts','monitor','performance','campaign_metrics'],
  r6_wallet:['list','detail','version'],r6_advance:['list'],
  core:['options','list','detail','summary','directory','payment_log'],
  campaigns:['list','summary','detail','history'],reports:['list','detail'],
@@ -546,6 +547,7 @@ function writeBrowserFrame(frame,position,push=false){
 function rememberFrame(frame,stack){navFrames.set(frame.id,{frame,stack:[...stack]});while(navFrames.size>120)navFrames.delete(navFrames.keys().next().value);}
 function syncNav(){syncMenu();syncAuditMode();v117Sync();const b=$('workspaceBack');b.hidden=!me||(!navStack.length&&!accountView&&!navCurrent?.v117Root);b.disabled=(pending&&!readNavigation)||b.hidden;$('royalContext').hidden=b.hidden;syncDock();}
 function resetNav(){
+ r7StopPoll();
  v117CloseWorkspace(false);v117Intent=null;
  clearTimeout(navBackTimer);navBackTimer=null;
  monthlyListState={month:'',status:'',search:'',offset:0};
@@ -708,7 +710,7 @@ function requestWorkspaceBack(){
  if(v117CloseWorkspace())return;
  if(!dockPanel.hidden){dockMore(false,true);return;}
  if(window.daR4Panel?.handleBack?.())return;
- if(!pending&&v116Scope()&&(navCurrent?.v117Root||/^(workspace-module:|list:scoped_payment:)/.test(navCurrent?.key||''))){v117OpenWorkspace();return;}
+ if(!pending&&v116Scope()&&(navCurrent?.v117Root||/^(workspace-module:|list:scoped_payment:|r7-notifications$|r7-tickets$)/.test(navCurrent?.key||''))){v117OpenWorkspace();return;}
  if(!navStack.length){if(accountView&&!pending)return run(navBack);return;}
  if(pending){
   // A browser traversal already in flight must win over a simultaneous native back event.
@@ -949,14 +951,19 @@ function signedIn(u,{deferHome=false}={}){v116Workspace=null;closeMobileMenu();i
  if(!accountView&&!canOverview()&&u.roles.some(r=>['PRIMARY_DEV','MAJOR_DEV','CUSTOMER'].includes(r)))menu.append(readButton('Payment History',()=>openCore('scoped_payment','Payment History',null,true)));
  if(canOverview())menu.append(readButton('Project Continuity',()=>openContinuity()));
  for(const [role,label,v,kind] of [['PRIMARY_DEV','Primary Project','primary'],['MAJOR_DEV','Major Project','major'],['RM','Monthly Primary Projects','rm'],['RM','Major Projects','rm','major'],['RM','Meta Ads Live Projects','live'],['RM','Google Ads Live Projects','google_live']])if(u.roles.includes(role))menu.append(readButton(label,()=>openCore(v,label,kind)));if(u.roles.includes('CUSTOMER')){menu.append(readButton('My Services',openMyServices));}
- if(privileged()||u.roles.includes('PRIMARY_DEV')||u.roles.includes('RM')){menu.append(readButton('Campaign Management',()=>openCampaigns()));menu.append(readButton('Campaign Performance Reports',()=>openWeeklyReports()));menu.append(readButton('Weekly & Monthly Reports (legacy)',()=>openReports()));}
+ if(privileged()||u.roles.includes('PRIMARY_DEV')||u.roles.includes('RM')){menu.append(readButton('Campaign Management',()=>openCampaigns()),readButton('Metrics Overview',()=>r7CampaignMetrics()));menu.append(readButton('Campaign Performance Reports',()=>openWeeklyReports()));menu.append(readButton('Weekly & Monthly Reports (legacy)',()=>openReports()));}
  if(privileged()||u.roles.includes('PRIMARY_DEV')||u.roles.includes('RM'))menu.append(readButton('Customer Leads',()=>openLeads()));
  if(u.roles.includes('CUSTOMER'))menu.append(readButton('My Leads',()=>openLeads()));
  if(canScoreboard())menu.append(readButton(u.roles.includes('CUSTOMER')?'My Performance Scoreboard':'Customer Scoreboard',()=>openScoreboard()));
  if(canScoreboard())menu.append(readButton(u.roles.includes('CUSTOMER')?'My Follow-ups':'Follow-up Monitoring',()=>openFollowupMonitor()));
  if(canDailyEntry())menu.append(readButton(dailyEntryMenu(),()=>openDailyEntry()));
  if(privileged())menu.append(readButton('Customer Login Linking',()=>openPortalLinks()));
- if(editable())menu.append(button('Change Password',()=>{if(!accountView)return show('change');navEnter('view-password',()=>showViewedPassword());return showViewedPassword();}));v116BuildWorkspace();if(deferHome){navEnter('dashboard',home);show('dashboard');replaceTableContent($('dashboardBody'));return;}return home();}
+ // V118 role-authorized module entries; account-view reads use the actual target in R7.
+ menu.append(readButton('Notifications',()=>r7Notifications()),readButton('Customer Support',()=>r7Tickets()),readButton('Project Monitoring',()=>r7Monitor()));
+ if(canOverview())menu.append(readButton('Upcoming Payments',()=>r7Monitor('payments')));
+ if(privileged()||u.roles.includes('RM'))menu.append(readButton('RM Performance',()=>r7Performance('RM')),readButton('Developer Performance',()=>r7Performance('DEVELOPER')));
+ else if(u.roles.some(r=>r==='PRIMARY_DEV'||r==='MAJOR_DEV'))menu.append(readButton('My Performance',()=>r7Performance('DEVELOPER')));
+ if(editable())menu.append(button('Change Password',()=>{if(!accountView)return show('change');navEnter('view-password',()=>showViewedPassword());return showViewedPassword();}));v116BuildWorkspace();r7StartPoll();if(deferHome){navEnter('dashboard',home);show('dashboard');replaceTableContent($('dashboardBody'));return;}return home();}
 function showViewedPassword(){show('core');replaceTableContent($('coreBody'),el('h1','Change password'),el('p','Account view does not use or change this member’s password. Manage account from the owner workspace.','muted'),button('Manage account',openViewedAccountManagement));}
 function canManage(u){return editable()&&u.id!==me.id&&!u.roles.includes('SUPER_ADMIN')&&(!u.roles.includes('ADMIN')||me.roles.includes('SUPER_ADMIN'));}
 // R3C: existing customer identity is canonical; no automatic duplicate user creation.
@@ -2409,7 +2416,7 @@ function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p){
    b.classList.add('ap2-action','ap2-primary');b.prepend(ap2Icon('plus'));controls.append(b);
   }
   const pay=el('button','Payments','sw-hero-pay');pay.type='button';pay.onclick=()=>run(()=>select('payments',true),pay);pay.classList.add('ap2-action');pay.prepend(ap2Icon('wallet'));controls.append(pay);
-  if(!accountView&&window.daR4Panel?.renderNotificationBell){const bellSlot=el('span','','r5-bell-slot ap2-glass-icon');ident.append(bellSlot);window.daR4Panel.renderNotificationBell(bellSlot);}
+  if(!me.mustChangePassword){const bellSlot=el('span','','r5-bell-slot ap2-glass-icon');ident.append(bellSlot);r7CustomerBell(bellSlot);}
   hero.append(controls);
   header.querySelector('.pf-title')?.remove();header.querySelector(':scope > .muted')?.remove();header.append(hero);
  }
@@ -3244,6 +3251,8 @@ const iconPaths={'ap2-search':'M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM17 17l5 5','
 function uiIcon(key,cls='v2-icon'){const box=el('span','',cls);box.setAttribute('aria-hidden','true');const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.65');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',iconPaths[key]||'M4 4h16v16H4z');svg.append(path);box.append(svg);return box;}
 // V116: navigation-only foundation. The original role-filtered buttons are
 // the authority for access and dispatch; modules do not create new API routes.
+Object.assign(navIcons,{'Notifications':'r7-bell','Customer Support':'ui15-phone','Project Monitoring':'▤','Upcoming Payments':'₹','RM Performance':'ui15-chart','Developer Performance':'ui15-chart','My Performance':'ui15-chart'});
+iconPaths['r7-bell']='M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4';
 // V117: view grouping over V116's role-authorized actions. No API or write changes.
 let v117Intent=null,v117Rendered=null,v117Popup=null;
 function v117Tabs(group,actions){
@@ -3263,11 +3272,12 @@ function v117Tabs(group,actions){
   add('Primary',['Primary projects','Monthly Primary Projects','Primary Project','Project Continuity']);
   add('Major',['Major Projects','Major Project']);
   add('Services',['My Services']);
+  add('Monitoring',['Project Monitoring']);
  }else if(group.name==='Campaign Management'){
   add('Overview',[['all','Campaign Management','Campaign Management','all']]);
   add('Meta Ads',[['meta','Meta Ads','Campaign Management','meta'],'Meta Ads Live Projects']);
   add('Google Ads',[['google','Google Ads','Campaign Management','google'],'Google Ads Live Projects']);
-  add('Campaign Metrics',[['weekly','Weekly Reports','Campaign Performance Reports','weekly'],['monthly','Monthly Reports','Campaign Performance Reports','monthly'],'Weekly & Monthly Reports (legacy)']);
+  add('Campaign Metrics',['Metrics Overview',['weekly','Weekly Reports','Campaign Performance Reports','weekly'],['monthly','Monthly Reports','Campaign Performance Reports','monthly'],'Weekly & Monthly Reports (legacy)']);
   add('Campaign History',[['history','Campaign History','Campaign Management','history']]);
   // Live campaigns was solely a chooser for the already authorized platform views.
   if(allowed.has('Campaign Management'))used.add('Live campaigns');
@@ -3277,9 +3287,9 @@ function v117Tabs(group,actions){
   add('Follow-up',['Follow-up Monitoring','My Follow-ups']);
   add('Lead Entry',['Developer Lead Entry Monitoring','Daily Lead Entry']);
  }else if(group.name==='Payments & Billing'){
-  add('Payment History',['Payment History']);add('Payment Analytics',['Payment Analytics']);
+  add('Payment History',['Payment History']);add('Payment Analytics',['Payment Analytics']);add('Upcoming Payments',['Upcoming Payments']);
  }else if(group.name==='Team Management'){
-  add('Team',['Team','Developer & RM Directories']);add('User Management',['User Management']);
+  add('Team',['Team','Developer & RM Directories']);add('User Management',['User Management']);add('Performance',['RM Performance','Developer Performance','My Performance']);
  }
  for(const label of allowed)if(!used.has(label))add(label,[label]);
  return tabs;
@@ -3409,13 +3419,15 @@ function v116Plan(labels,management,customer){
   if(items.length||name==='Account & Settings')groups.push({name,tone,items,direct});
  };
  add('Dashboard','slate',['Dashboard'],true);
- if(management)add('Customers & Projects','blue',['Customers','Active Customers','Primary projects','Monthly Primary Projects','Major Projects','Project Continuity','Customer Login Linking','Primary Project','Major Project','My Services']);
- else if(customer)add('My Services & Projects','blue',['My Services','Primary Project','Major Project']);
- else add('Assigned Projects','blue',['Primary Project','Major Project','My Services']);
- add('Campaign Management','campaign',['Campaign Management','Meta Ads Live Projects','Google Ads Live Projects','Campaign Performance Reports','Weekly & Monthly Reports (legacy)','Live campaigns']);
+ add('Notifications','slate',['Notifications'],true);
+ if(management)add('Customers & Projects','blue',['Customers','Active Customers','Primary projects','Monthly Primary Projects','Major Projects','Project Continuity','Customer Login Linking','Primary Project','Major Project','My Services','Project Monitoring']);
+ else if(customer)add('My Services & Projects','blue',['My Services','Primary Project','Major Project','Project Monitoring']);
+ else add('Assigned Projects','blue',['Primary Project','Major Project','My Services','Project Monitoring']);
+ add('Campaign Management','campaign',['Campaign Management','Meta Ads Live Projects','Google Ads Live Projects','Campaign Performance Reports','Weekly & Monthly Reports (legacy)','Live campaigns','Metrics Overview']);
  add(customer?'My Leads':'Leads Management','teal',['Customer Leads','My Leads','Customer Scoreboard','My Performance Scoreboard','Follow-up Monitoring','My Follow-ups','Developer Lead Entry Monitoring','Daily Lead Entry']);
- add(management?'Payments & Billing':'Payment History','green',['Payment History','Payment Analytics'],!management&&!remaining.has('Payment Analytics'));
- add('Team Management','violet',['Team','Developer & RM Directories','User Management']);
+ add(management?'Payments & Billing':'Payment History','green',['Payment History','Payment Analytics','Upcoming Payments'],!management&&!remaining.has('Payment Analytics'));
+ add('Team Management','violet',['Team','Developer & RM Directories','User Management','RM Performance','Developer Performance','My Performance']);
+ add('Customer Support','blue',['Customer Support'],true);
  // Unknown/future authorized entries are never silently discarded.
  for(const name of [...remaining])if(name!=='Change Password')add(name,'slate',[name],true);
  add('Account & Settings','slate',['Change Password']);
@@ -3507,7 +3519,7 @@ function v116Open(name){
  if(name==='Account & Settings')v116AccountUtilities(deck,group.tone);
  replaceTableContent(root,page);
 }
-function syncMenu(){const k=navCurrent?.key||'';let label=k==='dashboard'?'Dashboard':k.startsWith('r4-')?'Payment History':k==='daily-entry'?dailyEntryMenu():k.startsWith('team-')?'Team':k.startsWith('customers-')?'Customers':k.startsWith('continuity')?'Project Continuity':(k==='payment-overview'||k==='payment-leaderboard')?'Payment Analytics':k.startsWith('pay:')?'Payment Analytics':k==='directory'?'Developer & RM Directories':k==='users'||k==='reset'?'User Management':(k==='change'||k==='view-password')?'Change Password':k.startsWith('campaign')?'Campaign Management':(k.startsWith('weekly-')||k.startsWith('monthly-'))?'Campaign Performance Reports':k.startsWith('report')?'Weekly & Monthly Reports (legacy)':(k.startsWith('followup-'))?(me?.roles.includes('CUSTOMER')?'My Follow-ups':'Follow-up Monitoring'):k==='scoreboard'?(me?.roles.includes('CUSTOMER')?'My Performance Scoreboard':'Customer Scoreboard'):k.startsWith('lead')?(me?.roles.includes('CUSTOMER')?'My Leads':'Customer Leads'):k==='portal-links'?'Customer Login Linking':k==='my-services'?'My Services':k.startsWith('list:')||k.startsWith('project:')||k==='intake'?viewState.label:'';label=v116GroupFor(label,k);for(const b of $('menu').querySelectorAll('button[data-menu]')){if(b.dataset.menu===label)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}}
+function syncMenu(){const k=navCurrent?.key||'';let label=k==='r7-notifications'?'Notifications':k.startsWith('r7-ticket')||k.startsWith('r7-create:')?'Customer Support':k==='r7-monitor:payments'?'Upcoming Payments':k==='r7-monitor:projects'?'Project Monitoring':k==='r7-performance:RM'?'RM Performance':k==='r7-performance:DEVELOPER'?(privileged()||rmOverview()?'Developer Performance':'My Performance'):k==='dashboard'?'Dashboard':k.startsWith('r4-')?'Payment History':k==='daily-entry'?dailyEntryMenu():k.startsWith('team-')?'Team':k.startsWith('customers-')?'Customers':k.startsWith('continuity')?'Project Continuity':(k==='payment-overview'||k==='payment-leaderboard')?'Payment Analytics':k.startsWith('pay:')?'Payment Analytics':k==='directory'?'Developer & RM Directories':k==='users'||k==='reset'?'User Management':(k==='change'||k==='view-password')?'Change Password':k.startsWith('campaign')?'Campaign Management':(k.startsWith('weekly-')||k.startsWith('monthly-'))?'Campaign Performance Reports':k.startsWith('report')?'Weekly & Monthly Reports (legacy)':(k.startsWith('followup-'))?(me?.roles.includes('CUSTOMER')?'My Follow-ups':'Follow-up Monitoring'):k==='scoreboard'?(me?.roles.includes('CUSTOMER')?'My Performance Scoreboard':'Customer Scoreboard'):k.startsWith('lead')?(me?.roles.includes('CUSTOMER')?'My Leads':'Customer Leads'):k==='portal-links'?'Customer Login Linking':k==='my-services'?'My Services':k.startsWith('list:')||k.startsWith('project:')||k==='intake'?viewState.label:'';label=v116GroupFor(label,k);for(const b of $('menu').querySelectorAll('button[data-menu]')){if(b.dataset.menu===label)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}}
 const mobileLayout=matchMedia('(max-width:800px)');
 function syncMenuToggle(){
  const mobileOpen=document.body.classList.contains('mobile-menu-open');
@@ -4055,7 +4067,7 @@ async function renderV2Dashboard(){
  dashboardPreview=preview;
  if(renderedDashboardFrame)renderedDashboardFrame.dashboardSnapshot=null;
  renderedDashboardFrame=navCurrent;
- const root=$('dashboardBody');replaceTableContent(root);if(canOverview())root.append(el('h2',rmOverview()?'Assigned projects overview':'Business overview','v2-dashboard-heading'));if(!canOverview()){v2Quick(root);root.append(el('p','Your assigned work and permitted modules are available above.','muted'));navCurrent.dashboardSnapshot={content:root,revision:dashboardRevision,actor:me,ctx:accountView,mode:auditMode,day:istDate(),summaryReady:true,deadlineReady:true,resume:()=>{}};r3fWarmMenuViews(40);return;}dashboardTabs(root);const top=el('div','','v2-top ref-top da157 da1571-exact d-dashboard-top d-paypair da1573-overview-pair');const grid=el('div','','v2-kpis ref-kpis da157 da1571-exact d-kpis da1573-overview-kpis');const overview=el('div','','ref-overview');const extraGrid=el('div','','v2-kpis ref-extra-kpis');root.append(top,grid,overview,extraGrid);const frame=navCurrent,snapshot={content:top,revision:dashboardRevision,createdAt:Date.now(),actor:me,ctx:accountView,mode:auditMode,day:istDate(),summaryReady:false,deadlineReady:false,resume:null};frame.dashboardSnapshot=snapshot;const quick=el('details','','record ref-quick');quick.append(el('summary','Quick actions'));v2Quick(quick);root.append(quick);const actor=me,ctx=accountView,mode=auditMode;const inScope=()=>me===actor&&accountView===ctx&&auditMode===mode&&top.isConnected&&navCurrent===frame;
+ const root=$('dashboardBody');replaceTableContent(root);r7DashboardCard(root);if(canOverview())root.append(el('h2',rmOverview()?'Assigned projects overview':'Business overview','v2-dashboard-heading'));if(!canOverview()){v2Quick(root);root.append(el('p','Your assigned work and permitted modules are available above.','muted'));navCurrent.dashboardSnapshot={content:root,revision:dashboardRevision,actor:me,ctx:accountView,mode:auditMode,day:istDate(),summaryReady:true,deadlineReady:true,resume:()=>{}};r3fWarmMenuViews(40);return;}dashboardTabs(root);const top=el('div','','v2-top ref-top da157 da1571-exact d-dashboard-top d-paypair da1573-overview-pair');const grid=el('div','','v2-kpis ref-kpis da157 da1571-exact d-kpis da1573-overview-kpis');const overview=el('div','','ref-overview');const extraGrid=el('div','','v2-kpis ref-extra-kpis');root.append(top,grid,overview,extraGrid);const frame=navCurrent,snapshot={content:top,revision:dashboardRevision,createdAt:Date.now(),actor:me,ctx:accountView,mode:auditMode,day:istDate(),summaryReady:false,deadlineReady:false,resume:null};frame.dashboardSnapshot=snapshot;const quick=el('details','','record ref-quick');quick.append(el('summary','Quick actions'));v2Quick(quick);root.append(quick);const actor=me,ctx=accountView,mode=auditMode;const inScope=()=>me===actor&&accountView===ctx&&auditMode===mode&&top.isConnected&&navCurrent===frame;
  const current=()=>!preview.signal.aborted&&inScope()&&dashboardPreview===preview;const loading=el('div','Loading payment and project totals…','crm-placeholder');top.append(loading);overview.append(el('p','Loading campaigns…','crm-placeholder'));const slots=Array.from({length:6},()=>el('div','Loading…','crm-placeholder crm-kpi-placeholder'));grid.append(...slots.slice(0,4));extraGrid.append(...slots.slice(4));const put=(i,node)=>{
   if(i<4){
    node.classList.add('d-'+['gold','sapphire','mint','rose'][i],'da1573-kpi','da1573-tone-'+['gold','sky','mint','rose'][i]);
