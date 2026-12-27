@@ -546,6 +546,7 @@
       }, { capture: true, signal: controller.signal });
 
       const maybeReopenWs = (nextPos) => {
+        if (document.getElementById("v117ModuleChrome")) return;
         if (!returnToWs) return;
         if (nextPos !== null && wsReturnPos !== null && nextPos > wsReturnPos) return;
         returnToWs = false;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const js=fs.readFileSync('crm/crm.js','utf8'),panel=fs.readFileSync('crm/r4-payment-panel.js','utf8'),api=fs.readFileSync('api/crm.mjs','utf8'),html=fs.readFileSync('crm/index.html','utf8'),sql=fs.readFileSync('supabase/migrations/20261227100000_r6_wallet_advance_scope.sql','utf8');
-for(const asset of ['crm.js?v=workspace-116','r4-payment-panel.js?v=wallet-payment-115','crm-wallet-compact-v3.css?v=115'])assert.equal(html.split(asset).length-1,1);
+for(const asset of ['crm.js?v=workspace-117','r4-payment-panel.js?v=wallet-payment-115','crm-wallet-compact-v3.css?v=115'])assert.equal(html.split(asset).length-1,1);
 assert.match(js,/r6Wallet\('version'\)/);
 assert.match(js,/next.version===batch.version/);
 assert.match(js,/state.view==='scoped_payment'/);

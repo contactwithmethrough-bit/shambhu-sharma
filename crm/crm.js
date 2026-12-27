@@ -544,8 +544,9 @@ function writeBrowserFrame(frame,position,push=false){
  if(frame)frame.position=position;
 }
 function rememberFrame(frame,stack){navFrames.set(frame.id,{frame,stack:[...stack]});while(navFrames.size>120)navFrames.delete(navFrames.keys().next().value);}
-function syncNav(){syncMenu();syncAuditMode();const b=$('workspaceBack');b.hidden=!me||(!navStack.length&&!accountView);b.disabled=(pending&&!readNavigation)||b.hidden;$('royalContext').hidden=b.hidden;syncDock();}
+function syncNav(){syncMenu();syncAuditMode();v117Sync();const b=$('workspaceBack');b.hidden=!me||(!navStack.length&&!accountView&&!navCurrent?.v117Root);b.disabled=(pending&&!readNavigation)||b.hidden;$('royalContext').hidden=b.hidden;syncDock();}
 function resetNav(){
+ v117CloseWorkspace(false);v117Intent=null;
  clearTimeout(navBackTimer);navBackTimer=null;
  monthlyListState={month:'',status:'',search:'',offset:0};
  da89Clear();
@@ -567,18 +568,21 @@ function resetNav(){
  syncNav();
 }
 function navEnter(key,restore){
+ const v117Selection=v117Intent&&!v117Intent.consumed&&v117Intent.selection.scope===v116Workspace?v117Intent.selection:null;
+ if(v117Selection)v117Intent.consumed=true;
+ const v117Replace=!!v117Selection&&!navRestoring&&!!navCurrent?.v117Root;
  if(key!=='dashboard')stopDashboardPreview();
  if(!key.startsWith('lead-sheet:'))leadSummaryRequest?.abort();
  if(navCurrent?.key!==key){swStopPaymentReads?.();clearGlobal();}
  const content=$('workspaceContent');
  if(navCurrent?.key==='reset'&&key!=='reset'){target=null;$('resetForm').reset();}
- if(navCurrent?.key===key){navCurrent.restore=restore;syncNav();return;}
+ if(navCurrent?.key===key){navCurrent.restore=restore;if(v117Selection)navCurrent.v117Root=v117Selection;syncNav();return;}
  cancelRouteEntry();
  destroyTablePans();
  resetScrollFeedback();
  stopScrollRestore?.();
  let reused=null;
- if(!navRestoring&&navCurrent){
+ if(!navRestoring&&navCurrent&&!v117Replace){
   saveWorkspacePosition(navCurrent);
   const parent=(navReturning||navCurrent.key==='reset')?navStack.findLastIndex(x=>x.key===key):-1;
   if(parent>=0){reused=navStack[parent];navStack=navStack.slice(0,parent);}
@@ -587,8 +591,11 @@ function navEnter(key,restore){
   if(navStack.length>60)navStack.shift();
  }
  if(navRestoring&&navRestoreFrame){reused=navRestoreFrame;navRestoreFrame=null;}
- navCurrent=reused||{id:++navSequence,position:null,scroll:0};
+ const v117Position=v117Replace?navCurrent.position:null;
+ navCurrent=reused||{id:++navSequence,position:v117Position,scroll:0};
  Object.assign(navCurrent,{key,restore});
+ if(v117Selection)navCurrent.v117Root=v117Selection;
+ if(v117Replace&&v117Position!==null&&!navQueued){try{writeBrowserFrame(navCurrent,v117Position);rememberFrame(navCurrent,navStack);}catch{}}
  delete navCurrent.da111Alias;
  if(!navRestoring||key!=='dashboard')content.scrollTop=0;
  // Register a new screen immediately, before its data request finishes. This also
@@ -698,7 +705,10 @@ function drainBrowserNavigation(){
 }
 function requestWorkspaceBack(){
  if(!me||navBackTimer!==null||navQueued||navExpected)return;
+ if(v117CloseWorkspace())return;
+ if(!dockPanel.hidden){dockMore(false,true);return;}
  if(window.daR4Panel?.handleBack?.())return;
+ if(!pending&&v116Scope()&&(navCurrent?.v117Root||/^(workspace-module:|list:scoped_payment:)/.test(navCurrent?.key||''))){v117OpenWorkspace();return;}
  if(!navStack.length){if(accountView&&!pending)return run(navBack);return;}
  if(pending){
   // A browser traversal already in flight must win over a simultaneous native back event.
@@ -739,7 +749,7 @@ function show(id){if(auditMode&&['change','reset'].includes(id))throw Error('Aud
 function appendLoadedContent(root,content){root.append(content);queueTablesIn(content);}
 function el(tag,text,cls){const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;}
 function button(text,fn,readOnly=false){
- const b=el('button',text);b.type='button';
+ const b=el('button',text);b.type='button';b.v117Invoke=fn;
  if(/^(refresh|reload)\b/i.test(String(text??'').trim()))b.dataset.refresh='true';
  b.addEventListener('click',()=>{
   const parent=fn!==navBack&&/^Back(?:\s|$)/.test(text);
@@ -1210,6 +1220,7 @@ walletSoundSetting.onclick=e=>{try{localStorage.setItem('da-wallet-sounds',walle
 walletSoundSettingText();dockPanel.insertBefore(walletSoundSetting,$('logout'));
 function dockMore(open,restoreFocus=false){
  walletSoundSettingText();dockPanel.hidden=!open;
+ dockAccount.setAttribute('aria-controls',open?'dockAccountActions':'v117WorkspacePopup');
  dockAccount.setAttribute('aria-expanded',String(open));
  if(open)dockPanel.querySelector(r539DesktopActive?'button:not(#menuToggle):not([hidden]):not(:disabled)':'button:not([hidden]):not(:disabled)')?.focus();
  else if(restoreFocus&&!dockAccount.hidden)dockAccount.focus();
@@ -1224,7 +1235,7 @@ function syncDock(){
 }
 dockSearchButton.addEventListener('click',()=>{if(r539DesktopActive)dockMore(false);dockSearch(dockSearchButton.getAttribute('aria-expanded')!=='true',true);});
 dockAccount.addEventListener('pointerdown',()=>{if(me&&!me.mustChangePassword)r3fWarmMenuViews(0);},{passive:true});
-dockAccount.addEventListener('click',()=>{if(document.body.classList.contains('mobile-menu-open')){closeMobileMenu();return;}if(me&&!me.mustChangePassword)r3fWarmMenuViews(0);if(r539DesktopActive)dockSearch(false);dockMore(dockPanel.hidden);});
+dockAccount.addEventListener('click',()=>{if(!dockPanel.hidden){dockMore(false,true);return;}if(v117CloseWorkspace())return;if(me&&!me.mustChangePassword&&v116Scope()){r3fWarmMenuViews(0);v117OpenWorkspace();}else dockMore(dockPanel.hidden);});
 dockMobile.addEventListener('change',syncDock);
 r539DesktopMedia.addEventListener('change',syncDock);
 $('menuToggle').addEventListener('click',()=>{if(!r539DesktopActive)dockMore(false,true);});
@@ -3233,6 +3244,163 @@ const iconPaths={'ap2-search':'M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM17 17l5 5','
 function uiIcon(key,cls='v2-icon'){const box=el('span','',cls);box.setAttribute('aria-hidden','true');const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.65');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',iconPaths[key]||'M4 4h16v16H4z');svg.append(path);box.append(svg);return box;}
 // V116: navigation-only foundation. The original role-filtered buttons are
 // the authority for access and dispatch; modules do not create new API routes.
+// V117: view grouping over V116's role-authorized actions. No API or write changes.
+let v117Intent=null,v117Rendered=null,v117Popup=null;
+function v117Tabs(group,actions){
+ const allowed=new Set(group.items),used=new Set(),tabs=[];
+ const add=(name,entries)=>{
+  const cards=[];
+  for(const item of entries){
+   const [id,label,authority,view]=typeof item==='string'?[item,item,item,null]:item;
+   if(!allowed.has(authority))continue;
+   used.add(authority);
+   cards.push({id,label,authority,view});
+  }
+  if(cards.length)tabs.push({name,cards});
+ };
+ if(['Customers & Projects','Assigned Projects','My Services & Projects'].includes(group.name)){
+  add('Customers',['Active Customers','Customers','Customer Login Linking']);
+  add('Primary',['Primary projects','Monthly Primary Projects','Primary Project','Project Continuity']);
+  add('Major',['Major Projects','Major Project']);
+  add('Services',['My Services']);
+ }else if(group.name==='Campaign Management'){
+  add('Overview',[['all','Campaign Management','Campaign Management','all']]);
+  add('Meta Ads',[['meta','Meta Ads','Campaign Management','meta'],'Meta Ads Live Projects']);
+  add('Google Ads',[['google','Google Ads','Campaign Management','google'],'Google Ads Live Projects']);
+  add('Campaign Metrics',[['weekly','Weekly Reports','Campaign Performance Reports','weekly'],['monthly','Monthly Reports','Campaign Performance Reports','monthly'],'Weekly & Monthly Reports (legacy)']);
+  add('Campaign History',[['history','Campaign History','Campaign Management','history']]);
+  // Live campaigns was solely a chooser for the already authorized platform views.
+  if(allowed.has('Campaign Management'))used.add('Live campaigns');
+ }else if(['Leads Management','My Leads'].includes(group.name)){
+  add('Leads',['Customer Leads','My Leads']);
+  add('Scoreboard',['Customer Scoreboard','My Performance Scoreboard']);
+  add('Follow-up',['Follow-up Monitoring','My Follow-ups']);
+  add('Lead Entry',['Developer Lead Entry Monitoring','Daily Lead Entry']);
+ }else if(group.name==='Payments & Billing'){
+  add('Payment History',['Payment History']);add('Payment Analytics',['Payment Analytics']);
+ }else if(group.name==='Team Management'){
+  add('Team',['Team','Developer & RM Directories']);add('User Management',['User Management']);
+ }
+ for(const label of allowed)if(!used.has(label))add(label,[label]);
+ return tabs;
+}
+function v117Choose(name,tabName,cardId){
+ if(!v116Scope())return null;
+ const group=v116Workspace.groups.find(g=>g.name===name&&!g.direct);
+ if(!group||name==='Account & Settings')return null;
+ const tabs=v117Tabs(group,v116Workspace.actions);
+ const tab=tabs.find(t=>t.name===tabName)||tabs[0];
+ const card=tab?.cards.find(c=>c.id===cardId)||tab?.cards[0];
+ return card?{scope:v116Workspace,group,tab,card,tabs}:null;
+}
+async function v117Open(name,tabName,cardId){
+ const selection=v117Choose(name,tabName,cardId);
+ if(!selection)return;
+ const {scope,card}=selection,action=scope.actions.get(card.authority);
+ if(!action||action.disabled||typeof action.v117Invoke!=='function')return;
+ if(navCurrent?.v117Root?.scope===scope&&navCurrent.v117Root.group.name===name&&navCurrent.v117Root.card.id===card.id&&!navRestoring)return;
+ const intent={selection,consumed:false};
+ v117Intent=intent;
+ try{
+  // Same-scope retained records keep filters and DOM intact on module-tab revisits.
+  // The existing generation/day check rejects stale or cross-role snapshots.
+  const retained=[...da89Views.entries()].reverse().find(([frame,entry])=>
+   frame!==navCurrent&&frame.v117Root?.scope===scope&&frame.v117Root.group.name===name&&frame.v117Root.card.id===card.id&&da89Scope(entry));
+  if(retained&&!readNavigation?.signal.aborted){
+   const [frame,entry]=retained;
+   navEnter(frame.key,frame.restore);
+   if(da89RestoreCore(navCurrent,entry)){
+    navCurrent.da90ReadGeneration=frame.da90ReadGeneration;navCurrent.da89Controls=frame.da89Controls;
+    return;
+   }
+  }
+  if(card.view==='monthly')await openMonthlyReports(true);
+  else if(card.view==='weekly')await openWeeklyReports();
+  else if(card.view)await openCampaigns(card.view);
+  else await action.v117Invoke();
+ }finally{if(v117Intent===intent)v117Intent=null;}
+}
+function v117Select(event,selection,tab,card){
+ if(!v116Scope()||selection.scope!==v116Workspace||window.daR4Panel?.confirmLeaveDirty?.()===false)return;
+ if(navCurrent?.v117Root?.tab.name===tab&&navCurrent.v117Root.card.id===card)return;
+ walletSound(event,'expand');
+ const b=event.currentTarget;b.dataset.v116Group=selection.group.name;
+ // Do not route a physical click through a hidden duplicate launcher.
+ runRead(()=>v117Open(selection.group.name,tab,card),b);
+}
+function v117Sync(){
+ const host=$('v117ModuleChrome');
+ if(!host)return;
+ const selection=navCurrent?.v117Root;
+ const valid=v116Scope()&&selection?.scope===v116Workspace;
+ host.hidden=!valid;
+ $('workspaceContent').classList.toggle('v117-module-active',!!valid);
+ $('workspaceContent').classList.toggle('v117-campaign-active',!!valid&&selection.group.name==='Campaign Management');
+ if(!valid){v117Rendered=null;host.replaceChildren();return;}
+ if(v117Rendered===selection)return;
+ if(v117Rendered?.scope===selection.scope&&v117Rendered.group.name===selection.group.name&&v117Rendered.tab.name===selection.tab.name){
+  for(const b of host.querySelectorAll('.v117-deck > button'))b.setAttribute('aria-pressed',String(b.dataset.v117Card===selection.card.id));
+  v117Rendered=selection;return;
+ }
+ v117Rendered=selection;
+ const {group,tab,card,tabs}=selection;
+ const hero=el('h1',group.name,'v117-hero');hero.dataset.v116Tone=group.tone;
+ const strip=el('div','','v117-tabs');strip.setAttribute('aria-label',group.name+' sections');
+ for(const t of tabs){
+  const b=el('button',t.name);b.type='button';b.setAttribute('aria-pressed',String(t===tab));
+  b.addEventListener('click',e=>v117Select(e,selection,t.name,t.cards[0].id));strip.append(b);
+ }
+ const deck=el('div','','v117-deck');
+ if(tab.cards.length>1||group.name!=='Payments & Billing'){
+  for(const c of tab.cards){
+   const b=v116Card(c.label,v116ChildTone(c.authority,group.tone),e=>v117Select(e,selection,tab.name,c.id),navIcons[c.authority],false);
+   b.dataset.v117Card=c.id;b.setAttribute('aria-pressed',String(c===card));deck.append(b);
+  }
+ }
+ host.replaceChildren(hero,strip,deck);
+ // Horizontal navigation is kept in view without scrolling the whole page.
+ const current=strip.querySelector('[aria-pressed=true]');
+ if(current)strip.scrollLeft=Math.max(0,current.offsetLeft-strip.offsetLeft-(strip.clientWidth-current.offsetWidth)/2);
+}
+function v117CloseWorkspace(restore=true){
+ if(!v117Popup?.open)return false;
+ v117Popup.close();
+ if(restore&&!dockAccount.hidden)dockAccount.focus({preventScroll:true});
+ return true;
+}
+function v117OpenWorkspace(){
+ if(!v116Scope()||me.mustChangePassword)return;
+ if(v117CloseWorkspace())return;
+ if(window.daR4Panel?.confirmLeaveDirty?.()===false)return;
+ if(document.querySelector('dialog[open]'))return;
+ dockMore(false);dockSearch(false);closeMobileMenu();
+ if(!v117Popup){
+  v117Popup=el('dialog','','v117-workspace-popup');v117Popup.id='v117WorkspacePopup';
+  v117Popup.setAttribute('aria-labelledby','v117WorkspaceTitle');
+  v117Popup.addEventListener('cancel',e=>{e.preventDefault();v117CloseWorkspace();});
+  v117Popup.addEventListener('close',()=>{if(!v117Popup.open)dockAccount.setAttribute('aria-expanded',String(!dockPanel.hidden));});
+  v117Popup.addEventListener('click',e=>{if(e.target===v117Popup){const r=v117Popup.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)v117CloseWorkspace();}});
+  document.body.append(v117Popup);
+ }
+ const head=el('div','','v117-popup-head'),title=el('h2','Workspace');title.id='v117WorkspaceTitle';
+ const close=el('button','×');close.type='button';close.setAttribute('aria-label','Close workspace');close.onclick=()=>v117CloseWorkspace();
+ head.append(title,close);
+ const list=el('div','','v117-popup-list'),scope=v116Workspace;
+ for(const group of scope.groups){
+  const source=[...$('menu').querySelectorAll('button[data-menu]')].find(b=>b.dataset.menu===group.name);
+  if(!source||source.disabled)continue;
+  const b=v116Card(group.name,group.tone,()=>{
+   if(scope!==v116Workspace||!v116Scope()||source.disabled)return;
+   if(window.daR4Panel?.confirmLeaveDirty?.()===false)return;
+   v117CloseWorkspace(false);source.click();
+  });
+  if(source.getAttribute('aria-current')==='page')b.setAttribute('aria-current','page');
+  list.append(b);
+ }
+ v117Popup.replaceChildren(head,list);v117Popup.showModal();
+ dockAccount.setAttribute('aria-expanded','true');close.focus({preventScroll:true});
+}
+
 let v116Workspace=null;
 function v116Plan(labels,management,customer){
  const remaining=new Set(labels),groups=[];
@@ -3275,7 +3443,7 @@ function v116BuildWorkspace(){
  v116Workspace={actor:me,ctx:accountView,mode:auditMode,actions,groups};
  const buttons=groups.map(group=>{
   if(group.direct)return actions.get(group.items[0]);
-  const scope=v116Workspace;const b=readButton(group.name,()=>{if(scope===v116Workspace)v116Open(group.name);});v116Decorate(b,group.name);
+  const scope=v116Workspace;const b=readButton(group.name,()=>{if(scope===v116Workspace)return v116Open(group.name);});v116Decorate(b,group.name);
   b.dataset.v116Group=group.name;
   return b;
  });
@@ -3283,6 +3451,7 @@ function v116BuildWorkspace(){
 }
 function v116GroupFor(label,key){
  if(!v116Scope())return label;
+ if(typeof navCurrent!=='undefined'&&navCurrent?.v117Root?.scope===v116Workspace)return navCurrent.v117Root.group.name;
  if(key.startsWith('workspace-module:'))return key.slice('workspace-module:'.length);
  if(key==='customer-index'||key.startsWith('customer-v2:'))label='Active Customers';
  if(key.startsWith('subset:'))label='Primary projects';
@@ -3318,6 +3487,7 @@ function v116AccountUtilities(list,tone){
 }
 function v116Open(name){
  if(!v116Scope())return;
+ if(name!=='Account & Settings'&&typeof v117Open==='function')return v117Open(name);
  const group=v116Workspace.groups.find(g=>g.name===name&&!g.direct);
  if(!group)return;
  const scope=v116Workspace;
