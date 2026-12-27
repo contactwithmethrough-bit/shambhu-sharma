@@ -70,7 +70,7 @@ html:root body #workspaceContent #coreBody .sw-workspace .cp-dialog[open]:not(.s
 #daWorkspaceGlassHead {
   display: none;
 }
-html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu {
+html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu {
   position: fixed !important;
   inset: 0 !important;
   top: 0 !important;
@@ -98,7 +98,7 @@ html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu {
   transform-origin: 50% 18% !important;
   animation: daFxOneUiWsOpen 320ms cubic-bezier(0.22, 1.04, 0.32, 1) both !important;
 }
-html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1572.da1573.workspace-active.mobile-menu-open #menu {
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu {
   background: rgba(10, 15, 29, 0.78) !important;
 }
 @keyframes daFxOneUiWsOpen {
@@ -114,10 +114,10 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1572.da157
   }
 }
 /* Hide old small "Workspace" heading above our One UI big title */
-html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > :is(h2, h3, .eyebrow, .menu-head, .da-ws-label):not(#daWorkspaceGlassHead) {
+html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > :is(h2, h3, .eyebrow, .menu-head, .da-ws-label):not(#daWorkspaceGlassHead) {
   display: none !important;
 }
-html:root body.da1572.da1573.workspace-active.mobile-menu-open #daWorkspaceGlassHead {
+html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #daWorkspaceGlassHead {
   display: flex !important;
   align-items: flex-start;
   justify-content: space-between;
@@ -197,8 +197,8 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daGlassMenuHead 
 }
 
 /* ---------- One UI Grouped Cards (Solo / First / Mid / Last) ---------- */
-html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button:not([hidden]),
-html:root body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button:not([hidden]):not(#daGlassMenuClose) {
+html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button:not([hidden]),
+html:root body:where(.r539-desktop).da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button:not([hidden]):not(#daGlassMenuClose) {
   width: 100% !important;
   min-height: 56px !important;
   padding: 12px 16px !important;
@@ -216,44 +216,44 @@ html:root body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) > bu
   margin: 0 !important;
   flex-shrink: 0;
 }
-html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1572.da1573.workspace-active.mobile-menu-open #menu > button:not([hidden]),
-html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button:not([hidden]):not(#daGlassMenuClose) {
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button:not([hidden]),
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body:where(.r539-desktop).da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button:not([hidden]):not(#daGlassMenuClose) {
   background: rgba(255, 255, 255, 0.09) !important;
   border-bottom-color: rgba(255, 255, 255, 0.08) !important;
   color: #f8fafc !important;
 }
 /* Rounded ends & breathing gaps between grouped cards */
-html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-pos="solo"]:not([hidden]),
-html:root body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button[data-da-pos="solo"]:not([hidden]) {
+html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-pos="solo"]:not([hidden]),
+html:root body:where(.r539-desktop).da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button[data-da-pos="solo"]:not([hidden]) {
   border-radius: 26px !important;
   border-bottom: 0 !important;
   margin: 0 0 12px !important;
 }
-html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-pos="first"]:not([hidden]),
-html:root body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button[data-da-pos="first"]:not([hidden]) {
+html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-pos="first"]:not([hidden]),
+html:root body:where(.r539-desktop).da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button[data-da-pos="first"]:not([hidden]) {
   border-radius: 26px 26px 0 0 !important;
   margin-top: 0 !important;
 }
-html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-pos="last"]:not([hidden]),
-html:root body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button[data-da-pos="last"]:not([hidden]) {
+html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-pos="last"]:not([hidden]),
+html:root body:where(.r539-desktop).da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button[data-da-pos="last"]:not([hidden]) {
   border-radius: 0 0 26px 26px !important;
   border-bottom: 0 !important;
   margin-bottom: 12px !important;
 }
-html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[aria-current="page"],
-html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button.active {
+html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[aria-current="page"],
+html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button.active {
   background: rgba(99, 102, 241, 0.16) !important;
 }
-html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[aria-current="page"],
-html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1572.da1573.workspace-active.mobile-menu-open #menu > button.active {
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[aria-current="page"],
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button.active {
   background: rgba(99, 102, 241, 0.24) !important;
 }
 /* Hide scrollbar completely inside mobile Workspace glass menu */
-html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu {
+html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu {
   scrollbar-width: none !important;
   -ms-overflow-style: none !important;
 }
-html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu::-webkit-scrollbar {
+html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu::-webkit-scrollbar {
   display: none !important;
   width: 0 !important;
   height: 0 !important;
@@ -286,7 +286,7 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daWorkspaceSearc
   color: #f8fafc;
 }
 @media (max-width: 820px) {
-  html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu {
+  html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu {
     display: flex !important;
     flex-direction: column !important;
     gap: 0 !important;
@@ -296,7 +296,7 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daWorkspaceSearc
     padding: max(20px, env(safe-area-inset-top)) 18px max(80px, calc(env(safe-area-inset-bottom) + 60px)) !important;
     animation: daFxSwissIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
   }
-  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1572.da1573.workspace-active.mobile-menu-open #menu {
+  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu {
     background: #0c1018 !important;
   }
   @keyframes daFxSwissIn {
@@ -304,10 +304,10 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daWorkspaceSearc
     to   { opacity: 1;   transform: translate3d(0, 0, 0); }
   }
   /* Hide duplicate old small "Workspace" heading/text node above our big title */
-  html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > :not(#daWorkspaceGlassHead):not(button) {
+  html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > :not(#daWorkspaceGlassHead):not(button) {
     display: none !important;
   }
-  html:root body.da1572.da1573.workspace-active.mobile-menu-open #daWorkspaceGlassHead {
+  html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #daWorkspaceGlassHead {
     display: flex !important;
     flex-wrap: wrap !important;
     align-items: center !important;
@@ -317,7 +317,7 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daWorkspaceSearc
     margin-bottom: 4px !important;
     order: -10;
   }
-  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1572.da1573.workspace-active.mobile-menu-open #daWorkspaceGlassHead {
+  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #daWorkspaceGlassHead {
     border-bottom-color: rgba(255, 255, 255, 0.08) !important;
   }
   #daWorkspaceGlassHead .da-gm-title {
@@ -344,8 +344,8 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daWorkspaceSearc
     color: #f8fafc !important;
   }
   /* Crisp Swiss flat rows with razor-thin bottom hairlines */
-  html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button:not([hidden]),
-  html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-pos]:not([hidden]) {
+  html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button:not([hidden]),
+  html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-pos]:not([hidden]) {
     width: 100% !important;
     min-height: 48px !important;
     padding: 11px 4px !important;
@@ -363,13 +363,13 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daWorkspaceSearc
     margin: 0 !important;
     box-shadow: none !important;
   }
-  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1572.da1573.workspace-active.mobile-menu-open #menu > button:not([hidden]),
-  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-pos]:not([hidden]) {
+  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button:not([hidden]),
+  html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-pos]:not([hidden]) {
     border-bottom-color: rgba(255, 255, 255, 0.07) !important;
     color: #e5e7eb !important;
   }
-  html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[aria-current="page"],
-  html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button.active {
+  html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[aria-current="page"],
+  html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button.active {
     background: rgba(99, 102, 241, 0.08) !important;
     border-radius: 10px !important;
     border-bottom-color: transparent !important;
@@ -378,8 +378,8 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daWorkspaceSearc
     font-weight: 700 !important;
   }
   /* Small clean colored icons matching the Swiss dot palette (no big circles!) */
-  html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone] > svg:first-of-type,
-  html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone] > span:first-child:not(.r-label):not(.da-label) {
+  html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone] > svg:first-of-type,
+  html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone] > span:first-child:not(.r-label):not(.da-label) {
     width: 18px !important;
     height: 18px !important;
     min-width: 18px !important;
@@ -388,24 +388,24 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daWorkspaceSearc
     background: transparent !important;
     box-shadow: none !important;
   }
-  html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="green"]  > :is(svg:first-of-type, span:first-child:not(.r-label)),
-  html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="green"]  > svg:first-of-type * { color: #16a34a !important; stroke: #16a34a !important; }
-  html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="teal"]   > :is(svg:first-of-type, span:first-child:not(.r-label)),
-  html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="teal"]   > svg:first-of-type * { color: #0d9488 !important; stroke: #0d9488 !important; }
-  html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="blue"]   > :is(svg:first-of-type, span:first-child:not(.r-label)),
-  html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="blue"]   > svg:first-of-type * { color: #2563eb !important; stroke: #2563eb !important; }
-  html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="violet"] > :is(svg:first-of-type, span:first-child:not(.r-label)),
-  html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="violet"] > svg:first-of-type * { color: #7c3aed !important; stroke: #7c3aed !important; }
-  html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="orange"] > :is(svg:first-of-type, span:first-child:not(.r-label)),
-  html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="orange"] > svg:first-of-type * { color: #ea580c !important; stroke: #ea580c !important; }
-  html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="pink"]   > :is(svg:first-of-type, span:first-child:not(.r-label)),
-  html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="pink"]   > svg:first-of-type * { color: #db2777 !important; stroke: #db2777 !important; }
-  html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="amber"]  > :is(svg:first-of-type, span:first-child:not(.r-label)),
-  html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="amber"]  > svg:first-of-type * { color: #d97706 !important; stroke: #d97706 !important; }
-  html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="slate"]  > :is(svg:first-of-type, span:first-child:not(.r-label)),
-  html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="slate"]  > svg:first-of-type * { color: #64748b !important; stroke: #64748b !important; }
-  html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="red"]    > :is(svg:first-of-type, span:first-child:not(.r-label)),
-  html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="red"]    > svg:first-of-type * { color: #dc2626 !important; stroke: #dc2626 !important; }
+  html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="green"]  > :is(svg:first-of-type, span:first-child:not(.r-label)),
+  html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="green"]  > svg:first-of-type * { color: #16a34a !important; stroke: #16a34a !important; }
+  html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="teal"]   > :is(svg:first-of-type, span:first-child:not(.r-label)),
+  html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="teal"]   > svg:first-of-type * { color: #0d9488 !important; stroke: #0d9488 !important; }
+  html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="blue"]   > :is(svg:first-of-type, span:first-child:not(.r-label)),
+  html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="blue"]   > svg:first-of-type * { color: #2563eb !important; stroke: #2563eb !important; }
+  html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="violet"] > :is(svg:first-of-type, span:first-child:not(.r-label)),
+  html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="violet"] > svg:first-of-type * { color: #7c3aed !important; stroke: #7c3aed !important; }
+  html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="orange"] > :is(svg:first-of-type, span:first-child:not(.r-label)),
+  html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="orange"] > svg:first-of-type * { color: #ea580c !important; stroke: #ea580c !important; }
+  html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="pink"]   > :is(svg:first-of-type, span:first-child:not(.r-label)),
+  html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="pink"]   > svg:first-of-type * { color: #db2777 !important; stroke: #db2777 !important; }
+  html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="amber"]  > :is(svg:first-of-type, span:first-child:not(.r-label)),
+  html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="amber"]  > svg:first-of-type * { color: #d97706 !important; stroke: #d97706 !important; }
+  html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="slate"]  > :is(svg:first-of-type, span:first-child:not(.r-label)),
+  html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="slate"]  > svg:first-of-type * { color: #64748b !important; stroke: #64748b !important; }
+  html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="red"]    > :is(svg:first-of-type, span:first-child:not(.r-label)),
+  html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone="red"]    > svg:first-of-type * { color: #dc2626 !important; stroke: #dc2626 !important; }
 }
 
 /* ---------- Mobile-Only Approved Pattern 4: Clean Payment History + Status-Matched Customer Overview ---------- */
@@ -608,10 +608,10 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daWorkspaceSearc
 }
 
 /* Vibrant solid circular One UI colored icon badges */
-html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone] > svg:first-of-type,
-html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone] > span:first-child:not(.r-label):not(.da-label),
-html:root body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button[data-da-tone] > svg:first-of-type,
-html:root body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button[data-da-tone] > span:first-child:not(.r-label) {
+html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone] > svg:first-of-type,
+html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone] > span:first-child:not(.r-label):not(.da-label),
+html:root body:where(.r539-desktop).da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button[data-da-tone] > svg:first-of-type,
+html:root body:where(.r539-desktop).da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button[data-da-tone] > span:first-child:not(.r-label) {
   width: 34px !important;
   height: 34px !important;
   min-width: 34px !important;
@@ -625,31 +625,31 @@ html:root body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) > bu
   flex-shrink: 0 !important;
   box-shadow: 0 3px 8px -2px rgba(15, 23, 42, 0.22);
 }
-html:root body [data-da-tone="green"]  > svg:first-of-type,
-html:root body [data-da-tone="green"]  > span:first-child:not(.r-label) { background: linear-gradient(145deg, #34d399, #16a34a) !important; }
-html:root body [data-da-tone="teal"]   > svg:first-of-type,
-html:root body [data-da-tone="teal"]   > span:first-child:not(.r-label) { background: linear-gradient(145deg, #2dd4bf, #0d9488) !important; }
-html:root body [data-da-tone="blue"]   > svg:first-of-type,
-html:root body [data-da-tone="blue"]   > span:first-child:not(.r-label) { background: linear-gradient(145deg, #60a5fa, #2563eb) !important; }
-html:root body [data-da-tone="violet"] > svg:first-of-type,
-html:root body [data-da-tone="violet"] > span:first-child:not(.r-label) { background: linear-gradient(145deg, #a78bfa, #7c3aed) !important; }
-html:root body [data-da-tone="orange"] > svg:first-of-type,
-html:root body [data-da-tone="orange"] > span:first-child:not(.r-label) { background: linear-gradient(145deg, #fb923c, #ea580c) !important; }
-html:root body [data-da-tone="pink"]   > svg:first-of-type,
-html:root body [data-da-tone="pink"]   > span:first-child:not(.r-label) { background: linear-gradient(145deg, #f472b6, #db2777) !important; }
-html:root body [data-da-tone="amber"]  > svg:first-of-type,
-html:root body [data-da-tone="amber"]  > span:first-child:not(.r-label) { background: linear-gradient(145deg, #fbbf24, #d97706) !important; }
-html:root body [data-da-tone="slate"]  > svg:first-of-type,
-html:root body [data-da-tone="slate"]  > span:first-child:not(.r-label) { background: linear-gradient(145deg, #94a3b8, #475569) !important; }
-html:root body [data-da-tone="red"]    > svg:first-of-type,
-html:root body [data-da-tone="red"]    > span:first-child:not(.r-label) { background: linear-gradient(145deg, #f87171, #dc2626) !important; }
-html:root body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button[data-da-tone] > svg:first-of-type *,
-html:root body.da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone] > svg:first-of-type * {
+html:root body:where(.r539-desktop) [data-da-tone="green"]  > svg:first-of-type,
+html:root body:where(.r539-desktop) [data-da-tone="green"]  > span:first-child:not(.r-label) { background: linear-gradient(145deg, #34d399, #16a34a) !important; }
+html:root body:where(.r539-desktop) [data-da-tone="teal"]   > svg:first-of-type,
+html:root body:where(.r539-desktop) [data-da-tone="teal"]   > span:first-child:not(.r-label) { background: linear-gradient(145deg, #2dd4bf, #0d9488) !important; }
+html:root body:where(.r539-desktop) [data-da-tone="blue"]   > svg:first-of-type,
+html:root body:where(.r539-desktop) [data-da-tone="blue"]   > span:first-child:not(.r-label) { background: linear-gradient(145deg, #60a5fa, #2563eb) !important; }
+html:root body:where(.r539-desktop) [data-da-tone="violet"] > svg:first-of-type,
+html:root body:where(.r539-desktop) [data-da-tone="violet"] > span:first-child:not(.r-label) { background: linear-gradient(145deg, #a78bfa, #7c3aed) !important; }
+html:root body:where(.r539-desktop) [data-da-tone="orange"] > svg:first-of-type,
+html:root body:where(.r539-desktop) [data-da-tone="orange"] > span:first-child:not(.r-label) { background: linear-gradient(145deg, #fb923c, #ea580c) !important; }
+html:root body:where(.r539-desktop) [data-da-tone="pink"]   > svg:first-of-type,
+html:root body:where(.r539-desktop) [data-da-tone="pink"]   > span:first-child:not(.r-label) { background: linear-gradient(145deg, #f472b6, #db2777) !important; }
+html:root body:where(.r539-desktop) [data-da-tone="amber"]  > svg:first-of-type,
+html:root body:where(.r539-desktop) [data-da-tone="amber"]  > span:first-child:not(.r-label) { background: linear-gradient(145deg, #fbbf24, #d97706) !important; }
+html:root body:where(.r539-desktop) [data-da-tone="slate"]  > svg:first-of-type,
+html:root body:where(.r539-desktop) [data-da-tone="slate"]  > span:first-child:not(.r-label) { background: linear-gradient(145deg, #94a3b8, #475569) !important; }
+html:root body:where(.r539-desktop) [data-da-tone="red"]    > svg:first-of-type,
+html:root body:where(.r539-desktop) [data-da-tone="red"]    > span:first-child:not(.r-label) { background: linear-gradient(145deg, #f87171, #dc2626) !important; }
+html:root body:where(.r539-desktop).da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button[data-da-tone] > svg:first-of-type *,
+html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button[data-da-tone] > svg:first-of-type * {
   stroke: #ffffff !important;
 }
 
 /* ---------- 3b. Full-Screen One UI Liquid Glass `...` Menu (#dockAccountActions) ---------- */
-html:root body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) {
+html:root body:where(.r539-desktop).da1573 header.da1571-royal #dockAccountActions:not([hidden]) {
   position: fixed !important;
   inset: 0 !important;
   top: 0 !important;
@@ -677,7 +677,7 @@ html:root body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) {
   transform-origin: 88% 4.5% !important;
   animation: daFxOneUiMenuOpen 340ms cubic-bezier(0.22, 1.04, 0.32, 1) both !important;
 }
-html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) {
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body:where(.r539-desktop).da1573 header.da1571-royal #dockAccountActions:not([hidden]) {
   background: rgba(10, 15, 29, 0.68) !important;
 }
 @keyframes daFxOneUiMenuOpen {
@@ -746,8 +746,8 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daGlassMenuClose
 }
 
 /* Turn every existing option row into a clean One UI frosted glass card */
-html:root body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button:not([hidden]):not(#daGlassMenuClose),
-html:root body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) > .da-gm-row {
+html:root body:where(.r539-desktop).da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button:not([hidden]):not(#daGlassMenuClose),
+html:root body:where(.r539-desktop).da1573 header.da1571-royal #dockAccountActions:not([hidden]) > .da-gm-row {
   width: 100% !important;
   min-height: 54px !important;
   padding: 14px 18px !important;
@@ -763,28 +763,28 @@ html:root body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) > .d
   box-shadow: 0 6px 18px -12px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
   flex-shrink: 0;
 }
-html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button:not([hidden]):not(#daGlassMenuClose) {
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body:where(.r539-desktop).da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button:not([hidden]):not(#daGlassMenuClose) {
   background: rgba(255, 255, 255, 0.09) !important;
   border-color: rgba(255, 255, 255, 0.15) !important;
   color: #f8fafc !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
 }
-html:root body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) > #logout:not([hidden]) {
+html:root body:where(.r539-desktop).da1573 header.da1571-royal #dockAccountActions:not([hidden]) > #logout:not([hidden]) {
   margin-top: 8px !important;
   border-color: rgba(239, 68, 68, 0.30) !important;
   background: rgba(254, 226, 226, 0.78) !important;
   color: #b91c1c !important;
 }
-html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) > #logout:not([hidden]) {
+html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body:where(.r539-desktop).da1573 header.da1571-royal #dockAccountActions:not([hidden]) > #logout:not([hidden]) {
   background: rgba(239, 68, 68, 0.18) !important;
   border-color: rgba(248, 113, 113, 0.35) !important;
   color: #fecaca !important;
 }
-html:root body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) > #auditModeToggle[aria-pressed="true"] {
+html:root body:where(.r539-desktop).da1573 header.da1571-royal #dockAccountActions:not([hidden]) > #auditModeToggle[aria-pressed="true"] {
   background: rgba(99, 102, 241, 0.24) !important;
   border-color: rgba(129, 140, 248, 0.55) !important;
 }
-html:root body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) .r-label {
+html:root body:where(.r539-desktop).da1573 header.da1571-royal #dockAccountActions:not([hidden]) .r-label {
   display: inline !important;
   white-space: normal !important;
 }
@@ -1055,4 +1055,10 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daFxCheckBurst .
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* Mobile restores the existing anchored menu styles in crm-ui1577-contrast.css
+   and crm-ui1592-co-theme.css. No extra full-screen menu chrome on phones. */
+html:root body:not(.r539-desktop) :is(#daGlassMenuHead, #daWorkspaceGlassHead) {
+  display: none !important;
 }

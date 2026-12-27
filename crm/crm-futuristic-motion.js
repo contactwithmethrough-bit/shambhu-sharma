@@ -456,6 +456,8 @@
   }
 
   function enhanceGlassMenu() {
+    const controller = new AbortController();
+    const observers = [];
     const menu = document.getElementById("dockAccountActions");
     if (menu && !document.getElementById("daGlassMenuHead")) {
       const head = el("div");
@@ -495,6 +497,7 @@
         }
       });
       dockObs.observe(menu, { attributes: true, attributeFilter: ["hidden"], childList: true });
+      observers.push(dockObs);
       applyOneUiGrouping(menu, "daGlassMenuClose");
     }
 
@@ -517,6 +520,7 @@
         applyOneUiGrouping(wsMenu, "daWorkspaceGlassClose");
       });
       wsObs.observe(wsMenu, { childList: true });
+      observers.push(wsObs);
 
       // Remember that the user navigated from the full-screen Workspace menu
       wsMenu.addEventListener("click", (e) => {
@@ -539,7 +543,7 @@
           ? window.history.state.position
           : 0;
         wsSavedScroll = wsMenu.scrollTop || 0;
-      }, true);
+      }, { capture: true, signal: controller.signal });
 
       const maybeReopenWs = (nextPos) => {
         if (!returnToWs) return;
@@ -550,7 +554,7 @@
         const toggle = document.getElementById("menuToggle");
         if (toggle && !toggle.hidden) {
           setTimeout(() => {
-            if (!document.body.classList.contains("mobile-menu-open")) {
+            if (!controller.signal.aborted && !document.body.classList.contains("mobile-menu-open")) {
               toggle.click();
               requestAnimationFrame(() => { wsMenu.scrollTop = wsSavedScroll; });
             }
@@ -561,15 +565,50 @@
       window.addEventListener("popstate", (ev) => {
         const pos = (ev.state && typeof ev.state.position === "number") ? ev.state.position : 0;
         maybeReopenWs(pos);
-      });
+      }, { signal: controller.signal });
     }
+
+    // The desktop enhancement must not leak into the original phone popup
+    // when a device changes layout or the user signs out.
+    return () => {
+      controller.abort();
+      observers.forEach(observer => observer.disconnect());
+      document.getElementById("daGlassMenuHead")?.remove();
+      document.getElementById("daWorkspaceGlassHead")?.remove();
+      if (wsMenu) delete wsMenu.dataset.daFxWsObs;
+      for (const container of [menu, wsMenu]) {
+        if (!container) continue;
+        for (const btn of container.querySelectorAll(":scope > button")) {
+          if (btn.hasAttribute("data-da-tone") || btn.hasAttribute("data-da-pos")) {
+            delete btn.dataset.daTone;
+            delete btn.dataset.daPos;
+            btn.style.removeProperty("order");
+          }
+          btn.classList.remove("da-ws-filtered-out");
+        }
+      }
+    };
+  }
+
+  function syncDesktopGlassMenu() {
+    let dispose = null;
+    const sync = () => {
+      const desktop = document.body.classList.contains("r539-desktop");
+      if (desktop && !dispose) dispose = enhanceGlassMenu();
+      else if (!desktop && dispose) { dispose(); dispose = null; }
+    };
+    // crm.js is the single authority for desktop vs mobile device eligibility.
+    new MutationObserver(sync).observe(document.body, {
+      attributes: true, attributeFilter: ["class"]
+    });
+    sync();
   }
 
   function init() {
     ensureBurst();
     bindMessageObserver();
     enhanceDeadlineCard();
-    enhanceGlassMenu();
+    syncDesktopGlassMenu();
     tuneRefreshRate();
     initObservers();
     setInterval(tickClock, 1000);
