@@ -85,6 +85,7 @@ let readNavigation=null, interruptedFrame=null;
 let dashboardPreview=null, dashboardRevision=0, renderedDashboardFrame=null;
 let stopDashboardTabs=()=>{};
 const dashboardReads={
+ meeting_links:['list'],
  r7_support:['catalog','tickets','detail','notifications','counts','monitor','performance','campaign_metrics'],
  r6_wallet:['list','detail','version'],r6_advance:['list'],
  core:['options','list','detail','summary','directory','payment_log'],
@@ -3496,6 +3497,7 @@ function v116BuildWorkspace(){
 }
 function v116GroupFor(label,key){
  if(!v116Scope())return label;
+ if(key==='notification-messages'||key==='meeting-links')return 'Account & Settings';
  if(typeof navCurrent!=='undefined'&&navCurrent?.v117Root?.scope===v116Workspace)return navCurrent.v117Root.group.name;
  if(key.startsWith('workspace-module:'))return key.slice('workspace-module:'.length);
  if(key==='customer-index'||key.startsWith('customer-v2:'))label='Active Customers';
@@ -3514,7 +3516,30 @@ function v116Card(label,tone,fn,icon,eventSound=true){
 function v116ChildTone(label,fallback){
  return ({'Meta Ads Live Projects':'campaign','Google Ads Live Projects':'gold','Major Project':'indigo','Major Projects':'indigo','Project Continuity':'gold','Weekly & Monthly Reports (legacy)':'slate','Theme':'violet','Biometric Setup':'green','Audit Mode':'gold','Super Admin Mode':'gold','Sign out':'red'})[label]||fallback;
 }
+function canEditNotificationMessages(){
+ return canManageTeamSettings();
+}
+function canManageTeamSettings(){
+ return canOpenMeetingLinks()&&me.roles.some(role=>role==='ADMIN'||role==='SUPER_ADMIN');
+}
+function canOpenMeetingLinks(){
+ return v116Scope()&&!!me?.id&&!me.mustChangePassword&&!auditMode&&!accountView&&
+  me.roles.some(role=>['ADMIN','SUPER_ADMIN','RM','PRIMARY_DEV','MAJOR_DEV'].includes(role));
+}
+function openNotificationMessages(){
+ if(!canEditNotificationMessages())return;
+ const scope=v116Workspace,actorId=me.id;
+ const canEdit=()=>scope===v116Workspace&&canEditNotificationMessages()&&me.id===actorId&&navCurrent?.key==='notification-messages';
+ navEnter('notification-messages',openNotificationMessages);show('core');
+ replaceTableContent($('coreBody'),renderNotificationMessages(actorId,canEdit));
+}
 function v116AccountUtilities(list,tone){
+ if(canOpenMeetingLinks()){
+  list.append(v116Card('Meeting Link Management',tone,openMeetingLinks,'ui15-calendar'));
+ }
+ if(canEditNotificationMessages()){
+  list.append(v116Card('Notification Messages',tone,openNotificationMessages,'ui15-shield'));
+ }
  // Reuse the real More controls, including native biometric and theme UI.
  // Do not manufacture an audit action or copy a hidden/disabled control.
  for(const control of [...dockPanel.children]){

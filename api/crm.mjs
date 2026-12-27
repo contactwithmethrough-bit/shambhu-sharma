@@ -174,6 +174,12 @@ function client(c,fetcher) {
    if(data.message==='VERIFY_INTAKE_ADVANCE_FIRST')throw fail(403,'Verify the first advance before adding services or activating.');
    if(data.message==='LINKED_ADVANCE_REQUIRES_COORDINATED_CORRECTION')throw fail(409,'Allocated advance needs a coordinated correction. This is not available yet.');
    if(data.message==='ADVANCE_EXCEEDS_UNALLOCATED')throw fail(400,'Amount exceeds the unallocated verified advance.');
+   if(path.endsWith('/da_crm_meeting_links')){
+    if(data.code==='42501')throw fail(403,'Access denied');
+    if(data.code==='40001')throw fail(409,'This link changed or was archived. Refresh links and try again.');
+    if(['22023','22P02','23502','23514'].includes(data.code))throw fail(400,'Check the meeting link or recipients.');
+    throw fail(503,'Meeting links are unavailable. The staging setup is required.');
+   }
    if(path.endsWith('/da_crm_r7_support')){
     if(data.code==='42501')throw fail(403,'Access denied');
     if(data.code==='40001'||data.code==='23505')throw fail(409,'Ticket changed. Reopen the ticket and try again.');
@@ -413,6 +419,33 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     if(!me.roles?.includes('SUPER_ADMIN'))return reply(403,{error:'Audit Mode is restricted to Super Admin'});
     if(typeof b.enabled!=='boolean')return reply(400,{error:'Invalid mode'});
     return reply(200,{user:withAssignmentEmailFlag(await db.rpc('set_audit_mode',{p_hash,p_enabled:b.enabled}))});
+   }
+   if(b.action==='meeting_links'){
+    const admin=me.roles?.some(role=>role==='ADMIN'||role==='SUPER_ADMIN');
+    const staff=admin||me.roles?.some(role=>['RM','PRIMARY_DEV','MAJOR_DEV'].includes(role));
+    const op=b.op,d=b.data;
+    if(!staff||me.auditMode===true||b.targetId!==undefined||b.module!==undefined||(op!=='list'&&!admin))return reply(403,{error:'Access denied'});
+    const fields={list:[],save:['id','version','label','url'],archive:['id','version'],send:['id','version','audience','request_id','title','message','starts_at_ist']};
+    if(!Object.hasOwn(fields,op)||!d||typeof d!=='object'||Array.isArray(d)||Object.keys(d).some(key=>!fields[op].includes(key))||
+       (op!=='list'&&!uuid(d.id))||(op!=='list'&&(op!=='save'||Object.hasOwn(d,'version'))&&!validVersion(d.version)))return reply(400,{error:'Invalid meeting link request'});
+    if(op==='save'&&(typeof d.label!=='string'||!d.label.trim()||d.label.length>100||
+       typeof d.url!=='string'||d.url.length>1000||/[\s\\]/.test(d.url)||
+       !/^https:\/\/([a-z0-9-]+\.)*zoom\.us\/(j\/\d+|my\/[A-Za-z0-9._-]+)(\?[^\s#]+)?$/.test(d.url)))return reply(400,{error:'Enter a link name and valid HTTPS zoom.us join link'});
+    if(op==='send'){
+     if(!['rm','developer','both'].includes(d.audience)||!uuid(d.request_id))return reply(400,{error:'Choose a valid team'});
+     if(Object.hasOwn(d,'message')&&(typeof d.message!=='string'||d.message.length>500||/\u0000/.test(d.message)))return reply(400,{error:'Enter a meeting message of up to 500 characters'});
+     if(Object.hasOwn(d,'title')&&(typeof d.title!=='string'||d.title.length>100||/[\r\n\u0000]/.test(d.title)))return reply(400,{error:'Enter a single-line meeting title of up to 100 characters'});
+     const start=d.starts_at_ist;
+     if(start!==undefined&&start!==null){
+      if(typeof start!=='string'||!/^[1-9]\d{3}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(start))return reply(400,{error:'Enter a valid meeting date and time in IST'});
+      const time=new Date(start+'Z');
+      if(!Number.isFinite(time.getTime())||time.toISOString().slice(0,16)!==start)return reply(400,{error:'Enter a valid meeting date and time in IST'});
+     }
+     d.starts_at_ist=start??null;
+     d.title=(d.title??'').trim();
+     d.message=(d.message??'').trim();
+    }
+    return reply(200,{result:await db.rpc('meeting_links',{p_hash,p_action:op,p_data:d})});
    }
    // V118 — independently authorized support RPC. Never trust browser role or customer scope.
    if(b.action==='r7_support'){

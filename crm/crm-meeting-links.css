@@ -1,0 +1,110 @@
+.meeting-links {
+    display: grid;
+    gap: 16px;
+    min-inline-size: 0;
+    max-inline-size: 74rem;
+}
+
+.meeting-link-manager {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.meeting-link-card {
+    min-inline-size: 0;
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    border: 1px solid color-mix(in srgb, currentColor 23%, transparent);
+    background: color-mix(in srgb, currentColor 3%, transparent);
+    border-radius: 14px;
+    padding: clamp(12px, 2.5vw, 20px);
+    overflow-wrap: anywhere;
+}
+
+.meeting-link-card :is(h2, h3, p, form) { margin: 0; }
+
+.meeting-link-card :is(label, form) {
+    display: grid;
+    gap: 8px;
+    min-inline-size: 0;
+    max-inline-size: none;
+}
+
+.meeting-link-card :is(input[type='text'], input[type='url'], input[type='datetime-local'], select, textarea) {
+    min-inline-size: 0;
+    inline-size: 100%;
+    min-block-size: 44px;
+    box-sizing: border-box;
+}
+
+.meeting-link-card fieldset {
+    min-inline-size: 0;
+    display: grid;
+    gap: 4px;
+    border: 0;
+    margin: 0;
+    padding: 0;
+}
+
+.meeting-link-card legend { font-weight: 700; }
+
+.meeting-link-card .meeting-link-recipient {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-block-size: 44px;
+    margin: 0;
+    cursor: pointer;
+}
+
+.meeting-link-card input[type='radio'] {
+    appearance: auto;
+    inline-size: 18px;
+    block-size: 18px;
+    margin: 0;
+    padding: 0;
+    flex: 0 0 18px;
+}
+
+.meeting-link-actions,
+.meeting-link-heading,
+.meeting-link-inbox-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+}
+
+.meeting-link-heading,
+.meeting-link-inbox-row { justify-content: space-between; }
+
+.meeting-link-inbox-row {
+    padding-block-start: 10px;
+    border-block-start: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.meeting-link-card textarea { resize: vertical; }
+.meeting-link-inbox-with-message { display: grid; justify-items: start; }
+.meeting-link-card .meeting-link-message { margin-block-start: 6px; white-space: pre-wrap; }
+.meeting-link-inbox-with-message .meeting-link-join { padding-inline-start: 0; }
+
+.meeting-link-card :is(button, .meeting-link-join) { min-block-size: 44px; }
+.meeting-link-join { display: inline-flex; align-items: center; padding-inline: 8px; text-decoration: underline; }
+.meeting-link-feedback:empty { display: none; }
+
+.meeting-link-sent-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 12px;
+    align-items: start;
+}
+
+.meeting-link-sent-card .meeting-link-join { justify-self: start; padding-inline-start: 0; }
+.meeting-link-sent-grid:empty { display: none; }
+
+@media (max-width: 720px) {
+    .meeting-link-manager { grid-template-columns: minmax(0, 1fr); }
+}

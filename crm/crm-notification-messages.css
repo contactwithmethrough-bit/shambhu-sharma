@@ -1,0 +1,120 @@
+.notification-messages {
+    max-inline-size: 56rem;
+    margin-inline: auto;
+    min-inline-size: 0;
+}
+
+.notification-messages-group {
+    display: grid;
+    gap: 12px;
+    margin-block: 24px;
+}
+
+.notification-messages-group h2,
+.notification-message-status {
+    margin: 0;
+}
+
+.notification-message {
+    border: 1px solid currentColor;
+    border-color: color-mix(in srgb, currentColor 28%, transparent);
+    border-radius: 12px;
+    min-inline-size: 0;
+}
+
+.notification-message > summary {
+    padding: 12px 16px;
+    min-block-size: 44px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.notification-message > summary:focus-visible {
+    outline-offset: 2px;
+}
+
+.notification-message-meta,
+.notification-message-preview {
+    display: block;
+    margin-block-start: 4px;
+}
+
+.notification-message-meta {
+    font-size: .875rem;
+}
+
+.notification-message-form {
+    max-inline-size: none;
+    margin: 0;
+    display: grid;
+    gap: 12px;
+    padding: 0 16px 16px;
+}
+
+.notification-message-form input[type='text'],
+.notification-message-form textarea {
+    display: block;
+    inline-size: 100%;
+    max-inline-size: 100%;
+    box-sizing: border-box;
+}
+
+.notification-message-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+}
+
+.notification-message-actions button {
+    min-block-size: 44px;
+}
+
+.notification-message-delivery {
+    display: inline-block;
+    margin-inline-start: 8px;
+    border: 1px solid var(--notification-state-border);
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-size: .75rem;
+    font-weight: 700;
+    color: var(--notification-state-text);
+    background: var(--notification-state-bg);
+    --notification-state-border: #75b59e;
+    --notification-state-text: #064632;
+    --notification-state-bg: #d6f5e8;
+}
+
+.notification-message-delivery[data-enabled='false'] {
+    --notification-state-border: #9aa5bc;
+    --notification-state-text: #30394b;
+    --notification-state-bg: #e7eaf2;
+}
+
+.notification-messages .notification-message-toggle {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    min-block-size: 44px;
+    cursor: pointer;
+    margin: 0;
+}
+
+.notification-messages .notification-message-checkbox {
+    appearance: auto;
+    flex: 0 0 20px;
+    inline-size: 20px;
+    block-size: 20px;
+    margin: 0;
+    padding: 0;
+    accent-color: #7864d9;
+    cursor: pointer;
+}
+
+.notification-message-choice {
+    min-inline-size: 2rem;
+    font-weight: 700;
+}

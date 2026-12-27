@@ -129,6 +129,7 @@ async function r7Notifications(offset=0){
   const card=r7Card(page,n.title,n.due_on?'Due: '+n.due_on:stamp(n.created_at),n.read_at?'slate':'blue');
   card.append(el('p',n.body));
   const row=el('div','','actions');
+  if(n.body==='Open Meeting Link Management to join this Zoom meeting.'&&canOpenMeetingLinks())row.append(readButton('Open Meeting Link Management',openMeetingLinks));
   if(n.ticket_id)row.append(readButton('Open Ticket',()=>r7Ticket(n.ticket_id)));
   if(n.key.startsWith('pay:')&&!accountView)row.append(readButton('Payment History',()=>r7Role()==='ADMIN'||r7Role()==='RM'?v117Open('Payments & Billing','Payment History','Payment History'):openCore('scoped_payment','Payment History',null,true)));
   if(!n.read_at&&r7CanWrite())row.append(button('Mark as read',async()=>{await r7Api('mark_read',{key:n.key});await r7Notifications(offset);}));
