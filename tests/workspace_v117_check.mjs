@@ -69,7 +69,7 @@ n.v117Intent=null;n.navEnter('campaign:google:record',()=>{});
 assert.equal(n.navStack.length,2);assert.equal(n.navStack.at(-1).v117Root,second);assert.equal(n.navCurrent.v117Root,undefined);
 n.navRestoring=true;n.navRestoreFrame=n.navStack.at(-1);n.navCurrent=null;n.navEnter('campaigns:google',()=>{});
 assert.equal(n.navCurrent.v117Root,second);
-assert.ok(js.includes('v117CloseWorkspace())return'));assert.ok(js.includes('v117OpenWorkspace();return;'));
+assert.ok(js.includes('v117CloseWorkspace())return'));assert.ok(js.includes("navStack.findLast(f=>f.key==='dashboard')"));
 assert.equal(html.split('id="v117ModuleChrome"').length-1,1);
 assert.equal(html.split('crm-workspace-v117.css?v=117').length-1,1);
 assert.equal((css.match(/\{/g)||[]).length,(css.match(/\}/g)||[]).length);
