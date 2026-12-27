@@ -3374,6 +3374,35 @@ function v117Select(event,selection,tab,card){
  // Do not route a physical click through a hidden duplicate launcher.
  runRead(()=>v117Open(selection.group.name,tab,card),b);
 }
+// Reuse the Customer Details Wallet geometry and its native icon primitives.
+function v117WalletButton(label,tone,fn,icon,eventSound=true){
+ const b=v116Card(label,tone,fn,icon,eventSound);
+ b.classList.add('wallet-pass','wallet-ws-pass');
+ b.dataset.wsTone=({blue:'customer',campaign:'meta',green:'paid',violet:'partialPromise',red:'overdue'})[tone]||tone;
+ const row=el('span','','wallet-ws-title');
+ const [mark,name]=[...b.children];name.classList.add('wallet-ws-name');row.append(mark,name);
+ b.replaceChildren(row);return b;
+}
+function v117WalletGroups(deck){
+ const buttons=[...deck.children],selected=buttons.findIndex(b=>b.getAttribute('aria-pressed')==='true');
+ deck.dataset.walletMorph=selected<0?'merged':'selected';
+ for(const [i,b] of buttons.entries()){
+  const prev=i>0&&i!==selected&&i-1!==selected,next=i+1<buttons.length&&i!==selected&&i+1!==selected;
+  b.dataset.walletGroup=prev?(next?'middle':'end'):(next?'start':'single');b.dataset.walletGap=String(i>0&&!prev);
+ }
+}
+function v117ReviewHeroData(data,tab){
+ const hero=$('v117ModuleChrome')?.querySelector('.ap2-hero');if(!hero||!data)return;
+ const stats=hero.querySelector('.v117-hero-stats');if(!stats)return;
+ const count=n=>data.complete?String(n):'—';
+ const entries=tab==='Customers'?[['Active Customers',count(data.active.length)],['Total Customers',count(data.groups.length)]]:
+  tab==='Primary'?[['Total',count(data.primary.length)],['Monthly',count(data.monthly.length)],['Live',count(data.live.length)]]:
+  tab==='Major'?[['Total',count(data.major.length)],['Closed / Completed',count(data.major.filter(p=>(p.services||[]).some(x=>x.category==='MAJOR'&&['CLOSED','COMPLETED'].includes(x.state))).length)]]:
+  [['Continuing Projects',count(data.rows.filter(cpReviewActive).length)],['Paused Projects',count(data.rows.filter(p=>(p.services||[]).some(x=>x.state==='PAUSED')).length)]];
+ stats.replaceChildren();
+ for(const [label,value] of entries){const tile=el('div','','ap2-action v117-stat');tile.append(el('small',label),el('strong',value));stats.append(tile);}
+ stats.dataset.columns=String(entries.length);stats.hidden=false;
+}
 function v117Sync(){
  const host=$('v117ModuleChrome');
  if(!host)return;
@@ -3386,24 +3415,30 @@ function v117Sync(){
  if(v117Rendered===selection)return;
  if(v117Rendered?.scope===selection.scope&&v117Rendered.group.name===selection.group.name&&v117Rendered.tab.name===selection.tab.name){
   for(const b of host.querySelectorAll('.v117-deck > button'))b.setAttribute('aria-pressed',String(b.dataset.v117Card===selection.card.id));
+  const deck=host.querySelector('.v117-deck');if(deck)v117WalletGroups(deck);
   v117Rendered=selection;return;
  }
  v117Rendered=selection;
  const {group,tab,card,tabs}=selection;
- const hero=el('h1',group.name,'v117-hero');hero.dataset.v116Tone=group.tone;
- const strip=el('div','','v117-tabs');strip.setAttribute('aria-label',group.name+' sections');
+ host.dataset.ap2='1';
+ const hero=el('div','','sw-hero ap2-hero v117-shared-hero');hero.dataset.v116Tone=group.tone;if(group.name==='Customers & Projects')hero.classList.add('v117-review-hero');
+ const ident=ap2('div','identity'),avatar=ap2('span','avatar'),person=el('div','','sw-hero-identity ap2-person');
+ avatar.append(uiIcon(navIcons[group.name]||'▤','approved-icon'));person.append(el('h2',group.name,'ap2-person-name'),el('span',tab.name,'ap2-person-sub'));ident.append(avatar,person);hero.append(ident);
+ const stats=el('div','','ap2-hero-actions v117-hero-stats');stats.hidden=true;hero.append(stats);
+ const strip=el('div','','v117-tabs sw-sidebar ap2-navigation wallet-v5-project-tabs');strip.setAttribute('aria-label',group.name+' sections');
  for(const t of tabs){
-  const b=el('button',t.name);b.type='button';b.setAttribute('aria-pressed',String(t===tab));
+  const b=el('button',t.name,'sw-nav-button ap2-nav-item');b.type='button';b.setAttribute('aria-pressed',String(t===tab));b.setAttribute('aria-current',t===tab?'page':'false');b.classList.toggle('ap2-selected',t===tab);
   b.addEventListener('click',e=>v117Select(e,selection,t.name,t.cards[0].id));strip.append(b);
  }
- const deck=el('div','','v117-deck');
+ const deck=el('div','','v117-deck wallet-v3-deck wallet-ws-deck');
  if(!(group.name==='Customers & Projects'&&['Customers','Primary','Major','Monitoring'].includes(tab.name))&&(tab.cards.length>1||group.name!=='Payments & Billing')){
   for(const c of tab.cards){
-   const b=v116Card(c.label,v116ChildTone(c.authority,group.tone),e=>v117Select(e,selection,tab.name,c.id),navIcons[c.authority],false);
+   const b=v117WalletButton(c.label,v116ChildTone(c.authority,group.tone),e=>v117Select(e,selection,tab.name,c.id),navIcons[c.authority],false);
    b.dataset.v117Card=c.id;b.setAttribute('aria-pressed',String(c===card));deck.append(b);
   }
  }
- host.replaceChildren(hero,strip,deck);
+ v117WalletGroups(deck);host.replaceChildren(hero,strip,deck);
+ if(group.name==='Customers & Projects'&&cpReviewCache&&r3fValid(cpReviewCache.scope)&&cpReviewCache.generation===da90Generation)v117ReviewHeroData(cpReviewCache.data,tab.name);
  // Horizontal navigation is kept in view without scrolling the whole page.
  const current=strip.querySelector('[aria-pressed=true]');
  if(current)strip.scrollLeft=Math.max(0,current.offsetLeft-strip.offsetLeft-(strip.clientWidth-current.offsetWidth)/2);
@@ -3431,11 +3466,11 @@ function v117OpenWorkspace(){
  const head=el('div','','v117-popup-head'),title=el('h2','Workspace');title.id='v117WorkspaceTitle';
  const close=el('button','×');close.type='button';close.setAttribute('aria-label','Close workspace');close.onclick=()=>v117CloseWorkspace();
  head.append(title,close);
- const list=el('div','','v117-popup-list'),scope=v116Workspace;
+ const list=el('div','','v117-popup-list wallet-v3-deck wallet-ws-deck'),scope=v116Workspace;
  for(const group of scope.groups){
   const source=[...$('menu').querySelectorAll('button[data-menu]')].find(b=>b.dataset.menu===group.name);
   if(!source||source.disabled)continue;
-  const b=v116Card(group.name,group.tone,()=>{
+  const b=v117WalletButton(group.name,group.tone,()=>{
    if(scope!==v116Workspace||!v116Scope()||source.disabled)return;
    if(window.daR4Panel?.confirmLeaveDirty?.()===false)return;
    v117CloseWorkspace(false);source.click();
@@ -3443,7 +3478,7 @@ function v117OpenWorkspace(){
   if(source.getAttribute('aria-current')==='page')b.setAttribute('aria-current','page');
   list.append(b);
  }
- v117Popup.replaceChildren(head,list);v117Popup.showModal();
+ v117WalletGroups(list);v117Popup.replaceChildren(head,list);v117Popup.showModal();
  dockAccount.setAttribute('aria-expanded','true');close.focus({preventScroll:true});
 }
 
@@ -4248,9 +4283,10 @@ function cpReviewOpenProject(p,view,target='overview'){
   if(target!=='overview'&&navCurrent?.key==='project:'+view+'::'+p.id)$('coreBody').cpSelectTab?.(target,true);
  });
 }
+function cpReviewDisplayCode(p){const code=String(p.short_code||p.project_code||'');return /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.test(code)?'':code;}
 function cpReviewRow(p,view,detail='',target='overview',brands=true){
  const b=readButton('',()=>cpReviewOpenProject(p,view,target));b.className='cpr-row';
- const identity=el('span','','cpr-identity');identity.append(el('strong',p.customer?.business_name||p.customer?.display_name||p.project_code||'Project'),el('small',[p.customer?.display_name,p.project_code].filter(Boolean).join(' · ')));
+ const identity=el('span','','cpr-identity');identity.append(el('strong',p.customer?.business_name||p.customer?.display_name||cpReviewDisplayCode(p)||'Project'),el('small',[p.customer?.display_name,cpReviewDisplayCode(p)].filter(Boolean).join(' · ')));
  if(brands){
   const services=(p.services||[]).filter(s=>s.state!=='DISCONTINUED'),line=el('span','','cpr-services');
   for(const s of services){const part=el('span','','cpr-service'),brand=cpReviewBrand(s.label);if(brand)part.append(brand);part.append(el('span',s.label||s.category));line.append(part);}
@@ -4275,16 +4311,23 @@ function cpReviewTabs(state,redraw){
  }
  const sort=el('button','','cpr-pill cpr-sort');sort.type='button';sort.append(approvedIcon('arrow-down-wide-narrow'));sort.setAttribute('aria-label',state.sort==='asc'?'Shortest first; switch to longest':'Longest first; switch to shortest');sort.title=sort.getAttribute('aria-label');sort.onclick=()=>{state.sort=state.sort==='asc'?'desc':'asc';redraw();};bar.append(sort);return bar;
 }
+function cpReviewMountDeck(host,entries,initial,onSelect){
+ host.dataset.walletWsSelected=initial;
+ const deck=window.daR4Panel?.mountWorkspaceDeck?.(host,entries);
+ if(deck)host.addEventListener('click',e=>{if(e.target.closest('.wallet-ws-pass'))onSelect(host.dataset.walletWsSelected);});
+ return deck;
+}
 async function cpReviewOpen(tab='Customers',state={customers:'Active',band:'all',platform:'all',sort:'desc',monitor:'continuing'}){
  if(!canOverview())throw Error('Project overview is restricted.');
  const data=await r3fPrepare(cpReviewData),key='cp-review:'+tab;
  navEnter(key,()=>cpReviewOpen(tab,navCopy(state)));show('core');r3fReadyRead();
  const root=$('coreBody'),page=el('div','','cpr-page');replaceTableContent(root,page);
+ v117ReviewHeroData(data,tab);
  page.cpSearch=(q,result,valid)=>{
   if(!data.complete||!valid()||!canOverview())return false;
   const hits=data.rows.filter(p=>[p.customer?.display_name,p.customer?.business_name,p.customer?.mobile,p.project_code,...(p.services||[]).map(s=>s.label)].filter(Boolean).join(' ').toLowerCase().includes(q.toLowerCase()));
   result.replaceChildren();
-  for(const p of hits.slice(0,20)){const b=el('button','','search-result');b.type='button';b.append(el('strong',p.customer?.display_name||p.project_code),el('small',[p.customer?.business_name,p.project_code].filter(Boolean).join(' · '),'muted'));b.onclick=()=>{if(pending)return;clearGlobal();runRead(()=>cpReviewOpenProject(p,data.view));};result.append(b);}
+  for(const p of hits.slice(0,20)){const b=el('button','','search-result');b.type='button';b.append(el('strong',p.customer?.display_name||p.project_code),el('small',[p.customer?.business_name,cpReviewDisplayCode(p)].filter(Boolean).join(' · '),'muted'));b.onclick=()=>{if(pending)return;clearGlobal();runRead(()=>cpReviewOpenProject(p,data.view));};result.append(b);}
   if(!hits.length)result.append(el('p','No matching accessible projects.','muted'));
   if(hits.length>20)result.append(el('small','Showing first 20 matches. Refine your search.','muted'));
   return true;
@@ -4296,41 +4339,40 @@ async function cpReviewOpen(tab='Customers',state={customers:'Active',band:'all'
   page.replaceChildren();
   if(!data.complete)page.append(el('p','List limited to the first 2,000 authorized projects. Complete totals and longest-project ranking are unavailable.','muted'));
   if(tab==='Customers'){
-   page.append(cpReviewGrid([cpReviewMetric('Active Customers',total(data.active.length),()=>{state.customers='Active';redraw();},state.customers==='Active','cpr-green'),cpReviewMetric('Total Customers',total(data.groups.length),()=>{state.customers='Total';redraw();},state.customers==='Total')]));
-   const summary=cpReviewCard('Customer Summary','users-round');
-   summary.append(cpReviewGrid([cpReviewMetric('Active',total(data.active.length),null,false,'cpr-green'),cpReviewMetric('Inactive',total(data.groups.length-data.active.length))]));
-   const track=el('div','','cpr-track');const fill=el('div','','cpr-fill');fill.style.width=(data.groups.length?data.active.length/data.groups.length*100:0)+'%';fill.style.background='#48b49a';track.append(fill);if(data.complete)summary.append(track);page.append(summary);
-   const selected=state.customers==='Active'?data.active:data.groups;
-   const rows=selected.flatMap(g=>state.customers==='Active'?g.filter(cpReviewActive):g);
-   cpReviewList(page,state.customers==='Active'?'Active Customers':'Total Customers',rows,data.view,(p,v)=>cpReviewRow(p,v,cpReviewActive(p)?'Active':'Inactive'));
-   // Total Customers above counts project-linked identities, not login-only accounts.
-   page.append(el('p','Customer counts are unique project-linked identities.','muted'));
+   const host=el('div','','cpr-wallet-host'),entries=[];
+   page.append(host);
+   for(const [id,label,groups] of [['Active','Active Customers',data.active],['Total','Total Customers',data.groups]]){
+    const pane=el('div','','cpr-deck-content');host.append(pane);
+    const rows=groups.flatMap(g=>id==='Active'?g.filter(cpReviewActive):g);
+    cpReviewList(pane,label,rows,data.view,(p,v)=>cpReviewRow(p,v,cpReviewActive(p)?'Active':'Inactive'));
+    entries.push({id,title:label,tone:'customer',iconKey:'users-round',nodes:[pane]});
+   }
    const tools=el('div','','cpr-tools');
    if(superAdmin())tools.append(cpReviewAction('Customers',()=>openCustomersDirectory()));
    if(privileged())tools.append(cpReviewAction('Customer Login Linking',()=>openPortalLinks()));
    if(tools.childNodes.length)page.append(tools);
+   cpReviewMountDeck(host,entries,state.customers,id=>state.customers=id);
   }else if(tab==='Primary'){
-   const summary=cpReviewCard('Primary Projects','layers');
-   summary.append(cpReviewGrid([cpReviewMetric('Total',total(data.primary.length)),cpReviewMetric('Monthly',total(data.monthly.length)),cpReviewMetric('Live',total(data.live.length),null,false,'cpr-green')]));
-   const h=el('div','','cpr-head');h.append(el('h3','Project Continuity'),approvedIcon('clock'));summary.append(h);
+   const host=el('div','','cpr-wallet-host'),primary=el('div','','cpr-deck-content');page.append(host);host.append(primary);
+   const summary=cpReviewCard('Project Continuity','clock');
    const candidates=cpReviewFiltered(data.durations.filter(x=>cpReviewActive(x.p)),'all',state.platform,state.sort);
    const counts=cpReviewBands.map(b=>candidates.filter(x=>cpReviewBand(x.days)===b[0]).length),max=Math.max(1,...counts);
    for(const [i,b] of cpReviewBands.entries()){
     const row=el('button','','cpr-band');row.type='button';row.setAttribute('aria-pressed',String(state.band===b[0]));
-    const heading=el('span','','cpr-band-head');heading.append(el('span',b[1]),el('strong',total(counts[i])==null?'—':counts[i]+' projects'),el('span','✓','cpr-band-check'));
+    const heading=el('span','','cpr-band-head');heading.append(el('span',b[1]),el('strong',total(counts[i])==null?'—':counts[i]+(counts[i]===1?' project':' projects')),el('span','✓','cpr-band-check'));
     const track=el('span','','cpr-track'),fill=el('span','','cpr-fill');fill.style.width=(data.complete?counts[i]/max*100:0)+'%';fill.style.background=b[4];track.append(fill);row.append(heading,track);
     row.onclick=e=>{walletSound(e,'expand');state.band=state.band===b[0]?'all':b[0];redraw();};summary.append(row);
    }
    const unknown=candidates.filter(x=>x.days===null).length;
-   summary.append(el('p','Active projects · elapsed from recorded first project/campaign start · 30-day month bands. '+(unknown?unknown+' project(s) without a verified start date. ': '')+'Campaign LIVE days are separate.','muted'));page.append(summary);
+   summary.append(el('p','Recorded project start · 30-day months. '+(unknown?unknown+' start date(s) unavailable. ': '')+'LIVE days are separate.','muted'));primary.append(summary);
    const top=data.complete?cpReviewFiltered(data.durations,'all',state.platform,'desc').find(x=>x.days!==null&&cpReviewActive(x.p)):null;
-   if(top){const b=readButton('',()=>cpReviewOpenProject(top.p,data.view));b.className='cpr-longest';b.append(approvedIcon('award'));const details=el('span','','cpr-identity');details.append(el('small','Longest Continuing Project'),el('strong',cpReviewDuration(top.days)),el('small',[top.p.customer?.display_name,top.p.customer?.business_name].filter(Boolean).join(' · ')));b.append(details,approvedIcon('chevron-right'));page.append(b);}
-   page.append(cpReviewTabs(state,redraw));
+   if(top){const b=readButton('',()=>cpReviewOpenProject(top.p,data.view));b.className='cpr-longest';b.append(approvedIcon('award'));const details=el('span','','cpr-identity');details.append(el('small','Longest Continuing Project'),el('strong',cpReviewDuration(top.days)),el('small',[top.p.customer?.display_name,top.p.customer?.business_name].filter(Boolean).join(' · ')));b.append(details,approvedIcon('chevron-right'));primary.append(b);}
+   primary.append(cpReviewTabs(state,redraw));
    const matches=cpReviewFiltered(state.band==='all'?data.durations:data.durations.filter(x=>cpReviewActive(x.p)),state.band,state.platform,state.sort);
-   const list=cpReviewList(page,(state.band==='all'?'Primary Projects':cpReviewBands.find(b=>b[0]===state.band)?.[1]+' Projects')+' · '+(state.sort==='asc'?'Shortest first':'Longest first'),matches,data.view,(x,v)=>cpReviewRow(x.p,v,cpReviewDuration(x.days)));
+   const list=cpReviewList(primary,(state.band==='all'?'Primary Projects':cpReviewBands.find(b=>b[0]===state.band)?.[1]+' Projects')+' · '+(state.sort==='asc'?'Shortest first':'Longest first'),matches,data.view,(x,v)=>cpReviewRow(x.p,v,cpReviewDuration(x.days)));
    if(state.band!=='all'||state.platform!=='all'){const clear=el('button','Clear filter','cpr-more');clear.type='button';clear.onclick=()=>{state.band='all';state.platform='all';redraw();};list.prepend(clear);}
    // Existing recorded LIVE intervals remain available without a second module/page.
-   const detail=el('details','','cpr-card cpr-campaign-history');detail.append(el('summary','Campaign active duration'));
+   const detail=el('div','','cpr-deck-content cpr-campaign-history');
    const body=el('div','','cpr-history');const pick=el('div','','cpr-filters'),output=el('div','','cpr-list');body.append(pick,output);detail.append(body);
    let ticket=0;
    for(const [id,label] of Object.entries(continuityPlatforms)){
@@ -4340,14 +4382,19 @@ async function cpReviewOpen(tab='Customers',state={customers:'Active',band:'all'
      catch(e){if(seq===ticket&&r3fValid(scope)&&navCurrent===frame&&output.isConnected)output.replaceChildren(el('p',e.message||'History unavailable','muted'));}
     };pick.append(b);
    }
-   body.prepend(el('p','Recorded LIVE intervals only, platform-wise; paused intervals are excluded.','muted'));page.append(detail);
+   body.prepend(el('p','Recorded LIVE intervals only, platform-wise; paused intervals are excluded.','muted'));host.append(detail);
+   cpReviewMountDeck(host,[{id:'projects',title:'Primary Projects',tone:'customer',iconKey:'layers',nodes:[primary]},{id:'history',title:'Campaign active duration',tone:'customer',iconKey:'clock',nodes:[detail]}],state.primarySection??'projects',id=>state.primarySection=id);
   }else if(tab==='Major'){
-   const summary=cpReviewCard('Major Projects','briefcase-business');
-   const done=p=>{const s=(p.services||[]).filter(s=>s.category==='MAJOR');return s.length>0&&s.every(x=>x.state==='COMPLETED');};
-   summary.append(cpReviewGrid([cpReviewMetric('Total',total(data.major.length)),cpReviewMetric('Closed / Completed',total(data.major.filter(p=>(p.services||[]).some(s=>s.category==='MAJOR'&&['CLOSED','COMPLETED'].includes(s.state))).length),null,false,'cpr-green')]));page.append(summary);
-   cpReviewList(page,'Major Projects',data.major,data.view,(p,v)=>cpReviewRow(p,v,done(p)?'Completed':cpReviewActive(p)?'Active':p.state,'work'));
+   const host=el('div','','cpr-wallet-host'),entries=[];page.append(host);
+   const closed=p=>(p.services||[]).some(s=>s.category==='MAJOR'&&['CLOSED','COMPLETED'].includes(s.state));
+   for(const [id,label,rows] of [['all','Major Projects',data.major],['closed','Closed / Completed',data.major.filter(closed)]]){
+    const pane=el('div','','cpr-deck-content');host.append(pane);
+    cpReviewList(pane,label,rows,data.view,(p,v)=>cpReviewRow(p,v,(p.services||[]).filter(s=>s.category==='MAJOR').length>0&&(p.services||[]).filter(s=>s.category==='MAJOR').every(s=>s.state==='COMPLETED')?'Completed':cpReviewActive(p)?'Active':p.state,'work'));
+    entries.push({id,title:label,tone:'indigo',iconKey:'briefcase-business',nodes:[pane]});
+   }
+   cpReviewMountDeck(host,entries,state.majorSection??'all',id=>state.majorSection=id);
   }else{
-   const summary=cpReviewCard('Project Monitoring','chart-no-axes-combined');
+   const host=el('div','','cpr-wallet-host'),entries=[];page.append(host);
    const continuing=data.rows.filter(cpReviewActive),paused=data.rows.filter(p=>(p.services||[]).some(s=>s.state==='PAUSED'));
    // Only explicit renewal/deadline dates can support these categories.
    // Payment due dates and ticket deadlines are NOT project deadlines.
@@ -4358,10 +4405,13 @@ async function cpReviewOpen(tab='Customers',state={customers:'Active',band:'all'
    const explicitDelay=data.rows.some(p=>(p.services||[]).some(s=>Object.hasOwn(s,'work_due_on')&&Object.hasOwn(s,'work_status')));
    const options=[['renewal','Upcoming Renewals',renewRows,explicitRenew,'cpr-gold'],['continuing','Continuing Projects',continuing,true,'cpr-green'],['paused','Paused Projects',paused,true,'cpr-purple'],['delayed','Delayed Projects',delayed,explicitDelay,'cpr-red']];
    if(!options.some(x=>x[0]===state.monitor))state.monitor='continuing';
-   summary.append(cpReviewGrid(options.map(([id,name,rows,known,tone])=>cpReviewMetric(name,known?total(rows.length):null,()=>{state.monitor=id;redraw();},state.monitor===id,tone))));page.append(summary);
-   const selected=options.find(x=>x[0]===state.monitor);
-   if(!selected[3]){const card=cpReviewCard(selected[1],'clock');card.append(el('p','Verified project '+(state.monitor==='renewal'?'renewal dates':'work deadlines')+' are not available in the current project list. Payment due dates and support tickets are not substituted.','muted'));page.append(card);}
-   else cpReviewList(page,selected[1],selected[2],data.view,(p,v)=>cpReviewRow(p,v,state.monitor==='continuing'?'Active':state.monitor==='paused'?'Paused':'',state.monitor==='delayed'?'work':'overview'));
+   for(const [id,label,rows,known,tone] of options){
+    const pane=el('div','','cpr-deck-content');host.append(pane);
+    if(!known){const card=cpReviewCard(label,'clock');card.append(el('p','Verified project '+(id==='renewal'?'renewal dates':'work deadlines')+' are not available in the current project list.','muted'));pane.append(card);}
+    else cpReviewList(pane,label,rows,data.view,(p,v)=>cpReviewRow(p,v,id==='continuing'?'Active':id==='paused'?'Paused':'',id==='delayed'?'work':'overview'));
+    entries.push({id,title:label+' · '+(known&&data.complete?rows.length:'—'),tone:({renewal:'gold',continuing:'paid',paused:'partialPromise',delayed:'overdue'})[id],iconKey:({renewal:'calendar',continuing:'activity',paused:'pause',delayed:'clock'})[id],nodes:[pane]});
+   }
+   cpReviewMountDeck(host,entries,state.monitor,id=>state.monitor=id);
    page.append(cpReviewAction('Project Monitoring',()=>r7Monitor()));
   }
   $('workspaceContent').scrollTop=scroll;

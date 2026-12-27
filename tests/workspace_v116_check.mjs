@@ -92,7 +92,7 @@ assert.equal(utility.length,1);utility[0].click();assert.equal(calls.at(-1),'The
 assert.match(js,/source\.dataset\.v116Group\|\|/);
 assert.match(js,/readButton\('Payment History',\(\)=>openCore\('rm','Payment History',null,true\)\)/);
 assert.match(js,/readButton\('Payment History',\(\)=>openCore\('scoped_payment','Payment History',null,true\)\)/);
-assert.ok(js.includes("cpReviewMetric('Active Customers'")&&js.includes("cpReviewList(page,state.customers==='Active'?'Active Customers':'Total Customers'"));
+assert.ok(js.includes("['Active','Active Customers',data.active]")&&js.includes("['Total','Total Customers',data.groups]")&&js.includes("cpReviewMountDeck(host,entries,state.customers"));
 assert.match(js,/rows\.filter\(p=>p\.state==='OPERATIONAL'\)/);
 assert.match(js,/v116Workspace=null;readNavigation/);
 for(const asset of ['crm.js?v=workspace-119','crm-workspace-v116.css?v=116','crm-futuristic-motion.js?v=26-workspace','crm-wallet-compact-v3.css?v=115'])assert.equal(html.split(asset).length-1,1);
