@@ -178,7 +178,8 @@ function client(c,fetcher) {
     if(data.code==='42501')throw fail(403,'Access denied');
     if(data.code==='40001')throw fail(409,'This link changed or was archived. Refresh links and try again.');
     if(['22023','22P02','23502','23514'].includes(data.code))throw fail(400,'Check the meeting link or recipients.');
-    throw fail(503,'Meeting links are unavailable. The staging setup is required.');
+    if(['PGRST202','42883','42P01'].includes(data.code))throw fail(503,'Meeting links are unavailable until the CRM meeting setup is complete.');
+    throw fail(503,'Meeting links could not be loaded right now. Please try again.');
    }
    if(path.endsWith('/da_crm_r7_support')){
     if(data.code==='42501')throw fail(403,'Access denied');

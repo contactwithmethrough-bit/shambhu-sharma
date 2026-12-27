@@ -39,7 +39,7 @@ const notificationMessageCatalog = [
 function renderNotificationMessages(actorId, canEdit) {
     const page = el('section', '', 'v116-module notification-messages');
     const heading = el('h1', 'Notification Messages', 'v116-heading');
-    const help = el('p', 'Edit the message and choose On or Off for each alert. Draft settings are saved on this device and do not change live delivery.', 'muted');
+    const help = el('p', 'See who each alert is intended for. Message edits and On/Off settings are drafts saved on this device. Live delivery is managed separately.', 'muted');
     page.append(heading, help);
 
     for (const [groupName, messages] of notificationMessageCatalog) {
@@ -50,7 +50,23 @@ function renderNotificationMessages(actorId, canEdit) {
         }
         page.append(group);
     }
+    const meetings = el('section', '', 'notification-messages-group');
+    const meeting = el('article', '', 'notification-message notification-message-reference');
+    meeting.append(
+        el('strong', 'Zoom meeting link'),
+        el('span', 'When an Admin or Super Admin sends a saved link from Meeting Link Management.', 'notification-message-meta'),
+        notificationMessageRecipients('Admin and Super Admin, plus the selected RM Team, Developer Team, or both.'),
+        el('span', 'The meeting title and message are set when sending. The link is delivered through CRM Notifications once meeting setup is active.', 'notification-message-meta')
+    );
+    meetings.append(el('h2', 'Meetings'), meeting);
+    page.append(meetings);
     return page;
+}
+
+function notificationMessageRecipients(audience) {
+    const recipients = el('span', '', 'notification-message-recipients');
+    recipients.append(el('strong', 'Intended recipients'), el('span', audience));
+    return recipients;
 }
 
 function notificationMessageEditor(actorId, canEdit, id, situation, audience, defaultTitle, defaultMessage) {
@@ -74,7 +90,7 @@ function notificationMessageEditor(actorId, canEdit, id, situation, audience, de
         deliveryPreview,
         messagePreview,
         el('span', 'When: ' + situation, 'notification-message-meta'),
-        el('span', 'To: ' + audience, 'notification-message-meta')
+        notificationMessageRecipients(audience)
     );
     const form = el('form', '', 'notification-message-form');
     const title = el('input', '');
@@ -110,7 +126,7 @@ function notificationMessageEditor(actorId, canEdit, id, situation, audience, de
         deliveryChoice.textContent = delivery.checked ? 'On' : 'Off';
         status.textContent = 'Save draft to keep this setting.';
     });
-    deliveryLabel.append(el('span', 'Send this alert'), delivery, deliveryChoice);
+    deliveryLabel.append(el('span', 'Enable in this draft'), delivery, deliveryChoice);
 
     const titleLabel = el('label', 'Title');
     const bodyLabel = el('label', 'Message');
