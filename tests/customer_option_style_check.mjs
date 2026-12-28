@@ -15,7 +15,7 @@ assert.ok(style.includes('white-space:normal!important'));assert.ok(style.includ
 for(const rule of style.replace(/\/\*[\s\S]*?\*\//g,'').split('}').filter(x=>x.trim()))assert.ok(rule.split('{')[0].includes('.cw29-customer .wallet-ws-deck'),'No unscoped style');
 assert.ok(html.includes('115-customer-options-2'));assert.ok(html.includes('perf-10-customer-options-1'));
 class Node {
- constructor(tag='div'){this.tagName=tag.toUpperCase();this.children=[];this.dataset={};this.style={};this.attrs={};this.events={};this.className='';this.hidden=false;this.classList={contains:c=>this.className.split(' ').includes(c)};}
+ constructor(tag='div'){this.tagName=tag.toUpperCase();this.children=[];this.dataset={};this.style={};this.attrs={};this.events={};this.className='';this.hidden=false;this.isConnected=true;this.classList={contains:c=>this.className.split(' ').includes(c)};}
  detach(){if(this.parentNode){const a=this.parentNode.children;a.splice(a.indexOf(this),1);this.parentNode=null;}}
  append(...ns){for(const n of ns){n.detach();this.children.push(n);n.parentNode=this;}}
  prepend(n){n.detach();this.children.unshift(n);n.parentNode=this;}
@@ -25,8 +25,14 @@ class Node {
  setAttribute(k,v){this.attrs[k]=v;}
  getAttribute(k){return this.attrs[k];}
  addEventListener(k,v){this.events[k]=v;}
+ closest(){return null;}
+ getBoundingClientRect(){return {top:400,bottom:448};}
+ focus(o){this.focused=o;}
 }
-const context={window:{},document:{createElement:t=>new Node(t),createElementNS:(ns,t)=>new Node(t),createComment:()=>new Node('comment')},console};
+let visibleHost=null,seq=0;const scheduled=new Map(),viewport={scrollTop:100,getBoundingClientRect:()=>({top:0,bottom:800})};
+const context={window:{},document:{createElement:t=>new Node(t),createElementNS:(ns,t)=>new Node(t),createComment:()=>new Node('comment'),getElementById:()=>viewport,querySelector:q=>q.startsWith('#core:not')?visibleHost:null},console,
+ requestAnimationFrame:fn=>{scheduled.set(++seq,fn);return seq;},cancelAnimationFrame:id=>scheduled.delete(id)};
+const flush=()=>{for(const [k,fn] of [...scheduled]){scheduled.delete(k);fn();}};
 vm.runInNewContext(panel,context);
 const mount=context.window.daR4Panel.mountWorkspaceDeck;
 function exercise(ids,customer){
@@ -39,5 +45,35 @@ function exercise(ids,customer){
  deck.children.at(-1).events.click();assert.ok(sheet.hidden);assert.equal(deck.dataset.walletMorph,'merged');
 }
 exercise([0,1,2,3,4,5],true);exercise([0,1,2,4,5],true);exercise([0,1,2],true);exercise([0,1],false);
+function focusExercise(ids){
+ const host=new Node(),changed=[];const entries=ids.map(i=>{const n=new Node('section');host.append(n);return{id:'item-'+i,title:labels[i],tone:'customer',customerOption:keys[i],nodes:[n]};});
+ const opts={customer:true,onChange:k=>changed.push(k)};
+ const mountResult=mount(host,entries,opts),[deck,sheet]=host.children[0].children;
+ assert.equal(deck.dataset.customerFocus,'list');assert.ok(sheet.hidden);assert.equal(deck.children.filter(x=>!x.hidden).length,ids.length);
+ visibleHost=host;sheet.getBoundingClientRect=()=>({top:448,bottom:900});
+ for(const [i,entry] of entries.entries()){
+  viewport.scrollTop=100;deck.children[i].events.click();flush();
+  assert.equal(deck.dataset.customerFocus,'detail');assert.equal(deck.children.filter(x=>!x.hidden).length,1);
+  assert.equal(sheet.children.filter(x=>!x.hidden).length,1);assert.equal(sheet.children[i].children[0],entry.nodes[0]);
+  assert.equal(changed.at(-1),entry.customerOption);assert.equal(viewport.scrollTop,488);
+  assert.equal(deck.children[i].focused.preventScroll,true);
+  if(i%2)deck.children[i].events.click();else assert.equal(context.window.daR4Panel.handleCustomerFocusBack(),true);
+  flush();assert.equal(viewport.scrollTop,100);assert.equal(deck.dataset.customerFocus,'list');assert.ok(sheet.hidden);
+  assert.equal(changed.at(-1),null);assert.equal(deck.children.filter(x=>!x.hidden).length,ids.length);
+  assert.equal(context.window.daR4Panel.handleCustomerFocusBack(),false);
+ }
+ sheet.getBoundingClientRect=()=>({top:448,bottom:650});viewport.scrollTop=100;deck.children[0].events.click();flush();assert.equal(viewport.scrollTop,100);host._customerFocusClose(false);assert.equal(deck.dataset.customerFocus,'list');assert.equal(changed.at(-1),null);
+ host._walletWorkspaceRestore();assert.equal(host._customerFocusClose,undefined);assert.equal(host.children.length,ids.length);
+ const restored=mount(host,entries,{...opts,initial:keys[ids.at(-1)]});const [d,s]=host.children[0].children;
+ assert.equal(d.dataset.customerFocus,'detail');assert.equal(d.children.filter(b=>!b.hidden).length,1);assert.equal(s.children.at(-1).hidden,false);
+ host._walletWorkspaceRestore();visibleHost=null;assert.equal(context.window.daR4Panel.handleCustomerFocusBack(),false);
+}
+focusExercise([0,1,2,3,4,5]);focusExercise([0,1,2,4,5]);focusExercise([0,1,2]);
+assert.ok(js.includes('customer:true,initial:customerFocusFrame?.customerFocusOption'));
+assert.ok(js.includes("previous==='customer'&&name!=='customer'"));
+assert.equal(js.match(/handleCustomerFocusBack\?\.\(\)/g).length,2);
+assert.ok(style.includes('[data-customer-focus="detail"]>.wallet-ws-pass[data-customer-option][hidden]'));
+assert.ok(html.includes('115-customer-options-2-focus-1')&&html.includes('perf-10-customer-options-1-focus-1'));
+console.log('PASS: focus mode lists, semantic restore, role subsets, real node identity, selected toggle, Back consumption, no extra hidden rows, restored scroll, and normal deck unchanged.');
 console.log('PASS: stable semantic colors for role-dependent sections, solid CRM pictograms and preserved unrelated icon nodes, selection/collapse, grouped rows, theme/scoping and wrapping CSS contracts.');
 console.log('NOTE: simulated DOM/static CSS; live mobile and desktop rendering not verified.');

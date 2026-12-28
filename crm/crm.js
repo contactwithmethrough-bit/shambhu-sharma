@@ -779,6 +779,7 @@ async function navBack(){
  if(!me)return;
  const walletDialog=document.querySelector('dialog.wallet-v5-tools-dialog[open]');if(walletDialog){walletDismissTools(walletDialog);return;}
  if(window.daR4Panel?.handleBack?.())return;
+ if(window.daR4Panel?.handleCustomerFocusBack?.())return;
  if(window.daR4Panel?.confirmLeaveDirty?.()===false)return;
  if(!navStack.length){if(accountView)await exitAccountView();return;}
  const parent=navCurrent?.v117Root?(navStack.findLast(f=>f.key==='dashboard')||navStack.at(-1)):navStack.at(-1);
@@ -852,6 +853,7 @@ function requestWorkspaceBack(){
  if(!dockPanel.hidden){dockMore(false,true);return;}
  if(window.daR4Panel?.handleBack?.())return;
  if(!pending&&v116Scope()&&dockHeader.dataset.searchOpen==='true'){dockSearch(false,true);return;}
+ if(!pending&&window.daR4Panel?.handleCustomerFocusBack?.())return;
  if(!navStack.length){if(accountView&&!pending)return run(navBack);return;}
  if(pending){
   // A browser traversal already in flight must win over a simultaneous native back event.
@@ -2587,6 +2589,7 @@ function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p,ear
  function select(name,user=false){
   if(!panels.has(name))name='overview';
   const previous=active;
+  if(user&&previous==='customer'&&name!=='customer')contact._customerFocusClose?.(false);
   // R5 Level-Based Navigation: switching across the 7 tabs remains at Level 2 (no history push).
   active=name;cpRemember={key,tab:name};
   const curTheme=document.documentElement.dataset.da77Theme||'',nextPane=panels.get(name);
@@ -2614,7 +2617,11 @@ function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p,ear
  // Row 3: Tracking & notes
  add('overview','Overview',[overview]);
  const contact=el('div','','d-profile cw29-customer');contact.append(...[...profile.children]);
- window.daR4Panel?.mountWorkspaceDeck?.(contact,[...contact.children].filter(n=>n.matches('.r525-cust-card')).map((n,i)=>({id:'customer-'+i,title:n.querySelector('.d-title')?.textContent||'Customer',tone:'customer',customerOption:n.dataset.customerOption,icon:n.querySelector('.d-title svg')?.cloneNode(true),nodes:[n]})));
+ const customerFocusFrame=navCurrent;
+ window.daR4Panel?.mountWorkspaceDeck?.(contact,[...contact.children].filter(n=>n.matches('.r525-cust-card')).map((n,i)=>({id:'customer-'+i,title:n.querySelector('.d-title')?.textContent||'Customer',tone:'customer',customerOption:n.dataset.customerOption,icon:n.querySelector('.d-title svg')?.cloneNode(true),nodes:[n]})),{
+  customer:true,initial:customerFocusFrame?.customerFocusOption,
+  onChange:option=>{if(customerFocusFrame)customerFocusFrame.customerFocusOption=option;}
+ });
  add('customer','Customer',[contact]);
  if(payment)add('payments','Payments',[payment]);
  else{const payFallback=el('section','','dp-planner pv2');payFallback.id='paymentLedger';payFallback.append(el('div','','pv2-body'));add('payments','Payments',[payFallback]);}

@@ -910,3 +910,11 @@ html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#co
 html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#coreBody#coreBody .cw29-customer .wallet-ws-deck>.wallet-ws-pass[data-customer-option]:focus-visible {
  outline:2px solid var(--cu-selected)!important;outline-offset:2px!important;
 }
+
+/* Focus pilot: only Customer-tab selector rows; keep approved geometry and icons. */
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#coreBody#coreBody .cw29-customer .wallet-ws-deck[data-customer-focus="detail"]>.wallet-ws-pass[data-customer-option][hidden] {
+ display:none!important;
+}
+html:root body #workspaceContent#workspaceContent #coreBody#coreBody#coreBody#coreBody#coreBody .cw29-customer .wallet-ws-deck[data-customer-focus="detail"]>.wallet-ws-pass[data-customer-option][aria-pressed="true"] {
+ margin-top:0!important;
+}

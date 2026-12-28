@@ -2621,7 +2621,7 @@
     path.setAttribute('d',shapes[key]);path.setAttribute('fill-rule','evenodd');path.setAttribute('clip-rule','evenodd');path.setAttribute('fill','currentColor');path.setAttribute('stroke','none');svg.append(path);
     return svg;
   }
-  function mountWorkspaceDeck(hostNode, entries) {
+  function mountWorkspaceDeck(hostNode, entries, focusOptions = null) {
     if (!hostNode || !entries.length) return null;
     restoreWorkspaceDeck(hostNode);
     const valid = entries.filter(e => e.nodes?.some(Boolean));
@@ -2629,10 +2629,17 @@
     const deck = el('div','','wallet-ws-deck wallet-v3-deck'), sheet = el('div','','wallet-ws-sheet');
     const stack = el('div','','wallet-ws-stack');
     const uid = 'wallet-ws-'+(++walletWorkspaceSeq), moves = [], records = [];
-    const remembered=hostNode.dataset.walletWsSelected;
+    const customerFocus=focusOptions?.customer === true && valid.every(e=>e.customerOption);
+    const viewport=()=>document.getElementById('workspaceContent');
+    let returnScroll=null,positionFrame=0;
+    const remembered=customerFocus
+      ? (valid.find(e=>e.customerOption===focusOptions.initial)?.id||'')
+      : hostNode.dataset.walletWsSelected;
     // Fresh customer workspace: open the first available section. Explicit collapse survives a same-host refresh.
     let active=remembered===''?null:(valid.some(e=>e.id===remembered)?remembered:valid[0].id);
-    const pick = (id) => {
+    const pick = (id, user=false) => {
+      const wasActive=active;
+      if(customerFocus&&user&&id&&wasActive===null) returnScroll=viewport()?.scrollTop??null;
       active=valid.some(e=>e.id===id)?id:null;
       hostNode.dataset.walletWsSelected=active===null?'':active;
       sheet.hidden=active===null;
@@ -2641,8 +2648,43 @@
         button.setAttribute('aria-pressed',String(selected));
         button.setAttribute('aria-expanded',String(selected));
         pane.hidden=!selected;
+        if(customerFocus){
+          button.hidden=active!==null&&!selected;
+          button.setAttribute('aria-label',selected?entry.title+' — Back to customer options':entry.title);
+          button.title=selected?'Back to customer options':entry.title;
+        }
       }
       syncWalletGroups(deck);
+      if(customerFocus){
+        deck.dataset.customerFocus=active===null?'list':'detail';
+        if(user){
+          focusOptions.onChange?.(valid.find(e=>e.id===active)?.customerOption||null);
+          if(positionFrame)cancelAnimationFrame(positionFrame);
+          positionFrame=requestAnimationFrame(()=>{
+            positionFrame=0;
+            const v=viewport();
+            if(!v||!hostNode.isConnected||hostNode.closest('[hidden]'))return;
+            if(active!==null){
+              const target=records.find(r=>r.entry.id===active)?.button;
+              if(!target)return;
+              // Bring details up automatically once, below the fixed CRM controls.
+              const bounds=v.getBoundingClientRect();
+              const dock=document.querySelector('.da1571-royal .r-bar')?.getBoundingClientRect();
+              const safeTop=Math.max(bounds.top,dock?.bottom||bounds.top)+12;
+              const targetTop=target.getBoundingClientRect().top;
+              // Keep the hero visible when the selected details already fit.
+              if(targetTop<safeTop||sheet.getBoundingClientRect().bottom>bounds.bottom-12){
+                v.scrollTop+=targetTop-safeTop;
+              }
+              target.focus({preventScroll:true});
+            }else{
+              if(returnScroll!==null)v.scrollTop=returnScroll;
+              records.find(r=>r.entry.id===wasActive)?.button.focus({preventScroll:true});
+              returnScroll=null;
+            }
+          });
+        }
+      }
     };
     for (const [i,entry] of valid.entries()) {
       const button=el('button','','wallet-pass wallet-ws-pass');button.type='button';
@@ -2662,16 +2704,30 @@
         node.before(marker);moves.push({node,marker});pane.append(node);
         if(node.tagName==='DETAILS')node.open=true;
       }
-      button.addEventListener('click',()=>pick(active===entry.id?null:entry.id));
+      button.addEventListener('click',()=>pick(active===entry.id?null:entry.id,true));
       deck.append(button);sheet.append(pane);records.push({entry,button,pane,sub});
     }
     stack.append(deck,sheet);hostNode.prepend(stack);
     pick(active);
+    if(customerFocus){
+      hostNode._customerFocusClose=(user=true)=>{
+        if(active===null)return false;
+        pick(null,user);
+        if(!user){focusOptions.onChange?.(null);returnScroll=null;if(positionFrame)cancelAnimationFrame(positionFrame);positionFrame=0;}
+        return true;
+      };
+    }
     hostNode._walletWorkspaceRestore=()=>{
+      if(positionFrame)cancelAnimationFrame(positionFrame);
+      delete hostNode._customerFocusClose;
       for(const {node,marker} of moves){if(marker.parentNode)marker.replaceWith(node);}
       stack.remove();delete hostNode._walletWorkspaceRestore;
     };
     return {select:pick,update:(id,value)=>{const r=records.find(x=>x.entry.id===id);if(r)r.sub.textContent=value;}};
+  }
+  function handleCustomerFocusBack() {
+    const hostNode=document.querySelector('#core:not([hidden]) .cp-pane[data-cp-pane="customer"]:not([hidden]) .cw29-customer');
+    return hostNode?._customerFocusClose?.()===true;
   }
   function workspaceServiceTone(s) {
     const n=String(s.instance_label||s.label||s.short_code||'').toLowerCase();
@@ -4068,6 +4124,7 @@
     openUnifiedCorrections,
     openAccountsModal,
     handleBack,
+    handleCustomerFocusBack,
     handlePopstate,
     confirmLeaveDirty
   });
