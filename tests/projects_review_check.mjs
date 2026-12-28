@@ -29,15 +29,15 @@ assert.ok(!js.includes('replaceTableContent(root);r7DashboardCard(root)'));
 assert.ok(js.includes("r7CustomerBell(slot)"));
 assert.ok(js.includes("state.band=state.band===b[0]?'all':b[0]"));
 assert.ok(js.includes("page.cpSearch="));assert.ok(js.includes("slice(n,n+limit)"));
-assert.ok(js.includes("navStack.findLast(f=>f.key==='workspace-home'||f.key==='dashboard')"));
+assert.ok(js.includes('const parent=navStack.at(-1)'));
 assert.equal(html.match(/id="dockNotifications"/g)?.length,1);assert.equal(html.match(/crm-project-review\.css\?v=2/g)?.length,1);
 assert.equal((css.match(/\{/g)||[]).length,(css.match(/\}/g)||[]).length);
 for(const x of ['height:fit-content!important','min-height:0!important','backdrop-filter:blur(8px)','height:33px!important','border:1px solid transparent!important','visibility:hidden','scrollbar-width:none','height:4px'])assert.ok(css.includes(x),x);
 console.log('PASS: duration boundaries, unique project-linked identities, 1000 rows, combined platform/duration filters, cache invalidation, RM scope rejection, compact menu and review asset contracts.');
 
 const shared=fs.readFileSync('crm/crm-project-shared.css','utf8');
-assert.ok(html.includes('crm-project-shared.css?v=1'));assert.ok(js.includes("window.daR4Panel?.mountWorkspaceDeck?.(host,entries,{focus:true"));
-assert.ok(js.includes("wallet-v5-project-tabs"));assert.ok(js.includes("da-ws-grid"));assert.ok(js.includes("navEnter('workspace-home',v117OpenWorkspace)"));
+assert.ok(html.includes('crm-project-shared.css?v=1'));assert.ok(js.includes('host.replaceChildren(...selected.nodes)'));
+assert.ok(js.includes("da-ws-project-menu"));assert.ok(js.includes("da-ws-grid"));assert.ok(js.includes("navEnter('workspace-home',v117OpenWorkspace)"));
 assert.ok(shared.includes('min-height:192px!important'));assert.ok(shared.includes('min-height:48px!important'));assert.ok(shared.includes('height:33px!important'));
 assert.ok(shared.includes('dialog#v117WorkspacePopup#v117WorkspacePopup#v117WorkspacePopup[open]'));
 assert.equal((shared.match(/\{/g)||[]).length,(shared.match(/\}/g)||[]).length);
@@ -45,4 +45,4 @@ const codeStart=js.indexOf('function cpReviewDisplayCode('),codeEnd=js.indexOf('
 vm.runInContext(js.slice(codeStart,codeEnd),ctx);
 assert.equal(ctx.cpReviewDisplayCode({short_code:'DA-1003',project_code:'DA-12345678-abcd-abcd-abcd-123456789abc'}),'DA-1003');
 assert.equal(ctx.cpReviewDisplayCode({project_code:'DA-12345678-abcd-abcd-abcd-123456789abc'}),'');
-console.log('PASS: real shared Wallet renderer, module hero and pills, rounded popup grouping, short project code.');
+console.log('PASS: separate review pages, module hero, rounded popup grouping, short project code.');

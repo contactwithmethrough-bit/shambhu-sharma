@@ -52,62 +52,36 @@ const n=vm.createContext({
  v117Intent:null,v116Workspace:{},navCurrent:null,navStack:[],navRestoring:false,navReturning:false,navRestoreFrame:null,navSequence:0,navQueued:null,navPushRoot:false,navEpoch:1,
  stopDashboardPreview(){},leadSummaryRequest:null,swStopPaymentReads(){},clearGlobal(){},$:()=>({scrollTop:0,reset(){}}),
  cancelRouteEntry(){},destroyTablePans(){},resetScrollFeedback(){},stopScrollRestore:null,saveWorkspacePosition(){},syncNav(){},
- browserFrame:()=>({id:n.navCurrent?.id,position:n.navCurrent?.position??0,epoch:1}),
- writeBrowserFrame:(frame,position,push=false)=>{frame.position=position;historyCalls.push({position,push});},
+ browserFrame:()=>n.browser||null,
+ writeBrowserFrame:(frame,position,push=false)=>{frame.position=position;n.browser={id:frame.id,position,epoch:1};historyCalls.push({position,push});},
  rememberFrame(){},console
 });
 vm.runInContext(js.slice(navStart,navEnd),n);
-n.navEnter('dashboard',()=>{});n.navCurrent.position=0;
+n.navEnter('dashboard',()=>{});
+n.navEnter('workspace-home',()=>{});
+n.navEnter('workspace-module:Campaign Management',()=>{});
 const scope=n.v116Workspace;
 const first={scope,group:{name:'Campaign Management'},card:{id:'meta'}};
-n.v117Intent={selection:first,consumed:false};n.navEnter('campaigns:meta',()=>{});n.navCurrent.position=1;
-assert.equal(n.navStack.length,1);assert.equal(n.navCurrent.v117Root,first);
-const second={scope,group:{name:'Campaign Management'},card:{id:'google'}};
-n.v117Intent={selection:second,consumed:false};n.navEnter('campaigns:google',()=>{});
-assert.equal(n.navStack.length,1);assert.equal(n.navCurrent.position,1);assert.equal(historyCalls.at(-1).push,false);
-n.v117Intent=null;n.navEnter('campaign:google:record',()=>{});
-assert.equal(n.navStack.length,2);assert.equal(n.navStack.at(-1).v117Root,second);assert.equal(n.navCurrent.v117Root,undefined);
-n.navRestoring=true;n.navRestoreFrame=n.navStack.at(-1);n.navCurrent=null;n.navEnter('campaigns:google',()=>{});
-assert.equal(n.navCurrent.v117Root,second);
-n.navRestoring=false;n.navRestoreFrame=null;n.navCurrent=null;n.navStack=[];n.v117Intent=null;
-n.navEnter('dashboard',()=>{});n.navCurrent.position=0;
-n.navEnter('workspace-home',()=>{});n.navCurrent.position=1;
-n.v117Intent={selection:first,consumed:false};n.navEnter('campaigns:meta',()=>{});n.navCurrent.position=2;
-n.v117Intent={selection:second,consumed:false};n.navEnter('campaigns:google',()=>{});
-assert.equal(n.navStack.at(-1).key,'workspace-home');assert.equal(n.navCurrent.position,2);
-assert.equal(n.navStack.findLast(f=>f.key==='workspace-home'||f.key==='dashboard').key,'workspace-home');
-n.v117Intent=null;
-assert.ok(!js.includes('v117CloseWorkspace()'));assert.ok(js.includes("navStack.findLast(f=>f.key==='workspace-home'||f.key==='dashboard')"));
+n.v117Intent={selection:first,consumed:false};n.navEnter('campaigns:meta',()=>{});
+assert.equal(n.navStack.at(-1).key,'workspace-module:Campaign Management');assert.equal(n.navCurrent.v117Root,first);assert.equal(n.navCurrent.position,3);
+n.v117Intent=null;n.navEnter('campaign:meta:record',()=>{});
+assert.equal(n.navStack.at(-1).key,'campaigns:meta');
+n.navEnter('project:payment::1',()=>{});
+const root=n.navCurrent;root.wsLocal={tab:'menu'};
+n.navEnter(root.key,root.restore,false,true);const tab=n.navCurrent;tab.wsLocal={tab:'customer'};
+n.navEnter(root.key,root.restore,false,true);const detail=n.navCurrent;detail.wsLocal={tab:'customer',entry:'contact'};
+assert.notEqual(root.id,tab.id);assert.notEqual(tab.id,detail.id);assert.equal(n.navStack.at(-1),tab);assert.equal(n.navStack.at(-2),root);
+assert.equal(detail.position,tab.position+1);
+n.navRestoring=true;n.navRestoreFrame=tab;n.navCurrent=null;n.navEnter(tab.key,tab.restore);
+assert.equal(n.navCurrent,tab);assert.equal(n.navCurrent.wsLocal.tab,'customer');
+assert.ok(js.includes('const parent=navStack.at(-1)'));
 assert.equal(html.split('id="v117ModuleChrome"').length-1,1);
 assert.equal(html.split('crm-workspace-v117.css?v=117').length-1,1);
 assert.equal((css.match(/\{/g)||[]).length,(css.match(/\}/g)||[]).length);
 for(const token of ['overflow-x:auto','overflow-wrap:anywhere','min-height:50px','opacity:1','transform:none','margin-top:6px','prefers-reduced-motion'])assert.ok(css.includes(token),token);
-console.log('PASS: sibling replacement, detail history, restoring selection, single chrome and compact CSS contract.');
+console.log('PASS: independent route history, restoring selection, single chrome and compact CSS contract.');
 console.log('NOTE: simulated navigation/static layout; live browser, device rendering and deployment not executed.');
 
-// Route selection preserves all sibling options, groups their shapes and never hides the core.
-const routeCalls=[];
-const mkButton=id=>({dataset:{v117Card:id},attrs:{},hidden:false,setAttribute(k,v){this.attrs[k]=v;},getAttribute(k){return this.attrs[k];},querySelector(){return null;}});
-const db=[mkButton('meta'),mkButton('Meta Ads Live Projects'),mkButton('reports')],deck={dataset:{},children:db};
-context.$=id=>({querySelector:()=>deck});
-context.window={daR4Panel:{confirmLeaveDirty:()=>true,animateOptionSelection:n=>routeCalls.push('animate')}};
-context.walletSound=()=>{};
-context.runRead=(fn,b)=>routeCalls.push('dispatch');
-const selection={scope:context.v116Workspace,group:{name:'Campaign Management'},tab:{name:'Meta Ads',cards:db.map(b=>({id:b.dataset.v117Card}))},card:{id:'meta'}};
-context.navCurrent={v117Root:selection};
-context.v117PaintSelection(selection);
-assert.equal(db.filter(b=>!b.hidden).length,3);
-assert.equal(db[0].getAttribute('aria-pressed'),'true');
-assert.deepEqual(db.map(b=>b.dataset.walletGroup),['single','start','end']);
-context.v117Select({currentTarget:db[0]},selection,'Meta Ads','meta');
-assert.deepEqual(routeCalls,[],'same option requires no dispatch');
-context.v117Select({currentTarget:db[1]},selection,'Meta Ads','Meta Ads Live Projects');
-assert.deepEqual(routeCalls,['dispatch']);
-context.v117PaintSelection({...selection,card:{id:'Meta Ads Live Projects'}},true);
-assert.equal(db.filter(b=>!b.hidden).length,3);
-assert.equal(db[1].getAttribute('aria-pressed'),'true');
-assert.deepEqual(db.map(b=>b.dataset.walletGroup),['single','single','single']);
-assert.deepEqual(db.map(b=>b.dataset.walletGap),['false','true','true']);
-assert.deepEqual(routeCalls,['dispatch','animate']);
-assert.ok(!js.includes('v117FocusBack')&&!js.includes('v117-option-list'));
-console.log('PASS: all module options visible, grouped corners, no duplicate current-route dispatch, sibling dispatch and selection fade.');
+assert.ok(js.includes('host.replaceChildren(hero)'));
+assert.ok(js.includes("sidebar.hidden=name!=='menu'"));
+console.log('PASS: distinct module, tab and detail history; nearest-parent Back; no selection strip on leaf.');

@@ -16,7 +16,7 @@ assert.ok(style.includes('white-space:normal!important'));assert.ok(style.includ
 for(const rule of style.replace(/\/\*[\s\S]*?\*\//g,'').split('}').filter(x=>x.trim()))assert.ok(rule.split('{')[0].includes('.cw29-customer .wallet-ws-deck'),'No unscoped style');
 assert.ok(html.includes('115-customer-options-2'));assert.ok(html.includes('perf-10-customer-options-1'));
 class Node {
- constructor(tag='div'){this.tagName=tag.toUpperCase();this.children=[];this.dataset={};this.style={};this.attrs={};this.events={};this.className='';this.hidden=false;this.isConnected=true;this.classList={contains:c=>this.className.split(' ').includes(c)};}
+ constructor(tag='div'){this.tagName=tag.toUpperCase();this.children=[];this.dataset={};this.style={};this.attrs={};this.events={};this.className='';this.hidden=false;this.isConnected=true;this.classList={contains:c=>this.className.split(' ').includes(c),add:c=>{this.className+=' '+c;}};}
  detach(){if(this.parentNode){const a=this.parentNode.children;a.splice(a.indexOf(this),1);this.parentNode=null;}}
  append(...ns){for(const n of ns){n.detach();this.children.push(n);n.parentNode=this;}}
  prepend(n){n.detach();this.children.unshift(n);n.parentNode=this;}
@@ -132,3 +132,20 @@ console.log('PASS: shared grouped sections, real brand asset calls, opacity-only
 console.log('PASS: grouped selection, semantic restore, role subsets, real node identity, selected toggle, all options visible, manual-only scrolling on opening and closing short/long cards, and normal deck unchanged.');
 console.log('PASS: stable semantic colors for role-dependent sections, solid CRM pictograms and preserved unrelated icon nodes, selection/collapse, grouped rows, theme/scoping and wrapping CSS contracts.');
 console.log('NOTE: simulated DOM/static CSS; live mobile and desktop rendering not verified.');
+
+// Exercise the production page-mode branch as well as the retained fallback.
+let path=null;const opens=[];
+context.window.daR4Panel.configure({sectionNavigation:()=>({initial:path,open:(id,apply)=>{path=id;opens.push(id);apply();}})});
+const host=new Node(),parts=['Meta Ads','Website','Customer Payment History'].map((title,i)=>{const n=new Node('section');host.append(n);return {title,id:String(i),nodes:[n],iconKey:'layers',sub:'Details'};});
+mount(host,parts,{focus:true});
+let [menuPage,leafSheet]=host.children[0].children;
+assert.equal(menuPage.hidden,false);assert.equal(leafSheet.hidden,true);
+const rows=menuPage.children[0].children.flatMap(g=>g.children);
+assert.equal(rows.length,3);assert.equal(rows[0].children[0].dataset.optionBrand,'meta');
+rows[1].events.click();
+assert.equal(path,'1');assert.equal(menuPage.hidden,true);assert.equal(leafSheet.hidden,false);assert.equal(leafSheet.children.filter(n=>!n.hidden).length,1);assert.equal(leafSheet.children[1].children[0],parts[1].nodes[0]);
+host._walletWorkspaceRestore();mount(host,parts,{focus:true});[menuPage,leafSheet]=host.children[0].children;
+assert.equal(menuPage.hidden,true);assert.equal(leafSheet.children[1].hidden,false);
+host._walletWorkspaceRestore();path=null;mount(host,parts,{focus:true});[menuPage,leafSheet]=host.children[0].children;
+assert.equal(menuPage.hidden,false);assert.equal(leafSheet.hidden,true);assert.deepEqual(opens,['1']);
+console.log('PASS: production page menu, brand contrast hook, leaf-only content and restored menu/leaf.');

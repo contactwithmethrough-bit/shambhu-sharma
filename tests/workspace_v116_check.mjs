@@ -6,7 +6,7 @@ const html=fs.readFileSync('crm/index.html','utf8');
 const css=fs.readFileSync('crm/crm-workspace-v116.css','utf8');
 const slice=(a,b)=>{const i=js.indexOf(a),j=js.indexOf(b,i);assert.ok(i>=0&&j>i,a);return js.slice(i,j);};
 class Element {
- constructor(tag,text='',cls=''){this.tagName=tag.toUpperCase();this.textContent=text;this.className=cls;this.dataset={};this.children=[];this.attrs={};this.events={};}
+ constructor(tag,text='',cls=''){this.tagName=tag.toUpperCase();this.textContent=text;this.className=cls;this.dataset={};this.children=[];this.attrs={};this.events={};this.classList={add:(c)=>{this.className+=" "+c;}};}
  append(...children){this.children.push(...children);}
  replaceChildren(...children){this.children=children;}
  setAttribute(k,v){this.attrs[k]=v;}
@@ -26,8 +26,9 @@ const sandbox=vm.createContext({console,menu,coreBody,dockPanel,navIcons:{},r539
  navEnter:(key,restore)=>{sandbox.navCurrent={key,restore};},show(){},replaceTableContent:(root,...nodes)=>root.replaceChildren(...nodes),
  openCustomerIndex:()=>calls.push('Active Customers'),openProjectSubset:()=>calls.push('Primary projects'),openLiveCampaignOverview:()=>calls.push('Live campaigns'),
  canOverview:()=>sandbox.me.roles.some(r=>['SUPER_ADMIN','ADMIN','RM'].includes(r)),walletSoundSetting:null});
-const make=(text,fn)=>{const b=new Element('button',text);b.addEventListener('click',fn);return b;};
-sandbox.readButton=make;
+const make=(text,fn)=>{const b=new Element('button',text);b.v117Invoke=fn;b.addEventListener('click',fn);return b;};
+sandbox.readButton=make;sandbox.window={daR4Panel:{optionBadge:()=>new Element("span")}};sandbox.wsOpenMyProfile=()=>calls.push("My profile");sandbox.v117Open=(name,tab,card)=>{const chosen=vm.runInContext("v116Workspace",sandbox);const group=chosen.groups.find(g=>g.name===name);const t=sandbox.v117Tabs(group,chosen.actions).find(t=>t.name===tab);return chosen.actions.get(t.cards.find(x=>x.id===card).authority).v117Invoke();};
+vm.runInContext(slice("function v117Tabs(","function v117Choose("),sandbox);
 vm.runInContext(slice('let v116Workspace=null;', 'function syncMenu()'),sandbox);
 const base=['Dashboard','Change Password'];
 const money=['Payment History','Payment Analytics'];
@@ -64,18 +65,24 @@ for(const [role,labels,count] of cases){
   const top=menu.children.find(b=>b.dataset.menu===group.name);
   top.click();
   assert.equal(sandbox.navCurrent.key,'workspace-module:'+group.name);
-  const deck=coreBody.children[0].children[1];
-  assert.equal(deck.children.length,group.items.length);
-  for(const [i,label] of group.items.entries()){
-   const before=calls.length;deck.children[i].click();
-   assert.equal(calls.length,before+1);
-   assert.equal(calls.at(-1),label);
+  const rows=coreBody.children[0].children[1].children.flatMap(g=>g.children);
+  if(group.name==='Account & Settings'){assert.ok(rows.length>=1);continue;}
+  const tabs=sandbox.v117Tabs(group,vm.runInContext('v116Workspace.actions',sandbox));
+  assert.equal(rows.length,tabs.length);
+  for(const [i,t] of tabs.entries()){
+   top.click();const row=coreBody.children[0].children[1].children.flatMap(g=>g.children)[i];const before=calls.length;row.click();
+   if(t.cards.length>1&&!(group.name==='Customers & Projects'&&['Customers','Primary','Major','Monitoring'].includes(t.name))){
+    assert.equal(sandbox.navCurrent.key,'workspace-module:'+group.name+':'+t.name);
+    const items=coreBody.children[0].children[1].children.flatMap(g=>g.children);
+    assert.equal(items.length,t.cards.length);
+    items[0].click();assert.equal(calls.at(-1),t.cards[0].authority);
+   }else{assert.equal(calls.length,before+1);assert.equal(calls.at(-1),t.cards[0].authority);}
   }
  }
  console.log('PASS:',role,count,'workspace groups, original dispatch and scope');
 }
 // Stale cards cannot be replayed in another signed-in account.
-const stale=coreBody.children[0].children[1].children[0],before=calls.length;
+sandbox.v116Open("My Leads");const stale=coreBody.children[0].children[1].children[0].children[0],before=calls.length;
 sandbox.me={roles:['CUSTOMER']};stale.click();assert.equal(calls.length,before);
 sandbox.me={roles:['SUPER_ADMIN']};sandbox.auditMode=true;
 menu.replaceChildren(make('Dashboard',()=>{}),make('Payment History',()=>{}));
@@ -87,7 +94,7 @@ sandbox.v116Open('Account & Settings');assert.equal(coreBody.children[0].childre
 const theme=make('◐Theme',()=>calls.push('Theme'));theme.className='da77-theme';
 const audit=make('Audit Mode',()=>calls.push('Audit Mode'));audit.hidden=true;
 dockPanel.replaceChildren(theme,audit);sandbox.v116Open('Account & Settings');
-const utility=coreBody.children[0].children[1].children;
+const utility=coreBody.children[0].children[1].children.flatMap(g=>g.children);
 assert.equal(utility.length,1);utility[0].click();assert.equal(calls.at(-1),'Theme');
 assert.match(js,/source\.dataset\.v116Group\|\|/);
 assert.match(js,/readButton\('Payment History',\(\)=>openCore\('rm','Payment History',null,true\)\)/);

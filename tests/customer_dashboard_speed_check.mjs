@@ -29,22 +29,13 @@ ctx.da90Generation++;ctx.readProjectPages=async()=>({rows:[{...rows[0],assignmen
 await assert.rejects(ctx.cpReviewData(),/Assigned project scope/);
 
 vm.runInContext(slice('function cpReviewMountDeck(','async function cpReviewOpen('),ctx);
-ctx.window={daR4Panel:{mountWorkspaceDeck:(host,entries,opts)=>{selector=host;host.select=opts.onChange;return {};}}};
-const host=()=>({dataset:{},isConnected:true,addEventListener:(n,fn)=>{selector.click=fn;}});
-let active=0,total=0,last;
-const entries=[{id:'Active',load:()=>active++},{id:'Total',load:()=>total++}];
-let h=host();ctx.cpReviewMountDeck(h,entries,'',id=>last=id);
-assert.equal(active+total,0,'Collapsed options render no rows');
-const pick=id=>{h.dataset.walletWsSelected=id;h.select(id);};
-pick('Active');assert.equal(last,'Active');assert.equal(active,1);assert.equal(total,0);
-pick('');pick('Active');assert.equal(active,1);
-pick('Total');assert.equal(total,1);pick('Total');assert.equal(total,1);
-h=host();ctx.cpReviewMountDeck(h,entries,'Active',()=>{});assert.equal(active,2);
-valid=false;pick('Total');assert.equal(total,1,'Invalid scope cannot render previously hidden rows');
-valid=true;
-ctx.window.daR4Panel.mountWorkspaceDeck=undefined;h=host();ctx.cpReviewMountDeck(h,entries,'Active',()=>{});
-assert.equal(active,3);assert.equal(total,2,'Fallback renders both sections');
-
+let active=0,total=0;
+const entries=[{id:'Active',nodes:['active'],load:()=>active++},{id:'Total',nodes:['total'],load:()=>total++}];
+function host(section){return {closest:()=>({wsReviewState:{section},wsReviewTab:'Customers'}),replaceChildren(...nodes){this.children=nodes;}};}
+let h=host('Active');ctx.cpReviewMountDeck(h,entries);assert.deepEqual(h.children,['active']);assert.equal(active,1);assert.equal(total,0);
+h=host('Total');ctx.cpReviewMountDeck(h,entries);assert.deepEqual(h.children,['total']);assert.equal(active,1);assert.equal(total,1);
+assert.ok(js.includes("if(!state.section){"));
+assert.ok(js.indexOf("if(!state.section){",js.indexOf('async function cpReviewOpen('))<js.indexOf('const data=await r3fPrepare(cpReviewData);',js.indexOf('async function cpReviewOpen(')));
 vm.runInContext(slice('function dashboardPreviewWhenVisible(','async function dashboardCampaignPreview('),ctx);
 let observer,launches=0;
 const parent={isConnected:true};

@@ -45,7 +45,7 @@ for(const name of ['r3fWarmOne','r3fPumpWarm','r3fWarmProjects','r3fPumpMenu','r
  const start=js.indexOf('function '+name+'(');assert.ok(start>=0);assert.ok(js.slice(start,start+160).includes('if(!da119SpeculativeReads)return'),name);
 }
 assert.ok(js.includes('const da119SpeculativeReads=false'));
-assert.ok(js.includes('da88Get(da88Read)')&&js.includes('da89RestoreCore(navCurrent,entry)'),'visited page cache retained');
+assert.ok(js.includes('da88Get(da88Read)')&&js.includes('da89RestoreCore(prev,retained,true)'),'visited page cache retained');
 assert.ok(js.includes('r7PausePoll();'));
 vm.runInContext(js.slice(js.indexOf('async function da119ReadFetch('),js.indexOf('async function rawApi(')),context);
 behavior=opts=>new Promise((resolve,reject)=>opts.signal.addEventListener('abort',()=>reject(Error('aborted')),{once:true}));

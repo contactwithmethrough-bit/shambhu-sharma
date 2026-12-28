@@ -35,3 +35,20 @@ html:root:is([data-da77-theme="dark"],[data-da77-theme="co"]) #workspaceContent#
 
 #workspaceContent#workspaceContent #coreBody#coreBody .da-ws-page .da-ws-label,#workspaceContent#workspaceContent #coreBody#coreBody .da-ws-page .da-ws-profile-name{-webkit-text-fill-color:var(--ws-text)!important}
 #workspaceContent#workspaceContent #coreBody#coreBody .da-ws-page .da-ws-badge>.da-ws-glyph{display:grid!important;place-items:center!important;color:#fff!important;width:16px!important;height:16px!important}
+
+/* Universal navigation: one menu per route, no selection deck or scroll jump. */
+#workspaceContent#workspaceContent #coreBody#coreBody .da-ws-page[hidden],
+#workspaceContent#workspaceContent #coreBody#coreBody .sw-inline-content[hidden],
+#workspaceContent#workspaceContent #coreBody#coreBody .cp-pane[hidden],
+#workspaceContent#workspaceContent #coreBody#coreBody .wallet-ws-pane[hidden],
+#workspaceContent#workspaceContent #coreBody#coreBody .wallet-ws-sheet[hidden]{display:none!important}
+#workspaceContent#workspaceContent #coreBody#coreBody .da-ws-page .da-ws-single{grid-template-columns:minmax(0,1fr)!important}
+#workspaceContent#workspaceContent #coreBody#coreBody .da-ws-page .da-ws-label{display:grid!important;gap:4px!important;min-width:0!important}
+#workspaceContent#workspaceContent #coreBody#coreBody .da-ws-page .da-ws-row-sub{font-size:13px!important;font-weight:400!important;color:var(--ws-muted)!important;-webkit-text-fill-color:var(--ws-muted)!important}
+#workspaceContent#workspaceContent #coreBody#coreBody .da-ws-page .da-ws-row-sub:empty{display:none!important}
+#workspaceContent#workspaceContent #coreBody#coreBody .da-ws-page .da-ws-badge[data-option-brand]{background:#fff!important;border:1px solid #dce3ed!important}
+#workspaceContent#workspaceContent #coreBody#coreBody .da-ws-page .da-ws-badge[data-option-brand] img{width:19px!important;height:19px!important;object-fit:contain!important}
+#workspaceContent#workspaceContent #coreBody#coreBody .da-ws-page .da-ws-badge[data-option-brand="meta"] svg{color:#0866ff!important;-webkit-text-fill-color:#0866ff!important}
+#workspaceContent#workspaceContent #coreBody#coreBody .da-ws-project-menu,#workspaceContent#workspaceContent #coreBody#coreBody .da-ws-deck-page{max-width:960px!important}
+#workspaceContent#workspaceContent #coreBody#coreBody .sw-shell:has(>.da-ws-project-menu){display:block!important;grid-template-columns:none!important}
+#workspaceContent#workspaceContent #coreBody#coreBody .da-ws-page .da-ws-chevron{font-size:22px!important;font-weight:400!important;line-height:1!important}

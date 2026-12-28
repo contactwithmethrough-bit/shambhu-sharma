@@ -46,7 +46,7 @@ const labels=['Dashboard','Notifications','Customer Support','Project Monitoring
 const groups=context.v116Plan(labels,true,false);
 for(const g of groups){if(g.direct||g.name==='Account & Settings')continue;const tabs=context.v117Tabs(g,new Map(labels.map(x=>[x,{}])));assert.equal(tabs.flatMap(x=>x.cards).length,g.items.length);}
 assert.ok(groups.some(x=>x.name==='Notifications'&&x.direct));
-assert.ok(groups.some(x=>x.name==='Customer Support'&&x.direct));
+assert.ok(groups.some(x=>x.name==='Customer Support'&&!x.direct));
 for(const token of ['FOR UPDATE','t.reschedules>=2','crm.r6_reminder_eligible','crm.c2_access(u,c.project_id,false)','ON CONFLICT(created_by,request_key)','NOT audit_mode','ENABLE ROW LEVEL SECURITY','TO service_role','r7_alert_reads','t.first_due_on'])assert.ok(sql.includes(token),token);
 assert.ok(!/\b(DROP TABLE|TRUNCATE|DELETE FROM)\b/i.test(sql));
 assert.ok(ui.includes('60000')&&ui.includes('document.hidden')&&ui.includes('r7CanWrite'));

@@ -330,6 +330,11 @@
         ? [['overdue', 'Assigned Overdue'], ['renewals', 'Renewals'], ['promises', 'Promises']]
         : [['dev_services', 'Assigned Services']];
 
+    if(!tab&&host.renderSectionMenu&&tabs.length>1){
+      ++seq;host.enterRoute('r4-menu',()=>open(null,params));host.showCore();
+      host.getCoreBody().replaceChildren(host.renderSectionMenu('Payment History',tabs.map(([k,label])=>({label,open:()=>open(k,params),icon:'wallet'}))));
+      return;
+    }
     if (activeTab !== 'customer_detail' && !tabs.some(([k]) => k === activeTab)) {
       return open(defaultTab, params);
     }
@@ -354,7 +359,7 @@
     head.append(titleBox, hActs);
     container.append(head);
 
-    if (tabs.length > 1) {
+    if (tabs.length > 1 && !host.renderSectionMenu) {
       const strip = el('div', '', 'r4c3-tabs');
       strip.setAttribute('role', 'navigation');
       strip.setAttribute('aria-label', 'Payment History sections');
@@ -2665,6 +2670,39 @@
     restoreWorkspaceDeck(hostNode);
     const valid = entries.filter(e => e.nodes?.some(Boolean));
     if (!valid.length) return null;
+    const pageNav=host?.sectionNavigation?.(hostNode,valid);
+    if(pageNav){
+      const deck=el('div','','da-ws-page da-ws-deck-page'),grid=el('div','','da-ws-grid'),sheet=el('div','','wallet-ws-sheet'),stack=el('div','','wallet-ws-stack');
+      const groups=[el('div','','da-ws-group'),el('div','','da-ws-group')],moves=[],records=[];
+      const pick=(id)=>{
+        const active=valid.some(e=>e.id===id)?id:null;
+        hostNode.dataset.walletWsSelected=active||'';
+        deck.hidden=!!active;sheet.hidden=!active;
+        for(const r of records)r.pane.hidden=r.entry.id!==active;
+      };
+      for(const [i,entry] of valid.entries()){
+        const b=el('button','','da-ws-row');b.type='button';
+        const glyph=entry.customerOption?customerOptionIcon(entry.customerOption):null;
+        const badge=optionBadge(entry.title,entry.customerOption||entry.iconKey,glyph||entry.icon);
+        badge.classList.add('da-ws-badge');badge.dataset.wsColor=badge.dataset.optionColor||'blue';
+        if(entry.customerOption)badge.dataset.wsColor=({phone:'green','calendar-days':'orange',layers:'cyan','settings-2':'purple','user-round':'purple'})[entry.customerOption]||'blue';
+        const copy=el('span','','da-ws-label'),sub=el('small',entry.sub||'','da-ws-row-sub');copy.append(el('span',entry.title),sub);
+        b.append(badge,copy,el('span','›','da-ws-chevron'));
+        const pane=el('section','','wallet-ws-pane');pane.dataset.wsTone=entry.tone||'slate';
+        for(const node of entry.nodes.filter(Boolean)){
+          if(!node.parentNode)continue;
+          const marker=document.createComment('wallet-workspace-node');node.before(marker);moves.push({node,marker});pane.append(node);
+          if(node.tagName==='DETAILS')node.open=true;
+        }
+        b.addEventListener('click',()=>pageNav.open(entry.id,()=>pick(entry.id),b));
+        groups[i<Math.ceil(valid.length/2)?0:1].append(b);sheet.append(pane);records.push({entry,pane,sub});
+      }
+      for(const group of groups)if(group.children.length)grid.append(group);
+      if(valid.length===1)grid.classList.add('da-ws-single');
+      deck.append(grid);stack.append(deck,sheet);hostNode.prepend(stack);pick(pageNav.initial);
+      hostNode._walletWorkspaceRestore=()=>{for(const {node,marker} of moves)if(marker.parentNode)marker.replaceWith(node);stack.remove();delete hostNode._walletWorkspaceRestore;};
+      return {select:pick,update:(id,value)=>{const r=records.find(x=>x.entry.id===id);if(r)r.sub.textContent=value;}};
+    }
     const deck = el('div','','wallet-ws-deck wallet-v3-deck'), sheet = el('div','','wallet-ws-sheet');
     const stack = el('div','','wallet-ws-stack');
     const uid = 'wallet-ws-'+(++walletWorkspaceSeq), moves = [], records = [];
