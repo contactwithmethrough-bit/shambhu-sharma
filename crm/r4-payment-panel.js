@@ -2604,6 +2604,23 @@
       pass.dataset.walletGap=String(i>0&&!joinsPrev);
     }
   }
+  // Original CRM pictograms, drawn as compact solid silhouettes. The semantic
+  // keys stay the same; only Customer-tab selector badges use this art.
+  function customerOptionIcon(key) {
+    const shapes = {
+      contact: 'M9 2h6v2h3a3 3 0 0 1 3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a3 3 0 0 1 3-3h3V2Zm3 5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm-5 12h10v-1.1c0-2.2-2.5-3.3-5-3.3s-5 1.1-5 3.3V19Z',
+      phone: 'M5 3h3l2 5-2.3 2.1a13 13 0 0 0 6.2 6.2L16 14l5 2v3a2 2 0 0 1-2.2 2C10.2 20.4 3.6 13.8 3 5.2A2 2 0 0 1 5 3Z',
+      'calendar-days': 'M6 2h2v3h8V2h2v3h1a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3h1V2ZM4.5 10v2h15v-2h-15ZM7 14v2.5h2.5V14H7Zm4 0v2.5h2.5V14H11Zm4 0v2.5h2.5V14H15ZM7 18v2h2.5v-2H7Zm4 0v2h2.5v-2H11Zm4 0v2h2.5v-2H15Z',
+      layers: 'M12 2 2 7.5 12 13l10-5.5L12 2ZM2 11v3.1l10 5.4 10-5.4V11l-10 5.5L2 11Zm0 6.1v1.5L12 24l10-5.4v-1.5L12 22 2 17.1Z',
+      'settings-2': 'M3 5h4a3 3 0 0 1 5.7 0H21v2h-8.3A3 3 0 0 1 7 7H3V5Zm0 7h10a3 3 0 0 1 5.7 0H21v2h-2.3a3 3 0 0 1-5.7 0H3v-2Zm0 7h4a3 3 0 0 1 5.7 0H21v2h-8.3a3 3 0 0 1-5.7 0H3v-2Z',
+      'user-round': 'M12 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM3 21v-2a9 6 0 0 1 18 0v2a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z'
+    };
+    if(!Object.hasOwn(shapes,key))return null;
+    const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+    for(const [name,value] of Object.entries({viewBox:'0 0 24 24',class:'crm-customer-option-glyph','aria-hidden':'true',focusable:'false',fill:'currentColor',stroke:'none'}))svg.setAttribute(name,value);
+    path.setAttribute('d',shapes[key]);path.setAttribute('fill-rule','evenodd');path.setAttribute('clip-rule','evenodd');path.setAttribute('fill','currentColor');path.setAttribute('stroke','none');svg.append(path);
+    return svg;
+  }
   function mountWorkspaceDeck(hostNode, entries) {
     if (!hostNode || !entries.length) return null;
     restoreWorkspaceDeck(hostNode);
@@ -2632,7 +2649,8 @@
       button.dataset.wsTone=entry.tone||'slate';button.style.zIndex=String(i+1);
       if(entry.customerOption)button.dataset.customerOption=entry.customerOption;
       const row=el('span','','wallet-ws-title'), label=el('span',entry.title,'wallet-ws-name');
-      if(entry.icon)row.append(entry.icon);else if(entry.iconKey)row.append(r530Icon(entry.iconKey));
+      const customerGlyph=entry.customerOption?customerOptionIcon(entry.customerOption):null;
+      if(customerGlyph)row.append(customerGlyph);else if(entry.icon)row.append(entry.icon);else if(entry.iconKey)row.append(r530Icon(entry.iconKey));
       row.append(label,el('span','⌄','wallet-ws-arrow'));
       button.append(row);
       const sub=el('span',entry.sub||'','wallet-ws-sub');button.append(sub);
