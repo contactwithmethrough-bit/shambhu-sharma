@@ -1,0 +1,90 @@
+/* Master option selectors only. No hero, payment status, overview or metric styles. */
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"]) {
+ --cu-surface:#fdfdfe;--cu-ink:#172033;--cu-edge:#e1e5eb;--cu-divider:#e3e6eb;
+ --cu-depth:rgba(15,23,42,.11);--cu-selected:#3475df;
+}
+html:root:is([data-da77-theme="dark"],[data-da77-theme="co"]) body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"]) {
+ --cu-surface:var(--w3-surface,#172033);--cu-ink:var(--w3-ink,#f8fafc);--cu-edge:#344052;--cu-divider:#344052;
+ --cu-depth:rgba(0,0,0,.26);--cu-selected:#82b2ff;
+}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"])>.wallet-ws-pass {
+ --cu-icon:#377df0;
+ background:var(--cu-surface)!important;background-image:none!important;
+ color:var(--cu-ink)!important;-webkit-text-fill-color:var(--cu-ink)!important;
+ border:1px solid var(--cu-edge)!important;box-shadow:none!important;
+ margin:0!important;min-height:48px!important;height:auto!important;
+ padding:6px 14px!important;justify-content:center!important;transition:none!important;
+}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"])>.wallet-ws-pass[data-wallet-group="start"] {
+ border-radius:19px 19px 0 0!important;border-bottom-color:transparent!important;
+ box-shadow:0 -2px 6px -2px var(--cu-depth)!important;
+}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"])>.wallet-ws-pass[data-wallet-group="middle"] {
+ border-radius:0!important;border-block-color:transparent!important;
+}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"])>.wallet-ws-pass[data-wallet-group="end"] {
+ border-radius:0 0 19px 19px!important;border-top-color:transparent!important;
+ box-shadow:0 5px 10px -5px var(--cu-depth)!important;
+}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"])>.wallet-ws-pass[data-wallet-group="single"] {
+ border-radius:19px!important;box-shadow:0 3px 8px -3px var(--cu-depth)!important;
+}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"])>.wallet-ws-pass[data-wallet-gap="true"] {margin-top:6px!important;}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"])>.wallet-ws-pass:is([data-wallet-group="middle"],[data-wallet-group="end"])::before {
+ content:""!important;position:absolute!important;inset:0 14px auto 56px!important;height:1px!important;
+ background:var(--cu-divider)!important;pointer-events:none!important;opacity:1!important;transform:none!important;
+}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"])>.wallet-ws-pass .wallet-ws-title {
+ display:flex!important;align-items:center!important;width:100%!important;box-sizing:border-box!important;gap:12px!important;padding:0 20px 0 0!important;min-height:32px!important;overflow:visible!important;
+}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"])>.wallet-ws-pass .wallet-ws-name {
+ color:var(--cu-ink)!important;-webkit-text-fill-color:var(--cu-ink)!important;
+ flex:1 1 0!important;font-weight:750!important;white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere!important;
+ text-overflow:clip!important;min-width:0!important;
+}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"])>.wallet-ws-pass .wallet-ws-title>.crm-option-badge {
+ box-sizing:border-box!important;width:26px!important;height:26px!important;min-width:26px!important;flex:none!important;
+ padding:5px!important;margin-inline-end:6px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border-radius:50%!important;color:#fff!important;
+ background:var(--cu-icon)!important;background-image:none!important;
+ box-shadow:none!important;
+}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"])>.wallet-ws-pass .crm-option-badge svg.crm-customer-option-glyph,
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"])>.wallet-ws-pass .crm-option-badge svg.crm-customer-option-glyph path {
+ fill:#fff!important;stroke:none!important;
+}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"])>.wallet-ws-pass[aria-pressed="true"] {
+ border-color:var(--cu-selected)!important;border-radius:19px!important;
+ box-shadow:0 0 0 1px var(--cu-selected) inset,0 4px 9px -3px var(--cu-depth)!important;
+ margin-bottom:0!important;
+}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"])>.wallet-ws-pass[aria-pressed="true"]::after {
+ top:50%!important;right:10px!important;transform:translateY(-50%)!important;
+ width:18px!important;height:18px!important;border:0!important;background:#2869e9!important;
+ color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:11px!important;box-shadow:none!important;animation:none!important;
+}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"])>.wallet-ws-pass:focus-visible {
+ outline:2px solid var(--cu-selected)!important;outline-offset:2px!important;
+}
+
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"]) .crm-option-badge[data-option-color="green"] {--cu-icon:#4ba52e;}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"]) .crm-option-badge[data-option-color="orange"] {--cu-icon:#e65d15;}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"]) .crm-option-badge[data-option-color="cyan"] {--cu-icon:#168ecf;}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"]) .crm-option-badge[data-option-color="purple"] {--cu-icon:#7656f1;}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"]) .crm-option-badge[data-option-color="blue"] {--cu-icon:#377df0;}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"]) .crm-option-badge[data-option-brand] {background:#fff!important;padding:3px!important;}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"]) .crm-option-badge :is(svg,img,.v116-icon,.r530-icon) {width:100%!important;height:100%!important;min-width:0!important;max-width:100%!important;max-height:100%!important;flex:1 1 auto!important;margin:0!important;padding:0!important;object-fit:contain!important;box-shadow:none!important;background:none!important;border:0!important;}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"]) .crm-option-badge [hidden] {display:none!important;}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"]) .crm-option-badge:not([data-option-brand]) :is(svg,.v116-icon) {color:#fff!important;-webkit-text-fill-color:#fff!important;}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"]) .wallet-ws-sub {color:var(--cu-ink)!important;-webkit-text-fill-color:var(--cu-ink)!important;opacity:.76!important;margin-inline-start:44px!important;text-align:start!important;white-space:normal!important;}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"]) .wallet-ws-sub:empty {display:none!important;}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus] > .wallet-ws-pass {animation:none!important;transition:none!important;transform:none!important;}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus] > .wallet-ws-pass[hidden] {display:none!important;}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus][data-option-state="detail"] > .wallet-ws-pass[aria-pressed="true"] {margin-top:0!important;}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus] > .wallet-ws-pass::after {animation:none!important;transition:none!important;}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus] + .wallet-ws-sheet > .wallet-ws-pane {animation:none!important;transition:none!important;transform:none!important;}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus] + .wallet-ws-sheet[hidden],
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus] + .wallet-ws-sheet > .wallet-ws-pane[hidden] {display:none!important;}
+html:root body #workspaceContent#workspaceContent.v117-option-list > #core {display:none!important;}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"]) .crm-option-badge[data-option-brand] svg {color:#236bde!important;stroke:#236bde!important;}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"]) > .wallet-ws-pass[aria-pressed="true"]::after {content:"✓"!important;position:absolute!important;display:grid!important;place-items:center!important;border-radius:50%!important;pointer-events:none!important;}
+html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"]) > .wallet-ws-pass .wallet-ws-arrow {display:none!important;transition:none!important;}

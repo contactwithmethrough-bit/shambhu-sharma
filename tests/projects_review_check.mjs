@@ -36,7 +36,7 @@ for(const x of ['height:fit-content!important','min-height:0!important','backdro
 console.log('PASS: duration boundaries, unique project-linked identities, 1000 rows, combined platform/duration filters, cache invalidation, RM scope rejection, compact menu and review asset contracts.');
 
 const shared=fs.readFileSync('crm/crm-project-shared.css','utf8');
-assert.ok(html.includes('crm-project-shared.css?v=1'));assert.ok(js.includes("window.daR4Panel?.mountWorkspaceDeck?.(host,entries)"));
+assert.ok(html.includes('crm-project-shared.css?v=1'));assert.ok(js.includes("window.daR4Panel?.mountWorkspaceDeck?.(host,entries,{focus:true"));
 assert.ok(js.includes("wallet-v5-project-tabs"));assert.ok(js.includes("premium-workspace-list"));assert.ok(js.includes("v117PositionWorkspace()"));
 assert.ok(shared.includes('min-height:192px!important'));assert.ok(shared.includes('min-height:48px!important'));assert.ok(shared.includes('height:33px!important'));
 assert.ok(shared.includes('dialog#v117WorkspacePopup#v117WorkspacePopup#v117WorkspacePopup[open]'));

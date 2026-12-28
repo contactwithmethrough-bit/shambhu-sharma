@@ -29,13 +29,13 @@ ctx.da90Generation++;ctx.readProjectPages=async()=>({rows:[{...rows[0],assignmen
 await assert.rejects(ctx.cpReviewData(),/Assigned project scope/);
 
 vm.runInContext(slice('function cpReviewMountDeck(','async function cpReviewOpen('),ctx);
-ctx.window={daR4Panel:{mountWorkspaceDeck:(host)=>{selector=host;return {};}}};
+ctx.window={daR4Panel:{mountWorkspaceDeck:(host,entries,opts)=>{selector=host;host.select=opts.onChange;return {};}}};
 const host=()=>({dataset:{},isConnected:true,addEventListener:(n,fn)=>{selector.click=fn;}});
 let active=0,total=0,last;
 const entries=[{id:'Active',load:()=>active++},{id:'Total',load:()=>total++}];
 let h=host();ctx.cpReviewMountDeck(h,entries,'',id=>last=id);
 assert.equal(active+total,0,'Collapsed options render no rows');
-const pick=id=>{h.dataset.walletWsSelected=id;h.click({target:{closest:()=>true}});};
+const pick=id=>{h.dataset.walletWsSelected=id;h.select(id);};
 pick('Active');assert.equal(last,'Active');assert.equal(active,1);assert.equal(total,0);
 pick('');pick('Active');assert.equal(active,1);
 pick('Total');assert.equal(total,1);pick('Total');assert.equal(total,1);

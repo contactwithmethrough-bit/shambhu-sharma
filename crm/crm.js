@@ -739,7 +739,7 @@ function navEnter(key,restore){
  if(v117Selection)navCurrent.v117Root=v117Selection;
  if(v117Replace&&v117Position!==null&&!navQueued){try{writeBrowserFrame(navCurrent,v117Position);rememberFrame(navCurrent,navStack);}catch{}}
  delete navCurrent.da111Alias;
- if(!navRestoring||key!=='dashboard')content.scrollTop=0;
+ if(!v117Replace&&(!navRestoring||key!=='dashboard'))content.scrollTop=0;
  // Register a new screen immediately, before its data request finishes. This also
  // lets Back work during a slow first load, not only after rendering completes.
  if(!navRestoring&&!navQueued&&navCurrent.position===null){
@@ -779,7 +779,7 @@ async function navBack(){
  if(!me)return;
  const walletDialog=document.querySelector('dialog.wallet-v5-tools-dialog[open]');if(walletDialog){walletDismissTools(walletDialog);return;}
  if(window.daR4Panel?.handleBack?.())return;
- if(window.daR4Panel?.handleCustomerFocusBack?.())return;
+ if(window.daR4Panel?.handleCustomerFocusBack?.()||v117FocusBack())return;
  if(window.daR4Panel?.confirmLeaveDirty?.()===false)return;
  if(!navStack.length){if(accountView)await exitAccountView();return;}
  const parent=navCurrent?.v117Root?(navStack.findLast(f=>f.key==='dashboard')||navStack.at(-1)):navStack.at(-1);
@@ -853,7 +853,7 @@ function requestWorkspaceBack(){
  if(!dockPanel.hidden){dockMore(false,true);return;}
  if(window.daR4Panel?.handleBack?.())return;
  if(!pending&&v116Scope()&&dockHeader.dataset.searchOpen==='true'){dockSearch(false,true);return;}
- if(!pending&&window.daR4Panel?.handleCustomerFocusBack?.())return;
+ if(!pending&&(window.daR4Panel?.handleCustomerFocusBack?.()||v117FocusBack()))return;
  if(!navStack.length){if(accountView&&!pending)return run(navBack);return;}
  if(pending){
   // A browser traversal already in flight must win over a simultaneous native back event.
@@ -2589,7 +2589,7 @@ function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p,ear
  function select(name,user=false){
   if(!panels.has(name))name='overview';
   const previous=active;
-  if(user&&previous==='customer'&&name!=='customer')contact._customerFocusClose?.(false);
+  if(user&&previous!==name){for(const h of panels.get(previous)?.querySelectorAll('[data-option-focus-host]')||[])h._customerFocusClose?.(false);}
   // R5 Level-Based Navigation: switching across the 7 tabs remains at Level 2 (no history push).
   active=name;cpRemember={key,tab:name};
   const curTheme=document.documentElement.dataset.da77Theme||'',nextPane=panels.get(name);
@@ -3578,9 +3578,10 @@ function v117Choose(name,tabName,cardId){
  const card=tab?.cards.find(c=>c.id===cardId)||tab?.cards[0];
  return card?{scope:v116Workspace,group,tab,card,tabs}:null;
 }
-async function v117Open(name,tabName,cardId){
+async function v117Open(name,tabName,cardId,focused=false){
  const selection=v117Choose(name,tabName,cardId);
  if(!selection)return;
+ selection.focused=focused;
  const {scope,card}=selection,action=scope.actions.get(card.authority);
  if(!action||action.disabled||typeof action.v117Invoke!=='function')return;
  if(navCurrent?.v117Root?.scope===scope&&navCurrent.v117Root.group.name===name&&navCurrent.v117Root.card.id===card.id&&!navRestoring)return;
@@ -3608,11 +3609,43 @@ async function v117Open(name,tabName,cardId){
 }
 function v117Select(event,selection,tab,card){
  if(!v116Scope()||selection.scope!==v116Workspace||window.daR4Panel?.confirmLeaveDirty?.()===false)return;
- if(navCurrent?.v117Root?.tab.name===tab&&navCurrent.v117Root.card.id===card)return;
+ const current=navCurrent?.v117Root,b=event.currentTarget;
+ const fromCard=!!b.dataset.v117Card;
+ if(current?.tab.name===tab&&current.card.id===card){
+  if(fromCard&&v117CanFocus(current)){
+   current.focused=!current.focused;v117PaintFocus(current,true);
+  }
+  return;
+ }
  walletSound(event,'expand');
- const b=event.currentTarget;b.dataset.v116Group=selection.group.name;
- // Do not route a physical click through a hidden duplicate launcher.
- runRead(()=>v117Open(selection.group.name,tab,card),b);
+ b.dataset.v116Group=selection.group.name;
+ runRead(()=>v117Open(selection.group.name,tab,card,fromCard),b);
+}
+function v117CanFocus(selection){
+ return !!selection&&selection.tab.cards.length>1&&!(selection.group.name==='Customers & Projects'&&['Customers','Primary','Major','Monitoring'].includes(selection.tab.name));
+}
+function v117PaintFocus(selection,animate=false){
+ const deck=$('v117ModuleChrome')?.querySelector('.v117-deck');
+ const focusMode=v117CanFocus(selection),focused=focusMode&&!!selection.focused;
+ $('workspaceContent').classList.toggle('v117-option-list',focusMode&&!focused);
+ if(!deck)return;
+ deck.dataset.optionState=focusMode&&!focused?'list':'detail';
+ let selected=null;
+ for(const b of deck.children){
+  const active=b.dataset.v117Card===selection.card.id&&(!focusMode||focused);
+  b.hidden=focused&&!active;b.setAttribute('aria-pressed',String(active));
+  if(focusMode)b.setAttribute('aria-expanded',String(active));
+  b.title=active&&focusMode?'Back to options':'';
+  if(active)selected=b;
+ }
+ v117WalletGroups(deck);
+ if(animate)window.daR4Panel?.animateOptionSelection?.(selected?.querySelector('.wallet-ws-title')||selected||deck);
+}
+function v117FocusBack(){
+ const selection=navCurrent?.v117Root;
+ if(!v116Scope()||selection?.scope!==v116Workspace||!v117CanFocus(selection)||!selection.focused)return false;
+ if(window.daR4Panel?.confirmLeaveDirty?.()===false)return true;
+ selection.focused=false;v117PaintFocus(selection,true);return true;
 }
 // Reuse the Customer Details Wallet geometry and its native icon primitives.
 function v117WalletButton(label,tone,fn,icon,eventSound=true){
@@ -3620,7 +3653,7 @@ function v117WalletButton(label,tone,fn,icon,eventSound=true){
  b.classList.add('wallet-pass','wallet-ws-pass');
  b.dataset.wsTone=({blue:'customer',campaign:'meta',green:'paid',violet:'partialPromise',red:'overdue'})[tone]||tone;
  const row=el('span','','wallet-ws-title');
- const [mark,name]=[...b.children];name.classList.add('wallet-ws-name');row.append(mark,name);
+ const [mark,name]=[...b.children];name.classList.add('wallet-ws-name');row.append(window.daR4Panel?.optionBadge?.(label,null,mark)||mark,name);
  b.replaceChildren(row);return b;
 }
 function v117WalletGroups(deck){
@@ -3651,12 +3684,10 @@ function v117Sync(){
  if(host.hidden===!!valid)host.hidden=!valid;
  $('workspaceContent').classList.toggle('v117-module-active',!!valid);
  $('workspaceContent').classList.toggle('v117-campaign-active',!!valid&&selection.group.name==='Campaign Management');
- if(!valid){v117Rendered=null;if(host.hasChildNodes())host.replaceChildren();return;}
+ if(!valid){$('workspaceContent').classList.remove('v117-option-list');v117Rendered=null;if(host.hasChildNodes())host.replaceChildren();return;}
  if(v117Rendered===selection)return;
  if(v117Rendered?.scope===selection.scope&&v117Rendered.group.name===selection.group.name&&v117Rendered.tab.name===selection.tab.name){
-  for(const b of host.querySelectorAll('.v117-deck > button'))b.setAttribute('aria-pressed',String(b.dataset.v117Card===selection.card.id));
-  const deck=host.querySelector('.v117-deck');if(deck)v117WalletGroups(deck);
-  v117Rendered=selection;return;
+  v117Rendered=selection;v117PaintFocus(selection,!!selection.focused);return;
  }
  v117Rendered=selection;
  const {group,tab,card,tabs}=selection;
@@ -3670,14 +3701,14 @@ function v117Sync(){
   const b=el('button',t.name,'sw-nav-button ap2-nav-item');b.type='button';b.setAttribute('aria-pressed',String(t===tab));b.setAttribute('aria-current',t===tab?'page':'false');b.classList.toggle('ap2-selected',t===tab);
   b.addEventListener('click',e=>v117Select(e,selection,t.name,t.cards[0].id));strip.append(b);
  }
- const deck=el('div','','v117-deck wallet-v3-deck wallet-ws-deck');
+ const deck=el('div','','v117-deck wallet-v3-deck wallet-ws-deck');deck.dataset.optionFocus='route';
  if(!(group.name==='Customers & Projects'&&['Customers','Primary','Major','Monitoring'].includes(tab.name))&&(tab.cards.length>1||group.name!=='Payments & Billing')){
   for(const c of tab.cards){
    const b=v117WalletButton(c.label,v116ChildTone(c.authority,group.tone),e=>v117Select(e,selection,tab.name,c.id),navIcons[c.authority],false);
    b.dataset.v117Card=c.id;b.setAttribute('aria-pressed',String(c===card));deck.append(b);
   }
  }
- v117WalletGroups(deck);host.replaceChildren(hero,strip,deck);
+ host.replaceChildren(hero,strip,deck);v117PaintFocus(selection,!!selection.focused);
  if(group.name==='Customers & Projects'&&cpReviewCache&&r3fValid(cpReviewCache.scope)&&cpReviewCache.generation===da90Generation)v117ReviewHeroData(cpReviewCache.data,tab.name);
  // Horizontal navigation is kept in view without scrolling the whole page.
  const current=strip.querySelector('[aria-pressed=true]');
@@ -4615,24 +4646,24 @@ function cpReviewTabs(state,redraw){
  const sort=el('button','','cpr-pill cpr-sort');sort.type='button';sort.append(approvedIcon('arrow-down-wide-narrow'));sort.setAttribute('aria-label',state.sort==='asc'?'Shortest first; switch to longest':'Longest first; switch to shortest');sort.title=sort.getAttribute('aria-label');sort.onclick=()=>{state.sort=state.sort==='asc'?'desc':'asc';redraw();};bar.append(sort);return bar;
 }
 function cpReviewMountDeck(host,entries,initial,onSelect){
- host.dataset.walletWsSelected=initial;
+ host.dataset.walletWsSelected=initial??'';
  const scope=r3fScope(),rendered=new Set();
  const reveal=id=>{
   const entry=entries.find(e=>e.id===id);
   if(!entry?.load||rendered.has(id)||!host.isConnected||!r3fValid(scope)||!canOverview())return;
   entry.load();rendered.add(id);
  };
- const deck=window.daR4Panel?.mountWorkspaceDeck?.(host,entries);
+ const deck=window.daR4Panel?.mountWorkspaceDeck?.(host,entries,{focus:true,onChange:id=>{onSelect(id);reveal(id);}});
  if(deck){
   reveal(host.dataset.walletWsSelected);
-  host.addEventListener('click',e=>{if(e.target.closest('.wallet-ws-pass')){const id=host.dataset.walletWsSelected;onSelect(id);reveal(id);}});
+
  }else{
   // Retain the existing fallback contents if the shared renderer is unavailable.
   for(const entry of entries)reveal(entry.id);
  }
  return deck;
 }
-async function cpReviewOpen(tab='Customers',state={customers:'Active',band:'all',platform:'all',sort:'desc',monitor:'continuing'}){
+async function cpReviewOpen(tab='Customers',state={customers:'',band:'all',platform:'all',sort:'desc',monitor:''}){
  if(!canOverview())throw Error('Project overview is restricted.');
  const data=await r3fPrepare(cpReviewData),key='cp-review:'+tab;
  navEnter(key,()=>cpReviewOpen(tab,navCopy(state)));show('core');r3fReadyRead();
@@ -4699,7 +4730,7 @@ async function cpReviewOpen(tab='Customers',state={customers:'Active',band:'all'
     };pick.append(b);
    }
    body.prepend(el('p','Recorded LIVE intervals only, platform-wise; paused intervals are excluded.','muted'));host.append(detail);
-   cpReviewMountDeck(host,[{id:'projects',title:'Primary Projects',tone:'customer',iconKey:'layers',nodes:[primary]},{id:'history',title:'Campaign active duration',tone:'customer',iconKey:'clock',nodes:[detail]}],state.primarySection??'projects',id=>state.primarySection=id);
+   cpReviewMountDeck(host,[{id:'projects',title:'Primary Projects',tone:'customer',iconKey:'layers',nodes:[primary]},{id:'history',title:'Campaign active duration',tone:'customer',iconKey:'clock',nodes:[detail]}],state.primarySection??'',id=>state.primarySection=id);
   }else if(tab==='Major'){
    const host=el('div','','cpr-wallet-host'),entries=[];page.append(host);
    const closed=p=>(p.services||[]).some(s=>s.category==='MAJOR'&&['CLOSED','COMPLETED'].includes(s.state));
@@ -4709,7 +4740,7 @@ async function cpReviewOpen(tab='Customers',state={customers:'Active',band:'all'
      cpReviewList(pane,label,rows,data.view,(p,v)=>cpReviewRow(p,v,(p.services||[]).filter(s=>s.category==='MAJOR').length>0&&(p.services||[]).filter(s=>s.category==='MAJOR').every(s=>s.state==='COMPLETED')?'Completed':cpReviewActive(p)?'Active':p.state,'work'));
     }});
    }
-   cpReviewMountDeck(host,entries,state.majorSection??'all',id=>state.majorSection=id);
+   cpReviewMountDeck(host,entries,state.majorSection??'',id=>state.majorSection=id);
   }else{
    const host=el('div','','cpr-wallet-host'),entries=[];page.append(host);
    const continuing=data.rows.filter(cpReviewActive),paused=data.rows.filter(p=>(p.services||[]).some(s=>s.state==='PAUSED'));
@@ -4721,7 +4752,7 @@ async function cpReviewOpen(tab='Customers',state={customers:'Active',band:'all'
    const explicitRenew=data.rows.some(p=>(p.services||[]).some(s=>Object.hasOwn(s,'next_renewal_date')));
    const explicitDelay=data.rows.some(p=>(p.services||[]).some(s=>Object.hasOwn(s,'work_due_on')&&Object.hasOwn(s,'work_status')));
    const options=[['renewal','Upcoming Renewals',renewRows,explicitRenew,'cpr-gold'],['continuing','Continuing Projects',continuing,true,'cpr-green'],['paused','Paused Projects',paused,true,'cpr-purple'],['delayed','Delayed Projects',delayed,explicitDelay,'cpr-red']];
-   if(!options.some(x=>x[0]===state.monitor))state.monitor='continuing';
+   if(!options.some(x=>x[0]===state.monitor))state.monitor='';
    for(const [id,label,rows,known,tone] of options){
     const pane=el('div','','cpr-deck-content');host.append(pane);
     entries.push({id,title:label+' · '+(known&&data.complete?rows.length:'—'),tone:({renewal:'gold',continuing:'paid',paused:'partialPromise',delayed:'overdue'})[id],iconKey:({renewal:'calendar',continuing:'activity',paused:'pause',delayed:'clock'})[id],nodes:[pane],load:()=>{

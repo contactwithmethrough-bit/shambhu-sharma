@@ -27,10 +27,11 @@ class Node {
  addEventListener(k,v){this.events[k]=v;}
  closest(){return null;}
  getBoundingClientRect(){return {top:400,bottom:448};}
+ animate(frames,options){this.animations??=[];const a={frames,options,cancel(){this.cancelled=true;}};this.animations.push(a);return a;}
  focus(){throw new Error("Unexpected forced focus during customer option selection");}
 }
-let visibleHost=null,seq=0;const scheduled=new Map(),viewport={scrollTop:100,getBoundingClientRect:()=>({top:0,bottom:800})};
-const context={window:{},document:{createElement:t=>new Node(t),createElementNS:(ns,t)=>new Node(t),createComment:()=>new Node('comment'),getElementById:()=>viewport,querySelector:q=>q.startsWith('#core:not')?visibleHost:null},console,
+let visibleHost=null,seq=0,reduced=false;const scheduled=new Map(),viewport={scrollTop:100,getBoundingClientRect:()=>({top:0,bottom:800})};
+const context={window:{matchMedia:()=>({matches:reduced})},document:{createElement:t=>new Node(t),createElementNS:(ns,t)=>new Node(t),createComment:()=>new Node('comment'),getElementById:()=>viewport,querySelectorAll:q=>q.startsWith('#core:not')&&visibleHost?[visibleHost]:[]},console,
  requestAnimationFrame:()=>{throw new Error("Unexpected deferred positioning during option selection");},cancelAnimationFrame:id=>scheduled.delete(id)};
 const flush=()=>{for(const [k,fn] of [...scheduled]){scheduled.delete(k);fn();}};
 vm.runInNewContext(panel,context);
@@ -71,13 +72,30 @@ function focusExercise(ids){
 }
 focusExercise([0,1,2,3,4,5]);focusExercise([0,1,2,4,5]);focusExercise([0,1,2]);
 assert.ok(js.includes('customer:true,initial:customerFocusFrame?.customerFocusOption'));
-assert.ok(js.includes("previous==='customer'&&name!=='customer'"));
+assert.ok(js.includes("panels.get(previous)?.querySelectorAll('[data-option-focus-host]')"));
 assert.equal(js.match(/handleCustomerFocusBack\?\.\(\)/g).length,2);
 assert.ok(style.includes('[data-customer-focus="detail"]>.wallet-ws-pass[data-customer-option][hidden]'));
 assert.ok(html.includes('115-customer-options-2-focus-1')&&html.includes('perf-10-customer-options-1-focus-1'));
 assert.ok(html.includes('wallet-payment-115-cold-1-customer-options-2-focus-2-stable'));
 const deckCode=panel.slice(panel.indexOf('function mountWorkspaceDeck('),panel.indexOf('function handleCustomerFocusBack('));
 assert.ok(!/scrollTop|scrollIntoView|scrollTo\s*\(|requestAnimationFrame|\.focus\s*\(/.test(deckCode),'Focus Mode must never force scrolling or focus');
+// Shared decks preserve the same original detail nodes and brand assets.
+const generic=new Node(),titles=['Customer Payment Summary','Primary Services','Major Services','Customer Payment History','Meta Ads','Google Ads','WhatsApp','Website'];
+const brandCalls=[];
+context.window.daReferenceIcons={appendBrand:(mark,key)=>{brandCalls.push(key);mark.append(new Node('img'));},create:()=>new Node('svg')};
+const genericEntries=titles.map((title,i)=>{const n=new Node('section');generic.append(n);return{id:String(i),title,iconKey:i===0?'wallet':'layers',nodes:[n]};});
+const changes=[];mount(generic,genericEntries,{focus:true,onChange:v=>changes.push(v)});
+const [gd,gs]=generic.children[0].children;
+assert.equal(gd.dataset.optionState,'list');assert.equal(gd.children.filter(b=>!b.hidden).length,8);
+assert.deepEqual(brandCalls,['meta','google','whatsapp']);
+gd.children[1].events.click();assert.equal(gd.children.filter(b=>!b.hidden).length,1);
+assert.equal(gs.children[1].children[0],genericEntries[1].nodes[0]);assert.equal(changes.at(-1),'1');
+assert.equal(gd.children[1].animations.at(-1).options.duration,160);assert.deepEqual(Object.keys(gs.children[1].animations[0].frames[0]),['opacity']);
+gd.children[1].events.click();assert.equal(gd.dataset.optionState,'list');assert.ok(gs.hidden);
+reduced=true;gd.children[2].events.click();assert.equal(gd.children[2].animations,undefined);
+visibleHost=generic;assert.equal(context.window.daR4Panel.handleCustomerFocusBack(),true);assert.equal(gd.dataset.optionState,'list');
+reduced=false;visibleHost=null;
+console.log('PASS: shared section focus, real brand asset calls, opacity-only animation, reduced motion, same detail nodes and Back.');
 console.log('PASS: focus mode lists, semantic restore, role subsets, real node identity, selected toggle, Back consumption, no extra hidden rows, manual-only scrolling on opening and closing short/long cards, and normal deck unchanged.');
 console.log('PASS: stable semantic colors for role-dependent sections, solid CRM pictograms and preserved unrelated icon nodes, selection/collapse, grouped rows, theme/scoping and wrapping CSS contracts.');
 console.log('NOTE: simulated DOM/static CSS; live mobile and desktop rendering not verified.');

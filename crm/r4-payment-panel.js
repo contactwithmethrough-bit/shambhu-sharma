@@ -2605,7 +2605,7 @@
     }
   }
   // Original CRM pictograms, drawn as compact solid silhouettes. The semantic
-  // keys stay the same; only Customer-tab selector badges use this art.
+  // keys stay the same; Customer and shared selector badges use this art.
   function customerOptionIcon(key) {
     const shapes = {
       contact: 'M9 2h6v2h3a3 3 0 0 1 3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a3 3 0 0 1 3-3h3V2Zm3 5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm-5 12h10v-1.1c0-2.2-2.5-3.3-5-3.3s-5 1.1-5 3.3V19Z',
@@ -2621,6 +2621,44 @@
     path.setAttribute('d',shapes[key]);path.setAttribute('fill-rule','evenodd');path.setAttribute('clip-rule','evenodd');path.setAttribute('fill','currentColor');path.setAttribute('stroke','none');svg.append(path);
     return svg;
   }
+  // Shared compact option selection: keep existing brand artwork, use the
+  // approved solid Customer glyphs for semantic options, and never animate layout.
+  function optionBadge(title,key,existing) {
+    const label=String(title||'').toLowerCase(), mark=el('span','','crm-option-badge');
+    let brand=null,color='blue',glyph=key;
+    if(/\b(meta|facebook|instagram)\b/.test(label))brand='meta';
+    else if(/\bgoogle ads\b/.test(label))brand='google';
+    else if(/\b(google|gmb)\b/.test(label))brand='googleSearch';
+    else if(/\bwhatsapp\b/.test(label))brand='whatsapp';
+    if(brand){
+      mark.dataset.optionBrand=brand;
+      if(existing?.querySelector?.('img'))mark.append(existing);
+      else if(window.daReferenceIcons?.appendBrand)window.daReferenceIcons.appendBrand(mark,brand,brand==='meta'?'infinity':brand==='google'?'chart-no-axes-combined':brand==='googleSearch'?'search-check':'message-circle');
+      else if(existing)mark.append(existing);
+      return mark;
+    }
+    if(/payment history|history|duration|continuity|renewal|delayed/.test(label)){color='orange';glyph=key||'history';}
+    else if(/payment|billing|receipt|continuing|active customer|follow-up|contact/.test(label)){color='green';glyph=key||'wallet';}
+    else if(/major|paused|assignment|website|development|app|tracking/.test(label)){color='purple';glyph=key||'layers';}
+    else if(/lead|primary|metrics|reports|monitoring/.test(label)){color='cyan';glyph=key||'layers';}
+    else if(/login|settings|team|user/.test(label)){color='purple';glyph=key||'user-round';}
+    mark.dataset.optionColor=color;
+    glyph=({calendar:'calendar-days',pause:'circle-pause'})[glyph]||glyph;
+    const solid=customerOptionIcon(glyph);
+    if(solid)mark.append(solid);
+    else if(existing)mark.append(existing);
+    else {const icon=r530Icon(glyph||'layers');mark.append(icon.firstElementChild?icon:r530Icon('layers'));}
+    return mark;
+  }
+  const optionAnimations=new WeakMap();
+  function animateOptionSelection(node) {
+    if(!node)return;
+    optionAnimations.get(node)?.cancel();
+    if(!node.animate||window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return;
+    // Only opacity is animated; no scroll, measurements, transforms or timers.
+    const animation=node.animate([{opacity:.78},{opacity:1}],{duration:160,easing:'ease-out'});
+    optionAnimations.set(node,animation);
+  }
   function mountWorkspaceDeck(hostNode, entries, focusOptions = null) {
     if (!hostNode || !entries.length) return null;
     restoreWorkspaceDeck(hostNode);
@@ -2630,11 +2668,13 @@
     const stack = el('div','','wallet-ws-stack');
     const uid = 'wallet-ws-'+(++walletWorkspaceSeq), moves = [], records = [];
     const customerFocus=focusOptions?.customer === true && valid.every(e=>e.customerOption);
+    const focusMode=customerFocus||focusOptions?.focus===true;
+    if(focusMode){deck.dataset.optionFocus=customerFocus?'customer':'section';hostNode.dataset.optionFocusHost='true';}
     const remembered=customerFocus
       ? (valid.find(e=>e.customerOption===focusOptions.initial)?.id||'')
-      : hostNode.dataset.walletWsSelected;
+      : (focusMode?(focusOptions?.initial??hostNode.dataset.walletWsSelected??''):hostNode.dataset.walletWsSelected);
     // Fresh customer workspace: open the first available section. Explicit collapse survives a same-host refresh.
-    let active=remembered===''?null:(valid.some(e=>e.id===remembered)?remembered:valid[0].id);
+    let active=remembered===''?null:(valid.some(e=>e.id===remembered)?remembered:focusMode?null:valid[0].id);
     const pick = (id, user=false) => {
       active=valid.some(e=>e.id===id)?id:null;
       hostNode.dataset.walletWsSelected=active===null?'':active;
@@ -2644,18 +2684,23 @@
         button.setAttribute('aria-pressed',String(selected));
         button.setAttribute('aria-expanded',String(selected));
         pane.hidden=!selected;
-        if(customerFocus){
+        if(focusMode){
           button.hidden=active!==null&&!selected;
-          button.setAttribute('aria-label',selected?entry.title+' — Back to customer options':entry.title);
-          button.title=selected?'Back to customer options':entry.title;
+          button.setAttribute('aria-label',selected?entry.title+' — Back to options':entry.title);
+          button.title=selected?'Back to options':entry.title;
         }
       }
       syncWalletGroups(deck);
-      if(customerFocus){
-        deck.dataset.customerFocus=active===null?'list':'detail';
-        // Keep the viewport under user control for both short and long cards.
-        // Do not schedule scroll positioning or programmatically focus any row.
-        if(user)focusOptions.onChange?.(valid.find(e=>e.id===active)?.customerOption||null);
+      if(focusMode){
+        const state=active===null?'list':'detail';
+        deck.dataset.optionState=state;
+        if(customerFocus)deck.dataset.customerFocus=state;
+        if(user){
+          focusOptions.onChange?.(customerFocus?(valid.find(e=>e.id===active)?.customerOption||null):(active||''));
+          const selected=records.find(r=>r.entry.id===active);
+          animateOptionSelection(selected?.button.querySelector?.('.wallet-ws-title')||selected?.button||deck);
+          if(selected)animateOptionSelection(selected.pane);
+        }
       }
     };
     for (const [i,entry] of valid.entries()) {
@@ -2664,7 +2709,7 @@
       if(entry.customerOption)button.dataset.customerOption=entry.customerOption;
       const row=el('span','','wallet-ws-title'), label=el('span',entry.title,'wallet-ws-name');
       const customerGlyph=entry.customerOption?customerOptionIcon(entry.customerOption):null;
-      if(customerGlyph)row.append(customerGlyph);else if(entry.icon)row.append(entry.icon);else if(entry.iconKey)row.append(r530Icon(entry.iconKey));
+      if(customerGlyph)row.append(customerGlyph);else if(focusMode)row.append(optionBadge(entry.title,entry.iconKey,entry.icon));else if(entry.icon)row.append(entry.icon);else if(entry.iconKey)row.append(r530Icon(entry.iconKey));
       row.append(label,el('span','⌄','wallet-ws-arrow'));
       button.append(row);
       const sub=el('span',entry.sub||'','wallet-ws-sub');button.append(sub);
@@ -2681,24 +2726,26 @@
     }
     stack.append(deck,sheet);hostNode.prepend(stack);
     pick(active);
-    if(customerFocus){
+    if(focusMode){
       hostNode._customerFocusClose=(user=true)=>{
         if(active===null)return false;
         pick(null,user);
-        if(!user)focusOptions.onChange?.(null);
+        if(!user)focusOptions.onChange?.(customerFocus?null:'');
         return true;
       };
     }
     hostNode._walletWorkspaceRestore=()=>{
-      delete hostNode._customerFocusClose;
+      delete hostNode._customerFocusClose;delete hostNode.dataset.optionFocusHost;
       for(const {node,marker} of moves){if(marker.parentNode)marker.replaceWith(node);}
       stack.remove();delete hostNode._walletWorkspaceRestore;
     };
     return {select:pick,update:(id,value)=>{const r=records.find(x=>x.entry.id===id);if(r)r.sub.textContent=value;}};
   }
   function handleCustomerFocusBack() {
-    const hostNode=document.querySelector('#core:not([hidden]) .cp-pane[data-cp-pane="customer"]:not([hidden]) .cw29-customer');
-    return hostNode?._customerFocusClose?.()===true;
+    for(const hostNode of document.querySelectorAll('#core:not([hidden]) [data-option-focus-host]')){
+      if(!hostNode.closest('[hidden]')&&hostNode._customerFocusClose?.()===true)return true;
+    }
+    return false;
   }
   function workspaceServiceTone(s) {
     const n=String(s.instance_label||s.label||s.short_code||'').toLowerCase();
@@ -2738,7 +2785,7 @@
       }
       entries.push({id:cat,title,sub:list.length+' assigned services · Read only',tone,iconKey:'wallet',nodes:[body]});
     }
-    if(entries.length)mountWorkspaceDeck(area,entries);
+    if(entries.length)mountWorkspaceDeck(area,entries,{focus:true});
     else area.append(el('p','No assigned service payment records available.','r4c3-note'));
   }
   function mountUnifiedPayments(area, project, onReloadProject, preloadedWs = null) {
@@ -3029,7 +3076,7 @@
           const empty=el('section','','r4c3-card');empty.append(el('h3','Customer Payment History'),el('p','No recorded receipts.','r4c3-sub'));area.append(empty);
           payEntries.push({id:'history',title:'Customer Payment History',sub:'0 receipts',tone:heroTone,iconKey:'history',nodes:[empty]});
         }
-        mountWorkspaceDeck(area,payEntries);
+        mountWorkspaceDeck(area,payEntries,{focus:true});
       })
       .catch(err => {
         if (!area.isConnected) return;
@@ -3172,7 +3219,7 @@
     }
 
     servicesHost.replaceChildren(wrap);
-    mountWorkspaceDeck(wrap,serviceEntries);
+    mountWorkspaceDeck(wrap,serviceEntries,{focus:true});
     for(const n of wrap.querySelectorAll(':scope > .r5-group-lbl,:scope > .r4u-grid'))n.classList.add('wallet-ws-legacy-hidden');
   }
 
@@ -3402,13 +3449,13 @@
 
           container.append(form);
           const entries=roleEntries();entries.push({id:'summary',title:'Assignment Summary',tone:'slate',iconKey:'clipboard-list',nodes:[sumBox]});
-          assignmentDeck=mountWorkspaceDeck(form,entries);updSummary();
+          assignmentDeck=mountWorkspaceDeck(form,entries,{focus:true});updSummary();
           existingWrap.classList.add('wallet-ws-legacy-hidden');
           form.querySelector(':scope > h3')?.remove();
         } else {
           const active=services.filter(s=>s.state!=='CLOSED'),assigned=active.filter(s=>s.assigned_dev?.assignee_id).length;
           const sb=el('div','','r4c3-card');sb.append(r530Metrics([['Assigned',assigned],['Remaining',active.length-assigned],...['PRIMARY','MAJOR'].filter(cat=>active.some(x=>x.category===cat)).map(cat=>{const group=active.filter(x=>x.category===cat),n=group.filter(x=>x.assigned_dev?.assignee_id).length;return [cat==='PRIMARY'?'Primary':'Major',n+' assigned / '+(group.length-n)+' remaining'];})]));existingWrap.append(sb);
-          mountWorkspaceDeck(existingWrap,[...roleEntries(),{id:'summary',title:'Assignment Summary',sub:assigned+' assigned · '+(active.length-assigned)+' remaining',tone:'slate',iconKey:'clipboard-list',nodes:[sb]}]);
+          mountWorkspaceDeck(existingWrap,[...roleEntries(),{id:'summary',title:'Assignment Summary',sub:assigned+' assigned · '+(active.length-assigned)+' remaining',tone:'slate',iconKey:'clipboard-list',nodes:[sb]}],{focus:true});
         }
 
         const hist = ws.assignment_history || [];
@@ -3695,7 +3742,7 @@
       } else workHost.append(ext);
       workEntries.push({id:s.id,title:s.instance_label||s.short_code,sub:(s.assigned_dev?.name||'Unassigned')+' · '+statusLabel,tone:workspaceServiceTone(s),icon:workspaceServiceIcon(s),nodes:[origCard&&origCard.contains(ext)?origCard:ext]});
     }
-    mountWorkspaceDeck(workHost,workEntries);
+    mountWorkspaceDeck(workHost,workEntries,{focus:true});
     for(const group of legacyGroups){
       if(usedGroups.has(group))continue;
       const title=group.querySelector('summary,h3,h4')?.textContent||'';
@@ -3844,7 +3891,7 @@
       {id:'developer',title:'Developer Notes',sub:noteSub(devNotes),tone:'partialPromise',iconKey:'notebook-pen',nodes:[devBox]},
       {id:'rm',title:'RM Notes',sub:noteSub(rmNotes),tone:'gold',iconKey:'notebook-pen',nodes:[rmBox]},
       {id:'tracking',title:'Project Tracking',sub:services.length+' services',tone:'slate',iconKey:'activity',nodes:[origTrack||trackCard]}
-    ]);
+    ],{focus:true});
     noteOuter.classList.add('wallet-ws-legacy-hidden');
   }
 
@@ -4096,6 +4143,8 @@
     openAccountsModal,
     handleBack,
     handleCustomerFocusBack,
+    optionBadge,
+    animateOptionSelection,
     handlePopstate,
     confirmLeaveDirty
   });
