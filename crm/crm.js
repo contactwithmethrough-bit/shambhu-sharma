@@ -317,17 +317,19 @@ document.addEventListener('visibilitychange',()=>{
 const da88MaxEntries=80,da88MaxBytes=4*1024*1024;
 let da88LastPrune=0;
 const da88ReadOps={
- core:['options','list','detail','summary','directory'],
+ meeting_links:['list'],
+ r6_wallet:['list','detail','version'],r6_advance:['list'],
+ core:['options','list','detail','summary','directory','payment_log'],
  campaigns:['list','summary','detail','history'],
  reports:['list','detail'],
- leads:['list','detail','history'],
- weekly_reports:['list','detail','history'],
- monthly_reports:['list','detail','history'],
+ leads:['list','detail','history','portal_links'],
+ weekly_reports:['list','detail','history','mapping'],
+ monthly_reports:['list','detail','history','mapping'],
  scoreboard:['read'],followup_monitor:['read'],daily_entry:['read'],payment_planner:['read'],payment_correction:['history'],r3d_customer:['source_read','deleted_list'],customer_workspace:['list','read','read_project','my'],
  r4_foundation:['audit_summary','check_service_access'],
  r4_payments:['accounts_list','service_detail','package_detail','receipt_detail','customer_ledger','list_overdue','audit_log','correction_history'],
  r4_payment_views:['overview_summary','customers_billing_list','receipts_list','list_upcoming_renewals','promises_list','service_reminder_read','developer_services_list'],
- r5:['customer_workspace','developer_payment_history','notifications_list','developer_dashboard','rm_dashboard','accounts_public'],
+ r5:['customer_workspace','developer_payment_history','notifications_list','developer_dashboard','rm_dashboard','accounts_public','proof_signed_url'],
  r7_support:['catalog','tickets','detail','notifications','monitor','performance','campaign_metrics']
 };
 function da88Delete(key){const old=da88Ram.get(key);if(old){da88Bytes-=old.bytes;da88Ram.delete(key)}}
@@ -377,7 +379,7 @@ let da89Actions=new WeakMap();
 const da89MaxViews=8,da89MaxNodes=16000,da89MaxViewNodes=6000;
 function da89Clear(){da90Generation++;r3eOverviewRead=null;da89Views.clear();da89Menus.clear();da89Actions=new WeakMap();}
 function da89CoreKey(key){
- return /^(cp-review:|list:|project:|payment-sub:|lead-source:|r3d-deleted$|campaigns:|campaign:|reports$|report:|lead-list$|lead-sheet:|lead:|followup-call:|weekly-reports$|monthly-reports$|weekly-report:|directory$|customer-index$|customer-v2:|customer-leads-v2:|customer-reports-v2:|team-index:|team-v2:|customers-index$|customers-account:|continuity:|subset:|live-v2$|payment-overview$|pay:(?!record$)|scoreboard$|followup-monitor|followup-directory|followup-customers$|followup-campaigns:|daily-entry$|r7-notifications$|r7-tickets$|r7-ticket:|r7-monitor:|r7-performance:|r7-campaign-metrics$)/.test(key||'');
+ return /^(cp-review:|list:|project:|payment-sub:|lead-source:|r3d-deleted$|campaigns:|campaign:|reports$|report:|lead-list$|lead-sheet:|lead:|followup-call:|weekly-reports$|monthly-reports$|weekly-report:|directory$|customer-index$|customer-v2:|customer-leads-v2:|customer-reports-v2:|team-index:|team-v2:|customers-index$|customers-account:|continuity:|subset:|live-v2$|payment-overview$|pay:(?!record$)|scoreboard$|followup-monitor|followup-directory|followup-customers$|followup-campaigns:|daily-entry$|portal-links$|meeting-links$|notification-messages$|r7-notifications$|r7-tickets$|r7-ticket:|r7-monitor:|r7-performance:|r7-campaign-metrics$)/.test(key||'');
 }
 function da89ReadTicket(action,body,signal){
  const frame=navCurrent;
@@ -3589,16 +3591,39 @@ function canOpenMeetingLinks(){
  return v116Scope()&&!!me?.id&&!me.mustChangePassword&&!auditMode&&!accountView&&
   me.roles.some(role=>['ADMIN','SUPER_ADMIN','RM','PRIMARY_DEV','MAJOR_DEV'].includes(role));
 }
-function openNotificationMessages(){
+const daLazyScripts=new Map();
+function loadLazyScript(src){
+ if(daLazyScripts.has(src))return daLazyScripts.get(src);
+ const p=new Promise((resolve,reject)=>{
+  const s=document.createElement('script');s.src=src;s.async=false;
+  s.onload=()=>resolve();
+  s.onerror=()=>{daLazyScripts.delete(src);reject(Error('Failed to load '+src));};
+  document.head.append(s);
+ });
+ daLazyScripts.set(src,p);return p;
+}
+async function openNotificationMessages(){
  if(!canEditNotificationMessages())return;
  const scope=v116Workspace,actorId=me.id;
  const canEdit=()=>scope===v116Workspace&&canEditNotificationMessages()&&me.id===actorId&&navCurrent?.key==='notification-messages';
  navEnter('notification-messages',openNotificationMessages);show('core');
+ if(typeof renderNotificationMessages!=='function'){
+  replaceTableContent($('coreBody'),el('p','Loading notification settings…','muted'));
+  await loadLazyScript('./crm-notification-messages.js?v=3');
+  if(!me||scope!==v116Workspace||navCurrent?.key!=='notification-messages')return;
+ }
  replaceTableContent($('coreBody'),renderNotificationMessages(actorId,canEdit));
 }
 function v116AccountUtilities(list,tone){
  if(canOpenMeetingLinks()){
-  list.append(v116Card('Meeting Link Management',tone,openMeetingLinks,'ui15-calendar'));
+  list.append(v116Card('Meeting Link Management',tone,async()=>{
+   if(typeof openMeetingLinks!=='function'){
+    show('core');replaceTableContent($('coreBody'),el('p','Loading meeting links…','muted'));
+    await loadLazyScript('./crm-meeting-links.js?v=6');
+    if(!canOpenMeetingLinks())return;
+   }
+   return openMeetingLinks();
+  },'ui15-calendar'));
  }
  if(canEditNotificationMessages()){
   list.append(v116Card('Notification Messages',tone,openNotificationMessages,'ui15-shield'));
@@ -4223,7 +4248,7 @@ $('globalQuery').addEventListener('input',()=>{clearTimeout(searchTimer);searchR
 $('globalQuery').addEventListener('keydown',e=>{if(e.key==='Escape'){clearGlobal();$('globalQuery').blur();}});document.addEventListener('click',e=>{if(!$('globalSearch').contains(e.target)&&!$('globalResults').hidden){clearGlobal();}});
 async function openCustomerWorkspace(id,view,label){const p=await r3fPrepare(sig=>r3fReadProject(view,id,sig));navEnter('customer-v2:'+view+':'+id,()=>openCustomerWorkspace(id,view,label));show('core');r3fReadyRead();const root=$('coreBody');replaceTableContent(root,daPearlFrost.heading('customer',p.customer.display_name,p.customer.business_name),el('p',p.project_code,'muted'));const g=el('div','','v2-kpis');g.append(v2Card('Project details','Open','Services and assigned team','▤',()=>openProjectFrom(view,label,id)));if(Array.isArray(p.periods))g.append(v2Card('Payment history','Open','Recorded ledger','₹',()=>openProjectFrom(view,label,id,true)));if(p.state==='OPERATIONAL'&&(privileged()||p.assignments.some(a=>a.id===me.id&&['PRIMARY_DEV','RM'].includes(a.role)&&me.roles.includes(a.role)))){g.append(v2Card('Campaigns','Open','Selected project','◎',()=>openCustomerCampaigns(p)),v2Card('Lead sheets','Open','Selected project','☷',()=>openCustomerLeads(p)),v2Card('Reports','Open','Selected project','▧',()=>openCustomerReports(p)));}root.append(g);}
 async function openCustomerCampaigns(p){campaignState={view:'all',offset:0,search:p.project_code};const rows=await campaigns('list',campaignState);const match=rows.find(r=>r.id===p.id);if(!match)throw Error('No accessible campaign workspace for this project.');await drawCampaignCustomer(match);}
-async function openCustomerLeads(p){navEnter('customer-leads-v2:'+p.id,()=>openCustomerLeads(p));show('core');const root=$('coreBody');replaceTableContent(root,el('h1','Lead sheets'),daPearlFrost.identity('customer',p.customer.display_name,p.customer.business_name));const cards=el('div','','pf-stack pf-linked-campaigns');root.append(cards);let count=0;for(let offset=0;offset<500;offset+=50){const rows=await leads('list',{search:p.customer.display_name,offset});for(const r of rows.filter(r=>r.project_id===p.id)){cards.append(daPearlFrost.identityButton('campaign',r.campaign,r.business,()=>{leadState={campaign:r,month:istDate().slice(0,7),search:'',offset:0};return drawLeadSheet();}));count++;}if(rows.length<50)break;}if(!count)root.append(el('p','No accessible lead campaigns found in the first 500 matches.','muted'));}
+async function openCustomerLeads(p){navEnter('customer-leads-v2:'+p.id,()=>openCustomerLeads(p));show('core');const root=$('coreBody');replaceTableContent(root,el('h1','Lead sheets'),daPearlFrost.identity('customer',p.customer.display_name,p.customer.business_name));const cards=el('div','','pf-stack pf-linked-campaigns');root.append(cards);let count=0;const frag=document.createDocumentFragment();for(let offset=0;offset<500;offset+=50){const rows=await leads('list',{search:p.customer.display_name,offset});for(const r of rows.filter(r=>r.project_id===p.id)){frag.append(daPearlFrost.identityButton('campaign',r.campaign,r.business,()=>{leadState={campaign:r,month:istDate().slice(0,7),search:'',offset:0};return drawLeadSheet();}));count++;}if(rows.length<50)break;}cards.append(frag);if(!count)root.append(el('p','No accessible lead campaigns found in the first 500 matches.','muted'));}
 async function openCustomerReports(p){navEnter('customer-reports-v2:'+p.id,()=>openCustomerReports(p));show('core');const root=$('coreBody');replaceTableContent(root,el('h1',p.customer.display_name+' — Reports'));const rows=await reports('list',{search:p.project_code,offset:0});const match=rows.find(r=>r.id===p.id);if(match)await drawReportMonth(match,currentMonth());else root.append(el('p','No accessible reporting project found.','muted'));}
 // UI.6: privileged management workspaces. Never change actor or session.
 const teamRoles={RM:'Relationship Managers',MAJOR_DEV:'Major Developers',PRIMARY_DEV:'Primary Developers'};

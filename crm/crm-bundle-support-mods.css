@@ -1,0 +1,217 @@
+/* crm-notification-messages.css */
+.notification-messages {
+max-inline-size: 56rem;
+margin-inline: auto;
+min-inline-size: 0;
+}
+.notification-messages-group {
+display: grid;
+gap: 12px;
+margin-block: 24px;
+}
+.notification-messages-group h2,
+.notification-message-status {
+margin: 0;
+}
+.notification-message {
+border: 1px solid currentColor;
+border-color: color-mix(in srgb, currentColor 28%, transparent);
+border-radius: 12px;
+min-inline-size: 0;
+}
+.notification-message-reference,
+.notification-message > summary {
+padding: 12px 16px;
+overflow-wrap: anywhere;
+}
+.notification-message > summary {
+min-block-size: 44px;
+cursor: pointer;
+}
+.notification-message > summary:focus-visible {
+outline-offset: 2px;
+}
+.notification-message-meta,
+.notification-message-preview {
+display: block;
+margin-block-start: 4px;
+}
+.notification-message-meta {
+font-size: .875rem;
+}
+.notification-message-recipients {
+display: flex;
+flex-wrap: wrap;
+align-items: baseline;
+gap: 2px 10px;
+margin-block-start: 8px;
+padding: 6px 10px;
+border-inline-start: 2px solid currentColor;
+border-radius: 6px;
+background: color-mix(in srgb, currentColor 7%, transparent);
+font-size: .875rem;
+}
+.notification-message-recipients > span {
+min-inline-size: 0;
+}
+.notification-message-form {
+max-inline-size: none;
+margin: 0;
+display: grid;
+gap: 12px;
+padding: 0 16px 16px;
+}
+.notification-message-form input[type='text'],
+.notification-message-form textarea {
+display: block;
+inline-size: 100%;
+max-inline-size: 100%;
+box-sizing: border-box;
+}
+.notification-message-actions {
+display: flex;
+flex-wrap: wrap;
+gap: 12px;
+align-items: center;
+}
+.notification-message-actions button {
+min-block-size: 44px;
+}
+.notification-message-delivery {
+display: inline-block;
+margin-inline-start: 8px;
+border: 1px solid var(--notification-state-border);
+border-radius: 999px;
+padding: 2px 8px;
+font-size: .75rem;
+font-weight: 700;
+color: var(--notification-state-text);
+background: var(--notification-state-bg);
+--notification-state-border: #75b59e;
+--notification-state-text: #064632;
+--notification-state-bg: #d6f5e8;
+}
+.notification-message-delivery[data-enabled='false'] {
+--notification-state-border: #9aa5bc;
+--notification-state-text: #30394b;
+--notification-state-bg: #e7eaf2;
+}
+.notification-messages .notification-message-toggle {
+display: flex;
+flex-wrap: wrap;
+align-items: center;
+gap: 8px;
+inline-size: fit-content;
+max-inline-size: 100%;
+min-block-size: 44px;
+cursor: pointer;
+margin: 0;
+}
+.notification-messages .notification-message-checkbox {
+appearance: auto;
+flex: 0 0 20px;
+inline-size: 20px;
+block-size: 20px;
+margin: 0;
+padding: 0;
+accent-color: #7864d9;
+cursor: pointer;
+}
+.notification-message-choice {
+min-inline-size: 2rem;
+font-weight: 700;
+}
+/* crm-meeting-links.css */
+.meeting-links {
+display: grid;
+gap: 16px;
+min-inline-size: 0;
+max-inline-size: 74rem;
+}
+.meeting-link-manager {
+display: grid;
+grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+gap: 16px;
+align-items: start;
+}
+.meeting-link-card {
+min-inline-size: 0;
+display: grid;
+align-content: start;
+gap: 12px;
+border: 1px solid color-mix(in srgb, currentColor 23%, transparent);
+background: color-mix(in srgb, currentColor 3%, transparent);
+border-radius: 14px;
+padding: clamp(12px, 2.5vw, 20px);
+overflow-wrap: anywhere;
+}
+.meeting-link-card :is(h2, h3, p, form) { margin: 0; }
+.meeting-link-card :is(label, form) {
+display: grid;
+gap: 8px;
+min-inline-size: 0;
+max-inline-size: none;
+}
+.meeting-link-card :is(input[type='text'], input[type='url'], input[type='datetime-local'], select, textarea) {
+min-inline-size: 0;
+inline-size: 100%;
+min-block-size: 44px;
+box-sizing: border-box;
+}
+.meeting-link-card fieldset {
+min-inline-size: 0;
+display: grid;
+gap: 4px;
+border: 0;
+margin: 0;
+padding: 0;
+}
+.meeting-link-card legend { font-weight: 700; }
+.meeting-link-card .meeting-link-recipient {
+display: flex;
+align-items: center;
+gap: 10px;
+min-block-size: 44px;
+margin: 0;
+cursor: pointer;
+}
+.meeting-link-card input[type='radio'] {
+appearance: auto;
+inline-size: 18px;
+block-size: 18px;
+margin: 0;
+padding: 0;
+flex: 0 0 18px;
+}
+.meeting-link-actions,
+.meeting-link-heading,
+.meeting-link-inbox-row {
+display: flex;
+flex-wrap: wrap;
+gap: 10px;
+align-items: center;
+}
+.meeting-link-heading,
+.meeting-link-inbox-row { justify-content: space-between; }
+.meeting-link-inbox-row {
+padding-block-start: 10px;
+border-block-start: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+.meeting-link-card textarea { resize: vertical; }
+.meeting-link-inbox-with-message { display: grid; justify-items: start; }
+.meeting-link-card .meeting-link-message { margin-block-start: 6px; white-space: pre-wrap; }
+.meeting-link-inbox-with-message .meeting-link-join { padding-inline-start: 0; }
+.meeting-link-card :is(button, .meeting-link-join) { min-block-size: 44px; }
+.meeting-link-join { display: inline-flex; align-items: center; padding-inline: 8px; text-decoration: underline; }
+.meeting-link-feedback:empty { display: none; }
+.meeting-link-sent-grid {
+display: grid;
+grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+gap: 12px;
+align-items: start;
+}
+.meeting-link-sent-card .meeting-link-join { justify-self: start; padding-inline-start: 0; }
+.meeting-link-sent-grid:empty { display: none; }
+@media (max-width: 720px) {
+.meeting-link-manager { grid-template-columns: minmax(0, 1fr); }
+}

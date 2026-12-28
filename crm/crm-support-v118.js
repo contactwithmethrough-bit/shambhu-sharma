@@ -69,7 +69,7 @@ function r7StartPoll(){
   r7PollTimer=null;
   if(!valid())return;
   // Idle-only background requests; never compete with opening a page or editing.
-  if(document.hidden||pending||Date.now()-r7LastActivity<8000||!r7HasVisibleBadge()){schedule(60000);return;}
+  if(document.hidden||pending||Date.now()-r7LastActivity<8000||Date.now()-r7LastActivity>900000||!r7HasVisibleBadge()){schedule(60000);return;}
   const controller=new AbortController();r7PollController=controller;
   const timeout=setTimeout(()=>controller.abort(),8000);
   try{

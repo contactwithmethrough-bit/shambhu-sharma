@@ -1,5 +1,44 @@
-/* Runtime smoothness & Android WebView GPU performance layer.
-   Zero layout, feature, permission, or theme palette changes. */
+/* Runtime smoothness, unified Light/Dark/Co variables & Android GPU performance layer.
+   Zero layout, feature, permission, or theme palette regressions. */
+
+/* 0. Common semantic tokens shared across Light, Dark, and Co Theme */
+html:root {
+ --da-surface: var(--da74-panel, #ffffff);
+ --da-surface-soft: var(--da74-soft, #f0f2f6);
+ --da-surface-field: var(--da74-field, #ffffff);
+ --da-ink: var(--da74-text, #1a1b20);
+ --da-ink-muted: var(--da74-muted, #525660);
+ --da-edge: var(--da74-edge, #e3e6ed);
+ --da-focus: var(--da74-focus, #245fca);
+ --da-elev-card: var(--da74-shadow, 0 3px 10px #17243b12);
+}
+html:root[data-da77-theme="light"] {
+ --da-surface: #ffffff;
+ --da-surface-soft: #f0f2f6;
+ --da-surface-field: #ffffff;
+ --da-ink: #1a1b20;
+ --da-ink-muted: #525660;
+ --da-edge: #e3e6ed;
+ --da-focus: #245fca;
+}
+html:root[data-da77-theme="dark"] {
+ --da-surface: #1d212a;
+ --da-surface-soft: #21252f;
+ --da-surface-field: #181c24;
+ --da-ink: #f6f7fa;
+ --da-ink-muted: #bdc3cd;
+ --da-edge: #303541;
+ --da-focus: #a4c4ff;
+}
+html:root[data-da77-theme="co"] {
+ --da-surface: #191e34;
+ --da-surface-soft: #232a40;
+ --da-surface-field: #151b31;
+ --da-ink: #f7f8ff;
+ --da-ink-muted: #c9cde0;
+ --da-edge: #414b65;
+ --da-focus: #a8b9ff;
+}
 
 /* 1. Momentum touch scrolling & overscroll isolation */
 html body.da1573.workspace-active #workspaceContent {
