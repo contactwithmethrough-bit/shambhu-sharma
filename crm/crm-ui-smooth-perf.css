@@ -40,10 +40,27 @@ html:root[data-da77-theme="co"] {
  --da-focus: #a8b9ff;
 }
 
-/* 1. Momentum touch scrolling & overscroll isolation */
+/* 1. Momentum touch scrolling, overscroll isolation & zero-latency nav progress bar */
 html body.da1573.workspace-active #workspaceContent {
  -webkit-overflow-scrolling: touch;
  overscroll-behavior-y: contain;
+}
+html body.da1573.da-nav-busy header.da1571-royal::after {
+ content: "";
+ position: absolute;
+ left: 0;
+ right: 0;
+ bottom: 0;
+ height: 2.5px;
+ background: linear-gradient(90deg, transparent, var(--da-focus, #245fca), #6366f1, transparent);
+ transform-origin: left center;
+ animation: daNavSlide 0.85s ease-in-out infinite;
+ pointer-events: none;
+}
+@keyframes daNavSlide {
+ 0% { transform: translate3d(-65%, 0, 0) scaleX(0.45); opacity: 0.75; }
+ 50% { transform: translate3d(20%, 0, 0) scaleX(0.75); opacity: 1; }
+ 100% { transform: translate3d(105%, 0, 0) scaleX(0.45); opacity: 0.75; }
 }
 
 /* 2. Pause animations inside hidden sections so background tabs consume 0 GPU */

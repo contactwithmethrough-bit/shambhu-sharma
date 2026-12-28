@@ -904,10 +904,11 @@ async function run(fn,source,controller=null,browserRestore=false){
  r7PausePoll();
  da89Save();
  const refresh=source?.dataset.refresh==='true'||/^(refresh|reload)\b/i.test(source?.textContent?.trim()||'');
- if(refresh){da88Clear();da89Clear();dashboardRevision++;if(navCurrent){navCurrent.da90ReadGeneration=-1;navCurrent.da89Bad=false;}}
+ if(refresh){da88Clear();da89Clear();r3eRegistryScope='';dashboardRevision++;if(navCurrent){navCurrent.da90ReadGeneration=-1;navCurrent.da89Bad=false;}}
  const departure=navCurrent,departureReady=departure?.da89Ready;let completed=false;
  routeLastFrame=null;
  pending=true;readNavigation=controller;
+ document.body.classList.add('da-nav-busy');
  navDeparture={frame:navCurrent,position:workspacePosition(source)};
  msg('');syncNav();
  const indicator=$('crmLoading');
@@ -936,7 +937,7 @@ async function run(fn,source,controller=null,browserRestore=false){
   if(controller?.signal.aborted)interruptedFrame=navCurrent;
   else interruptedFrame=null;
   readNavigation=null;
-  clearTimeout(busyTimer);indicator.hidden=true;source?.removeAttribute('aria-busy');
+  clearTimeout(busyTimer);indicator.hidden=true;document.body.classList.remove('da-nav-busy');source?.removeAttribute('aria-busy');
   if(browserRestore){
    // Native back/forward already selected the authoritative entry.
    const here=browserFrame();
@@ -1703,7 +1704,7 @@ async function swHydratePaymentList(jobs,state,complete){
   try{const d=await r3fReadProject(state.view,job.id,controller.signal);if(valid()&&d?.id===job.id){job.model=swListPaymentData(d);swPaintListPayment(job,d);}}
   catch{if(valid())swPaintListPayment(job,null);}
  }};
- await Promise.all(Array.from({length:Math.min(3,jobs.length)},worker));
+ await Promise.all(Array.from({length:Math.min(6,jobs.length)},worker));
  parentSignal?.removeEventListener('abort',abort);if(valid())complete();
 }
 // Status decks use the same authorized billing model as the current list.
@@ -1937,7 +1938,7 @@ async function walletHydrateRecords(jobs,signal,valid,read,progress,readProject)
   }
   j.da111Hydrated=true;done++;progress(done);
  }}
- await Promise.all(Array.from({length:Math.min(3,jobs.length)},worker));
+ await Promise.all(Array.from({length:Math.min(6,jobs.length)},worker));
  if(valid())walletDedupeReceipts(jobs);
 }
 function walletReceiptMoney(value){
@@ -2158,7 +2159,9 @@ setInterval(()=>{
 async function drawList(loadOptions=false){
  const state=navCopy(viewState),scoped=state.view==='scoped_payment',isWallet=scoped||state.view==='payment'||(state.view==='rm'&&state.wallet===true&&rmOverview());
  const listKey='list:'+state.view+':'+(isWallet&&state.view==='rm'?'wallet':state.kind||'');
- const [result,options,batch]=await r3fPrepare(sig=>Promise.all([scoped?Promise.resolve(null):isWallet?readProjectPages(state.view,state.search,state.kind||null,sig,2000):core('list',{view:state.view,search:state.search,kind:state.kind||null,offset:state.offset},sig),loadOptions&&!scoped?core('options',{},sig):Promise.resolve(registry),isWallet&&!accountView?r6Wallet('list',{},sig).catch(e=>{if(scoped||sig?.aborted)throw e;return null;}):null]));
+ const overviewReady=!scoped&&isWallet&&!state.search&&!state.kind&&da89Scope(r3eOverviewRead)&&r3eOverviewRead.view===state.view&&r3eOverviewRead.result?.complete;
+ const optionsReady=!loadOptions||scoped||(registry&&r3eRegistryScope===r3eScopeKey());
+ const [result,options,batch]=await r3fPrepare(sig=>Promise.all([scoped?Promise.resolve(null):overviewReady?Promise.resolve(r3eOverviewRead.result):isWallet?readProjectPages(state.view,state.search,state.kind||null,sig,2000):core('list',{view:state.view,search:state.search,kind:state.kind||null,offset:state.offset},sig),optionsReady?Promise.resolve(registry):core('options',{},sig),isWallet&&!accountView?r6Wallet('list',{},sig).catch(e=>{if(scoped||sig?.aborted)throw e;return null;}):null]));
  const scopedRows=scoped?(batch.rows||[]).filter(r=>!state.search||[r.display_name,r.business_name,r.project_code].some(v=>String(v||'').toLowerCase().includes(state.search.toLowerCase()))).map(r6WalletProject):null;
  const walletResult=scoped?{rows:scopedRows,complete:true}:result;
  const rows=isWallet?walletResult.rows:result;
@@ -2245,31 +2248,43 @@ async function drawList(loadOptions=false){
   const generation=da90Generation;
   let running=null,hydrated=false;
   const read=canOverview()&&!accountView?async(id,sig)=>(await api('r5',{op:'customer_workspace',data:{customer_id:id}},sig)).result:null;
-  const resume=()=>{
-   if(hydrated||running||!valid()||generation!==da90Generation)return;
-   const signal=readNavigation?.signal;
-   if(signal?.aborted)return;
-   root.dataset.walletV9Loading='true';
-   const controller=new AbortController(),abort=()=>stop();
-   const stop=()=>{
-    controller.abort();signal?.removeEventListener('abort',abort);
-    if(running!==controller)return;
-    running=null;if(root.contains(walletHistory))delete root.dataset.walletV9Loading;
-    if(swStopPaymentReads===stop)swStopPaymentReads=null;
-   };
-   running=controller;swStopPaymentReads=stop;signal?.addEventListener('abort',abort,{once:true});
-   const alive=()=>valid()&&generation===da90Generation&&!controller.signal.aborted;
-   const finish=()=>{
-    if(!alive())return;
-    hydrated=true;delete root.dataset.walletV9Loading;
-    for(const f of walletHistory.querySelectorAll('button[data-filter]'))f.disabled=f.dataset.filter==='corrections'&&!correctionAllowed();
-    void applyFilter(activeFilter);
-   };
-   void walletHydrateRecords(jobs,controller.signal,alive,read,n=>{if(alive())status.textContent='Checking records '+n+' / '+jobs.length+'…';},(id,sig)=>r3fReadProject(state.view,id,sig))
-    .then(finish,()=>{if(alive()){for(const j of jobs)j.readIncomplete=true;walletDedupeReceipts(jobs);finish();}})
-    .finally(()=>{signal?.removeEventListener('abort',abort);if(running!==controller)return;running=null;if(root.contains(walletHistory))delete root.dataset.walletV9Loading;if(swStopPaymentReads===stop)swStopPaymentReads=null;});
+  const alive=(ctrl=null)=>valid()&&generation===da90Generation&&(!ctrl?!readNavigation?.signal?.aborted:(running===ctrl&&!ctrl.signal.aborted));
+  const finish=(ctrl=null)=>{
+   if(!alive(ctrl))return;
+   hydrated=true;delete root.dataset.walletV9Loading;
+   for(const f of walletHistory.querySelectorAll('button[data-filter]'))f.disabled=f.dataset.filter==='corrections'&&!correctionAllowed();
+   void applyFilter(activeFilter);
   };
-  walletHistory.da111Resume=resume;
+  if(jobs.every(j=>j.da111Hydrated)){
+   walletDedupeReceipts(jobs);
+   finish();
+  }else{
+   const resume=()=>{
+    if(hydrated||running||!valid()||generation!==da90Generation)return;
+    const signal=readNavigation?.signal;
+    if(signal?.aborted)return;
+    root.dataset.walletV9Loading='true';
+    if(jobs.some(j=>j.da111Hydrated)){
+     walletDedupeReceipts(jobs);
+     for(const f of walletHistory.querySelectorAll('button[data-filter]'))f.disabled=f.dataset.filter==='corrections'&&!correctionAllowed();
+     void applyFilter(activeFilter);
+    }
+    const controller=new AbortController(),abort=()=>stop();
+    const stop=()=>{
+     controller.abort();signal?.removeEventListener('abort',abort);
+     if(running!==controller)return;
+     running=null;if(root.contains(walletHistory))delete root.dataset.walletV9Loading;
+     if(swStopPaymentReads===stop)swStopPaymentReads=null;
+    };
+    const isAlive=()=>alive(controller);
+    running=controller;swStopPaymentReads=stop;signal?.addEventListener('abort',abort,{once:true});
+    void walletHydrateRecords(jobs,controller.signal,isAlive,read,n=>{if(isAlive())status.textContent='Checking records '+n+' / '+jobs.length+'…';},(id,sig)=>r3fReadProject(state.view,id,sig))
+     .then(()=>finish(controller),()=>{if(isAlive()){for(const j of jobs)j.readIncomplete=true;walletDedupeReceipts(jobs);finish(controller);}})
+     .finally(()=>{signal?.removeEventListener('abort',abort);if(running!==controller)return;running=null;if(root.contains(walletHistory))delete root.dataset.walletV9Loading;if(swStopPaymentReads===stop)swStopPaymentReads=null;});
+   };
+   walletHistory.da111Resume=resume;
+   resume();
+  }
   if(batch?.version){
    let checking=false;
    walletHistory.da115Check=async()=>{
@@ -2283,7 +2298,6 @@ async function drawList(loadOptions=false){
     }catch{/* Keep the last successful view on network failure. */}finally{checking=false;}
    };
   }
-  resume();
 
  }
  else if(state.view==='major'||state.kind==='major'){const list=ap2('div','results');list.append(...rows.map(ap2MajorRecord));root.append(list);}
@@ -4255,8 +4269,8 @@ const teamRoles={RM:'Relationship Managers',MAJOR_DEV:'Major Developers',PRIMARY
 const superAdmin=()=>!!me&&me.roles.includes('SUPER_ADMIN');
 async function openTeamIndex(role=null,search=''){if(!me||!privileged())throw Error('Team management is restricted.');if(role&&!teamRoles[role])throw Error('Invalid team role.');const d=await r3fPrepare(()=>core('directory'));navEnter('team-index:'+(role||'all'),()=>openTeamIndex(role,search));show('core');r3fReadyRead();const root=$('coreBody');replaceTableContent(root,el('h1','Team'),el('p','Open the member’s actual role dashboard using your own admin session. Account management is separate.','muted'));if(!role){const g=el('div','','v2-kpis');for(const [key,label] of Object.entries(teamRoles))g.append(v2Card(label,d.people.filter(x=>x.role===key).length,'View team members','♙',()=>openTeamIndex(key)));root.append(g);return;}root.append(el('h2',teamRoles[role]),button('Choose team role',()=>navParent(()=>openTeamIndex())));form(root,[['search','Search name, User ID, email or mobile',search,{max:200}]],'Search',v=>openTeamIndex(role,v.search));const q=search.trim().toLowerCase();const matches=d.people.filter(x=>x.role===role&&[x.name,x.loginId,x.email,x.mobile].join(' ').toLowerCase().includes(q));table(root,['Name','User ID','Email','Mobile','Assigned projects','Account','Open'],matches.map(x=>[button(x.name,()=>openTeamWorkspace(x.id,role,x)),x.loginId,x.email,x.mobile,x.role_projects,ui15AccountBadge(x.state),button(x.state==='ACTIVE'?'Open workspace':'Manage account',()=>openTeamWorkspace(x.id,role,x))]));if(!matches.length)root.append(el('p','No matching team members.','muted'));}
 async function openTeamWorkspace(id,role,hint=null){if(!privileged()||!teamRoles[role])throw Error('Team management is restricted.');if(hint?.id===id&&hint.role===role&&hint.state==='ACTIVE')return enterAccountView(id,'team',role);const d=await core('directory');const u=d.people.find(x=>x.id===id&&x.role===role);if(!u)throw Error('Team member unavailable');if(u.state!=='ACTIVE')return openTeamManagement(id,role);return enterAccountView(id,'team',role);}
-async function openTeamManagement(id,role,filter='all'){if(!me||!privileged())throw Error('Team management is restricted.');navEnter('team-v2:'+id+':'+role,()=>openTeamManagement(id,role,filter));show('core');const root=$('coreBody');replaceTableContent(root,el('h1','Team workspace'));const d=await core('directory');const u=d.people.find(x=>x.id===id&&x.role===role);if(!u)throw Error('Team member unavailable');replaceTableContent(root,el('h1',u.name),el('p',teamRoles[role]+' · User ID: '+u.loginId,'muted'),ui15AccountBadge(u.state),el('p','Admin management view — not signed in as this member.','muted'));const {rows,complete}=await readProjectPages('payment');if(!me)return;const assigned=rows.filter(p=>p.assignments.some(a=>a.id===id&&a.role===role));const grid=el('div','','v2-kpis');const subsets={all:assigned,primary:assigned.filter(p=>p.services?.some(s=>s.category==='PRIMARY'&&s.state!=='DISCONTINUED')),major:assigned.filter(p=>p.has_major),operational:assigned.filter(p=>p.state==='OPERATIONAL')};for(const [key,label] of [['all','Assigned projects'],['operational','Operational projects'],['primary','Primary projects'],['major','Major projects']])grid.append(v2Card(label,complete?subsets[key].length:'—','Open project list','▤',()=>openTeamManagement(id,role,key)));root.append(grid,el('h2',({all:'Assigned projects',operational:'Operational projects',primary:'Primary projects',major:'Major projects'})[filter]||'Assigned projects'));if(!complete)root.append(el('p','First 500 projects only. Counts unavailable.','muted'));table(root,['Customer','Business','State','Open'],(subsets[filter]||assigned).map(p=>[button(p.customer.display_name,()=>openCustomerWorkspace(p.id,'payment','Payment History')),p.customer.business_name,ui15ProjectBadge(p.state),readButton('Open full project',()=>openProjectFrom('payment','Payment History',p.id))]));if(u.state==='ACTIVE')root.append(button('View full account dashboard',()=>enterAccountView(id,'team',role)));root.append(button('Team directory',()=>openTeamIndex(role)));}
-async function customerDirectoryData(){if(!superAdmin())throw Error('Customer account directory is restricted to Super Admin.');const readLinks=async()=>{const links=[],seen=new Set();let linksComplete=false;for(let offset=0;offset<500;offset+=50){const batch=await leads('portal_links',{search:'',offset});if(!Array.isArray(batch))throw Error('Invalid customer links');for(const row of batch){if(seen.has(row.project_id))throw Error('Customer links changed. Refresh to retry.');seen.add(row.project_id);links.push(row);}if(batch.length<50){linksComplete=true;break;}}return {links,linksComplete};};const [{users},projects,{links,linksComplete}]=await Promise.all([api('listUsers'),readProjectPages('payment'),readLinks()]);return {users:users.filter(u=>u.roles.includes('CUSTOMER')),rows:projects.rows,links,complete:projects.complete&&linksComplete};}
+async function openTeamManagement(id,role,filter='all'){if(!me||!privileged())throw Error('Team management is restricted.');navEnter('team-v2:'+id+':'+role,()=>openTeamManagement(id,role,filter));show('core');const root=$('coreBody');replaceTableContent(root,el('h1','Team workspace'));const d=await core('directory');const u=d.people.find(x=>x.id===id&&x.role===role);if(!u)throw Error('Team member unavailable');replaceTableContent(root,el('h1',u.name),el('p',teamRoles[role]+' · User ID: '+u.loginId,'muted'),ui15AccountBadge(u.state),el('p','Admin management view — not signed in as this member.','muted'));const {rows,complete}=da89Scope(r3eOverviewRead)&&r3eOverviewRead.view==='payment'&&r3eOverviewRead.result?.complete?r3eOverviewRead.result:await readProjectPages('payment');if(!me)return;const assigned=rows.filter(p=>p.assignments.some(a=>a.id===id&&a.role===role));const grid=el('div','','v2-kpis');const subsets={all:assigned,primary:assigned.filter(p=>p.services?.some(s=>s.category==='PRIMARY'&&s.state!=='DISCONTINUED')),major:assigned.filter(p=>p.has_major),operational:assigned.filter(p=>p.state==='OPERATIONAL')};for(const [key,label] of [['all','Assigned projects'],['operational','Operational projects'],['primary','Primary projects'],['major','Major projects']])grid.append(v2Card(label,complete?subsets[key].length:'—','Open project list','▤',()=>openTeamManagement(id,role,key)));root.append(grid,el('h2',({all:'Assigned projects',operational:'Operational projects',primary:'Primary projects',major:'Major projects'})[filter]||'Assigned projects'));if(!complete)root.append(el('p','First 500 projects only. Counts unavailable.','muted'));table(root,['Customer','Business','State','Open'],(subsets[filter]||assigned).map(p=>[button(p.customer.display_name,()=>openCustomerWorkspace(p.id,'payment','Payment History')),p.customer.business_name,ui15ProjectBadge(p.state),readButton('Open full project',()=>openProjectFrom('payment','Payment History',p.id))]));if(u.state==='ACTIVE')root.append(button('View full account dashboard',()=>enterAccountView(id,'team',role)));root.append(button('Team directory',()=>openTeamIndex(role)));}
+async function customerDirectoryData(){if(!superAdmin())throw Error('Customer account directory is restricted to Super Admin.');const readLinks=async()=>{const links=[],seen=new Set();let linksComplete=false;for(let offset=0;offset<500;offset+=50){const batch=await leads('portal_links',{search:'',offset});if(!Array.isArray(batch))throw Error('Invalid customer links');for(const row of batch){if(seen.has(row.project_id))throw Error('Customer links changed. Refresh to retry.');seen.add(row.project_id);links.push(row);}if(batch.length<50){linksComplete=true;break;}}return {links,linksComplete};};const [{users},projects,{links,linksComplete}]=await Promise.all([api('listUsers'),da89Scope(r3eOverviewRead)&&r3eOverviewRead.view==='payment'&&r3eOverviewRead.result?.complete?Promise.resolve(r3eOverviewRead.result):readProjectPages('payment'),readLinks()]);return {users:users.filter(u=>u.roles.includes('CUSTOMER')),rows:projects.rows,links,complete:projects.complete&&linksComplete};}
 async function openCustomersDirectory(search=''){if(!superAdmin())throw Error('Customer account directory is restricted to Super Admin.');navEnter('customers-index',()=>openCustomersDirectory(search));show('core');const root=$('coreBody');replaceTableContent(root,el('h1','Customers'),el('p','All customer login accounts, including accounts not yet linked to a project. Manage existing records using your Super Admin session.','muted'));form(root,[['search','Search customer, User ID, business, mobile or email',search,{max:200}]],'Search',v=>openCustomersDirectory(v.search));const d=await customerDirectoryData();if(!me)return;const q=search.trim().toLowerCase();const byId=new Map(d.rows.map(p=>[p.id,p]));const matches=v=>v.join(' ').toLowerCase().includes(q);if(!d.complete)root.append(el('p','Project or link list is limited to the first 500 records. Missing links are not assumed unlinked.','muted'));const accounts=section(root,'Customer login accounts');const rows=d.users.filter(u=>matches([u.name,u.loginId,u.email,u.mobile,...d.links.filter(l=>l.portal_user_id===u.id).flatMap(l=>{const p=byId.get(l.project_id);return [l.customer,l.business_name,p?.customer.mobile,p?.customer.email,p?.project_code];})]));table(accounts,['Customer','User ID','Email','Mobile','Account','Projects','Open'],rows.map(u=>[daPearlFrost.identityButton('customer',u.name,null,()=>openCustomerAccount(u.id,u)),u.loginId,u.email,u.mobile,ui15AccountBadge(u.state),d.complete?d.links.filter(l=>l.portal_user_id===u.id).length:'—',button('Open customer account',()=>openCustomerAccount(u.id,u))]));if(!rows.length)accounts.append(el('p','No matching customer accounts.','muted'));const records=section(root,'Customer project records');const linkByProject=new Map(d.links.map(l=>[l.project_id,l]));const projects=d.rows.filter(p=>matches([p.customer.display_name,p.customer.business_name,p.customer.mobile,p.customer.email,p.project_code,linkByProject.get(p.id)?.portal_login]));table(records,['Customer','Business','User ID','State','Open'],projects.map(p=>[daPearlFrost.identityButton('customer',p.customer.display_name,null,()=>{const link=linkByProject.get(p.id);const u=d.users.find(x=>x.id===link?.portal_user_id&&x.state==='ACTIVE');return u?openCustomerAccount(u.id,u):openCustomerWorkspace(p.id,'payment','Payment History');}),p.customer.business_name,linkByProject.get(p.id)?.portal_login|| (d.complete?'—':'Unknown'),ui15ProjectBadge(p.state),(()=>{const actions=el('div','','actions');actions.append(button('Open customer workspace',()=>openCustomerWorkspace(p.id,'payment','Payment History')),readButton('Open full project',()=>openProjectFrom('payment','Payment History',p.id)));return actions;})()]));if(!projects.length)records.append(el('p','No matching project records.','muted'));}
 async function openLinkedCustomerView(c){
  if(!superAdmin()||accountView||!c?.project_id)throw Error('Customer account view is unavailable.');
