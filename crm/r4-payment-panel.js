@@ -3593,6 +3593,7 @@
       ext.append(sum);
 
       const body = el('div', '', 'r5-svc-body');
+      if(window.r8CanOpen?.())body.append(btn('Quality Review & Customer Approval',()=>window.runRead(()=>window.r8List({id:s.id,label:s.instance_label,customer:project?.customer?.display_name,state:s.state,stage:s.primary_work_stage||s.major_work?.work_stage},'all')),'r4c3-btn'));
       if (s.state === 'CLOSED') {
         body.append(el('div', `Service Permanently Closed (${textOrDash(s.closure_reason)}). Active work updates stopped.`, 'r4c3-note err'));
       }
@@ -3710,8 +3711,9 @@
 
         if (canWriteService(s) || canApproveCreativeOrDesign(s)) {
           const mf = trackDirty(document.createElement('form')); mf.className = 'r4u-form';
-          const stageCtrl = isWeb
-            ? makeSelect(WEBSITE_STAGES.map(st => [st, st]), mw.work_stage || WEBSITE_STAGES[0])
+          const stageChoices=window.daProjectStages?.major(s.instance_label,mw.work_stage);
+          const stageCtrl = stageChoices
+            ? makeSelect([['','Choose stage'],...stageChoices.map(st=>[st,st])],mw.work_stage||'')
             : (() => { const i = document.createElement('input'); i.value = mw.work_stage || ''; i.placeholder = 'Project stage / milestone'; return i; })();
           const appSel = makeSelect(DESIGN_APPROVALS.filter(([k]) => (r.isAdmin || r.isRM) || k !== 'APPROVED'), mw.design_approval || 'PENDING');
           const dUrl = document.createElement('input'); dUrl.type = 'url'; dUrl.value = mw.design_preview_url || ''; dUrl.placeholder = 'https://... design preview link';

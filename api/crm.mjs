@@ -333,6 +333,29 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
    const me=await db.rpc('me',{p_hash});
    if(b.action==='me')return reply(200,{user:withAssignmentEmailFlag(me)});
    if(me.mustChangePassword&&b.action!=='changePassword')return reply(403,{error:'Change your temporary password first'});
+   if(b.action==='project_review'){
+    const d=b.data,op=b.op;
+    const keys={services:['search','offset','groups','service_key','stage'],list:['service_id','filter','offset'],submit:['service_id','previous_id','title','drive_url','kind','note'],review:['id','decision','rating','note'],release:['id'],customer_decide:['id','decision','source','note']};
+    if(!Object.hasOwn(keys,op)||!d||typeof d!=='object'||Array.isArray(d)||Object.keys(b).some(k=>!['action','op','data'].includes(k))||Object.keys(d).some(k=>!keys[op].includes(k)))return reply(400,{error:'Invalid project review request'});
+    if(!['services','list'].includes(op)&&me.auditMode===true)return reply(403,{error:'Audit Mode is read-only'});
+    if(d.offset!==undefined&&(!Number.isInteger(d.offset)||d.offset<0||d.offset>100000))return reply(400,{error:'Invalid offset'});
+    if(d.groups!==undefined&&typeof d.groups!=='boolean'||d.service_key!==undefined&&(typeof d.service_key!=='string'||d.service_key.length>120)||d.stage!==undefined&&(typeof d.stage!=='string'||d.stage.length>200))return reply(400,{error:'Invalid service stage filter'});
+    if(d.search!==undefined&&(typeof d.search!=='string'||d.search.length>200))return reply(400,{error:'Invalid search'});
+    if(d.service_id!==undefined&&!uuid(d.service_id)||d.previous_id!==undefined&&!uuid(d.previous_id)||d.id!==undefined&&!uuid(d.id))return reply(400,{error:'Invalid service or review ID'});
+    if(d.note!==undefined&&(typeof d.note!=='string'||d.note.length>1000))return reply(400,{error:'Notes must be at most 1000 characters'});
+    if(op==='submit'){
+     if(!uuid(d.service_id)||typeof d.title!=='string'||!d.title.trim()||d.title.trim().length>120||!['VIDEO','IMAGE','DOC','OTHER'].includes(d.kind)||typeof d.drive_url!=='string'||d.drive_url.length>1000)return reply(400,{error:'Enter a title, service and valid Google Drive file link'});
+     try{
+      const url=new URL(d.drive_url.trim());if(url.protocol!=='https:'||url.hostname!=='drive.google.com'||url.port||url.username||url.password)throw Error();
+      const id=url.pathname.match(/^\/file\/d\/([A-Za-z0-9_-]{10,150})(?:\/|$)/)?.[1]||(url.pathname==='/open'?url.searchParams.get('id'):null);
+      if(!id||! /^[A-Za-z0-9_-]{10,150}$/.test(id))throw Error();
+      const key=url.searchParams.get('resourcekey');if(key&&!/^[A-Za-z0-9_-]{1,200}$/.test(key))throw Error();
+      d.drive_url='https://drive.google.com/file/d/'+id+'/view'+(key?'?resourcekey='+key:'');
+     }catch{return reply(400,{error:'Paste a Google Drive file sharing link, not a folder or website URL'});}
+    }
+    if(['review','release','customer_decide'].includes(op)&&!uuid(d.id))return reply(400,{error:'Review ID required'});
+    return reply(200,{result:await db.rpc('project_review',{p_hash,p_action:op,p_data:d})});
+   }
    if(b.action==='workspace_profile'){
     if(!['read','save'].includes(b.op)||Object.keys(b).some(k=>!['action','op','data'].includes(k)))return reply(400,{error:'Invalid profile request'});
     const d=b.data;

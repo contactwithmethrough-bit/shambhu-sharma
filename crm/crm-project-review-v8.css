@@ -1,0 +1,5 @@
+.r8-page .r8-review-card{display:grid;gap:12px;min-width:0;overflow-wrap:anywhere;}
+.r8-page .r8-preview{border:0;width:100%;aspect-ratio:16/9;min-height:160px;border-radius:14px;background:#111827;}
+.r8-page .form-grid{margin:12px 0;min-width:0;}
+.r8-page .da-ws-row{min-width:0;}
+.r8-page .da-ws-row .da-ws-label{min-width:0;white-space:normal;overflow-wrap:anywhere;}
