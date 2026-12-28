@@ -222,6 +222,7 @@
   function tickClock() {
     if (document.hidden || !clockEntry) return;
     if (!clockEntry.card.isConnected) { clockEntry = null; return; }
+    if (clockEntry.card.closest('[hidden]')) return;
     const ist = getIstParts();
     clockEntry.secHand.style.transform = `rotate(${ist.s * 6}deg)`;
     clockEntry.minHand.style.transform = `rotate(${ist.m * 6 + ist.s * 0.1}deg)`;
@@ -324,16 +325,21 @@
 
     const coreBody = document.getElementById("coreBody");
     const coreSec = document.getElementById("core");
-    let lastCoreKey = "";
+    let lastCoreKey = "", coreSyncQueued = false;
     if (coreBody && coreSec) {
       const coreObs = new MutationObserver(() => {
-        if (coreSec.hidden) return;
-        syncCustomerHeroTone();
-        const h = coreBody.querySelector("h1, h2");
-        const key = (coreBody.dataset.ap2 || "") + "|" + (h ? h.textContent.trim().slice(0, 40) : "");
-        if (!key || key === "|" || key === lastCoreKey) return;
-        lastCoreKey = key;
-        firePageOpenSync(coreSec);
+        if (coreSec.hidden || coreSyncQueued) return;
+        coreSyncQueued = true;
+        requestAnimationFrame(() => {
+          coreSyncQueued = false;
+          if (coreSec.hidden) return;
+          syncCustomerHeroTone();
+          const h = coreBody.querySelector("h1, h2");
+          const key = (coreBody.dataset.ap2 || "") + "|" + (h ? h.textContent.trim().slice(0, 40) : "");
+          if (!key || key === "|" || key === lastCoreKey) return;
+          lastCoreKey = key;
+          firePageOpenSync(coreSec);
+        });
       });
       coreObs.observe(coreBody, { childList: true });
     }
@@ -513,11 +519,17 @@
       let wsReturnPos = null;
       let wsSavedScroll = 0;
 
+      let wsQueued = false;
       const wsObs = new MutationObserver(() => {
-        const existing = document.getElementById("daWorkspaceGlassHead");
-        if (!existing) { ensureWorkspaceGlassHead(); }
-        else if (wsMenu.firstChild !== existing) wsMenu.insertBefore(existing, wsMenu.firstChild);
-        applyOneUiGrouping(wsMenu, "daWorkspaceGlassClose");
+        if (wsQueued) return;
+        wsQueued = true;
+        queueMicrotask(() => {
+          wsQueued = false;
+          const existing = document.getElementById("daWorkspaceGlassHead");
+          if (!existing) { ensureWorkspaceGlassHead(); }
+          else if (wsMenu.firstChild !== existing) wsMenu.insertBefore(existing, wsMenu.firstChild);
+          applyOneUiGrouping(wsMenu, "daWorkspaceGlassClose");
+        });
       });
       wsObs.observe(wsMenu, { childList: true });
       observers.push(wsObs);

@@ -142,8 +142,12 @@
    const root=document.getElementById('workspaceContent');
    if(!root) return;
    let pending=false;
-   new MutationObserver(()=>{
-     if(pending)return;pending=true;
+   new MutationObserver(records=>{
+     if(pending)return;
+     const dash=document.getElementById('dashboard'),core=document.getElementById('core');
+     if((!dash||dash.hidden)&&(!core||core.hidden))return;
+     if(!records.some(r=>r.addedNodes.length))return;
+     pending=true;
      requestAnimationFrame(()=>{pending=false;decorate();syncBrand();});
    }).observe(root,{childList:true,subtree:true});
  }

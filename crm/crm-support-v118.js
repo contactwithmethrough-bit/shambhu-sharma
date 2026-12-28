@@ -16,6 +16,12 @@ async function r7Api(op,data={}){
  let result;
  if(!read){({result}=await rawApi('r7_support',body));}
  else{
+  const da88Read=op!=='counts'&&typeof da88Ticket==='function'?da88Ticket('r7_support',body):null;
+  const da88Cached=da88Read&&typeof da88Get==='function'?da88Get(da88Read):null;
+  if(da88Cached!==null){
+   if(actor!==me||ctx!==accountView||mode!==auditMode)throw Error('Workspace changed. Reopen this view.');
+   return da88Cached;
+  }
   const outer=readNavigation?.signal,controller=new AbortController();
   const abort=()=>controller.abort(outer?.reason);
   if(outer?.aborted)abort();else outer?.addEventListener('abort',abort,{once:true});
@@ -29,6 +35,7 @@ async function r7Api(op,data={}){
     throw Object.assign(Error(payload.error||'Request failed'),{status:response.status});
    }
    result=payload.result;
+   if(da88Read&&typeof da88Put==='function')da88Put(da88Read,result);
   }catch(e){
    if(controller.signal.aborted&&!outer?.aborted)throw Error('Request timed out. Please try again.');
    throw e;
