@@ -60,6 +60,6 @@ assert.ok(observer.closed);observer.cb([{isIntersecting:true}]);assert.equal(lau
 ctx.IntersectionObserver=undefined;ctrl=new AbortController();ctx.dashboardPreviewWhenVisible(parent,()=>true,ctrl.signal,()=>launches++);assert.equal(launches,2,'Older browsers retain feature');
 assert.ok(js.includes('await Promise.all([projectsJob,campaignsJob]);if(current()){snapshot.summaryReady=true;snapshot.resume?.(preview.signal);'));
 assert.equal(js.split('!expanded||!visibleRows.includes(row)').length-1,2);
-assert.ok(html.includes('crm.js?v=workspace-119-perf-9'));
+assert.ok(html.includes('crm.js?v=workspace-119-perf-10'));
 console.log('PASS: lazy customer/major/monitoring section mount, memoized tab model, shared overview read, scope/abort guards, viewport-gated campaign loading, and cache version.');
 console.log('NOTE: mocked API and DOM; actual mobile network speed, backend time and layout still require device testing.');

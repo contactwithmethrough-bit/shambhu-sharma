@@ -2027,7 +2027,8 @@ function walletPaintRow(j,key){
 }
 function walletCompactRow(p,state){
  const model=swListPaymentData(p),tone=walletDisplayTone(model);
- const action=readButton('',()=>state.view==='scoped_payment'?openR6ScopedDetail(p.customer.id):openWalletDetail(p.id,p.customer?.id));
+ const preview=state.view==='scoped_payment'?null:walletRowPreview(p,state.view);
+ const action=readButton('',()=>state.view==='scoped_payment'?openR6ScopedDetail(p.customer.id):openWalletDetail(p.id,p.customer?.id,preview));
  const card=navAnchor(state.view==='scoped_payment'?action:r3fProjectButton(action,state.view,p.id),'payment-customer:'+p.id);
  card.className='wallet-v3-row';card.dataset.walletTone=tone;card.dataset.walletCustomer=p.id;
  const copy=el('span','','wallet-v3-row-copy'),name=el('strong',p.customer.business_name||p.customer.display_name),detail=el('small','');
@@ -2156,21 +2157,69 @@ function coldWalletWorkspace(customerId,signal){
  return api('r5',{op:'customer_workspace',data:{customer_id:customerId}},signal)
   .then(x=>x.result).catch(()=>null);
 }
-async function coldReadWalletProject(view,id,customerHint,signal){
- const project=r3fReadProject(view,id,signal);
- const early=coldWalletWorkspace(customerHint,signal);
+async function coldReadWalletProject(view,id,customerHint,signal,timing=null){
+ const started=performance.now();
+ const track=(promise,key)=>timing&&promise?promise.then(value=>{timing[key]=Math.round(performance.now()-started);return value;}):promise;
+ const project=track(r3fReadProject(view,id,signal),'projectMs');
+ const early=track(coldWalletWorkspace(customerHint,signal),'workspaceMs');
  const p=await project;
  signal?.throwIfAborted();
  if(p?.id!==id)throw Error('Project unavailable.');
- const workspace=p.customer?.id===customerHint&&early?early:coldWalletWorkspace(p.customer?.id,signal);
+ const workspace=p.customer?.id===customerHint&&early?early:track(coldWalletWorkspace(p.customer?.id,signal),'workspaceMs');
  const ws=await workspace;
  signal?.throwIfAborted();
  return [p,ws];
 }
-async function openWalletDetail(id,customerHint=null){
+// The row was obtained by the existing authorized list read. Retain identity
+// only (not balance/status), scoped to the same user, view, day and generation.
+function walletRowPreview(p,view){
+ return {id:p.id,customerId:p.customer?.id,displayName:p.customer?.display_name||'',businessName:p.customer?.business_name||'',code:p.short_code||p.project_code||'',view,scope:r3fScope(),generation:da90Generation,day:istDate()};
+}
+function walletPreviewAllowed(preview,state,id,customerHint){
+ return !!(preview&&!accountView&&canOverview()&&preview.id===id&&preview.customerId&&preview.customerId===customerHint&&preview.view===state.view&&r3fValid(preview.scope)&&preview.generation===da90Generation&&preview.day===istDate()&&!readNavigation?.signal.aborted);
+}
+function drawWalletPending(preview,retry=null){
+ const screen=el('section','','wallet-detail r3f-streaming'),head=el('div','','wallet-detail-head');
+ screen.setAttribute('aria-busy',String(!retry));
+ head.append(readButton('‹ Back',navBack),el('strong','Customer Detail'));
+ const hero=el('div','','wallet-detail-hero');hero.dataset.walletTone='neutral';
+ hero.append(el('small',[preview.displayName,preview.code].filter(Boolean).join(' · ')),el('h2',preview.businessName||preview.displayName||'Customer'),el('strong',retry?'Payment details unavailable':'Loading payment details…'));
+ const metrics=el('div','','wallet-detail-metrics');
+ for(const label of ['Current billing','Current Balance Due','Next Payment Date','Total Pending Payment']){
+  const cell=el('div','','wallet-detail-cell');cell.append(el('small',label),el('strong','—'));metrics.append(cell);
+ }
+ const status=el('p',retry?'Could not load customer details. Please retry.':'Checking payment details and recent receipts…','muted');
+ status.setAttribute('role','status');
+ screen.append(head,hero,metrics,el('h3','RECENT RECEIPTS','wallet-recent-heading'),status);
+ if(retry)screen.append(readButton('Retry',retry));
+ replaceTableContent($('coreBody'),screen);
+}
+async function openWalletDetail(id,customerHint=null,preview=null){
  const state=navCopy(viewState),key='payment-sub:wallet:'+id;
- const [p,ws]=await r3fPrepare(sig=>coldReadWalletProject(state.view,id,customerHint,sig));
- navEnter(key,()=>{viewState=navCopy(state);return openWalletDetail(id);});show('core');r3fReadyRead();
+ const restore=()=>{viewState=navCopy(state);return openWalletDetail(id);};
+ const signal=readNavigation?.signal,scope=r3fScope(),started=performance.now(),timing={};
+ let pendingFrame=null,ready=null;
+ if(walletPreviewAllowed(preview,state,id,customerHint)){
+  // Register one real destination immediately: Back works even during the first request.
+  navEnter(key,restore);pendingFrame=navCurrent;pendingFrame.da89Ready=false;
+  show('core');drawWalletPending(preview);scheduleRouteEntry(pendingFrame);
+ }
+ try{
+  ready=await r3fPrepare(sig=>coldReadWalletProject(state.view,id,customerHint,sig,timing));
+  signal?.throwIfAborted();
+  if(!r3fValid(scope)||(pendingFrame&&navCurrent!==pendingFrame))throw Error('Workspace changed. Retry.');
+ }catch(error){
+  if(pendingFrame&&navCurrent===pendingFrame&&!signal?.aborted&&me){
+   if(walletPreviewAllowed(preview,state,id,customerHint))drawWalletPending(preview,()=>openWalletDetail(id,customerHint,preview));
+   else replaceTableContent($('coreBody'),el('p','Customer details unavailable. Go back and reopen Payment History.','r3f-streaming muted'));
+  }
+  throw error;
+ }
+ const [p,ws]=ready;
+ if(!pendingFrame){navEnter(key,restore);show('core');}
+ r3fReadyRead();
+ // Timing contains no customer identifiers or financial data.
+ console.info('[CRM] Payment detail timing (ms)',{...timing,totalMs:Math.round(performance.now()-started),workspaceAvailable:!!ws});
  const root=$('coreBody'),m=walletWorkspaceModel(p,ws),tone=walletDisplayTone(m),group=m?.groups.find(g=>g.scope==='PRIMARY'&&g.recurring)||m?.groups[0];
  const screen=el('section','','wallet-detail'),head=el('div','','wallet-detail-head');
  const back=readButton('‹ Back',navBack);head.append(back,el('strong','Customer Detail'));

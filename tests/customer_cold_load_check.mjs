@@ -6,7 +6,7 @@ const slice=(src,a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)));
 const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};};
 let calls=[],project,reads;
 const setup=()=>{calls=[];project=deferred();reads=new Map();ctx.accountView=null;ctx.canOverview=()=>true;};
-const ctx=vm.createContext({accountView:null,canOverview:()=>true,
+const ctx=vm.createContext({performance,accountView:null,canOverview:()=>true,
  r3fReadProject:(view,id,sig)=>{calls.push('project:'+id);return project.promise;},
  api:(action,{data},sig)=>{calls.push('workspace:'+data.customer_id);const d=deferred();reads.set(data.customer_id,d);return d.promise;}
 });
@@ -42,7 +42,7 @@ role={};assert.equal(pc.prepareCustomerWorkspace('x',ctrl.signal),null);
 assert.ok(js.includes('detail.customer?.id===customerHint?earlyWorkspace:null'));
 assert.ok(js.includes('loadOptions&&r3eNeedOptions()?core'));
 assert.ok(js.includes('result.rows.length<500&&da89Scope(overviewTicket)'));
-assert.ok(js.includes('openWalletDetail(p.id,p.customer?.id)'));
+assert.ok(js.includes('openWalletDetail(p.id,p.customer?.id,preview)'));
 assert.ok(js.includes('earlyWorkspace,refreshProject:'));
 console.log('PASS: concurrent cold reads, correct project identity, scoped roles, cancellation, offline fallback, one in-flight workspace read, retry and guarded overview reuse.');
 console.log('NOTE: mocked requests; real first-open timing depends on network and database.');
