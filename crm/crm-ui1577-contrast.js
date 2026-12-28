@@ -123,7 +123,7 @@
      // override on a nested label can outlive aria-current during cached navigation.
      if(n.closest('body.r539-desktop #r539-sidebar'))return;
      if(seen.has(n)||n.closest(skipped))return;seen.add(n);
-     if(!n.matches('input,select,textarea')&&![...n.childNodes].some(x=>x.nodeType===3&&x.nodeValue.trim()))return;
+     if(!n.matches('input,select,textarea')){let t=false;for(const c of n.childNodes)if(c.nodeType===3&&c.nodeValue.trim()){t=true;break;}if(!t)return;}
      const cs=style(n);
      if(cs.display==='none'||cs.visibility==='hidden'||Number(cs.opacity)<.8||n.matches(':disabled'))return;
      const back=bg(n),fg=parseColorsCached(cs.webkitTextFillColor||cs.color,colorCache)[0];
@@ -169,7 +169,7 @@
    for(const r of records){
      const target=r.target.nodeType===1?r.target:r.target.parentElement;
      if(!target)continue;
-     if(target.closest('.da-fx-clock-wrap,.da-fx-clock-text')||(r.type==='characterData'&&target.closest('.da1573-deadline')))continue;
+     if(target.closest('.da-fx-clock-wrap,.da-fx-clock-text,#daFxCheckBurst,#daFaceScanBackdrop,.crm-scroll-indicator,.da-pan-controls,#crmLoading')||(r.type==='characterData'&&target.closest('.da1573-deadline')))continue;
      if(target===body){
        if(r.type==='attributes'&&r.attributeName==='class'&&
          ['workspace-active','r539-desktop'].some(k=>String(r.oldValue||'').split(/\s+/).includes(k)!==body.classList.contains(k))){needFull=true;hit=true;break;}

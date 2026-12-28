@@ -247,8 +247,8 @@
       }
       last = now;
       if (++count < 6) { requestAnimationFrame(sample); return; }
-      // 120Hz (~8.3ms) / 90Hz (~11.1ms) get crisper 290ms; 60Hz (~16.7ms) stays silky 340ms
-      const ms = minDelta <= 12 ? "290ms" : "340ms";
+      // Snappy GPU-aligned expand curve: 185ms on 90/120Hz, 215ms on 60Hz
+      const ms = minDelta <= 12 ? "185ms" : "215ms";
       document.documentElement.style.setProperty("--da-fx-expand-ms", ms);
     }
     requestAnimationFrame(sample);

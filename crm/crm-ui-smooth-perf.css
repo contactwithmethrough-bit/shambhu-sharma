@@ -102,19 +102,21 @@ html[data-da1582-scrolling="true"] .da-fx-live-dot {
  }
 }
 
-/* 5. Mobile / touch GPU fill-rate relief: strip blur from scrolling list elements
-      and lighten heavy chrome blur from 26px to fast 8px */
-@media (max-width: 900px), (pointer: coarse) {
- html:root body.da1573 #workspaceContent :is(
-  .panel, .v2-card, .record, .info, .receipt, .pf-campaign-row,
-  .r3d-user-card, .cp-card, .cw29-card, .ap2-card, .r4c3-card,
-  .r7-premium-card, .r5-receipt-card, .sw-list-row, .table-scroll,
-  .wallet-v3-sheet, .wallet-v3-list > *, .ref-campaigns, .ref-trend
- ) {
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
- }
+/* 5. Universal GPU fill-rate relief: remove heavy 16-25px nested blurs across ALL viewports
+      and keep only fast light blurs on top chrome / overlays */
+html:root body.da1573 #workspaceContent :is(
+ .panel, .v2-card, .v2-hero, .record, .info, .receipt, .pf-campaign-row,
+ .r3d-user-card, .cp-card, .cw29-card, .ap2-card, .ap2-hero, .ap2-navigation,
+ .ap2-glass-icon, .r4c3-card, .r7-premium-card, .r5-receipt-card, .sw-list-row,
+ .table-scroll, .wallet-v3-sheet, .wallet-v3-row, .wallet-v3-list > *,
+ .ref-campaigns, .ref-trend, .ref-tabs, #v117ModuleChrome, #v117ModuleChrome *
+),
+html:root body.da1573 :is(.search-results, #sessionStartup, #login) {
+ -webkit-backdrop-filter: none !important;
+ backdrop-filter: none !important;
+}
 
+@media (max-width: 900px), (pointer: coarse) {
  html:root body.da1573 :is(
   header.da1571-royal,
   #dockAccountActions:not([hidden]),
