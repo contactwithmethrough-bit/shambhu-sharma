@@ -1,12 +1,12 @@
 (() => {
  'use strict';
- const root=document.documentElement,key='da-crm-appearance',themes={light:'Light',dark:'Dark',co:'Co Theme',liquid:'Liquid Glass',obsidian:'Obsidian Gold'};
+ const root=document.documentElement,key='da-crm-appearance',themes={light:'Light',dark:'Dark',co:'Co Theme'};
  function read(){try{return localStorage.getItem(key)}catch{return null}}
  const valid=theme=>Object.hasOwn(themes,theme);
  const saved=read();if(valid(saved))root.dataset.da77Theme=saved;
  function syncStatusBarMeta(t){
   try{
-   const color=t==='liquid'?'#060912':t==='obsidian'?'#080a0f':t==='co'?'#0f1d42':t==='dark'?'#000000':'#fafafa';
+   const color=t==='co'?'#0f1d42':t==='dark'?'#000000':'#fafafa';
    document.querySelectorAll('meta[name="theme-color"]').forEach(m=>{m.setAttribute('content',color);m.removeAttribute('media');});
    if(!document.querySelector('meta[name="theme-color"]')){
     const m=document.createElement('meta');m.setAttribute('name','theme-color');m.setAttribute('content',color);document.head?.append(m);
@@ -24,18 +24,8 @@
  function current(){return explicit&&valid(root.dataset.da77Theme)?root.dataset.da77Theme:system.matches?'dark':'light'}
  root.dataset.da77Theme=current();
  function dark(){return current()!=='light'}
- function syncLiquidAurora(t){
-  let host=document.getElementById('daLiquidAurora');
-  if(t!=='liquid'){if(host)host.hidden=true;return;}
-  if(!host&&body){
-   host=document.createElement('div');host.id='daLiquidAurora';host.setAttribute('aria-hidden','true');
-   for(const cls of ['da-aurora-orb-1','da-aurora-orb-2','da-aurora-orb-3']){const o=document.createElement('span');o.className=cls;host.appendChild(o);}
-   body.prepend(host);
-  }
-  if(host)host.hidden=false;
- }
- function set(theme){if(valid(theme)){explicit=true;root.dataset.da77Theme=theme;syncStatusBarMeta(theme);syncLiquidAurora(theme);try{localStorage.setItem(key,theme)}catch{}}updateTheme();schedule(true)}
- syncStatusBarMeta(current());syncLiquidAurora(current());
+ function set(theme){if(valid(theme)){explicit=true;root.dataset.da77Theme=theme;syncStatusBarMeta(theme);try{localStorage.setItem(key,theme)}catch{}}updateTheme();schedule(true)}
+ syncStatusBarMeta(current());
  let toggle,group;const buttons=[];
  function updateTheme(){if(!toggle)return;for(const [theme,b,check] of buttons){const active=current()===theme;b.setAttribute('aria-pressed',String(active));check.textContent=active?'✓':''}}
  function collapse(){if(!group)return;group.hidden=true;toggle.setAttribute('aria-expanded','false')}
@@ -170,7 +160,7 @@
    }
    for(const [n,ink] of nextFixes){n.dataset.da77Contrast=ink;marked.set(n,ink);}
  }
- system.addEventListener('change',()=>{if(!explicit){root.dataset.da77Theme=current();syncStatusBarMeta(current());syncLiquidAurora(current());}updateTheme();schedule(true)});
+ system.addEventListener('change',()=>{if(!explicit){root.dataset.da77Theme=current();syncStatusBarMeta(current());}updateTheme();schedule(true)});
  // Ignore chrome motion and the magnetic pill's scrolling-only class.
  const keyClasses=s=>String(s||'').split(/\s+/).filter(x=>x&&!/^da1575-(scrolling|away-top)$|^mlg-pill-scroll-lock$/.test(x)).sort().join(' ');
  const bodyObserver=new MutationObserver(records=>{
@@ -179,7 +169,7 @@
    for(const r of records){
      const target=r.target.nodeType===1?r.target:r.target.parentElement;
      if(!target)continue;
-     if(target.closest('#daLiquidAurora,.da-fx-clock-wrap,.da-fx-clock-text')||(r.type==='characterData'&&target.closest('.da1573-deadline')))continue;
+     if(target.closest('.da-fx-clock-wrap,.da-fx-clock-text')||(r.type==='characterData'&&target.closest('.da1573-deadline')))continue;
      if(target===body){
        if(r.type==='attributes'&&r.attributeName==='class'&&
          ['workspace-active','r539-desktop'].some(k=>String(r.oldValue||'').split(/\s+/).includes(k)!==body.classList.contains(k))){needFull=true;hit=true;break;}
