@@ -42,14 +42,6 @@ html:root body #v117WorkspacePopup .premium-workspace-row[data-v116-tone=red]{--
 html:root body #v117WorkspacePopup .premium-workspace-row[data-v116-tone=gold]{--premium-icon-from:#f5bb4b;--premium-icon-to:#a76a17;}
 html:root body #v117WorkspacePopup .premium-workspace-row[data-v116-tone=indigo]{--premium-icon-from:#7488ed;--premium-icon-to:#4844ae;}
 html:root body #v117WorkspacePopup .premium-workspace-row:focus-visible{outline:2px solid #5795ee!important;outline-offset:-2px!important;}
-/* Dashboard only: keep the existing visual hierarchy, match the approved deep green. */
-html:root body:is(.da1573,#premium-specificity) #workspaceContent#workspaceContent #dashboard#dashboard #dashboardBody#dashboardBody .da1573-verified{
- background:linear-gradient(127deg,#173e37,#185447 66%,#216454)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
- --da75-kpi-ink:#fff;--da1592-value:#fff;--da1596-a:#173e37;--da1596-b:#216454;
-}
-html:root body:is(.da1573,#premium-specificity) #workspaceContent#workspaceContent #dashboard#dashboard #dashboardBody#dashboardBody .da1573-verified :is(.d-label,.d-value,.d-title,.v2-label,.v2-value,.v2-sub,.da1573-label,.da1573-value,.da1573-kpi-meta,.da1573-overview-label,.da1573-overview-value,.da1573-overview-meta){
- color:#fff!important;-webkit-text-fill-color:#fff!important;
-}
 /* The marked navigation row retains its horizontal behavior, with individual compact Customer Details pills. */
 html:root body:is(.da1573,#premium-specificity) #workspaceContent#workspaceContent #dashboard#dashboard #dashboardBody#dashboardBody .ref-tabs{
  background:transparent!important;border:0!important;box-shadow:none!important;gap:6px!important;padding:4px 2px!important;border-radius:0!important;
