@@ -1167,10 +1167,26 @@
     });
     return r5Call('proof_upload', { customer_id: customerId, mime, content_base64: b64 });
   }
-  async function readWorkspace(customerId, force = false) {
+  function prepareCustomerWorkspace(customerId, signal) {
+    if (!host || !customerId || signal?.aborted) return null;
+    const r = roleInfo(host.getUser());
+    if (!r.isAdmin && !r.isRM && !r.isDev) return null;
+    if (wsCache.has(customerId)) return null;
+    // No cache insertion until the authorized project confirms the customer ID.
+    // Resolve failures as an outcome to avoid unhandled rejections if navigation ends.
+    return r5Call('customer_workspace', { customer_id: customerId }, signal)
+      .then(value => ({ value }), error => ({ error }));
+  }
+  async function readWorkspace(customerId, force = false, earlyWorkspace = null) {
     if (!force && wsCache.has(customerId)) return wsCache.get(customerId);
-    const p = r5Call('customer_workspace', { customer_id: customerId }).catch(err => {
-      wsCache.delete(customerId);
+    const request = !force && earlyWorkspace
+      ? earlyWorkspace.then(outcome => {
+        if (outcome.error) throw outcome.error;
+        return outcome.value;
+      })
+      : r5Call('customer_workspace', { customer_id: customerId });
+    const p = request.catch(err => {
+      if (wsCache.get(customerId) === p) wsCache.delete(customerId);
       throw err;
     });
     wsCache.set(customerId, p);
@@ -3946,7 +3962,7 @@
   let r5MountSeq = 0;
 
   // Complete R5.1 Customer Workspace Orchestrator inside drawDetail
-  function mountR5CustomerWorkspace({ root, p, registry, servicesHost, teamHost, workHost, trackingHost, paymentHost, overviewHost, refreshProject }) {
+  function mountR5CustomerWorkspace({ root, p, registry, servicesHost, teamHost, workHost, trackingHost, paymentHost, overviewHost, earlyWorkspace = null, refreshProject }) {
     if (!host || !p?.customer?.id) return;
     const r = roleInfo(host.getUser());
     if (!r.isAdmin && !r.isRM && !r.isDev) return;
@@ -3969,7 +3985,7 @@
       );
     };
 
-    const loadAll = (force = false) => readWorkspace(p.customer.id, force).then(async ws => {
+    const loadAll = (force = false) => readWorkspace(p.customer.id, force, earlyWorkspace).then(async ws => {
       if (!ws || isStale()) return;
       const safeMount = async (target, label, fn) => {
         if (!target || !target.isConnected || isStale()) return;
@@ -4023,6 +4039,7 @@
     mountR5WorkProgress,
     mountR5TrackingAndNotes,
     mountR5CustomerWorkspace,
+    prepareCustomerWorkspace,
     renderNotificationBell,
     openUnifiedPaymentEntry,
     openFilteredHistoryModal,
