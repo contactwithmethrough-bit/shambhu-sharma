@@ -2630,16 +2630,12 @@
     const stack = el('div','','wallet-ws-stack');
     const uid = 'wallet-ws-'+(++walletWorkspaceSeq), moves = [], records = [];
     const customerFocus=focusOptions?.customer === true && valid.every(e=>e.customerOption);
-    const viewport=()=>document.getElementById('workspaceContent');
-    let returnScroll=null,positionFrame=0;
     const remembered=customerFocus
       ? (valid.find(e=>e.customerOption===focusOptions.initial)?.id||'')
       : hostNode.dataset.walletWsSelected;
     // Fresh customer workspace: open the first available section. Explicit collapse survives a same-host refresh.
     let active=remembered===''?null:(valid.some(e=>e.id===remembered)?remembered:valid[0].id);
     const pick = (id, user=false) => {
-      const wasActive=active;
-      if(customerFocus&&user&&id&&wasActive===null) returnScroll=viewport()?.scrollTop??null;
       active=valid.some(e=>e.id===id)?id:null;
       hostNode.dataset.walletWsSelected=active===null?'':active;
       sheet.hidden=active===null;
@@ -2657,33 +2653,9 @@
       syncWalletGroups(deck);
       if(customerFocus){
         deck.dataset.customerFocus=active===null?'list':'detail';
-        if(user){
-          focusOptions.onChange?.(valid.find(e=>e.id===active)?.customerOption||null);
-          if(positionFrame)cancelAnimationFrame(positionFrame);
-          positionFrame=requestAnimationFrame(()=>{
-            positionFrame=0;
-            const v=viewport();
-            if(!v||!hostNode.isConnected||hostNode.closest('[hidden]'))return;
-            if(active!==null){
-              const target=records.find(r=>r.entry.id===active)?.button;
-              if(!target)return;
-              // Bring details up automatically once, below the fixed CRM controls.
-              const bounds=v.getBoundingClientRect();
-              const dock=document.querySelector('.da1571-royal .r-bar')?.getBoundingClientRect();
-              const safeTop=Math.max(bounds.top,dock?.bottom||bounds.top)+12;
-              const targetTop=target.getBoundingClientRect().top;
-              // Keep the hero visible when the selected details already fit.
-              if(targetTop<safeTop||sheet.getBoundingClientRect().bottom>bounds.bottom-12){
-                v.scrollTop+=targetTop-safeTop;
-              }
-              target.focus({preventScroll:true});
-            }else{
-              if(returnScroll!==null)v.scrollTop=returnScroll;
-              records.find(r=>r.entry.id===wasActive)?.button.focus({preventScroll:true});
-              returnScroll=null;
-            }
-          });
-        }
+        // Keep the viewport under user control for both short and long cards.
+        // Do not schedule scroll positioning or programmatically focus any row.
+        if(user)focusOptions.onChange?.(valid.find(e=>e.id===active)?.customerOption||null);
       }
     };
     for (const [i,entry] of valid.entries()) {
@@ -2713,12 +2685,11 @@
       hostNode._customerFocusClose=(user=true)=>{
         if(active===null)return false;
         pick(null,user);
-        if(!user){focusOptions.onChange?.(null);returnScroll=null;if(positionFrame)cancelAnimationFrame(positionFrame);positionFrame=0;}
+        if(!user)focusOptions.onChange?.(null);
         return true;
       };
     }
     hostNode._walletWorkspaceRestore=()=>{
-      if(positionFrame)cancelAnimationFrame(positionFrame);
       delete hostNode._customerFocusClose;
       for(const {node,marker} of moves){if(marker.parentNode)marker.replaceWith(node);}
       stack.remove();delete hostNode._walletWorkspaceRestore;

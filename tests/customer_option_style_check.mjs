@@ -27,11 +27,11 @@ class Node {
  addEventListener(k,v){this.events[k]=v;}
  closest(){return null;}
  getBoundingClientRect(){return {top:400,bottom:448};}
- focus(o){this.focused=o;}
+ focus(){throw new Error("Unexpected forced focus during customer option selection");}
 }
 let visibleHost=null,seq=0;const scheduled=new Map(),viewport={scrollTop:100,getBoundingClientRect:()=>({top:0,bottom:800})};
 const context={window:{},document:{createElement:t=>new Node(t),createElementNS:(ns,t)=>new Node(t),createComment:()=>new Node('comment'),getElementById:()=>viewport,querySelector:q=>q.startsWith('#core:not')?visibleHost:null},console,
- requestAnimationFrame:fn=>{scheduled.set(++seq,fn);return seq;},cancelAnimationFrame:id=>scheduled.delete(id)};
+ requestAnimationFrame:()=>{throw new Error("Unexpected deferred positioning during option selection");},cancelAnimationFrame:id=>scheduled.delete(id)};
 const flush=()=>{for(const [k,fn] of [...scheduled]){scheduled.delete(k);fn();}};
 vm.runInNewContext(panel,context);
 const mount=context.window.daR4Panel.mountWorkspaceDeck;
@@ -55,10 +55,11 @@ function focusExercise(ids){
   viewport.scrollTop=100;deck.children[i].events.click();flush();
   assert.equal(deck.dataset.customerFocus,'detail');assert.equal(deck.children.filter(x=>!x.hidden).length,1);
   assert.equal(sheet.children.filter(x=>!x.hidden).length,1);assert.equal(sheet.children[i].children[0],entry.nodes[0]);
-  assert.equal(changed.at(-1),entry.customerOption);assert.equal(viewport.scrollTop,488);
-  assert.equal(deck.children[i].focused.preventScroll,true);
+  assert.equal(changed.at(-1),entry.customerOption);assert.equal(viewport.scrollTop,100);
+  // Closing must not restore a stale scroll position after user scrolling.
+  viewport.scrollTop=235;
   if(i%2)deck.children[i].events.click();else assert.equal(context.window.daR4Panel.handleCustomerFocusBack(),true);
-  flush();assert.equal(viewport.scrollTop,100);assert.equal(deck.dataset.customerFocus,'list');assert.ok(sheet.hidden);
+  flush();assert.equal(viewport.scrollTop,235);assert.equal(deck.dataset.customerFocus,'list');assert.ok(sheet.hidden);
   assert.equal(changed.at(-1),null);assert.equal(deck.children.filter(x=>!x.hidden).length,ids.length);
   assert.equal(context.window.daR4Panel.handleCustomerFocusBack(),false);
  }
@@ -74,6 +75,9 @@ assert.ok(js.includes("previous==='customer'&&name!=='customer'"));
 assert.equal(js.match(/handleCustomerFocusBack\?\.\(\)/g).length,2);
 assert.ok(style.includes('[data-customer-focus="detail"]>.wallet-ws-pass[data-customer-option][hidden]'));
 assert.ok(html.includes('115-customer-options-2-focus-1')&&html.includes('perf-10-customer-options-1-focus-1'));
-console.log('PASS: focus mode lists, semantic restore, role subsets, real node identity, selected toggle, Back consumption, no extra hidden rows, restored scroll, and normal deck unchanged.');
+assert.ok(html.includes('wallet-payment-115-cold-1-customer-options-2-focus-2-stable'));
+const deckCode=panel.slice(panel.indexOf('function mountWorkspaceDeck('),panel.indexOf('function handleCustomerFocusBack('));
+assert.ok(!/scrollTop|scrollIntoView|scrollTo\s*\(|requestAnimationFrame|\.focus\s*\(/.test(deckCode),'Focus Mode must never force scrolling or focus');
+console.log('PASS: focus mode lists, semantic restore, role subsets, real node identity, selected toggle, Back consumption, no extra hidden rows, manual-only scrolling on opening and closing short/long cards, and normal deck unchanged.');
 console.log('PASS: stable semantic colors for role-dependent sections, solid CRM pictograms and preserved unrelated icon nodes, selection/collapse, grouped rows, theme/scoping and wrapping CSS contracts.');
 console.log('NOTE: simulated DOM/static CSS; live mobile and desktop rendering not verified.');
