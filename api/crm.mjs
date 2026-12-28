@@ -333,6 +333,20 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
    const me=await db.rpc('me',{p_hash});
    if(b.action==='me')return reply(200,{user:withAssignmentEmailFlag(me)});
    if(me.mustChangePassword&&b.action!=='changePassword')return reply(403,{error:'Change your temporary password first'});
+   if(b.action==='project_progress'){
+    if(!v2Available)return reply(403,{error:'Project progress is not enabled in this environment'});
+    const d=b.data,op=b.op;
+    const keys={customer_catalog:['active'],customers:['active','service_key','offset','search'],service_catalog:['category','service_key','bucket','stage','search'],services:['category','service_key','bucket','stage','offset','search'],detail:['service_id'],history:['service_id','offset'],save:['service_id','version','stage','note']};
+    if(!Object.hasOwn(keys,op)||!d||typeof d!=='object'||Array.isArray(d)||Object.keys(b).some(k=>!['action','op','data'].includes(k))||Object.keys(d).some(k=>!keys[op].includes(k)))return reply(400,{error:'Invalid project progress request'});
+    if(op==='save'&&me.auditMode===true)return reply(403,{error:'Audit Mode is read-only'});
+    if(['customer_catalog','customers'].includes(op)&&!me.roles?.some(r=>['ADMIN','SUPER_ADMIN','RM'].includes(r)))return reply(403,{error:'Customer directory is restricted'});
+    if(op==='save'&&!me.roles?.some(r=>['ADMIN','SUPER_ADMIN','PRIMARY_DEV','MAJOR_DEV'].includes(r)))return reply(403,{error:'Only assigned developers or administrators may update progress'});
+    if(d.active!==undefined&&typeof d.active!=='boolean'||d.offset!==undefined&&(!Number.isInteger(d.offset)||d.offset<0||d.offset>100000)||d.category!==undefined&&!['PRIMARY','MAJOR'].includes(d.category))return reply(400,{error:'Invalid filters'});
+    for(const k of ['service_key','bucket','stage','search','note'])if(d[k]!==undefined&&(typeof d[k]!=='string'||d[k].length>(k==='note'?1000:200)))return reply(400,{error:'Invalid progress input'});
+    if(['detail','history','save'].includes(op)&&!uuid(d.service_id))return reply(400,{error:'Choose a service'});
+    if(op==='save'&&(!Number.isSafeInteger(d.version)||d.version<0||typeof d.stage!=='string'||!d.stage.trim()))return reply(400,{error:'Choose a valid stage and version'});
+    return reply(200,{result:await db.rpc('project_progress',{p_hash,p_action:op,p_data:d})});
+   }
    if(b.action==='project_review'){
     const d=b.data,op=b.op;
     const keys={services:['search','offset','groups','service_key','stage'],list:['service_id','filter','offset'],submit:['service_id','previous_id','title','drive_url','kind','note'],review:['id','decision','rating','note'],release:['id'],customer_decide:['id','decision','source','note']};
