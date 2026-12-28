@@ -78,10 +78,12 @@
  function blend(a,b){return [0,1,2].map(i=>a[i]*a[3]+b[i]*(1-a[3])).concat(1)}
  function lum(c){return c.slice(0,3).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0)}
  function contrast(a,b){let x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
- let queued=false,rafId=0,fullDirty=true,suspendDepth=0;const marked=new Map(),dirtyRoots=new Set();
+ let queued=false,rafId=0,chunkId=0,scanSeq=0,fullDirty=true,suspendDepth=0;const marked=new Map(),dirtyRoots=new Set();
  function runScheduled(){queued=false;rafId=0;scan();}
  function schedule(forceFull=false){
    if(forceFull){fullDirty=true;dirtyRoots.clear();}
+   if(chunkId){cancelAnimationFrame(chunkId);chunkId=0;}
+   scanSeq++;
    if(forceFull){if(rafId){cancelAnimationFrame(rafId);rafId=0;}if(!queued){queued=true;queueMicrotask(runScheduled);}return;}
    if(queued||rafId)return;
    rafId=requestAnimationFrame(runScheduled);
@@ -141,24 +143,40 @@
      if(roots.some(other=>other!==r&&other.contains(r)))continue;
      uniqueRoots.push(r);
    }
-   // Temporarily clear prior overrides in scope BEFORE reading computed colors,
-   // so scans always measure true original CSS ink (prevents white<->null oscillation!).
-   const inScopeMarked=[];
-   for(const [n,prevInk] of marked.entries()){
-     if(!doFull&&!uniqueRoots.some(r=>r===n||r.contains(n)))continue;
-     inScopeMarked.push([n,prevInk]);
-     n.removeAttribute('data-da77-contrast');
-     styles.delete(n);
-   }
+   const queue=[];
    for(const targetRoot of uniqueRoots){
-     if(targetRoot.matches?.(candidateSelector))checkNode(targetRoot);
-     for(const n of targetRoot.querySelectorAll(candidateSelector))checkNode(n);
+     if(targetRoot.matches?.(candidateSelector))queue.push(targetRoot);
+     for(const n of targetRoot.querySelectorAll(candidateSelector))queue.push(n);
    }
-   // Synchronous write phase (same microtask, before paint): restore needed fixes with zero flicker.
-   for(const [n] of inScopeMarked){
-     if(!nextFixes.has(n))marked.delete(n);
+   let idx=0;
+   const mySeq=scanSeq;
+   function processNode(n){
+     if(marked.has(n)){
+       n.removeAttribute('data-da77-contrast');
+       styles.delete(n);
+       marked.delete(n);
+     }
+     checkNode(n);
    }
+   const syncLimit=Math.min(45,queue.length);
+   for(;idx<syncLimit;idx++)processNode(queue[idx]);
    for(const [n,ink] of nextFixes){n.dataset.da77Contrast=ink;marked.set(n,ink);}
+   nextFixes.clear();
+   if(idx>=queue.length)return;
+   function stepChunk(){
+     chunkId=0;
+     if(mySeq!==scanSeq||suspendDepth>0)return;
+     const t0=performance.now();
+     while(idx<queue.length){
+       const n=queue[idx++];
+       if(n.isConnected)processNode(n);
+       if((idx&15)===0&&performance.now()-t0>=4)break;
+     }
+     for(const [n,ink] of nextFixes){if(n.isConnected){n.dataset.da77Contrast=ink;marked.set(n,ink);}}
+     nextFixes.clear();
+     if(idx<queue.length)chunkId=requestAnimationFrame(stepChunk);
+   }
+   chunkId=requestAnimationFrame(stepChunk);
  }
  system.addEventListener('change',()=>{if(!explicit){root.dataset.da77Theme=current();syncStatusBarMeta(current());}updateTheme();schedule(true)});
  // Ignore chrome motion and the magnetic pill's scrolling-only class.
@@ -180,7 +198,7 @@
      if(r.type==='attributes'&&r.attributeName==='class'&&keyClasses(r.oldValue)===keyClasses(target.className))continue;
      hit=true;
      if(!fullDirty){
-       if(dirtyRoots.size>=16){needFull=true;break;}
+       if(dirtyRoots.size>=48){needFull=true;break;}
        dirtyRoots.add(r.type==='childList'?target:target.closest(candidateSelector)||scope);
      }
    }

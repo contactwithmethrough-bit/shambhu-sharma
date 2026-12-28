@@ -33,7 +33,7 @@ function scheduleRouteEntry(frame,back=false){
   // R536: use compositor translation only; no card or dashboard scaling on navigation.
   const start=back?'translate3d(0,-6px,0)':'translate3d(0,8px,0)';
   heading.style.willChange='transform';
-  const animation=heading.animate([{transform:start},{transform:'translate3d(0,0,0)'}],{duration:210,easing:'cubic-bezier(.22,1,.36,1)',fill:'none'});
+  const animation=heading.animate([{transform:start},{transform:'translate3d(0,0,0)'}],{duration:165,easing:'cubic-bezier(.22,1,.36,1)',fill:'none'});
   routeEntry=animation;
   const done=()=>{heading.style.willChange='';if(routeEntry===animation)routeEntry=null;};
   animation.onfinish=done;
@@ -905,6 +905,7 @@ async function run(fn,source,controller=null,browserRestore=false){
  da89Save();
  const refresh=source?.dataset.refresh==='true'||/^(refresh|reload)\b/i.test(source?.textContent?.trim()||'');
  if(refresh){da88Clear();da89Clear();r3eRegistryScope='';dashboardRevision++;if(navCurrent){navCurrent.da90ReadGeneration=-1;navCurrent.da89Bad=false;}}
+ if(navCurrent?.key==='dashboard'&&source&&!source.closest('#dashboard'))stopDashboardPreview();
  const departure=navCurrent,departureReady=departure?.da89Ready;let completed=false;
  routeLastFrame=null;
  pending=true;readNavigation=controller;
@@ -2079,8 +2080,8 @@ function r532PaymentFilters({jobs,filters,list,status,valid,scopeValid,getGenera
   walletRefreshDeck(jobs,filters);
   const label=status.parentElement?.querySelector('.wallet-v3-label');if(label)label.textContent=(walletFilterNames[key]||'Customers');
   status.textContent=!matches?(unknown?'No confirmed matching customers':'No matching customers'):'';status.hidden=matches>0;
-  // The same compositor transition as the Customer Details tabs; never replay on initial hydration.
-  if(transition&&matches&&typeof list.animate==='function'&&!r3fReducedMotionMQ.matches)list.animate([{opacity:.72,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],{duration:180,easing:'ease-out'});
+  // Pure compositor translate only (avoid offscreen alpha blending over 100 rows).
+  if(transition&&matches&&typeof list.animate==='function'&&!r3fReducedMotionMQ.matches)list.animate([{transform:'translate3d(0,4px,0)'},{transform:'translate3d(0,0,0)'}],{duration:145,easing:'ease-out'});
  }
  return async function applyFilter(key,event){
   if(!valid()||![...filters.querySelectorAll('button[data-filter]')].some(f=>f.dataset.filter===key)||(key==='corrections'&&!correctionAllowed()))return;
@@ -2363,10 +2364,10 @@ function r3fAnimatePane(pane,reverse=false){
  cancelRouteEntry();
  for(const a of pane.getAnimations?.()||[])a.cancel();
  if(!pane.isConnected||pane.hidden)return;
- const start=reverse?'translate3d(0,-10px,0) scale(.99)':'translate3d(0,14px,0) scale(.985)';
- // Single direct GPU transform animation at opacity:1 — zero handoff flash & zero Co translucent shimmer.
+ const start=reverse?'translate3d(0,-6px,0)':'translate3d(0,8px,0)';
+ // Single direct GPU transform animation at opacity:1 — zero handoff flash & zero scale rasterization.
  pane.style.willChange='transform';
- const anim=pane.animate([{transform:start},{transform:'translate3d(0,0,0) scale(1)'}],{duration:270,easing:'cubic-bezier(.22,1,.36,1)',fill:'none'});
+ const anim=pane.animate([{transform:start},{transform:'translate3d(0,0,0)'}],{duration:180,easing:'cubic-bezier(.22,1,.36,1)',fill:'none'});
  const done=()=>{pane.style.willChange='';};
  anim.onfinish=done;
  anim.oncancel=done;
@@ -2739,7 +2740,7 @@ function renderV2Payments(root,p){
   navEnter(route,async()=>{await openDetail(p.id,true,'payments');});
   if(parent?.da90ReadGeneration===da90Generation)navCurrent.da90ReadGeneration=da90Generation;
   area.replaceChildren();const h=el('div','','pv2-head');const b=el('button','‹ Payments','pv2-back');b.type='button';b.onclick=()=>run(navBack,b);h.append(el('h3',title),b);area.append(h);render(area);navCurrent.da89Ready=true;da89RememberControls(navCurrent);
-  if(!reducedRouteMotion.matches)area.animate([{opacity:.35,transform:'translateY(18px) scale(.965)'},{opacity:1,transform:'none'}],{duration:270,easing:'cubic-bezier(.22,1,.36,1)'});
+  if(!reducedRouteMotion.matches)area.animate([{transform:'translate3d(0,10px,0)'},{transform:'translate3d(0,0,0)'}],{duration:175,easing:'cubic-bezier(.22,1,.36,1)'});
  };
  const act=(label,fn)=>{const b=el('button',label,'pv2-action');b.type='button';b.onclick=fn;return b;};
  const save=async(op,values)=>{await core(op,{...values,id:p.id,version:p.version,view:viewState.view});await navParent(()=>openDetail(p.id,false,'payments'));msg('Saved.');};

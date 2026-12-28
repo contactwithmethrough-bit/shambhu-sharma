@@ -733,21 +733,17 @@ display: inline !important;
 white-space: normal !important;
 }
 :root {
---da-fx-expand-ms: 210ms;
+--da-fx-expand-ms: 175ms;
 }
 .da-fx-page-enter {
-transform-origin: center 38%;
-will-change: transform, opacity;
 animation: daFxIos26Expand var(--da-fx-expand-ms) cubic-bezier(0.22, 1, 0.36, 1) both !important;
 }
 @keyframes daFxIos26Expand {
 from {
-opacity: 0.5;
-transform: scale3d(0.975, 0.975, 1) translate3d(0, 12px, 0);
+transform: translate3d(0, 7px, 0);
 }
 to {
-opacity: 1;
-transform: scale3d(1, 1, 1) translate3d(0, 0, 0);
+transform: translate3d(0, 0, 0);
 }
 }
 html:root body.da1573 #workspaceContent #dashboard .d-campaign-preview #da1576-campaign-performance:not([hidden]) {
