@@ -2632,7 +2632,7 @@
     else if(/\bwhatsapp\b/.test(label))brand='whatsapp';
     if(brand){
       mark.dataset.optionBrand=brand;
-      if(existing?.querySelector?.('img'))mark.append(existing);
+      if(existing?.querySelector?.('img'))mark.append(...existing.children);
       else if(window.daReferenceIcons?.appendBrand)window.daReferenceIcons.appendBrand(mark,brand,brand==='meta'?'infinity':brand==='google'?'chart-no-axes-combined':brand==='googleSearch'?'search-check':'message-circle');
       else if(existing)mark.append(existing);
       return mark;
@@ -2645,7 +2645,8 @@
     mark.dataset.optionColor=color;
     glyph=({calendar:'calendar-days',pause:'circle-pause'})[glyph]||glyph;
     const solid=customerOptionIcon(glyph);
-    if(solid)mark.append(solid);
+    if(existing&&!key)mark.append(existing);
+    else if(solid)mark.append(solid);
     else if(existing)mark.append(existing);
     else {const icon=r530Icon(glyph||'layers');mark.append(icon.firstElementChild?icon:r530Icon('layers'));}
     return mark;
@@ -2710,9 +2711,14 @@
       const row=el('span','','wallet-ws-title'), label=el('span',entry.title,'wallet-ws-name');
       const customerGlyph=entry.customerOption?customerOptionIcon(entry.customerOption):null;
       if(customerGlyph)row.append(customerGlyph);else if(focusMode)row.append(optionBadge(entry.title,entry.iconKey,entry.icon));else if(entry.icon)row.append(entry.icon);else if(entry.iconKey)row.append(r530Icon(entry.iconKey));
-      row.append(label,el('span','⌄','wallet-ws-arrow'));
-      button.append(row);
-      const sub=el('span',entry.sub||'','wallet-ws-sub');button.append(sub);
+      const sub=el('span',entry.sub||'','wallet-ws-sub');
+      if(focusMode){
+        // One text column, centred alongside the icon; no separate subtitle row.
+        const copy=el('span','','crm-option-copy');
+        copy.append(label,sub);row.append(copy);button.append(row);
+      }else{
+        row.append(label,el('span','⌄','wallet-ws-arrow'));button.append(row,sub);
+      }
       const pane=el('section','','wallet-ws-pane');pane.id=uid+'-'+i;pane.dataset.wsTone=entry.tone||'slate';
       button.setAttribute('aria-controls',pane.id);
       for(const node of entry.nodes.filter(Boolean)){

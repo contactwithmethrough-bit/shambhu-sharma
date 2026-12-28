@@ -3653,7 +3653,9 @@ function v117WalletButton(label,tone,fn,icon,eventSound=true){
  b.classList.add('wallet-pass','wallet-ws-pass');
  b.dataset.wsTone=({blue:'customer',campaign:'meta',green:'paid',violet:'partialPromise',red:'overdue'})[tone]||tone;
  const row=el('span','','wallet-ws-title');
- const [mark,name]=[...b.children];name.classList.add('wallet-ws-name');row.append(window.daR4Panel?.optionBadge?.(label,null,mark)||mark,name);
+ const [mark,name]=[...b.children];name.classList.add('wallet-ws-name');
+ const copy=el('span','','crm-option-copy');copy.append(name);
+ row.append(window.daR4Panel?.optionBadge?.(label,null,mark)||mark,copy);
  b.replaceChildren(row);return b;
 }
 function v117WalletGroups(deck){

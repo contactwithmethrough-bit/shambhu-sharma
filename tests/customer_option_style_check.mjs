@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const js=fs.readFileSync('crm/crm.js','utf8'),panel=fs.readFileSync('crm/r4-payment-panel.js','utf8'),css=fs.readFileSync('crm/crm-wallet-compact-v3.css','utf8'),html=fs.readFileSync('crm/index.html','utf8');
+const alignCss=fs.readFileSync('crm/crm-option-focus.css','utf8');
 const style=css.slice(css.indexOf('/* Customer option refresh:'));
 assert.ok(style.length>0);
 assert.ok(js.includes('customerOption:n.dataset.customerOption'));
@@ -25,6 +26,7 @@ class Node {
  setAttribute(k,v){this.attrs[k]=v;}
  getAttribute(k){return this.attrs[k];}
  addEventListener(k,v){this.events[k]=v;}
+ querySelector(q){for(const n of this.children){if(q==='img'&&n.tagName==='IMG'||q.startsWith('.')&&n.classList.contains(q.slice(1)))return n;const hit=n.querySelector(q);if(hit)return hit;}return null;}
  closest(){return null;}
  getBoundingClientRect(){return {top:400,bottom:448};}
  animate(frames,options){this.animations??=[];const a={frames,options,cancel(){this.cancelled=true;}};this.animations.push(a);return a;}
@@ -50,7 +52,9 @@ function focusExercise(ids){
  const host=new Node(),changed=[];const entries=ids.map(i=>{const n=new Node('section');host.append(n);return{id:'item-'+i,title:labels[i],tone:'customer',customerOption:keys[i],nodes:[n]};});
  const opts={customer:true,onChange:k=>changed.push(k)};
  const mountResult=mount(host,entries,opts),[deck,sheet]=host.children[0].children;
- assert.equal(deck.dataset.customerFocus,'list');assert.ok(sheet.hidden);assert.equal(deck.children.filter(x=>!x.hidden).length,ids.length);
+ assert.equal(deck.dataset.customerFocus,'list');assert.ok(sheet.hidden);
+ for(const b of deck.children){const [icon,copy]=b.children[0].children;assert.equal(icon.attrs.class,'crm-customer-option-glyph');assert.equal(copy.className,'crm-option-copy');assert.equal(copy.children[0].className,'wallet-ws-name');assert.equal(copy.children[1].className,'wallet-ws-sub');assert.equal(b.children.length,1);}
+assert.equal(deck.children.filter(x=>!x.hidden).length,ids.length);
  visibleHost=host;sheet.getBoundingClientRect=()=>({top:448,bottom:900});
  for(const [i,entry] of entries.entries()){
   viewport.scrollTop=100;deck.children[i].events.click();flush();
@@ -83,16 +87,39 @@ assert.ok(!/scrollTop|scrollIntoView|scrollTo\s*\(|requestAnimationFrame|\.focus
 const generic=new Node(),titles=['Customer Payment Summary','Primary Services','Major Services','Customer Payment History','Meta Ads','Google Ads','WhatsApp','Website'];
 const brandCalls=[];
 context.window.daReferenceIcons={appendBrand:(mark,key)=>{brandCalls.push(key);mark.append(new Node('img'));},create:()=>new Node('svg')};
-const genericEntries=titles.map((title,i)=>{const n=new Node('section');generic.append(n);return{id:String(i),title,iconKey:i===0?'wallet':'layers',nodes:[n]};});
-const changes=[];mount(generic,genericEntries,{focus:true,onChange:v=>changes.push(v)});
+const genericEntries=titles.map((title,i)=>{const n=new Node('section');generic.append(n);return{id:String(i),title,sub:i===0?'₹10,500 received':i===4?'Active · Monthly':'1 service',iconKey:i===0?'wallet':'layers',nodes:[n]};});
+const changes=[];const gm=mount(generic,genericEntries,{focus:true,onChange:v=>changes.push(v)});
 const [gd,gs]=generic.children[0].children;
 assert.equal(gd.dataset.optionState,'list');assert.equal(gd.children.filter(b=>!b.hidden).length,8);
 assert.deepEqual(brandCalls,['meta','google','whatsapp']);
+for(const [i,b] of gd.children.entries()){
+ const [badge,copy]=b.children[0].children;
+ assert.equal(copy.className,'crm-option-copy');assert.equal(copy.children[0].textContent,titles[i]);assert.equal(copy.children[1].textContent,genericEntries[i].sub);assert.equal(b.children.length,1);
+ if(i>=4&&i<=6){assert.equal(badge.dataset.optionBrand,['meta','google','whatsapp'][i-4]);assert.equal(badge.children[0].tagName,'IMG');}
+}
+gm.update('0','₹12,000 received');assert.equal(gd.children[0].children[0].children[1].children[1].textContent,'₹12,000 received');
+// An existing original service image is reused directly, with no extra request.
+const originalMark=new Node('span'),originalLogo=new Node('img');originalMark.append(originalLogo);
+const reused=context.window.daR4Panel.optionBadge('Meta Ads',null,originalMark);
+assert.equal(reused.children[0],originalLogo);assert.equal(reused.dataset.optionBrand,'meta');assert.equal(brandCalls.length,3);
+const originalGlobe=new Node('span');originalGlobe.append(new Node('svg'));
+assert.equal(context.window.daR4Panel.optionBadge('Website',null,originalGlobe).children[0],originalGlobe);
+const unified=alignCss.slice(alignCss.indexOf('/* Shared selector type and alignment.'));
+assert.ok(unified.includes('grid-template-columns:26px minmax(0,1fr)!important'));
+assert.ok(unified.includes('align-items:center!important'));
+assert.ok(unified.includes('font-size:17px!important;font-weight:500!important'));
+assert.ok(unified.includes('font-size:12px!important;font-weight:400!important'));
+assert.ok(unified.includes('> .wallet-ws-title > .crm-option-badge[data-option-brand] {'));
+assert.ok(unified.includes('background:#f1f6ff!important'));
+assert.ok(unified.includes('> img:not([hidden])'));
+assert.ok(js.includes("const copy=el('span','','crm-option-copy');copy.append(name);"));
+assert.ok(html.includes('crm-option-focus.css?v=2'));
+
 gd.children[1].events.click();assert.equal(gd.children.filter(b=>!b.hidden).length,1);
 assert.equal(gs.children[1].children[0],genericEntries[1].nodes[0]);assert.equal(changes.at(-1),'1');
-assert.equal(gd.children[1].animations.at(-1).options.duration,160);assert.deepEqual(Object.keys(gs.children[1].animations[0].frames[0]),['opacity']);
+assert.equal(gd.children[1].children[0].animations.at(-1).options.duration,160);assert.deepEqual(Object.keys(gs.children[1].animations[0].frames[0]),['opacity']);
 gd.children[1].events.click();assert.equal(gd.dataset.optionState,'list');assert.ok(gs.hidden);
-reduced=true;gd.children[2].events.click();assert.equal(gd.children[2].animations,undefined);
+reduced=true;gd.children[2].events.click();assert.equal(gd.children[2].children[0].animations,undefined);
 visibleHost=generic;assert.equal(context.window.daR4Panel.handleCustomerFocusBack(),true);assert.equal(gd.dataset.optionState,'list');
 reduced=false;visibleHost=null;
 console.log('PASS: shared section focus, real brand asset calls, opacity-only animation, reduced motion, same detail nodes and Back.');
