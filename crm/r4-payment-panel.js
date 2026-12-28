@@ -2630,6 +2630,7 @@
     for (const [i,entry] of valid.entries()) {
       const button=el('button','','wallet-pass wallet-ws-pass');button.type='button';
       button.dataset.wsTone=entry.tone||'slate';button.style.zIndex=String(i+1);
+      if(entry.customerOption)button.dataset.customerOption=entry.customerOption;
       const row=el('span','','wallet-ws-title'), label=el('span',entry.title,'wallet-ws-name');
       if(entry.icon)row.append(entry.icon);else if(entry.iconKey)row.append(r530Icon(entry.iconKey));
       row.append(label,el('span','⌄','wallet-ws-arrow'));

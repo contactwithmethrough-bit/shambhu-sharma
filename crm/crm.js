@@ -2614,7 +2614,7 @@ function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p,ear
  // Row 3: Tracking & notes
  add('overview','Overview',[overview]);
  const contact=el('div','','d-profile cw29-customer');contact.append(...[...profile.children]);
- window.daR4Panel?.mountWorkspaceDeck?.(contact,[...contact.children].filter(n=>n.matches('.r525-cust-card')).map((n,i)=>({id:'customer-'+i,title:n.querySelector('.d-title')?.textContent||'Customer',tone:'customer',icon:n.querySelector('.d-title svg')?.cloneNode(true),nodes:[n]})));
+ window.daR4Panel?.mountWorkspaceDeck?.(contact,[...contact.children].filter(n=>n.matches('.r525-cust-card')).map((n,i)=>({id:'customer-'+i,title:n.querySelector('.d-title')?.textContent||'Customer',tone:'customer',customerOption:n.dataset.customerOption,icon:n.querySelector('.d-title svg')?.cloneNode(true),nodes:[n]})));
  add('customer','Customer',[contact]);
  if(payment)add('payments','Payments',[payment]);
  else{const payFallback=el('section','','dp-planner pv2');payFallback.id='paymentLedger';payFallback.append(el('div','','pv2-body'));add('payments','Payments',[payFallback]);}
@@ -2741,7 +2741,7 @@ function drawDetail(p,tab=null,earlyWorkspace=null){const state=navCopy(viewStat
  studio.append(profileWorkspace);
  const profile=el('div','','r525-customer-cards');
  const mkCustCard=(tone,titleText,iconKey,headExtra=null)=>{
-  const card=el('section','','r525-cust-card');card.dataset.r525Tone=tone;
+  const card=el('section','','r525-cust-card');card.dataset.r525Tone=tone;card.dataset.customerOption=iconKey;
   const hd=el('div','','cw29-header'),tt=el('h3','','d-title');
   tt.append(ap2Icon(iconKey),el('span',titleText));hd.append(tt);
   if(headExtra)hd.append(headExtra);
