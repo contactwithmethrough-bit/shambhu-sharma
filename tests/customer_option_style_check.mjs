@@ -112,13 +112,14 @@ assert.equal(context.window.daR4Panel.optionBadge('Website',null,originalGlobe).
 const unified=alignCss.slice(alignCss.indexOf('/* Shared selector type and alignment.'));
 assert.ok(unified.includes('grid-template-columns:26px minmax(0,1fr)!important'));
 assert.ok(unified.includes('align-items:center!important'));
-assert.ok(unified.includes('font-size:17px!important;font-weight:500!important'));
+assert.equal(unified.split('font-size:16px!important;font-weight:500!important;line-height:21.25px!important').length-1,2);
+assert.ok(!unified.includes('font-size:17px!important'));
 assert.ok(unified.includes('font-size:12px!important;font-weight:400!important'));
 assert.ok(unified.includes('> .wallet-ws-title > .crm-option-badge[data-option-brand] {'));
 assert.ok(unified.includes('background:#f1f6ff!important'));
 assert.ok(unified.includes('> img:not([hidden])'));
 assert.ok(js.includes("const copy=el('span','','crm-option-copy');copy.append(name);"));
-assert.ok(html.includes('crm-option-focus.css?v=3'));
+assert.ok(html.includes('crm-option-focus.css?v=4'));
 
 gd.children[1].events.click();assert.equal(gd.children.filter(b=>!b.hidden).length,8);assert.equal(gd.children[1].dataset.walletGroup,'single');
 assert.equal(gs.children[1].children[0],genericEntries[1].nodes[0]);assert.equal(changes.at(-1),'1');
