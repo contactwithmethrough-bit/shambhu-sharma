@@ -16,6 +16,7 @@ async function r7Api(op,data={}){
  let result;
  if(!read){({result}=await rawApi('r7_support',body));}
  else{
+  if(typeof daSwrWarming!=='undefined'&&daSwrWarming)await daSwrWarming;
   const da88Read=op!=='counts'&&typeof da88Ticket==='function'?da88Ticket('r7_support',body):null;
   const da88Cached=da88Read&&typeof da88Get==='function'?da88Get(da88Read):null;
   if(da88Cached!==null){

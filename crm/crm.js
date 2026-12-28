@@ -333,7 +333,123 @@ const da88ReadOps={
  r7_support:['catalog','tickets','detail','notifications','monitor','performance','campaign_metrics']
 };
 function da88Delete(key){const old=da88Ram.get(key);if(old){da88Bytes-=old.bytes;da88Ram.delete(key)}}
-function da88Clear(){da88Generation++;r3fClearWarm();da88Ram.clear();da88Bytes=0}
+const daSwrDbName='da_crm_swr_v1',daSwrStoreName='reads',daSwrMaxEntries=35,daSwrTtl=21600000;
+let daSwrDbPromise=null,daSwrWarming=null;
+function daSwrScopeKey(u=me){
+ if(!u)return '';
+ return JSON.stringify([u.id,accountView?.user?.id??null,auditMode===true,(u.roles||[]).slice().sort()]);
+}
+function daSwrOpen(){
+ if(daSwrDbPromise)return daSwrDbPromise;
+ if(typeof indexedDB==='undefined')return Promise.resolve(null);
+ daSwrDbPromise=new Promise(resolve=>{
+  try{
+   const req=indexedDB.open(daSwrDbName,1);
+   req.onupgradeneeded=()=>{
+    const db=req.result;
+    if(!db.objectStoreNames.contains(daSwrStoreName)){
+     const s=db.createObjectStore(daSwrStoreName,{keyPath:'swrKey'});
+     s.createIndex('scope','scope',{unique:false});
+     s.createIndex('ts','ts',{unique:false});
+    }
+   };
+   req.onsuccess=()=>resolve(req.result);
+   req.onerror=()=>resolve(null);
+   req.onblocked=()=>resolve(null);
+  }catch{resolve(null);}
+ });
+ return daSwrDbPromise;
+}
+if(typeof indexedDB!=='undefined')void daSwrOpen();
+function daSwrLoadScope(){
+ const actor=me,ctx=accountView,mode=auditMode,epoch=navEpoch,scope=daSwrScopeKey(actor);
+ if(!scope||typeof indexedDB==='undefined')return null;
+ const job=Promise.race([
+  daSwrOpen().then(db=>{
+   if(!db||me!==actor||accountView!==ctx||auditMode!==mode||navEpoch!==epoch)return;
+   return new Promise(resolve=>{
+    try{
+     const tx=db.transaction(daSwrStoreName,'readonly');
+     const idx=tx.objectStore(daSwrStoreName).index('scope');
+     const req=idx.getAll(scope);
+     req.onsuccess=()=>{
+      const rows=Array.isArray(req.result)?req.result:[];
+      const now=Date.now();
+      if(me===actor&&accountView===ctx&&auditMode===mode&&navEpoch===epoch){
+       rows.sort((a,b)=>(b.ts||0)-(a.ts||0));
+       for(const row of rows.slice(0,daSwrMaxEntries)){
+        if(!row?.action||!row?.json||(now-(row.ts||0))>daSwrTtl)continue;
+        const ramKey=JSON.stringify([epoch,actor.id,ctx?.user?.id??null,mode,row.action,row.body]);
+        if(da88Ram.has(ramKey))continue;
+        const bytes=(row.json.length+ramKey.length)*2;
+        if(bytes>da88MaxBytes||da88Bytes+bytes>da88MaxBytes||da88Ram.size>=da88MaxEntries)continue;
+        da88Ram.set(ramKey,{json:row.json,bytes,expires:now+900000,staleSwr:true});
+        da88Bytes+=bytes;
+       }
+      }
+      resolve();
+     };
+     req.onerror=()=>resolve();
+    }catch{resolve();}
+   });
+  }),
+  new Promise(resolve=>setTimeout(resolve,65))
+ ]).finally(()=>{if(daSwrWarming===job)daSwrWarming=null;});
+ daSwrWarming=job;
+ return job;
+}
+function daSwrPut(ticket,json){
+ if(!ticket?.swrKey||!json||typeof indexedDB==='undefined')return;
+ void daSwrOpen().then(db=>{
+  if(!db)return;
+  try{
+   const tx=db.transaction(daSwrStoreName,'readwrite');
+   const store=tx.objectStore(daSwrStoreName);
+   store.put({swrKey:ticket.swrKey,scope:ticket.scopeKey,action:ticket.action,body:ticket.body,json,ts:Date.now()});
+   const countReq=store.count();
+   countReq.onsuccess=()=>{
+    if(countReq.result<=daSwrMaxEntries)return;
+    const cur=store.index('ts').openCursor();
+    let trim=countReq.result-daSwrMaxEntries;
+    cur.onsuccess=()=>{const c=cur.result;if(c&&trim>0){c.delete();trim--;c.continue();}};
+   };
+  }catch{}
+ });
+}
+function daSwrClearScope(scope=daSwrScopeKey()){
+ if(!scope||typeof indexedDB==='undefined')return;
+ void daSwrOpen().then(db=>{
+  if(!db)return;
+  try{
+   const tx=db.transaction(daSwrStoreName,'readwrite');
+   const cur=tx.objectStore(daSwrStoreName).index('scope').openCursor(scope);
+   cur.onsuccess=()=>{const c=cur.result;if(c){c.delete();c.continue();}};
+  }catch{}
+ });
+}
+function daSwrClearAll(){
+ if(typeof indexedDB==='undefined')return;
+ void daSwrOpen().then(db=>{if(!db)return;try{db.transaction(daSwrStoreName,'readwrite').objectStore(daSwrStoreName).clear();}catch{}});
+}
+const daSwrInFlight=new Set();
+function daSwrRevalidate(action,body,ticket,prevJson){
+ if(!ticket||!da88Valid(ticket)||daSwrInFlight.has(ticket.key))return;
+ daSwrInFlight.add(ticket.key);
+ fetch('/api/crm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...body}),credentials:'same-origin',cache:'no-store'})
+  .then(async r=>r.ok?await r.json():null)
+  .then(data=>{
+   if(!data||!da88Valid(ticket))return;
+   const nextJson=JSON.stringify(data);
+   if(!nextJson)return;
+   da88Put(ticket,data);
+   if(nextJson!==prevJson){
+    da89Views.clear();da89Menus.clear();da90Generation++;dashboardRevision++;
+   }
+  })
+  .catch(()=>{})
+  .finally(()=>daSwrInFlight.delete(ticket.key));
+}
+function da88Clear(wipeDisk=false){da88Generation++;r3fClearWarm();da88Ram.clear();da88Bytes=0;if(wipeDisk)daSwrClearScope();}
 function da88Prune(now){for(const [key,entry] of da88Ram)if(entry.expires<=now)da88Delete(key)}
 function da88Ticket(action,body){
  if(!me||document.hidden)return null;
@@ -343,7 +459,9 @@ function da88Ticket(action,body){
  // Change-based retention: stays cached until a write/refresh/scope change bumps da88Generation (15m upper safety bound).
  const ttl=900000;
  const key=JSON.stringify([navEpoch,me.id,accountView?.user?.id??null,auditMode,action,body]);
- return {key,ttl,generation:da88Generation,actor:me,ctx:accountView,mode:auditMode};
+ const scopeKey=daSwrScopeKey(me);
+ const swrKey=scopeKey+'|'+JSON.stringify([action,body]);
+ return {key,swrKey,scopeKey,action,body,ttl,generation:da88Generation,actor:me,ctx:accountView,mode:auditMode};
 }
 function da88Valid(ticket){return ticket&&ticket.generation===da88Generation&&ticket.actor===me&&ticket.ctx===accountView&&ticket.mode===auditMode&&!document.hidden}
 function da88Get(ticket){
@@ -353,6 +471,10 @@ function da88Get(ticket){
  const entry=da88Ram.get(ticket.key);
  if(!entry)return null;
  if(entry.expires<=now){da88Delete(ticket.key);return null;}
+ if(entry.staleSwr){
+  entry.staleSwr=false;
+  daSwrRevalidate(ticket.action,ticket.body,ticket,entry.json);
+ }
  da88Ram.delete(ticket.key);da88Ram.set(ticket.key,entry);
  return JSON.parse(entry.json);
 }
@@ -367,7 +489,8 @@ function da88Put(ticket,data){
  while(da88Ram.size>=da88MaxEntries||da88Bytes+bytes>da88MaxBytes){
    const oldest=da88Ram.keys().next();if(oldest.done)break;da88Delete(oldest.value);
  }
- da88Ram.set(ticket.key,{json,bytes,expires:now+ticket.ttl});da88Bytes+=bytes;
+ da88Ram.set(ticket.key,{json,bytes,expires:now+ticket.ttl,staleSwr:false});da88Bytes+=bytes;
+ daSwrPut(ticket,json);
 }
 // UI.15.9.1: temporary visibility changes (Android Recents/app switching) do not invalidate same-document RAM views.
 window.addEventListener('pagehide',event=>{if(!event.persisted){da89Clear();da88Clear();dashboardRevision++;}});
@@ -796,12 +919,15 @@ async function da119ReadFetch(url,options){
 async function rawApi(action,body={},signal){
  const read=keepDashboardSnapshot(action,body);
  if(!read){
-  da88Clear();
+  da88Clear(true);
   if(readNavigation)throw Error('This action requires a separate edit.');
   da89Clear();dashboardRevision++;
   stopDashboardPreview();
   leadSummaryRequest?.abort();
- }else if(!signal)signal=readNavigation?.signal;
+ }else{
+  if(!signal)signal=readNavigation?.signal;
+  if(daSwrWarming)await daSwrWarming;
+ }
  signal?.throwIfAborted();
  const da89Read=read?da89ReadTicket(action,body,signal):null;
  const da88Read=read?da88Ticket(action,body):null;
@@ -821,7 +947,7 @@ async function rawApi(action,body={},signal){
  const response=read?await da119ReadFetch('/api/crm',options):await fetch('/api/crm',options).then(async r=>({r,data:await r.json()}));
  const {r,data}=response;
  signal?.throwIfAborted();
- if(!r.ok){const background=!!signal&&r3fBackgroundSignals.has(signal);if(da89Read)da89Read.frame.da89Bad=true;if(!background&&(r.status===401||r.status===403)){da89Clear();da88Clear();dashboardRevision++;}if(!background&&r.status===401&&action!=='login'&&action!=='changePassword')signedOut();throw Object.assign(Error(data.error||'Request failed'),{status:r.status});}
+ if(!r.ok){const background=!!signal&&r3fBackgroundSignals.has(signal);if(da89Read)da89Read.frame.da89Bad=true;if(!background&&(r.status===401||r.status===403)){da89Clear();da88Clear(true);dashboardRevision++;}if(!background&&r.status===401&&action!=='login'&&action!=='changePassword')signedOut();throw Object.assign(Error(data.error||'Request failed'),{status:r.status});}
  da88Put(da88Read,data);
  da89Record(da89Read,data);
  return data;
@@ -904,7 +1030,7 @@ async function run(fn,source,controller=null,browserRestore=false){
  r7PausePoll();
  da89Save();
  const refresh=source?.dataset.refresh==='true'||/^(refresh|reload)\b/i.test(source?.textContent?.trim()||'');
- if(refresh){da88Clear();da89Clear();r3eRegistryScope='';dashboardRevision++;if(navCurrent){navCurrent.da90ReadGeneration=-1;navCurrent.da89Bad=false;}}
+ if(refresh){da88Clear(true);da89Clear();r3eRegistryScope='';dashboardRevision++;if(navCurrent){navCurrent.da90ReadGeneration=-1;navCurrent.da89Bad=false;}}
  if(navCurrent?.key==='dashboard'&&source&&!source.closest('#dashboard'))stopDashboardPreview();
  const departure=navCurrent,departureReady=departure?.da89Ready;let completed=false;
  routeLastFrame=null;
@@ -950,14 +1076,14 @@ async function run(fn,source,controller=null,browserRestore=false){
   syncNav();drainBrowserNavigation();
  }
 }
-function signedOut(){cpReviewCache=null;const slot=$('dockNotifications');if(slot){slot.hidden=true;slot.replaceChildren();}v116Workspace=null;readNavigation?.abort();accountView=null;auditMode=false;syncAccountBanner();clearGlobal();$('globalSearch').hidden=true;$('menuToggle').hidden=true;$('menuToggle').setAttribute('aria-expanded','true');document.body.classList.remove('menu-collapsed','mobile-menu-open');syncMenuToggle();me=null;target=null;document.body.classList.remove('workspace-active');resetNav();$('login').hidden=false;$('workspace').hidden=true;$('logout').hidden=true;$('userList').replaceChildren();replaceTableContent($('coreBody'));replaceTableContent($('dashboardBody'));$('menu').replaceChildren();$('welcome').textContent='';$('roleText').textContent='';$('changeForm').reset();$('resetForm').reset();$('createForm').reset();$('loginForm').reset();}
+function signedOut(){daSwrClearAll();cpReviewCache=null;const slot=$('dockNotifications');if(slot){slot.hidden=true;slot.replaceChildren();}v116Workspace=null;readNavigation?.abort();accountView=null;auditMode=false;syncAccountBanner();clearGlobal();$('globalSearch').hidden=true;$('menuToggle').hidden=true;$('menuToggle').setAttribute('aria-expanded','true');document.body.classList.remove('menu-collapsed','mobile-menu-open');syncMenuToggle();me=null;target=null;document.body.classList.remove('workspace-active');resetNav();$('login').hidden=false;$('workspace').hidden=true;$('logout').hidden=true;$('userList').replaceChildren();replaceTableContent($('coreBody'));replaceTableContent($('dashboardBody'));$('menu').replaceChildren();$('welcome').textContent='';$('roleText').textContent='';$('changeForm').reset();$('resetForm').reset();$('createForm').reset();$('loginForm').reset();}
 const privileged=()=>me.roles.includes('SUPER_ADMIN')||me.roles.includes('ADMIN');
 // UI.4: existing standalone RM role. Never switch an RM to the admin payment view.
 const rmOverview=()=>!!me&&!privileged()&&me.roles.length===1&&me.roles[0]==='RM';
 const canOverview=()=>privileged()||rmOverview();
 const overviewView=()=>privileged()?'payment':'rm';
 const overviewLabel=()=>privileged()?'Payment History':'Monthly Primary Projects';
-function signedIn(u,{deferHome=false}={}){v116Workspace=null;closeMobileMenu();if(!accountView)auditMode=u.auditMode===true;me=u;document.body.classList.add('workspace-active');resetNav();$('login').hidden=true;$('workspace').hidden=false;$('logout').hidden=false;$('welcome').textContent='Welcome, '+u.name;$('roleText').textContent=u.roles.join(' · ');$('menu').replaceChildren();const menu=$('menu');
+function signedIn(u,{deferHome=false}={}){v116Workspace=null;closeMobileMenu();if(!accountView)auditMode=u.auditMode===true;me=u;document.body.classList.add('workspace-active');resetNav();daSwrLoadScope();$('login').hidden=true;$('workspace').hidden=false;$('logout').hidden=false;$('welcome').textContent='Welcome, '+u.name;$('roleText').textContent=u.roles.join(' · ');$('menu').replaceChildren();const menu=$('menu');
  if(u.mustChangePassword){if($('dockNotifications'))$('dockNotifications').hidden=true;menu.append(el('p','Temporary password: change required.','muted'));show('change');return;}
  const home=()=>{
   navEnter('dashboard',home);
@@ -3021,12 +3147,14 @@ async function drawCampaignList(){const state=navCopy(campaignState),rows=await 
  form(root,[['search','Search customer / business / project',campaignState.search,{max:200}]],'Search',async d=>{campaignState.search=d.search;campaignState.offset=0;await drawCampaignList();});ap2Search(root);
  const content=el('div','');if(!rows.length)content.append(el('p','No customers match this view.','muted'));
  content.classList.add('ap2-results');
+ const frag=document.createDocumentFragment();
  for(const p of rows){
   const warning=!p.canonical?el('p','Multiple legacy projects: administrator reconciliation needed before changes.','muted'):
    !p.campaign_count&&campaignState.view==='all'?el('small','Not configured in new campaign workspace','muted'):null;
   const card=ap2CampaignRecord(p,warning);
-  content.append(navAnchor(card,'campaign-customer:'+p.id));
+  frag.append(navAnchor(card,'campaign-customer:'+p.id));
  }
+ content.append(frag);
  const pg=el('div','','actions');if(campaignState.offset>0)pg.append(readButton('Previous',async()=>{campaignState.offset-=50;await drawCampaignList();}));if(rows.length===50)pg.append(readButton('Next',async()=>{campaignState.offset+=50;await drawCampaignList();}));content.append(pg);appendLoadedContent(root,content);}
 const configFields=(c=null)=>[['name','Campaign name',c?.name||'',{required:true,max:200}],['platform','Platform',c?.platform||'META',{options:(c?[c.platform]:['META','GOOGLE']).map(x=>[x,x==='META'?'Meta Ads':'Google Ads'])}],['objective','Campaign objective',c?.objective||'Leads',{options:campaignObjectives.map(x=>[x,x])}],['daily_budget','Daily ad budget (₹)',c?.daily_budget??0,{type:'number',step:'0.01',required:true}],['leads_required','Daily lead entry required',c&&!c.leads_required?'false':'true',{options:[['true','Yes'],['false','No']]}]];
 function campaignForm(parent,c,fn){const f=form(parent,configFields(c),c?'Save configuration':'Create campaign',fn);const obj=f.elements.namedItem('objective'),req=f.elements.namedItem('leads_required');obj.addEventListener('change',()=>{req.value=obj.value==='Leads'?'true':'false';});}
@@ -3070,6 +3198,7 @@ async function openLeads(reset=true){if(reset)leadListState={search:'',offset:0}
   if(!groups.has(r.project_id))groups.set(r.project_id,[]);
   groups.get(r.project_id).push(r);
  }
+ const frag=document.createDocumentFragment();
  for(const group of groups.values()){
   const record=el('details','','record da-aligned-record');
   const summary=el('summary','','da-aligned-summary');
@@ -3088,8 +3217,9 @@ async function openLeads(reset=true){if(reset)leadListState={search:'',offset:0}
    }));
    row.append(campaign,actions);body.append(row);
   }
-  record.append(summary,body);root.append(record);
+  record.append(summary,body);frag.append(record);
  }
+ root.append(frag);
  const nav=el('div','','actions');if(leadListState.offset)nav.append(readButton('Previous',async()=>{leadListState.offset-=50;await openLeads(false)}));if(rows.length===50)nav.append(readButton('Next',async()=>{leadListState.offset+=50;await openLeads(false)}));root.append(nav);
 }
 function leadDetailFields(fields,l=null){return [['lead_date','Lead date',l?.lead_date||istDate(),{type:'date',required:true}],['generated_at','Original lead generated date/time (IST, optional)',istLocal(l?.generated_at),{type:'datetime-local'}],['name','Name',l?.name||'',{max:200}],['mobile','Mobile number',l?.mobile||'',{max:60}],['email','Email ID',l?.email||'',{max:254}],['city','City',l?.city||'',{max:200}],...fields.map(f=>['custom_'+f.id,f.label,l?.custom_values?.[f.id]||'',{max:1000}])];}
@@ -4068,17 +4198,21 @@ async function openPaymentOverview(filter='all',rmId=null){
  if((rmId!==null||filter==='leaderboard')&&!r534CanRank())throw Error('RM analytics is restricted to Admin.');
  const view=overviewView(),label=overviewLabel(),titles={verified:'Payment Received',pending:'Pending Payment',partial:'Partial Payment',overdue:'Overdue Payment',record:'Record Payment'};
  const signal=readNavigation?.signal;
- const result=await r3fPrepare(async sig=>{
-  if(da89Scope(r3eOverviewRead)&&r3eOverviewRead.view===view)return r3eOverviewRead.result;
-  const ticket={actor:me,ctx:accountView,mode:auditMode,epoch:navEpoch,generation:da90Generation,day:istDate(),view};
-  const result=await readOverviewProjects(sig);
-  if(da89Scope(ticket))r3eOverviewRead={...ticket,result};
-  return result;
+ const mayRank=r534CanRank();
+ const needDir=mayRank&&(filter==='all'||filter==='leaderboard'||rmId!==null);
+ const [result,prefetchedDir]=await r3fPrepare(sig=>{
+  const ovJob=(async()=>{
+   if(da89Scope(r3eOverviewRead)&&r3eOverviewRead.view===view)return r3eOverviewRead.result;
+   const ticket={actor:me,ctx:accountView,mode:auditMode,epoch:navEpoch,generation:da90Generation,day:istDate(),view};
+   const res=await readOverviewProjects(sig);
+   if(da89Scope(ticket))r3eOverviewRead={...ticket,result:res};
+   return res;
+  })();
+  return Promise.all([ovJob,needDir?r534Directory(sig):Promise.resolve(null)]);
  });
  signal?.throwIfAborted();
  const {rows:allRows,complete}=result;
- const mayRank=r534CanRank();
- const directory=complete&&mayRank&&(filter==='all'||filter==='leaderboard'||rmId!==null)?await r3fPrepare(sig=>r534Directory(sig)):null;
+ const directory=complete&&needDir?prefetchedDir:null;
  signal?.throwIfAborted();
  let groups=null,groupError=null;
  if(complete&&mayRank&&(filter==='all'||filter==='leaderboard'||rmId!==null)){
@@ -4363,7 +4497,7 @@ function cpReviewRow(p,view,detail='',target='overview',brands=true){
 function cpReviewList(page,title,rows,view,renderRow,limit=40){
  const card=cpReviewCard(title,'');const list=el('div','','cpr-list');card.append(list);page.append(card);let n=0;
  const more=el('button','Show more','cpr-more');more.type='button';
- const append=()=>{const batch=rows.slice(n,n+limit);for(const row of batch)list.append(renderRow(row,view));n+=batch.length;more.hidden=n>=rows.length;};
+ const append=()=>{const batch=rows.slice(n,n+limit),frag=document.createDocumentFragment();for(const row of batch)frag.append(renderRow(row,view));list.append(frag);n+=batch.length;more.hidden=n>=rows.length;};
  if(!rows.length)list.append(el('p','No matching projects.','muted'));append();more.onclick=append;card.append(more);return card;
 }
 function cpReviewAction(label,fn){
@@ -5125,7 +5259,7 @@ function da90CanRefresh(frame,panel,checkDraft=true){
 async function da90RefreshCurrent(frame){
  if(!frame||navCurrent!==frame||!me)return;
  // Refresh current view only; other retained screens stay in RAM.
- da89Clear();da88Clear();dashboardRevision++;
+ da89Clear();da88Clear(true);dashboardRevision++;
  frame.da90ReadGeneration=-1;frame.da89Bad=false;frame.da89Ready=false;
  stopDashboardPreview();leadSummaryRequest?.abort();
  const signal=readNavigation?.signal;
@@ -5223,7 +5357,7 @@ if(window.daR4Panel){
   showCore:()=>show('core'),
   getCoreBody:()=>$('coreBody'),
   showMessage:text=>msg(text),
-  clearReadCaches:()=>{da88Clear();da89Clear();dashboardRevision++;},
+  clearReadCaches:()=>{da88Clear(true);da89Clear();dashboardRevision++;},
   openProjectById:id=>openDetail(id,true,'overview'),
   openPaymentHistory:search=>{viewState={view:rmOverview()?'rm':'payment',wallet:rmOverview(),label:'Payment History',kind:null,offset:0,search:search||''};void drawList(true);}
  });
