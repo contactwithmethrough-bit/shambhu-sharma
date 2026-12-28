@@ -35,9 +35,9 @@ writeAllowed=false;await ctx.r7Notifications();assert.equal(find(page,n=>n.textC
 assert.equal(ctx.r7NoticeKind({key:'pay:x',title:'Late payment'})[0],'red');
 assert.equal(ctx.r7NoticeKind({key:'n:x',title:'Meeting'})[0],'blue');
 assert.ok(css.includes('width:min(286px,calc(100vw - 20px))'));assert.ok(css.includes('min-height:44px!important'));
-assert.ok(!css.includes('#173e37,#185447 66%,#216454'));assert.ok(!css.includes('.da1573-overview-kpis'));assert.ok(!css.includes('.pf-primary'));assert.ok(!css.includes('.da1573-verified'));assert.ok(js.includes("classList.replace('v116-card','premium-workspace-row')"));assert.ok(css.includes('background-image:none!important'));
-assert.ok(js.includes('v117PositionWorkspace();'));assert.ok(js.includes("premium-workspace-list"));
+assert.ok(!css.includes('#173e37,#185447 66%,#216454'));assert.ok(!css.includes('.da1573-overview-kpis'));assert.ok(!css.includes('.pf-primary'));assert.ok(!css.includes('.da1573-verified'));assert.ok(js.includes("da-ws-row"));assert.ok(css.includes('background-image:none!important'));
+assert.ok(js.includes("navEnter('workspace-home',v117OpenWorkspace)"));assert.ok(js.includes("da-ws-grid"));
 assert.equal(html.split('crm-premium-finish.css?v=3').length-1,1);
 assert.equal((css.match(/\{/g)||[]).length,(css.match(/\}/g)||[]).length);
-console.log('PASS: 55 unread alerts, single read to history, all pages mark-read, meeting action, read-only mode, popup and dashboard color contracts.');
+console.log('PASS: 55 unread alerts, single read to history, all pages mark-read, meeting action, read-only mode, workspace and dashboard color contracts.');
 console.log('NOTE: simulated server/DOM; real browser, role and push smoke tests still needed.');

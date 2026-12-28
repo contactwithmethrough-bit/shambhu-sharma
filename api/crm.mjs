@@ -253,7 +253,7 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
    if(!b||typeof b!=='object'||Array.isArray(b))return reply(400,{error:'Invalid request'});
    const isBulkImport=(b.action==='leads'&&b.op==='bulk_add')||(b.action==='smart_import'&&['mapping','import','backfill'].includes(b.op))||(b.action==='accountView'&&((b.module==='smart_import'&&['mapping','import','backfill'].includes(b.op))||(b.module==='leads'&&b.op==='bulk_add')));
    const isR5Upload=b.action==='r5'&&b.op==='proof_upload';
-   const maxBytes=isR5Upload?4194304:isBulkImport?131072:b.action==='r5'?32768:8192;
+   const maxBytes=isR5Upload?4194304:b.action==='workspace_profile'&&b.op==='save'?196608:isBulkImport?131072:b.action==='r5'?32768:8192;
    if(Buffer.byteLength(raw)>maxBytes)return reply(413,{error:'Request too large'});
    const db=client(c,fetcher);
    const v2Available=c.base==='https://kudegfuoyuvneflouozl.supabase.co';
@@ -333,6 +333,22 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
    const me=await db.rpc('me',{p_hash});
    if(b.action==='me')return reply(200,{user:withAssignmentEmailFlag(me)});
    if(me.mustChangePassword&&b.action!=='changePassword')return reply(403,{error:'Change your temporary password first'});
+   if(b.action==='workspace_profile'){
+    if(!['read','save'].includes(b.op)||Object.keys(b).some(k=>!['action','op','data'].includes(k)))return reply(400,{error:'Invalid profile request'});
+    const d=b.data;
+    if(!d||typeof d!=='object'||Array.isArray(d))return reply(400,{error:'Invalid profile data'});
+    if(b.op==='read'&&Object.keys(d).length)return reply(400,{error:'Invalid profile read'});
+    if(b.op==='save'){
+     if(me.auditMode===true)return reply(403,{error:'Audit Mode is read-only'});
+     if(Object.keys(d).length!==2||!Object.hasOwn(d,'name')||!Object.hasOwn(d,'photo')||typeof d.name!=='string'||!d.name.trim()||d.name.trim().length>80||/[\x00-\x1f\x7f]/.test(d.name))return reply(400,{error:'Invalid display name or profile data'});
+     if(d.photo!==null){
+      if(typeof d.photo!=='string'||d.photo.length>160040||!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(d.photo))return reply(400,{error:'Invalid profile photo'});
+      const encoded=d.photo.slice(23),bytes=Buffer.from(encoded,'base64');
+      if(bytes.length<4||bytes.length>120000||bytes[0]!==255||bytes[1]!==216||bytes[2]!==255||bytes.at(-2)!==255||bytes.at(-1)!==217||bytes.toString('base64')!==encoded)return reply(400,{error:'Invalid JPEG photo'});
+     }
+    }
+    return reply(200,{result:await db.rpc('workspace_profile',{p_hash,p_action:b.op,p_data:b.op==='save'?{name:d.name.trim(),photo:d.photo}:{}})});
+   }
    if(b.action==='passkey_status'){
     return reply(200,{passkeys:await db.rpc('passkey_list',{p_hash})});
    }

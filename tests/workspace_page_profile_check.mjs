@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {makeHandler} from '../api/crm.mjs';
+const env={CRM_SUPABASE_URL:'https://kudegfuoyuvneflouozl.supabase.co',CRM_SUPABASE_SERVICE_ROLE_KEY:'mock',CRM_SUPABASE_ANON_KEY:'mock',CRM_ORIGIN:'https://app.digitaladbird.com'};
+let me={id:'12345678-1234-1234-1234-123456789abc',roles:['RM'],auditMode:false},calls=[],profile={name:null,photo:null};
+const handler=makeHandler({env,fetcher:async(url,opts)=>{
+ const body=JSON.parse(opts.body);calls.push({url,body});
+ if(url.endsWith('/da_crm_me'))return Response.json(me);
+ assert.ok(url.endsWith('/da_crm_workspace_profile'),url);
+ assert.deepEqual(Object.keys(body).sort(),['p_action','p_data','p_hash']);
+ if(body.p_action==='save')profile=body.p_data;
+ return Response.json(profile);
+}});
+async function check(op,data,status,extra={},auth=true){
+ calls=[];const res=await handler(new Request(env.CRM_ORIGIN+'/api/crm',{method:'POST',headers:{origin:env.CRM_ORIGIN,'content-type':'application/json',...(auth?{cookie:'__Host-da-crm='+ 'A'.repeat(43)}:{})},body:JSON.stringify({action:'workspace_profile',op,data,...extra})}));
+ const result=await res.json();assert.equal(res.status,status,JSON.stringify(result));if(status!==200)assert.ok(!calls.some(x=>x.url.endsWith('/da_crm_workspace_profile')));return result.result;
+}
+const jpeg='data:image/jpeg;base64,'+Buffer.from([255,216,255,224,0,255,217]).toString('base64');
+assert.deepEqual(await check('read',{},200),{name:null,photo:null});
+assert.deepEqual(await check('save',{name:'  SD Sharma  ',photo:jpeg},200),{name:'SD Sharma',photo:jpeg});
+assert.deepEqual(await check('read',{},200),{name:'SD Sharma',photo:jpeg});
+assert.deepEqual(await check('save',{name:'SD Sharma',photo:null},200),{name:'SD Sharma',photo:null});
+await check('save',{name:'',photo:null},400);
+await check('save',{name:'a'.repeat(81),photo:null},400);
+await check('save',{name:'A\nB',photo:null},400);
+await check('save',{name:'A',photo:'data:image/svg+xml;base64,PHN2Zz4='},400);
+await check('save',{name:'A',photo:'data:image/jpeg;base64,AAAA'},400);
+await check('save',{name:'A',photo:null,roles:['ADMIN']},400);
+await check('save',{name:'A',photo:null},400,{targetId:me.id});
+await check('read',{user_id:me.id},400);
+await check('read',{},401,{},false);
+me.auditMode=true;await check('save',{name:'A',photo:null},403);await check('read',{},200);
+me.auditMode=false;me.mustChangePassword=true;await check('read',{},403);
+const js=fs.readFileSync('crm/crm.js','utf8'),css=fs.readFileSync('crm/crm-workspace-page.css','utf8'),sql=fs.readFileSync('supabase/migrations/20261228160000_workspace_profiles.sql','utf8'),html=fs.readFileSync('crm/index.html','utf8');
+for(const token of ['navEnter(\'workspace-home\',v117OpenWorkspace)','navEnter(\'workspace-profile\',wsOpenMyProfile)','source.click()','!accountView','wsResetProfile()','Welcome, \'+wsDisplayName()','wsDockGlyph.replaceChildren()'])assert.ok(js.includes(token),token);
+assert.ok(!js.includes('v117Popup'));
+for(const token of ['crm.actor(p_hash)','user_id=u','NOT audit_mode','ENABLE ROW LEVEL SECURITY','TO service_role','ON CONFLICT(user_id)','REVOKE ALL'])assert.ok(sql.includes(token),token);
+assert.ok(!/UPDATE crm\.profiles|DROP TABLE/i.test(sql));
+assert.ok(css.includes('repeat(2,minmax(0,1fr))')&&css.includes('grid-template-columns:minmax(0,1fr)')&&css.includes('font-size:16px')&&css.includes('width:26px'));
+assert.equal(html.split('crm-workspace-page.css?v=1').length-1,1);
+console.log('PASS: own-profile API auth, name/photo read/save/remove, audit/temporary password/target denial, scoped responsive Workspace, greeting and secure SQL contracts.');
+console.log('NOTE: mocked RPC; live DB migration and device rendering not executed.');
