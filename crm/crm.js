@@ -3484,6 +3484,9 @@ function v117OpenWorkspace(){
    v117CloseWorkspace(false);source.click();
   });
   if(source.getAttribute('aria-current')==='page')b.setAttribute('aria-current','page');
+  b.classList.replace('v116-card','premium-workspace-row');
+  b.firstElementChild.classList.replace('v116-icon','premium-workspace-icon');
+  b.children[1].classList.replace('v116-label','premium-workspace-label');
   b.append(uiIcon('ap2-chevron','premium-workspace-chevron'));
   list.append(b);
  }
