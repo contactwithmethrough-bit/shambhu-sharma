@@ -5,23 +5,26 @@
   const root = document.documentElement;
   const viewport = matchMedia('(max-width:800px), (pointer:coarse) and (max-height:500px)');
   const previous = new WeakMap();
-  let timer;
+  let timer, raf = 0, pendingTarget = null;
+  let cachedMain = document.querySelector('main'), cachedWs = document.getElementById('workspaceContent');
   function clear() {
     clearTimeout(timer);
     timer = undefined;
+    cancelAnimationFrame(raf);
+    raf = 0;
+    pendingTarget = null;
     if (root.dataset.da1582Scrolling) delete root.dataset.da1582Scrolling;
   }
   function scrollTarget(target) {
     return target === document || target === window ? document.scrollingElement : target;
   }
-  for (const el of [document.scrollingElement, document.querySelector('main'), document.getElementById('workspaceContent')]) {
+  for (const el of [document.scrollingElement, cachedMain, cachedWs]) {
     if (el) previous.set(el, el.scrollTop);
   }
-  function observe(event) {
-    const target = scrollTarget(event.target);
-    if (!target || (target !== document.scrollingElement &&
-        target !== document.getElementById('workspaceContent') &&
-        target !== document.querySelector('main'))) return;
+  function flush() {
+    raf = 0;
+    const target = pendingTarget;
+    if (!target) return;
     const y = target.scrollTop;
     const old = previous.get(target);
     previous.set(target, y);
@@ -33,6 +36,14 @@
     if (!root.dataset.da1582Scrolling) root.dataset.da1582Scrolling = 'true';
     clearTimeout(timer);
     timer = setTimeout(clear, 170);
+  }
+  function observe(event) {
+    const ws = (cachedWs && cachedWs.isConnected) ? cachedWs : (cachedWs = document.getElementById('workspaceContent'));
+    const main = (cachedMain && cachedMain.isConnected) ? cachedMain : (cachedMain = document.querySelector('main'));
+    const target = scrollTarget(event.target);
+    if (!target || (target !== document.scrollingElement && target !== ws && target !== main)) return;
+    pendingTarget = target;
+    if (!raf) raf = requestAnimationFrame(flush);
   }
   document.addEventListener('scroll', observe, {capture:true,passive:true});
   document.addEventListener('visibilitychange', clear);

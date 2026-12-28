@@ -1110,7 +1110,7 @@ async function openMyServices(){
  if(!data.projects?.length)root.append(el('p','No active projects linked yet.','muted'));
 }
 
-async function loadUsers(){const {users}=await api('listUsers');const list=$('userList');list.replaceChildren();const tabs=el('div','','r3d-action-row');for(const [k,label] of [['staff','Staff'],['customers','Customers']])tabs.append(readButton(label,async()=>{r3dUserTab=k;await loadUsers();}));list.append(tabs);$('createForm').hidden=auditMode||r3dUserTab!=='staff';if(r3dUserTab==='customers'){if(privileged()&&!accountView)await swCustomerDirectory(list,users);list.prepend(tabs);return;}for(const u of users.filter(u=>!u.roles.includes('CUSTOMER'))){const item=el('article','','record r3d-user-card');item.append(el('strong',u.name),el('p',u.loginId+' · '+u.roles.join(' / '),'muted'),ui15AccountBadge(u.state),el('p',u.email+' · Assigned projects: '+u.assignedProjects));if(u.state==='ACTIVE'&&u.roles.length&&u.roles.every(r=>fullAccountRoles.includes(r))&&(superAdmin()||!u.roles.includes('CUSTOMER'))){const role=u.roles[0];item.append(button('Open full account dashboard',()=>enterAccountView(u.id,role==='CUSTOMER'?'customer':'team',role)));}if(canManage(u)&&u.state!=='RESETTING'){const actions=el('div','','actions');actions.append(button(u.state==='ACTIVE'?'Deactivate':'Activate',async()=>{if(!confirm((u.state==='ACTIVE'?'Deactivate ':'Activate ')+u.name+'? Existing project history is retained.'))return;await api('setState',{targetId:u.id,version:u.version,active:u.state!=='ACTIVE'});await loadUsers();msg('Account state updated. Reassign affected projects when Phase 1B is available.');}));if(u.state==='ACTIVE')actions.append(button('Reset Password',()=>{target=u;$('resetName').textContent=u.name;show('reset');}));item.append(actions);}list.append(item);}}
+async function loadUsers(){const {users}=await api('listUsers');const list=$('userList');list.replaceChildren();const tabs=el('div','','r3d-action-row');for(const [k,label] of [['staff','Staff'],['customers','Customers']])tabs.append(readButton(label,async()=>{r3dUserTab=k;await loadUsers();}));list.append(tabs);$('createForm').hidden=auditMode||r3dUserTab!=='staff';if(r3dUserTab==='customers'){if(privileged()&&!accountView)await swCustomerDirectory(list,users);list.prepend(tabs);return;}const frag=document.createDocumentFragment();for(const u of users.filter(u=>!u.roles.includes('CUSTOMER'))){const item=el('article','','record r3d-user-card');item.append(el('strong',u.name),el('p',u.loginId+' · '+u.roles.join(' / '),'muted'),ui15AccountBadge(u.state),el('p',u.email+' · Assigned projects: '+u.assignedProjects));if(u.state==='ACTIVE'&&u.roles.length&&u.roles.every(r=>fullAccountRoles.includes(r))&&(superAdmin()||!u.roles.includes('CUSTOMER'))){const role=u.roles[0];item.append(button('Open full account dashboard',()=>enterAccountView(u.id,role==='CUSTOMER'?'customer':'team',role)));}if(canManage(u)&&u.state!=='RESETTING'){const actions=el('div','','actions');actions.append(button(u.state==='ACTIVE'?'Deactivate':'Activate',async()=>{if(!confirm((u.state==='ACTIVE'?'Deactivate ':'Activate ')+u.name+'? Existing project history is retained.'))return;await api('setState',{targetId:u.id,version:u.version,active:u.state!=='ACTIVE'});await loadUsers();msg('Account state updated. Reassign affected projects when Phase 1B is available.');}));if(u.state==='ACTIVE')actions.append(button('Reset Password',()=>{target=u;$('resetName').textContent=u.name;show('reset');}));item.append(actions);}frag.append(item);}list.append(frag);}
 function submit(id,fn){$(id).addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget;const values=Object.fromEntries(new FormData(f));f.querySelectorAll('input[type=password]').forEach(x=>x.value='');run(()=>fn(values,f));});}
 submit('loginForm',async values=>signedIn((await api('login',values)).user));
 submit('changeForm',async values=>{if(accountView)throw Error('Exit account view before changing your password.');await api('changePassword',values);signedOut();msg('Password changed. Sign in with your new password.');});
@@ -1174,33 +1174,45 @@ function r544Mount(rail,menu){
  menu.addEventListener('focusout',()=>{focused=null;queue();},opts);
  const observer=new MutationObserver(()=>{if(!valid(hovered))hovered=null;if(!valid(focused))focused=null;queue();});
  observer.observe(menu,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-current','hidden','disabled']});
- let height=0;
- function headerPosition(){
+ let height=0,headerRaf=0,scrollXOverlap=false,scrollThreshold=0,geomValid=false;
+ function measureHeader(){
   const h=Math.ceil(dockHeader.getBoundingClientRect().height);
   if(h>=20&&h<=220&&h!==height){height=h;document.body.style.setProperty('--r544-header-space',h+'px');}
+  scrollXOverlap=false;scrollThreshold=0;
   // R546: expanded desktop navigation permanently retains the brand.
   // Only a collapsed rail can let right content enter the logo's horizontal
   // lane; then hide at its vertical arrival. Never move the rail itself.
-  let away=false;
-  if(!r539Open&&viewport.scrollTop>0){
+  if(!r539Open){
    const brand=dockHeader.querySelector('.r-brand');
    const active=viewport.querySelector(':scope > .panel:not([hidden])');
    if(brand&&active){
     const logo=brand.getBoundingClientRect(),content=active.getBoundingClientRect();
-    away=content.left<logo.right&&content.right>logo.left&&content.top<=logo.bottom;
+    scrollXOverlap=content.left<logo.right&&content.right>logo.left;
+    scrollThreshold=Math.max(0,(content.top+viewport.scrollTop)-logo.bottom);
    }
   }
+  geomValid=true;
+ }
+ function headerPosition(){
+  if(!geomValid)measureHeader();
+  const top=viewport.scrollTop;
+  const away=!r539Open&&top>0&&scrollXOverlap&&top>=scrollThreshold;
   if(dockHeader.classList.contains('r544-away-top')!==away)dockHeader.classList.toggle('r544-away-top',away);
  }
- const resize=new ResizeObserver(()=>{headerPosition();queue();});
+ function queueHeader(remeasure=false){
+  if(remeasure)geomValid=false;
+  if(headerRaf)return;
+  headerRaf=requestAnimationFrame(()=>{headerRaf=0;if(remeasure)measureHeader();headerPosition();});
+ }
+ const resize=new ResizeObserver(()=>{queueHeader(true);queue();});
  resize.observe(menu);resize.observe(dockHeader);resize.observe(viewport);
- const routeObserver=new MutationObserver(headerPosition);
+ const routeObserver=new MutationObserver(()=>queueHeader(true));
  for(const panel of viewport.querySelectorAll(':scope > .panel'))routeObserver.observe(panel,{attributes:true,attributeFilter:['hidden']});
- viewport.addEventListener('scroll',headerPosition,{...opts,passive:true});
- window.addEventListener('resize',headerPosition,{...opts,passive:true});
- r544Update=()=>{headerPosition();queue();};
+ viewport.addEventListener('scroll',()=>queueHeader(false),{...opts,passive:true});
+ window.addEventListener('resize',()=>queueHeader(true),{...opts,passive:true});
+ r544Update=()=>{queueHeader(true);queue();};
  r544Dispose=()=>{
-  ctl.abort();observer.disconnect();routeObserver.disconnect();resize.disconnect();cancelAnimationFrame(frame);
+  ctl.abort();observer.disconnect();routeObserver.disconnect();resize.disconnect();cancelAnimationFrame(frame);cancelAnimationFrame(headerRaf);
   painted?.classList.remove('r544-pill-target');pill.remove();menu.classList.remove('r544-pill-ready');
   dockHeader.classList.remove('r544-away-top');document.body.style.removeProperty('--r544-header-space');
   r544Update=()=>{};r544Dispose=()=>{};

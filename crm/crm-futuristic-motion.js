@@ -220,7 +220,7 @@
   }
 
   function tickClock() {
-    if (document.hidden || !clockEntry) return;
+    if (document.hidden || !clockEntry || document.documentElement.dataset.da1582Scrolling) return;
     if (!clockEntry.card.isConnected) { clockEntry = null; return; }
     if (clockEntry.card.closest('[hidden]')) return;
     const ist = getIstParts();
@@ -289,14 +289,16 @@
   }
 
   function initObservers() {
-    let pairObs = null;
+    let pairObs = null, pairQueued = false;
+    const runEnhance = () => { pairQueued = false; enhanceDeadlineCard(); };
+    const queueEnhance = () => { if (!pairQueued) { pairQueued = true; queueMicrotask(runEnhance); } };
     const watchPair = () => {
-      enhanceDeadlineCard();
+      queueEnhance();
       const pair = document.querySelector(".da1573-overview-pair");
       if (pair && !pair.dataset.daFxPair) {
         pair.dataset.daFxPair = "1";
         if (pairObs) pairObs.disconnect();
-        pairObs = new MutationObserver(enhanceDeadlineCard);
+        pairObs = new MutationObserver(queueEnhance);
         pairObs.observe(pair, { childList: true });
       }
     };
@@ -308,19 +310,24 @@
     }
     watchPair();
 
+    const prevHidden = new WeakMap();
+    const secObs = new MutationObserver(records => {
+      for (const r of records) {
+        const sec = r.target;
+        const wasHidden = prevHidden.get(sec);
+        if (wasHidden && !sec.hidden) {
+          firePageOpenSync(sec);
+          if (sec.id === "dashboard") watchPair();
+          if (sec.id === "core") syncCustomerHeroTone();
+        }
+        prevHidden.set(sec, sec.hidden);
+      }
+    });
     for (const id of ["dashboard", "core", "users", "change", "reset"]) {
       const sec = document.getElementById(id);
       if (!sec) continue;
-      let wasHidden = sec.hidden;
-      const obs = new MutationObserver(() => {
-        if (wasHidden && !sec.hidden) {
-          firePageOpenSync(sec);
-          if (id === "dashboard") watchPair();
-          if (id === "core") syncCustomerHeroTone();
-        }
-        wasHidden = sec.hidden;
-      });
-      obs.observe(sec, { attributes: true, attributeFilter: ["hidden"] });
+      prevHidden.set(sec, sec.hidden);
+      secObs.observe(sec, { attributes: true, attributeFilter: ["hidden"] });
     }
 
     const coreBody = document.getElementById("coreBody");

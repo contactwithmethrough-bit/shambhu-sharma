@@ -1,0 +1,78 @@
+/* Runtime smoothness & Android WebView GPU performance layer.
+   Zero layout, feature, permission, or theme palette changes. */
+
+/* 1. Momentum touch scrolling & overscroll isolation */
+html body.da1573.workspace-active #workspaceContent {
+ -webkit-overflow-scrolling: touch;
+ overscroll-behavior-y: contain;
+}
+
+/* 2. Pause animations inside hidden sections so background tabs consume 0 GPU */
+[hidden] *,
+#dashboard[hidden] *,
+#core[hidden] *,
+#users[hidden] * {
+ animation: none !important;
+}
+
+/* 3. Pause continuous decorative clock/dot animations during active scroll flings */
+html[data-da1582-scrolling="true"] .da-fx-clock-outer,
+html[data-da1582-scrolling="true"] .da-fx-clock-inner,
+html[data-da1582-scrolling="true"] .da-fx-live-dot {
+ animation-play-state: paused !important;
+}
+
+/* 4. Off-screen layout/paint skipping on repeating cards & list rows */
+@supports (content-visibility: auto) {
+ html body.da1573 #workspaceContent :is(
+  .pf-campaign-row,
+  .r3d-user-card,
+  .r3e-payment-card,
+  .cp-card,
+  .r7-premium-card,
+  .r5-receipt-card,
+  .sw-list-row,
+  .cw29-card,
+  .r4c3-card,
+  .r5-work-card,
+  .r530-tracking-service,
+  #userList > .record,
+  #coreBody .records > .record,
+  .wallet-v3-list > *
+ ) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 148px;
+  contain: layout style paint;
+ }
+}
+
+/* 5. Mobile / touch GPU fill-rate relief: strip blur from scrolling list elements
+      and lighten heavy chrome blur from 26px to fast 8px */
+@media (max-width: 900px), (pointer: coarse) {
+ html:root body.da1573 #workspaceContent :is(
+  .panel, .v2-card, .record, .info, .receipt, .pf-campaign-row,
+  .r3d-user-card, .cp-card, .cw29-card, .ap2-card, .r4c3-card,
+  .r7-premium-card, .r5-receipt-card, .sw-list-row, .table-scroll,
+  .wallet-v3-sheet, .wallet-v3-list > *, .ref-campaigns, .ref-trend
+ ) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+ }
+
+ html:root body.da1573 :is(
+  header.da1571-royal,
+  #dockAccountActions:not([hidden]),
+  dialog#v117WorkspacePopup[open],
+  body.mobile-menu-open #menu
+ ) {
+  -webkit-backdrop-filter: blur(8px) saturate(135%) !important;
+  backdrop-filter: blur(8px) saturate(135%) !important;
+ }
+
+ html:root body.da1573 #workspaceContent :is(
+  .pf-campaign-row, .r3d-user-card, .r3e-payment-card,
+  .cp-card, .r7-premium-card, .r5-receipt-card, .wallet-v3-list > *
+ ) {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08) !important;
+ }
+}

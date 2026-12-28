@@ -2,15 +2,16 @@
 (() => {
  'use strict';
  const compact = matchMedia('(max-width: 700px)');
- const header = () => document.querySelector('header.da1571-royal');
+ let cachedHeader=null, cachedWorkspace=null, cachedMain=null;
+ const header = () => (cachedHeader&&cachedHeader.isConnected)?cachedHeader:(cachedHeader=document.querySelector('header.da1571-royal'));
  const showDock = () => header()?.classList.remove('da1575-scrolling');
- let idle = 0, previous = new WeakMap();
+ let idle = 0, scrollRaf = 0, pendingScrollTarget = null, previous = new WeakMap();
  // The existing workspace renderer resets scrollTop on new-page navigation and
  // restores it on Back. Read that real position; never reset the renderer ourselves.
  function syncBrand(){
    const h=header();if(!h)return;
    if(!compact.matches){if(h.classList.contains('da1575-away-top'))h.classList.remove('da1575-away-top');return;}
-   const workspace=document.getElementById('workspaceContent');
+   const workspace=(cachedWorkspace&&cachedWorkspace.isConnected)?cachedWorkspace:(cachedWorkspace=document.getElementById('workspaceContent'));
    const owner=workspace||document.scrollingElement;
    const away=document.body.classList.contains('workspace-active') &&
      !!owner && Number(owner.scrollTop)>0;
@@ -22,10 +23,10 @@
    return h.dataset.searchOpen === 'true' ||
      (menu && !menu.hidden) || (h.contains(document.activeElement) && document.activeElement.matches(':focus-visible'));
  }
- function scroll(e) {
-   const workspace = document.getElementById('workspaceContent');
-   const target = e.target === document ? document.scrollingElement : e.target;
-   if (!target || (target !== workspace && target !== document.scrollingElement && target !== document.querySelector('main'))) return;
+ function applyScroll() {
+   scrollRaf = 0;
+   const target = pendingScrollTarget;
+   if (!target) return;
    const y = target.scrollTop, was = previous.get(target);
    previous.set(target,y);
    syncBrand();
@@ -34,6 +35,14 @@
    clearTimeout(idle);
    if (h && !keepDock(h) && !document.getElementById("da1575-phase-dialog")?.open) h.classList.add('da1575-scrolling');
    idle = setTimeout(showDock, 190);
+ }
+ function scroll(e) {
+   const workspace = (cachedWorkspace&&cachedWorkspace.isConnected)?cachedWorkspace:(cachedWorkspace=document.getElementById('workspaceContent'));
+   const mainEl = (cachedMain&&cachedMain.isConnected)?cachedMain:(cachedMain=document.querySelector('main'));
+   const target = e.target === document ? document.scrollingElement : e.target;
+   if (!target || (target !== workspace && target !== document.scrollingElement && target !== mainEl)) return;
+   pendingScrollTarget = target;
+   if (!scrollRaf) scrollRaf = requestAnimationFrame(applyScroll);
  }
  document.addEventListener('scroll',scroll,{capture:true,passive:true});
  document.addEventListener('focusin',showDock);
