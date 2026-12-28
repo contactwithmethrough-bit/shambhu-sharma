@@ -37,7 +37,7 @@ console.log('PASS: duration boundaries, unique project-linked identities, 1000 r
 
 const shared=fs.readFileSync('crm/crm-project-shared.css','utf8');
 assert.ok(html.includes('crm-project-shared.css?v=1'));assert.ok(js.includes("window.daR4Panel?.mountWorkspaceDeck?.(host,entries)"));
-assert.ok(js.includes("wallet-v5-project-tabs"));assert.ok(js.includes("v117WalletGroups(list)"));
+assert.ok(js.includes("wallet-v5-project-tabs"));assert.ok(js.includes("premium-workspace-list"));assert.ok(js.includes("v117PositionWorkspace()"));
 assert.ok(shared.includes('min-height:192px!important'));assert.ok(shared.includes('min-height:48px!important'));assert.ok(shared.includes('height:33px!important'));
 assert.ok(shared.includes('dialog#v117WorkspacePopup#v117WorkspacePopup#v117WorkspacePopup[open]'));
 assert.equal((shared.match(/\{/g)||[]).length,(shared.match(/\}/g)||[]).length);

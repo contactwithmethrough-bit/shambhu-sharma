@@ -3449,6 +3449,13 @@ function v117CloseWorkspace(restore=true){
  if(restore&&!dockAccount.hidden)dockAccount.focus({preventScroll:true});
  return true;
 }
+function v117PositionWorkspace(){
+ if(!v117Popup?.open)return;
+ const anchor=dockAccount.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=window.innerHeight;
+ const top=Math.max(10,Math.min(anchor.bottom+8,vh-92)),right=Math.max(10,vw-anchor.right);
+ v117Popup.style.setProperty('--premium-popup-top',top+'px');
+ v117Popup.style.setProperty('--premium-popup-right',Math.min(right,Math.max(10,vw-296))+'px');
+}
 function v117OpenWorkspace(){
  if(!v116Scope()||me.mustChangePassword)return;
  if(v117CloseWorkspace())return;
@@ -3462,23 +3469,25 @@ function v117OpenWorkspace(){
   v117Popup.addEventListener('close',()=>{if(!v117Popup.open)dockAccount.setAttribute('aria-expanded',String(!dockPanel.hidden));});
   v117Popup.addEventListener('click',e=>{if(e.target===v117Popup){const r=v117Popup.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)v117CloseWorkspace();}});
   document.body.append(v117Popup);
+  window.addEventListener('resize',v117PositionWorkspace,{passive:true});
  }
  const head=el('div','','v117-popup-head'),title=el('h2','Workspace');title.id='v117WorkspaceTitle';
  const close=el('button','×');close.type='button';close.setAttribute('aria-label','Close workspace');close.onclick=()=>v117CloseWorkspace();
  head.append(title,close);
- const list=el('div','','v117-popup-list wallet-v3-deck wallet-ws-deck'),scope=v116Workspace;
+ const list=el('div','','v117-popup-list premium-workspace-list'),scope=v116Workspace;
  for(const group of scope.groups){
   const source=[...$('menu').querySelectorAll('button[data-menu]')].find(b=>b.dataset.menu===group.name);
   if(!source||source.disabled)continue;
-  const b=v117WalletButton(group.name,group.tone,()=>{
+  const b=v116Card(group.name,group.tone,()=>{
    if(scope!==v116Workspace||!v116Scope()||source.disabled)return;
    if(window.daR4Panel?.confirmLeaveDirty?.()===false)return;
    v117CloseWorkspace(false);source.click();
   });
   if(source.getAttribute('aria-current')==='page')b.setAttribute('aria-current','page');
+  b.append(uiIcon('ap2-chevron','premium-workspace-chevron'));
   list.append(b);
  }
- v117WalletGroups(list);v117Popup.replaceChildren(head,list);v117Popup.showModal();
+ v117Popup.replaceChildren(head,list);v117Popup.showModal();v117PositionWorkspace();
  dockAccount.setAttribute('aria-expanded','true');close.focus({preventScroll:true});
 }
 

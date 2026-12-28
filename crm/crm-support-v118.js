@@ -121,21 +121,73 @@ function r7Pager(parent,offset,length,go){
 }
 const r7Status={OPEN:'Open',IN_PROGRESS:'In Progress',RESOLVED:'Resolved — confirmation pending',CLOSED:'Closed'};
 const r7Tone={OPEN:'blue',IN_PROGRESS:'gold',RESOLVED:'green',CLOSED:'slate'};
+function r7NoticeKind(n){
+ const text=String(n.title||'').toLowerCase();
+ if(n.key?.startsWith('pay:')||/payment|invoice/.test(text))return /overdue|late/.test(text)?['red','wallet']:['gold','wallet'];
+ if(n.ticket_id||/ticket|query|support/.test(text))return ['violet','ui15-phone'];
+ if(/meeting|zoom/.test(text)||String(n.body||'').includes('Zoom meeting'))return ['blue','▣'];
+ if(/resolved|completed/.test(text))return ['green','✓'];
+ return ['teal','r7-bell'];
+}
+function r7NoticeSplit(rows){return {unread:rows.filter(n=>!n.read_at),read:rows.filter(n=>!!n.read_at)};}
 async function r7Notifications(offset=0){
- const d=await r7Api('notifications',{offset}),page=r7Root('r7-notifications',()=>r7Notifications(offset),'Notifications','slate');
- r7Unread=d.unread;r7PaintBadge();r7Kpis(page,[['Unread',d.unread,'blue']]);
- page.append(el('p','In-app alerts · Payment and ticket reminders follow current due dates.','muted'),readButton('Refresh notifications',()=>r7Notifications(offset)));
- for(const n of d.rows){
-  const card=r7Card(page,n.title,n.due_on?'Due: '+n.due_on:stamp(n.created_at),n.read_at?'slate':'blue');
-  card.append(el('p',n.body));
-  const row=el('div','','actions');
-  if(n.body==='Open Meeting Link Management to join this Zoom meeting.'&&canOpenMeetingLinks())row.append(readButton('Open Meeting Link Management',openMeetingLinks));
-  if(n.ticket_id)row.append(readButton('Open Ticket',()=>r7Ticket(n.ticket_id)));
-  if(n.key.startsWith('pay:')&&!accountView)row.append(readButton('Payment History',()=>r7Role()==='ADMIN'||r7Role()==='RM'?v117Open('Payments & Billing','Payment History','Payment History'):openCore('scoped_payment','Payment History',null,true)));
-  if(!n.read_at&&r7CanWrite())row.append(button('Mark as read',async()=>{await r7Api('mark_read',{key:n.key});await r7Notifications(offset);}));
-  card.append(row);
+ // The current RPC orders unread first. Both lists use the authorized server rows,
+ // never a browser-only read flag. History is fetched only when requested.
+ const d=await r7Api('notifications',{offset:0}),page=r7Root('r7-notifications',()=>r7Notifications(),'Notifications','slate');
+ page.classList.add('r7-premium');
+ const heading=page.querySelector('.r7-hero'),count=el('small','','r7-premium-count');
+ heading.append(count);const top=el('div','','r7-premium-top'),unread=el('div','','r7-premium-list'),history=el('details','','r7-premium-history');
+ const historyHead=el('summary','Notification History'),historyBody=el('div','','r7-premium-list');history.append(historyHead,historyBody);
+ const status=el('p','','r7-premium-status');status.setAttribute('aria-live','polite');status.hidden=true;
+ const actor=me,ctx=accountView,mode=auditMode,frame=navCurrent;
+ const active=()=>page.isConnected&&me===actor&&accountView===ctx&&auditMode===mode&&navCurrent===frame;
+ let countValue=Number(d.unread)||0,rows=r7NoticeSplit(d.rows).unread,historyRows=[],historyOffset=0,historyDone=false,historyBusy=false,historyGeneration=0,marking=false;
+ const expanded=new Set(),recentReads=new Map();
+ function say(message){status.textContent=message;status.hidden=!message;}
+ function setCount(n){countValue=Math.max(0,Number(n)||0);r7Unread=countValue;r7PaintBadge();count.textContent=countValue+' unread notification'+(countValue===1?'':'s');if(all)all.disabled=marking||countValue===0;}
+ const all=r7CanWrite()?button('Mark all as read',markAll):null;
+ if(all){all.classList.add('r7-premium-mark-all');top.append(all);}
+ const refresh=readButton('Refresh notifications',async()=>{await refreshUnread();if(history.open)await loadHistory(true);});refresh.classList.add('r7-premium-refresh');top.append(refresh);
+ page.append(top,status,unread,history);
+ function card(n,read){
+  const [tone,icon]=r7NoticeKind(n),item=el('details','','r7-premium-card');item.dataset.tone=tone;item.open=expanded.has(n.key);item.addEventListener('toggle',()=>{if(item.open)expanded.add(n.key);else expanded.delete(n.key);});
+  const summary=el('summary','','r7-premium-summary'),mark=uiIcon(icon,'r7-premium-icon'),copy=el('span','','r7-premium-copy'),title=el('strong',n.title),time=el('small',n.due_on?'Due: '+n.due_on:stamp(n.created_at)),preview=el('span',n.body,'r7-premium-preview');
+  copy.append(title,time,preview);summary.append(mark,copy);if(!read)summary.append(el('span','','r7-premium-dot'));summary.append(uiIcon('ap2-chevron','r7-premium-chevron'));item.append(summary);
+  const content=el('div','','r7-premium-content');content.append(el('p',n.body));const actions=el('div','','r7-premium-actions');
+  if(n.body==='Open Meeting Link Management to join this Zoom meeting.'&&canOpenMeetingLinks())actions.append(readButton('Open Meeting',openMeetingLinks));
+  if(n.ticket_id)actions.append(readButton('Open Ticket',()=>r7Ticket(n.ticket_id)));
+  if(n.key.startsWith('pay:')&&!accountView)actions.append(readButton('Payment History',()=>r7Role()==='ADMIN'||r7Role()==='RM'?v117Open('Payments & Billing','Payment History','Payment History'):openCore('scoped_payment','Payment History',null,true)));
+  if(!read&&r7CanWrite())actions.append(button('Mark as read',async()=>{if(marking)return;marking=true;setCount(countValue);try{await r7Api('mark_read',{key:n.key});if(!active())return;moveRead(n);await refreshUnread();if(history.open)await loadHistory(true);}finally{marking=false;if(active())setCount(countValue);}}));
+  if(actions.childElementCount)content.append(actions);item.append(content);return item;
  }
- if(!d.rows.length)page.append(el('p','No notifications.','muted'));r7Pager(page,offset,d.rows.length,r7Notifications);
+ function renderUnread(){unread.replaceChildren(...rows.map(n=>card(n,false)));if(!rows.length)unread.append(el('p',countValue?'Unread notifications not loaded. Refresh to retry.':'You’re all caught up.','r7-premium-empty'));if(rows.length<countValue)unread.append(readButton('Load more notifications',async()=>{const next=await r7Api('notifications',{offset:rows.length});if(!active())return;if(Number(next.unread)!==countValue){await refreshUnread();return;}const seen=new Set(rows.map(n=>n.key));rows.push(...r7NoticeSplit(next.rows).unread.filter(n=>!seen.has(n.key)));renderUnread();}));}
+ function renderHistory(){historyBody.replaceChildren(...historyRows.map(n=>card(n,true)));if(!historyRows.length&&historyDone)historyBody.append(el('p','No read notifications.','r7-premium-empty'));if(!historyDone)historyBody.append(readButton('Load more history',()=>loadHistory()));}
+ function moveRead(n,paint=true){rows=rows.filter(x=>x.key!==n.key);const saved={...n,read_at:new Date().toISOString()};recentReads.set(n.key,saved);if(!historyRows.some(x=>x.key===n.key))historyRows.unshift(saved);expanded.delete(n.key);historyGeneration++;historyOffset=0;historyDone=false;setCount(countValue-1);if(paint){renderUnread();if(history.open)renderHistory();}}
+ async function refreshUnread(){try{const latest=await r7Api('notifications',{offset:0});if(!active())return;rows=r7NoticeSplit(latest.rows).unread;setCount(latest.unread);renderUnread();}catch(e){if(active())say('Read status saved where confirmed. Refresh to check the latest notifications.');}}
+ async function loadHistory(reset=false){
+  if(historyBusy||!active())return;historyBusy=true;const token=historyGeneration;
+  try{
+   if(reset){historyRows=[...recentReads.values()].reverse();historyOffset=0;historyDone=false;}
+   let result=await r7Api('notifications',{offset:countValue+historyOffset});
+   if(!active()||token!==historyGeneration)return;
+   if(Number(result.unread)!==countValue){await refreshUnread();historyRows=[...recentReads.values()].reverse();historyOffset=0;result=await r7Api('notifications',{offset:countValue});if(!active()||token!==historyGeneration)return;if(Number(result.unread)!==countValue){say('Notifications changed. Reopen history to retry.');return;}}
+   const seen=new Set(historyRows.map(n=>n.key));const read=r7NoticeSplit(result.rows).read;
+   historyRows.push(...read.filter(n=>!seen.has(n.key)));historyOffset+=result.rows.length;historyDone=result.rows.length<50;renderHistory();
+  }catch(e){if(active())say('History unavailable. Close and reopen to retry.');}
+  finally{historyBusy=false;}
+ }
+ async function markAll(){
+  if(marking||!countValue||!r7CanWrite())return;marking=true;setCount(countValue);let marked=0;
+  try{
+   const keys=new Map();const total=countValue;
+   for(let pos=0;pos<total;pos+=50){const batch=await r7Api('notifications',{offset:pos});if(!active())return;for(const n of r7NoticeSplit(batch.rows).unread)keys.set(n.key,n);if(batch.rows.length<50)break;}
+   for(const n of keys.values()){await r7Api('mark_read',{key:n.key});if(!active())return;marked++;moveRead(n,false);say('Marked '+marked+' of '+keys.size+' as read.');}
+   say('Marked '+marked+' notifications as read.');
+  }catch(e){if(active())say('Marked '+marked+' notifications. Remaining alerts can be retried.');throw e;}
+  finally{marking=false;if(active()){renderUnread();if(history.open)renderHistory();await refreshUnread();setCount(countValue);if(history.open)await loadHistory(true);}}
+ }
+ history.addEventListener('toggle',()=>{if(history.open)void loadHistory(true);});
+ setCount(countValue);renderUnread();
 }
 async function r7Tickets(state={kind:'all',status:'all',search:'',offset:0}){
  state={kind:'all',status:'all',search:'',offset:0,...state};
