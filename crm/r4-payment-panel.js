@@ -3543,8 +3543,8 @@
     }
 
     const r = roleInfo(host.getUser());
-    const canWriteService = s => s.state !== 'CLOSED' && !r.isAudit && (r.isAdmin || (r.isDev && s.assigned_dev?.assignee_id === host.getUser()?.id));
-    const canApproveCreativeOrDesign = s => s.state !== 'CLOSED' && !r.isAudit && (r.isAdmin || r.isRM);
+    const canWriteService = s => s.state !== 'CLOSED' && !r.isAudit && (r.isDev && s.assigned_dev?.assignee_id === host.getUser()?.id);
+    const canApproveCreativeOrDesign = s => s.state !== 'CLOSED' && !r.isAudit && r.isAdmin;
 
     // 14.1 Authoritative Project Summary Card (uses actual campaign + primary_progress + r4 state; zero fabricated defaults)
     const primList = svcs.filter(s => s.category === 'PRIMARY');
@@ -3710,13 +3710,12 @@
         }
         if (linkRow.childElementCount) majBox.append(linkRow);
 
-        if (canWriteService(s) || canApproveCreativeOrDesign(s)) {
+        if (canWriteService(s)) {
           const mf = trackDirty(document.createElement('form')); mf.className = 'r4u-form';
           const stageChoices=window.daProjectStages?.major(s.instance_label,mw.work_stage);
           const stageCtrl = stageChoices
             ? makeSelect([['','Choose stage'],...stageChoices.map(st=>[st,st])],mw.work_stage||'')
             : (() => { const i = document.createElement('input'); i.value = mw.work_stage || ''; i.placeholder = 'Project stage / milestone'; return i; })();
-          const appSel = makeSelect(DESIGN_APPROVALS.filter(([k]) => (r.isAdmin || r.isRM) || k !== 'APPROVED'), mw.design_approval || 'PENDING');
           const dUrl = document.createElement('input'); dUrl.type = 'url'; dUrl.value = mw.design_preview_url || ''; dUrl.placeholder = 'https://... design preview link';
           const stgUrl = document.createElement('input'); stgUrl.type = 'url'; stgUrl.placeholder = 'https://staging...';
           const liveUrl = document.createElement('input'); liveUrl.type = 'url'; liveUrl.placeholder = 'https://live...';
@@ -3725,7 +3724,7 @@
           const sb = btn('Save Work Progress', () => {}, 'r4c3-btn primary'); sb.type = 'submit';
           mf.append(
             fieldWrap('Work Progress Stage', stageCtrl),
-            ...(isWeb ? [fieldWrap('Design Approval (Design Only)', appSel), fieldWrap('Design Reference Link', dUrl)] : []),
+            ...(isWeb ? [fieldWrap('Design Reference Link', dUrl)] : []),
             fieldWrap('Staging / Demo URL', stgUrl),
             fieldWrap('Live URL', liveUrl),
             fieldWrap('Starting Date', sDate),
@@ -3737,7 +3736,7 @@
             try {
               await r5Call('major_work_save', {
                 r4_service_id: s.id, work_stage: stageCtrl.value,
-                ...(isWeb ? { design_approval: appSel.value, design_preview_url: dUrl.value.trim() || null } : {}),
+                ...(isWeb ? { design_preview_url: dUrl.value.trim() || null } : {}),
                 staging_url: stgUrl.value.trim() || null, live_url: liveUrl.value.trim() || null,
                 starting_date: sDate.value || null, delivery_deadline: dDate.value || null,
                 idempotency_key: newIdemKey('maj')
@@ -3746,6 +3745,20 @@
             } catch (err) { host.showMessage?.(err?.message || 'Unable to save progress.'); sb.disabled = false; }
           });
           majBox.append(mf);
+        }
+        if (isWeb && canApproveCreativeOrDesign(s)) {
+          const approval = trackDirty(document.createElement('form')); approval.className = 'r4u-form';
+          const choice = makeSelect(DESIGN_APPROVALS, mw.design_approval || 'PENDING');
+          const save = btn('Save Design Approval', () => {}, 'r4c3-btn primary'); save.type = 'submit';
+          approval.append(fieldWrap('Company Design Approval', choice), save);
+          approval.addEventListener('submit', async e => {
+            e.preventDefault(); save.disabled = true;
+            try {
+              await r5Call('major_work_save', {r4_service_id:s.id, design_approval:choice.value, idempotency_key:newIdemKey('design')});
+              invalidateWorkspace(ws.customer_id); approval.dataset.r5Dirty='false'; host.showMessage?.('Design approval saved.'); if(onDone)await onDone();
+            } catch(err){host.showMessage?.(err?.message||'Unable to save approval.');save.disabled=false;}
+          });
+          majBox.append(approval);
         }
         const links = s.website_links || [];
         if (links.length) {
@@ -3892,7 +3905,7 @@
       }
       box.append(content);
       const ctr = el('div', '', 'r4c3-actions wallet-ws-note-actions');
-      const canAddThis = !r.isAudit && (r.isAdmin || (channel === 'RM' && r.isRM) || (channel === 'DEVELOPER' && r.isDev && services.some(s => s.state !== 'CLOSED' && s.assigned_dev?.assignee_id === host.getUser()?.id)));
+      const canAddThis = !r.isAudit && channel === 'RM' && r.isRM;
       if (canAddThis) ctr.append(r530Action(btn('Add Note', () => openAddNoteModal(channel), 'r4c3-btn primary'),'plus'));
       ctr.append(r530Action(btn(`History (${list.length})`, () => openAllNotesModal(ws, project, channel, onDone), 'r4c3-btn'),'history'));
       box.append(ctr,r530Action(btn(`All Notes History (${notes.length})`, () => openAllNotesModal(ws, project, 'ALL', onDone), 'r4c3-btn wallet-ws-all-notes'),'history'));
@@ -3966,7 +3979,7 @@
           el('p', n.note_text),
           el('small', `${fmtStamp(n.updated_at || n.created_at)} · Version ${n.version}`, 'r4c3-sub')
         );
-        if (!r.isAudit && (r.isAdmin || n.author_id === meId)) {
+        if (!r.isAudit && r.isRM && n.note_channel === 'RM' && n.author_id === meId) {
           card.append(btn('Edit Note', async () => {
             const nxt = window.prompt('Edit note text:', n.note_text);
             if (!nxt || !nxt.trim() || nxt.trim() === n.note_text) return;

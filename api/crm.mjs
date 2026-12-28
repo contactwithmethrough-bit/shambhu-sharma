@@ -333,6 +333,43 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
    const me=await db.rpc('me',{p_hash});
    if(b.action==='me')return reply(200,{user:withAssignmentEmailFlag(me)});
    if(me.mustChangePassword&&b.action!=='changePassword')return reply(403,{error:'Change your temporary password first'});
+   // Role separation: actual session roles, never browser-provided view/role.
+   const managementRole=me.roles?.some(r=>r==='ADMIN'||r==='SUPER_ADMIN');
+   const actualRM=!managementRole&&me.roles?.includes('RM');
+   const actualDev=!managementRole&&!actualRM&&me.roles?.some(r=>r==='PRIMARY_DEV'||r==='MAJOR_DEV');
+   const primaryDev=actualDev&&me.roles.includes('PRIMARY_DEV');
+   const majorDev=actualDev&&me.roles.includes('MAJOR_DEV');
+   const actualCustomer=me.roles?.length===1&&me.roles[0]==='CUSTOMER';
+   if(b.action==='createUser'&&(!managementRole||(!me.roles.includes('SUPER_ADMIN')&&['admin','rm'].includes(b.type))))
+    return reply(403,{error:'Only Super Admin may create Admin or RM accounts'});
+   if(b.action==='project_progress'&&b.op==='save'&&!actualDev)return reply(403,{error:'Only assigned developers may update progress'});
+   if(b.action==='project_review'){
+    if(b.op==='submit'&&!actualDev)return reply(403,{error:'Only assigned developers may submit creatives'});
+    if(['review','release'].includes(b.op)&&!managementRole)return reply(403,{error:'Only Admin or Super Admin may review or release creatives'});
+    if(b.op==='customer_decide'&&!actualCustomer&&!actualDev&&!actualRM)return reply(403,{error:'Customer or confirmed staff response required'});
+   }
+   if(b.action==='r5'){
+    if(['primary_work_save','creative_save','creative_edit','creative_delete','campaign_cycle_select'].includes(b.op)&&!actualDev)return reply(403,{error:'Developer execution only'});
+    if(b.op==='creative_approve'&&!managementRole)return reply(403,{error:'Company approval requires management'});
+    if(['note_add','note_edit'].includes(b.op)&&(!actualRM||(b.op==='note_add'&&b.data?.note_channel!=='RM')))return reply(403,{error:'Tracking notes are editable only by RM'});
+    if(b.op==='major_work_save'){
+     const approvalOnly=!!b.data&&Object.keys(b.data).every(k=>['r4_service_id','design_approval','idempotency_key'].includes(k))&&['APPROVED','CHANGES_REQUIRED','PENDING'].includes(b.data.design_approval);
+     if(managementRole?!approvalOnly:!majorDev||Object.hasOwn(b.data||{},'design_approval'))return reply(403,{error:'Developer stages and management design approval must be saved separately'});
+    }
+   }
+   if(b.action==='core'&&b.op==='progress'){
+    const field=b.data?.field||'';
+    const allowed=field==='rm_note'?actualRM:field==='developer_note'?false:field.endsWith('_approval')?managementRole:/^(website|crm|seo|app|whatsapp)_/.test(field)?majorDev:primaryDev;
+    if(!allowed)return reply(403,{error:'This progress field belongs to another role'});
+   }
+   if(b.action==='campaigns'&&['business_add','campaign_add','campaign_edit','status','improvement'].includes(b.op)&&!primaryDev)return reply(403,{error:'Campaign execution belongs to assigned Primary Developer'});
+   if(['weekly_reports','monthly_reports'].includes(b.action)&&['save','mapping'].includes(b.op)&&!primaryDev)return reply(403,{error:'Report editing belongs to assigned Primary Developer'});
+   if(b.action==='reports'&&b.op==='save'&&!(b.data?.source_role==='RM'?actualRM:primaryDev))return reply(403,{error:'Only the report owner role may edit'});
+   if(b.action==='leads'){
+    if(['field_add','field_edit','bulk_add','lead_edit'].includes(b.op)&&!primaryDev)return reply(403,{error:'Lead entry belongs to assigned Primary Developer'});
+    if(b.op==='followup'&&!actualRM&&!actualCustomer)return reply(403,{error:'Follow-ups belong to RM or the customer'});
+   }
+   if(b.action==='smart_import'&&['mapping','import','backfill'].includes(b.op)&&!primaryDev)return reply(403,{error:'Lead import belongs to assigned Primary Developer'});
    if(b.action==='project_progress'){
     if(!v2Available)return reply(403,{error:'Project progress is not enabled in this environment'});
     const d=b.data,op=b.op;
@@ -340,7 +377,7 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     if(!Object.hasOwn(keys,op)||!d||typeof d!=='object'||Array.isArray(d)||Object.keys(b).some(k=>!['action','op','data'].includes(k))||Object.keys(d).some(k=>!keys[op].includes(k)))return reply(400,{error:'Invalid project progress request'});
     if(op==='save'&&me.auditMode===true)return reply(403,{error:'Audit Mode is read-only'});
     if(['customer_catalog','customers'].includes(op)&&!me.roles?.some(r=>['ADMIN','SUPER_ADMIN','RM'].includes(r)))return reply(403,{error:'Customer directory is restricted'});
-    if(op==='save'&&!me.roles?.some(r=>['ADMIN','SUPER_ADMIN','PRIMARY_DEV','MAJOR_DEV'].includes(r)))return reply(403,{error:'Only assigned developers or administrators may update progress'});
+    if(op==='save'&&!actualDev)return reply(403,{error:'Only assigned developers may update progress'});
     if(d.active!==undefined&&typeof d.active!=='boolean'||d.offset!==undefined&&(!Number.isInteger(d.offset)||d.offset<0||d.offset>100000)||d.category!==undefined&&!['PRIMARY','MAJOR'].includes(d.category))return reply(400,{error:'Invalid filters'});
     for(const k of ['service_key','bucket','stage','search','note'])if(d[k]!==undefined&&(typeof d[k]!=='string'||d[k].length>(k==='note'?1000:200)))return reply(400,{error:'Invalid progress input'});
     if(['detail','history','save'].includes(op)&&!uuid(d.service_id))return reply(400,{error:'Choose a service'});
@@ -778,7 +815,7 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
      return reply(200,{result:{url:await db.signPrivateObject('r5-payment-proofs',d.proof_ref.trim(),120)}});
     }
     if(op==='accounts_public'&&!admin)return reply(403,{error:'Only Admin or Super Admin may view receiving accounts'});
-    if(op==='creative_approve'&&!admin&&!me.roles?.includes('RM'))return reply(403,{error:'Only Admin or RM may approve creatives'});
+    if(op==='creative_approve'&&!admin)return reply(403,{error:'Only Admin or Super Admin may approve creatives'});
     if(op==='developer_payment_history'){
      if(admin||me.roles?.includes('RM')||!me.roles?.some(r=>r==='PRIMARY_DEV'||r==='MAJOR_DEV'))return reply(403,{error:'Developer access only'});
      if(!uuid(d.customer_id)||Object.keys(d).some(k=>k!=='customer_id'))return reply(400,{error:'Invalid customer_id'});
