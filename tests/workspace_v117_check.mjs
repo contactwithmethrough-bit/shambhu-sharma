@@ -77,25 +77,29 @@ for(const token of ['overflow-x:auto','overflow-wrap:anywhere','min-height:50px'
 console.log('PASS: sibling replacement, detail history, restoring selection, single chrome and compact CSS contract.');
 console.log('NOTE: simulated navigation/static layout; live browser, device rendering and deployment not executed.');
 
-// Route-level focus is a view-only state: the current route doesn't fetch again,
- // sibling routes still use the original access-checked dispatcher.
-const routeCalls=[],classSet=new Set();
+// Route selection preserves all sibling options, groups their shapes and never hides the core.
+const routeCalls=[];
 const mkButton=id=>({dataset:{v117Card:id},attrs:{},hidden:false,setAttribute(k,v){this.attrs[k]=v;},getAttribute(k){return this.attrs[k];},querySelector(){return null;}});
-const db=[mkButton('meta'),mkButton('Meta Ads Live Projects')],deck={dataset:{},children:db};
-context.$=id=>id==='workspaceContent'?{classList:{toggle:(k,on)=>on?classSet.add(k):classSet.delete(k)}}:{querySelector:()=>deck};
+const db=[mkButton('meta'),mkButton('Meta Ads Live Projects'),mkButton('reports')],deck={dataset:{},children:db};
+context.$=id=>({querySelector:()=>deck});
 context.window={daR4Panel:{confirmLeaveDirty:()=>true,animateOptionSelection:n=>routeCalls.push('animate')}};
 context.walletSound=()=>{};
 context.runRead=(fn,b)=>routeCalls.push('dispatch');
-const selection={scope:context.v116Workspace,group:{name:'Campaign Management'},tab:{name:'Meta Ads',cards:[{id:'meta'},{id:'Meta Ads Live Projects'}]},card:{id:'meta'},focused:false};
+const selection={scope:context.v116Workspace,group:{name:'Campaign Management'},tab:{name:'Meta Ads',cards:db.map(b=>({id:b.dataset.v117Card}))},card:{id:'meta'}};
 context.navCurrent={v117Root:selection};
-context.v117PaintFocus(selection);
-assert.ok(classSet.has('v117-option-list'));assert.equal(db.filter(b=>!b.hidden).length,2);
+context.v117PaintSelection(selection);
+assert.equal(db.filter(b=>!b.hidden).length,3);
+assert.equal(db[0].getAttribute('aria-pressed'),'true');
+assert.deepEqual(db.map(b=>b.dataset.walletGroup),['single','start','end']);
 context.v117Select({currentTarget:db[0]},selection,'Meta Ads','meta');
-assert.equal(selection.focused,true);assert.ok(!classSet.has('v117-option-list'));assert.equal(db.filter(b=>!b.hidden).length,1);
-assert.deepEqual(routeCalls,['animate'],'same option requires no dispatch');
-assert.equal(context.v117FocusBack(),true);assert.equal(selection.focused,false);assert.ok(classSet.has('v117-option-list'));assert.equal(context.v117FocusBack(),false);
+assert.deepEqual(routeCalls,[],'same option requires no dispatch');
 context.v117Select({currentTarget:db[1]},selection,'Meta Ads','Meta Ads Live Projects');
-assert.equal(routeCalls.at(-1),'dispatch');
-assert.equal(context.v117CanFocus({...selection,tab:{name:'Meta Ads',cards:[{id:'meta'}]}}),false);
-assert.equal(context.v117CanFocus({...selection,group:{name:'Customers & Projects'},tab:{name:'Customers',cards:[{id:'a'},{id:'b'}]}}),false);
-console.log('PASS: module list/detail, no duplicate current-route dispatch, sibling dispatch, Back and direct single-route behavior.');
+assert.deepEqual(routeCalls,['dispatch']);
+context.v117PaintSelection({...selection,card:{id:'Meta Ads Live Projects'}},true);
+assert.equal(db.filter(b=>!b.hidden).length,3);
+assert.equal(db[1].getAttribute('aria-pressed'),'true');
+assert.deepEqual(db.map(b=>b.dataset.walletGroup),['single','single','single']);
+assert.deepEqual(db.map(b=>b.dataset.walletGap),['false','true','true']);
+assert.deepEqual(routeCalls,['dispatch','animate']);
+assert.ok(!js.includes('v117FocusBack')&&!js.includes('v117-option-list'));
+console.log('PASS: all module options visible, grouped corners, no duplicate current-route dispatch, sibling dispatch and selection fade.');

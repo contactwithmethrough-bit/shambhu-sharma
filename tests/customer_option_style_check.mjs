@@ -48,41 +48,46 @@ function exercise(ids,customer){
  deck.children.at(-1).events.click();assert.ok(sheet.hidden);assert.equal(deck.dataset.walletMorph,'merged');
 }
 exercise([0,1,2,3,4,5],true);exercise([0,1,2,4,5],true);exercise([0,1,2],true);exercise([0,1],false);
-function focusExercise(ids){
+function groupedExercise(ids){
  const host=new Node(),changed=[];const entries=ids.map(i=>{const n=new Node('section');host.append(n);return{id:'item-'+i,title:labels[i],tone:'customer',customerOption:keys[i],nodes:[n]};});
  const opts={customer:true,onChange:k=>changed.push(k)};
  const mountResult=mount(host,entries,opts),[deck,sheet]=host.children[0].children;
- assert.equal(deck.dataset.customerFocus,'list');assert.ok(sheet.hidden);
+ assert.equal(deck.dataset.optionFocus,'customer');assert.equal(sheet.hidden,false);
  for(const b of deck.children){const [icon,copy]=b.children[0].children;assert.equal(icon.attrs.class,'crm-customer-option-glyph');assert.equal(copy.className,'crm-option-copy');assert.equal(copy.children[0].className,'wallet-ws-name');assert.equal(copy.children[1].className,'wallet-ws-sub');assert.equal(b.children.length,1);}
-assert.equal(deck.children.filter(x=>!x.hidden).length,ids.length);
- visibleHost=host;sheet.getBoundingClientRect=()=>({top:448,bottom:900});
- for(const [i,entry] of entries.entries()){
-  viewport.scrollTop=100;deck.children[i].events.click();flush();
-  assert.equal(deck.dataset.customerFocus,'detail');assert.equal(deck.children.filter(x=>!x.hidden).length,1);
-  assert.equal(sheet.children.filter(x=>!x.hidden).length,1);assert.equal(sheet.children[i].children[0],entry.nodes[0]);
-  assert.equal(changed.at(-1),entry.customerOption);assert.equal(viewport.scrollTop,100);
-  // Closing must not restore a stale scroll position after user scrolling.
-  viewport.scrollTop=235;
-  if(i%2)deck.children[i].events.click();else assert.equal(context.window.daR4Panel.handleCustomerFocusBack(),true);
-  flush();assert.equal(viewport.scrollTop,235);assert.equal(deck.dataset.customerFocus,'list');assert.ok(sheet.hidden);
-  assert.equal(changed.at(-1),null);assert.equal(deck.children.filter(x=>!x.hidden).length,ids.length);
-  assert.equal(context.window.daR4Panel.handleCustomerFocusBack(),false);
+ function verify(selected){
+  assert.equal(deck.children.filter(b=>!b.hidden).length,ids.length);
+  assert.equal(deck.dataset.walletMorph,selected<0?'merged':'selected');
+  assert.equal(sheet.hidden,selected<0);
+  deck.children.forEach((b,i)=>{
+   const prev=i>0&&i!==selected&&i-1!==selected,next=i+1<ids.length&&i!==selected&&i+1!==selected;
+   assert.equal(b.dataset.walletGroup,prev?(next?'middle':'end'):(next?'start':'single'));
+   assert.equal(b.dataset.walletGap,String(i>0&&!prev));
+   assert.equal(b.getAttribute('aria-pressed'),String(i===selected));
+   assert.equal(sheet.children[i].hidden,i!==selected);
+  });
  }
- sheet.getBoundingClientRect=()=>({top:448,bottom:650});viewport.scrollTop=100;deck.children[0].events.click();flush();assert.equal(viewport.scrollTop,100);host._customerFocusClose(false);assert.equal(deck.dataset.customerFocus,'list');assert.equal(changed.at(-1),null);
- host._walletWorkspaceRestore();assert.equal(host._customerFocusClose,undefined);assert.equal(host.children.length,ids.length);
- const restored=mount(host,entries,{...opts,initial:keys[ids.at(-1)]});const [d,s]=host.children[0].children;
- assert.equal(d.dataset.customerFocus,'detail');assert.equal(d.children.filter(b=>!b.hidden).length,1);assert.equal(s.children.at(-1).hidden,false);
- host._walletWorkspaceRestore();visibleHost=null;assert.equal(context.window.daR4Panel.handleCustomerFocusBack(),false);
+ verify(0);
+ for(let i=1;i<ids.length;i++){
+  viewport.scrollTop=100;deck.children[i].events.click();flush();verify(i);
+  assert.equal(sheet.children[i].children[0],entries[i].nodes[0]);
+  assert.equal(changed.at(-1),entries[i].customerOption);assert.equal(viewport.scrollTop,100);
+ }
+ viewport.scrollTop=235;deck.children.at(-1).events.click();verify(-1);
+ assert.equal(viewport.scrollTop,235);assert.equal(changed.at(-1),null);
+ deck.children[0].events.click();verify(0);
+ host._walletWorkspaceRestore();assert.equal(host.children.length,ids.length);
+ mount(host,entries,{...opts,initial:keys[ids.at(-1)]});const [d,s]=host.children[0].children;
+ assert.equal(d.children.filter(b=>!b.hidden).length,ids.length);assert.equal(s.children.at(-1).hidden,false);
+ host._walletWorkspaceRestore();mount(host,entries,{...opts,initial:null});
+ assert.equal(host.children[0].children[1].hidden,true);host._walletWorkspaceRestore();
 }
-focusExercise([0,1,2,3,4,5]);focusExercise([0,1,2,4,5]);focusExercise([0,1,2]);
+groupedExercise([0,1,2,3,4,5]);groupedExercise([0,1,2,4,5]);groupedExercise([0,1,2]);
 assert.ok(js.includes('customer:true,initial:customerFocusFrame?.customerFocusOption'));
-assert.ok(js.includes("panels.get(previous)?.querySelectorAll('[data-option-focus-host]')"));
-assert.equal(js.match(/handleCustomerFocusBack\?\.\(\)/g).length,2);
-assert.ok(style.includes('[data-customer-focus="detail"]>.wallet-ws-pass[data-customer-option][hidden]'));
-assert.ok(html.includes('115-customer-options-2-focus-1')&&html.includes('perf-10-customer-options-1-focus-1'));
+assert.ok(!js.includes('handleCustomerFocusBack')&&!panel.includes('handleCustomerFocusBack'));
 assert.ok(html.includes('wallet-payment-115-cold-1-customer-options-2-focus-2-stable'));
-const deckCode=panel.slice(panel.indexOf('function mountWorkspaceDeck('),panel.indexOf('function handleCustomerFocusBack('));
-assert.ok(!/scrollTop|scrollIntoView|scrollTo\s*\(|requestAnimationFrame|\.focus\s*\(/.test(deckCode),'Focus Mode must never force scrolling or focus');
+const deckCode=panel.slice(panel.indexOf('function mountWorkspaceDeck('),panel.indexOf('function workspaceServiceTone('));
+assert.ok(!/scrollTop|scrollIntoView|scrollTo\s*\(|requestAnimationFrame|\.focus\s*\(/.test(deckCode),'Grouped options must never force scrolling or focus');
+assert.ok(!alignCss.includes('v117-option-list')&&!alignCss.includes('data-option-state="detail"'));
 // Shared decks preserve the same original detail nodes and brand assets.
 const generic=new Node(),titles=['Customer Payment Summary','Primary Services','Major Services','Customer Payment History','Meta Ads','Google Ads','WhatsApp','Website'];
 const brandCalls=[];
@@ -90,7 +95,7 @@ context.window.daReferenceIcons={appendBrand:(mark,key)=>{brandCalls.push(key);m
 const genericEntries=titles.map((title,i)=>{const n=new Node('section');generic.append(n);return{id:String(i),title,sub:i===0?'₹10,500 received':i===4?'Active · Monthly':'1 service',iconKey:i===0?'wallet':'layers',nodes:[n]};});
 const changes=[];const gm=mount(generic,genericEntries,{focus:true,onChange:v=>changes.push(v)});
 const [gd,gs]=generic.children[0].children;
-assert.equal(gd.dataset.optionState,'list');assert.equal(gd.children.filter(b=>!b.hidden).length,8);
+assert.equal(gd.dataset.walletMorph,'selected');assert.equal(gd.children.filter(b=>!b.hidden).length,8);assert.equal(gs.children[0].hidden,false);
 assert.deepEqual(brandCalls,['meta','google','whatsapp']);
 for(const [i,b] of gd.children.entries()){
  const [badge,copy]=b.children[0].children;
@@ -113,16 +118,16 @@ assert.ok(unified.includes('> .wallet-ws-title > .crm-option-badge[data-option-b
 assert.ok(unified.includes('background:#f1f6ff!important'));
 assert.ok(unified.includes('> img:not([hidden])'));
 assert.ok(js.includes("const copy=el('span','','crm-option-copy');copy.append(name);"));
-assert.ok(html.includes('crm-option-focus.css?v=2'));
+assert.ok(html.includes('crm-option-focus.css?v=3'));
 
-gd.children[1].events.click();assert.equal(gd.children.filter(b=>!b.hidden).length,1);
+gd.children[1].events.click();assert.equal(gd.children.filter(b=>!b.hidden).length,8);assert.equal(gd.children[1].dataset.walletGroup,'single');
 assert.equal(gs.children[1].children[0],genericEntries[1].nodes[0]);assert.equal(changes.at(-1),'1');
 assert.equal(gd.children[1].children[0].animations.at(-1).options.duration,160);assert.deepEqual(Object.keys(gs.children[1].animations[0].frames[0]),['opacity']);
-gd.children[1].events.click();assert.equal(gd.dataset.optionState,'list');assert.ok(gs.hidden);
+gd.children[1].events.click();assert.equal(gd.dataset.walletMorph,'merged');assert.ok(gs.hidden);
 reduced=true;gd.children[2].events.click();assert.equal(gd.children[2].children[0].animations,undefined);
-visibleHost=generic;assert.equal(context.window.daR4Panel.handleCustomerFocusBack(),true);assert.equal(gd.dataset.optionState,'list');
+gd.children[2].events.click();assert.equal(gd.dataset.walletMorph,'merged');
 reduced=false;visibleHost=null;
-console.log('PASS: shared section focus, real brand asset calls, opacity-only animation, reduced motion, same detail nodes and Back.');
-console.log('PASS: focus mode lists, semantic restore, role subsets, real node identity, selected toggle, Back consumption, no extra hidden rows, manual-only scrolling on opening and closing short/long cards, and normal deck unchanged.');
+console.log('PASS: shared grouped sections, real brand asset calls, opacity-only animation, reduced motion, same detail nodes.');
+console.log('PASS: grouped selection, semantic restore, role subsets, real node identity, selected toggle, all options visible, manual-only scrolling on opening and closing short/long cards, and normal deck unchanged.');
 console.log('PASS: stable semantic colors for role-dependent sections, solid CRM pictograms and preserved unrelated icon nodes, selection/collapse, grouped rows, theme/scoping and wrapping CSS contracts.');
 console.log('NOTE: simulated DOM/static CSS; live mobile and desktop rendering not verified.');

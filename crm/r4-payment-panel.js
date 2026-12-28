@@ -2668,14 +2668,15 @@
     const deck = el('div','','wallet-ws-deck wallet-v3-deck'), sheet = el('div','','wallet-ws-sheet');
     const stack = el('div','','wallet-ws-stack');
     const uid = 'wallet-ws-'+(++walletWorkspaceSeq), moves = [], records = [];
-    const customerFocus=focusOptions?.customer === true && valid.every(e=>e.customerOption);
-    const focusMode=customerFocus||focusOptions?.focus===true;
-    if(focusMode){deck.dataset.optionFocus=customerFocus?'customer':'section';hostNode.dataset.optionFocusHost='true';}
-    const remembered=customerFocus
-      ? (valid.find(e=>e.customerOption===focusOptions.initial)?.id||'')
-      : (focusMode?(focusOptions?.initial??hostNode.dataset.walletWsSelected??''):hostNode.dataset.walletWsSelected);
+    const customerDeck=focusOptions?.customer === true && valid.every(e=>e.customerOption);
+    const styledOptions=customerDeck||focusOptions?.focus===true;
+    // Retain the shared styled-option renderer; selection never hides sibling rows.
+    if(styledOptions)deck.dataset.optionFocus=customerDeck?'customer':'section';
+    const remembered=customerDeck
+      ? (focusOptions.initial===null?'':valid.find(e=>e.customerOption===focusOptions.initial)?.id)
+      : (styledOptions?(focusOptions?.initial??hostNode.dataset.walletWsSelected):hostNode.dataset.walletWsSelected);
     // Fresh customer workspace: open the first available section. Explicit collapse survives a same-host refresh.
-    let active=remembered===''?null:(valid.some(e=>e.id===remembered)?remembered:focusMode?null:valid[0].id);
+    let active=remembered===''?null:(valid.some(e=>e.id===remembered)?remembered:valid[0].id);
     const pick = (id, user=false) => {
       active=valid.some(e=>e.id===id)?id:null;
       hostNode.dataset.walletWsSelected=active===null?'':active;
@@ -2685,19 +2686,16 @@
         button.setAttribute('aria-pressed',String(selected));
         button.setAttribute('aria-expanded',String(selected));
         pane.hidden=!selected;
-        if(focusMode){
-          button.hidden=active!==null&&!selected;
-          button.setAttribute('aria-label',selected?entry.title+' — Back to options':entry.title);
-          button.title=selected?'Back to options':entry.title;
+        if(styledOptions){
+          button.hidden=false;
+          button.setAttribute('aria-label',selected?entry.title+' — Collapse details':entry.title);
+          button.title=selected?'Collapse details':entry.title;
         }
       }
       syncWalletGroups(deck);
-      if(focusMode){
-        const state=active===null?'list':'detail';
-        deck.dataset.optionState=state;
-        if(customerFocus)deck.dataset.customerFocus=state;
+      if(styledOptions){
         if(user){
-          focusOptions.onChange?.(customerFocus?(valid.find(e=>e.id===active)?.customerOption||null):(active||''));
+          focusOptions.onChange?.(customerDeck?(valid.find(e=>e.id===active)?.customerOption||null):(active||''));
           const selected=records.find(r=>r.entry.id===active);
           animateOptionSelection(selected?.button.querySelector?.('.wallet-ws-title')||selected?.button||deck);
           if(selected)animateOptionSelection(selected.pane);
@@ -2710,9 +2708,9 @@
       if(entry.customerOption)button.dataset.customerOption=entry.customerOption;
       const row=el('span','','wallet-ws-title'), label=el('span',entry.title,'wallet-ws-name');
       const customerGlyph=entry.customerOption?customerOptionIcon(entry.customerOption):null;
-      if(customerGlyph)row.append(customerGlyph);else if(focusMode)row.append(optionBadge(entry.title,entry.iconKey,entry.icon));else if(entry.icon)row.append(entry.icon);else if(entry.iconKey)row.append(r530Icon(entry.iconKey));
+      if(customerGlyph)row.append(customerGlyph);else if(styledOptions)row.append(optionBadge(entry.title,entry.iconKey,entry.icon));else if(entry.icon)row.append(entry.icon);else if(entry.iconKey)row.append(r530Icon(entry.iconKey));
       const sub=el('span',entry.sub||'','wallet-ws-sub');
-      if(focusMode){
+      if(styledOptions){
         // One text column, centred alongside the icon; no separate subtitle row.
         const copy=el('span','','crm-option-copy');
         copy.append(label,sub);row.append(copy);button.append(row);
@@ -2732,26 +2730,11 @@
     }
     stack.append(deck,sheet);hostNode.prepend(stack);
     pick(active);
-    if(focusMode){
-      hostNode._customerFocusClose=(user=true)=>{
-        if(active===null)return false;
-        pick(null,user);
-        if(!user)focusOptions.onChange?.(customerFocus?null:'');
-        return true;
-      };
-    }
     hostNode._walletWorkspaceRestore=()=>{
-      delete hostNode._customerFocusClose;delete hostNode.dataset.optionFocusHost;
       for(const {node,marker} of moves){if(marker.parentNode)marker.replaceWith(node);}
       stack.remove();delete hostNode._walletWorkspaceRestore;
     };
     return {select:pick,update:(id,value)=>{const r=records.find(x=>x.entry.id===id);if(r)r.sub.textContent=value;}};
-  }
-  function handleCustomerFocusBack() {
-    for(const hostNode of document.querySelectorAll('#core:not([hidden]) [data-option-focus-host]')){
-      if(!hostNode.closest('[hidden]')&&hostNode._customerFocusClose?.()===true)return true;
-    }
-    return false;
   }
   function workspaceServiceTone(s) {
     const n=String(s.instance_label||s.label||s.short_code||'').toLowerCase();
@@ -4148,7 +4131,6 @@
     openUnifiedCorrections,
     openAccountsModal,
     handleBack,
-    handleCustomerFocusBack,
     optionBadge,
     animateOptionSelection,
     handlePopstate,
