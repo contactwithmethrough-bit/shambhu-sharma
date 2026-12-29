@@ -3867,7 +3867,7 @@ function v116AccountUtilities(list,tone){
  for(const control of [...dockPanel.children]){
   if(control.tagName!=='BUTTON'||control.hidden||control.id==='menuToggle'||control.id==='daGlassMenuClose')continue;
   const name=control.matches('.da77-theme')?'Theme':(control.querySelector('.r-label')?.textContent||control.textContent).trim().replace(/^[^A-Za-z]+/,'');
-  if(!/^(Audit Mode|Super Admin Mode|Biometric Setup|Theme|Phase details|UI Sounds: (On|Off)|Sign out)$/i.test(name))continue;
+  if(!/^(Edit Mode|Exit Edit Mode|Audit Mode|Super Admin Mode|Biometric Setup|Theme|Phase details|UI Sounds: (On|Off)|Sign out)$/i.test(name))continue;
   const card=v116Card(name,v116ChildTone(name,tone),event=>{
    if(!v116Scope()||control.hidden||control.disabled||!dockPanel.contains(control))return;
    event.stopPropagation();
