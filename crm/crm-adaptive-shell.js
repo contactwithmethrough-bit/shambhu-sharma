@@ -113,6 +113,16 @@ async function daShellAssign(){
  for(const p of rows)list.append(wsMenuRow(p.customer.display_name,()=>r11ProjectChooser(p,'payment','team'),'users-round',p.customer.business_name||''));
  root.append(rows.length?list:el('p','No operational projects.','muted'));
 }
+// A short, cancellable selection animation precedes the existing authorized route.
+async function daShellMetricInvoke(stats,index,fn,valid){
+ if(!valid())return;
+ const changed=stats.dataset.selected!==String(index);
+ stats.dataset.selected=String(index);
+ if(changed&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+  await new Promise(resolve=>setTimeout(resolve,190));
+ }
+ if(valid())return fn();
+}
 async function daShellHomeDashboard(){
  stopDashboardPreview();stopDashboardTabs();
  const preview=new AbortController();dashboardPreview=preview;
@@ -127,24 +137,33 @@ async function daShellHomeDashboard(){
  summary.append(el('span','Total verified payments'),amount);
  const bar=el('progress');bar.max=100;bar.value=0;bar.setAttribute('aria-label','Verified payment collection');
  const meta=el('div','','da-home-payment-meta');meta.append(pct,readButton('View payments ↗',()=>openPaymentOverview()));
- const stats=el('div','','da-home-stats');
- function stat(label,icon,fn){const x=readButton('',fn);x.className='da-home-stat';const value=el('strong','—');x.append(daShellIcon(icon,'da-home-stat-icon'),value,el('span',label));stats.append(x);return value;}
+ const stats=el('div','','da-home-stats');stats.dataset.selected='0';
+ stats.setAttribute('role','group');stats.setAttribute('aria-label','Overview shortcuts');
+ let statIndex=0;
+ function stat(label,icon,fn){
+  const index=statIndex++;
+  const x=readButton('',()=>daShellMetricInvoke(stats,index,fn,()=>me===actor&&accountView===ctx&&auditMode===mode&&navCurrent===frame&&home.isConnected&&!readNavigation?.signal.aborted));
+  x.className='da-home-stat';
+  const value=el('strong','—'),line=el('span','','da-home-stat-line');
+  line.append(daShellIcon(icon,'da-home-stat-icon'),value);
+  x.append(line,el('span',label,'da-home-stat-label'));stats.append(x);return value;
+ }
  const customers=stat('Customers','users-round',()=>!accountView?r9CustomerList(false,'','All Customers'):openCustomerIndex());
  const live=stat('Live campaigns','target',openLiveCampaignOverview);
  const projects=stat('Projects','layers',()=>!accountView?r9ProjectsMenu():openProjectSubset('primary'));
- overview.append(summary,bar,meta,stats);
+ overview.append(stats,summary,bar,meta);
  const snapshot={content:home,revision:dashboardRevision,actor,ctx,mode,day:istDate(),summaryReady:false,deadlineReady:!canDailyEntry(),resume:()=>{},_da77Theme:document.documentElement.dataset.da77Theme||''};
  frame.dashboardSnapshot=snapshot;
  const valid=(signal=preview.signal)=>me===actor&&accountView===ctx&&auditMode===mode&&navCurrent===frame&&home.isConnected&&!signal.aborted;
- const quick=el('section','','da-home-section'), actions=el('div','','da-home-quick');
+ const actions=el('div','','da-home-quick');actions.setAttribute('role','group');actions.setAttribute('aria-label','Quick actions');
  if(privileged()&&editable()&&!ctx){
   actions.append(daShellAction('Add customer','user-plus','blue',daShellAddCustomer),daShellAction('Add payment','wallet','green',()=>openPaymentOverview('record')),daShellAction('Review work','shield-check','purple',r8ReviewMenu),daShellAction('Assign project','user-check','orange',daShellAssign));
  }else{
   actions.append(daShellAction('Customers','users-round','blue',openCustomerIndex),daShellAction('Projects','layers','purple',()=>!ctx?r9ProjectsMenu():openProjectSubset('primary')),daShellAction('Payments','wallet','green',()=>openPaymentOverview()));
  }
- quick.append(el('h2','Quick actions'),actions);
+ overview.append(actions);
  const attention=el('section','','da-home-section'),list=el('div','','da-home-attention');
- attention.append(el('h2','Needs attention'),list);lower.append(quick,attention);
+ attention.append(el('h2','Needs attention'),list);lower.append(attention);
  let due=null;
  if(canDailyEntry()){due=daShellAction('Daily lead entry','clock','purple',openDailyEntry,'Deadline today','…');list.append(due);}
  list.append(daShellAction('Project deadlines','activity','orange',()=>r7Monitor(),'Due and delayed work'));
