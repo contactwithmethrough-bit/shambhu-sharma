@@ -36,7 +36,15 @@ function daShellSync(){
  if(!intro){intro=el('div','','da-shell-intro');intro.id='daShellIntro';header.append(intro);}
  intro.hidden=!home;
  if(home){intro.replaceChildren(el('span','Welcome, '+(me.name||'Digital Adbird')),el('strong',canOverview()?(rmOverview()?'Assigned projects overview':'Business overview'):'Your workspace'));}
+ daShellEnsureWordmark();
  daShellTitle();
+}
+// Rebuild a missing wordmark even if the WebView initially loads an older HTML shell.
+function daShellEnsureWordmark(){
+ const brand=dockHeader.querySelector('.r-brand');if(!brand)return;
+ let word=brand.querySelector('#daShellWordmark')||brand.querySelector('.da-shell-wordmark');
+ if(!word){word=el('span','','da-shell-wordmark');word.append(document.createTextNode('Digital'),el('span','Ad'),document.createTextNode('Bird'));brand.append(word);}
+ word.id='daShellWordmark';word.setAttribute('aria-hidden','true');
 }
 function daShellDepart(){
  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
@@ -133,36 +141,34 @@ async function daShellHomeDashboard(){
  replaceTableContent(root,home);
  const overview=el('section','','da-home-overview'), lower=el('div','','da-home-lower');
  home.append(overview,lower);
- const summary=el('div','','da-home-amount'),amount=el('strong','—'),pct=el('span','Loading totals…');
- summary.append(el('span','Total verified payments'),amount);
- const bar=el('progress');bar.max=100;bar.value=0;bar.setAttribute('aria-label','Verified payment collection');
- const meta=el('div','','da-home-payment-meta');meta.append(pct,readButton('View payments ↗',()=>openPaymentOverview()));
  const stats=el('div','','da-home-stats');stats.dataset.selected='0';
  stats.setAttribute('role','group');stats.setAttribute('aria-label','Overview shortcuts');
  let statIndex=0;
- function stat(label,icon,fn){
+ function stat(label,fn){
   const index=statIndex++;
   const x=readButton('',()=>daShellMetricInvoke(stats,index,fn,()=>me===actor&&accountView===ctx&&auditMode===mode&&navCurrent===frame&&home.isConnected&&!readNavigation?.signal.aborted));
   x.className='da-home-stat';
-  const value=el('strong','—'),line=el('span','','da-home-stat-line');
-  line.append(daShellIcon(icon,'da-home-stat-icon'),value);
-  x.append(line,el('span',label,'da-home-stat-label'));stats.append(x);return value;
+  x.append(el('span',label,'da-home-stat-label'));stats.append(x);
  }
- const customers=stat('Customers','users-round',()=>!accountView?r9CustomerList(false,'','All Customers'):openCustomerIndex());
- const live=stat('Live campaigns','target',openLiveCampaignOverview);
- const projects=stat('Projects','layers',()=>!accountView?r9ProjectsMenu():openProjectSubset('primary'));
- overview.append(stats,summary,bar,meta);
+ stat('Customers',()=>!accountView?r9CustomerList(false,'','All Customers'):openCustomerIndex());
+ stat('Campaigns',openLiveCampaignOverview);
+ stat('Projects',()=>!accountView?r9ProjectsMenu():openProjectSubset('primary'));
+ overview.append(stats);
  const snapshot={content:home,revision:dashboardRevision,actor,ctx,mode,day:istDate(),summaryReady:false,deadlineReady:!canDailyEntry(),resume:()=>{},_da77Theme:document.documentElement.dataset.da77Theme||''};
  frame.dashboardSnapshot=snapshot;
  const valid=(signal=preview.signal)=>me===actor&&accountView===ctx&&auditMode===mode&&navCurrent===frame&&home.isConnected&&!signal.aborted;
  const actions=el('div','','da-home-quick');actions.setAttribute('role','group');actions.setAttribute('aria-label','Quick actions');
+ const primary=el('div','','da-home-tiles'),secondary=el('div','','da-home-compact-actions');
  if(privileged()&&editable()&&!ctx){
-  actions.append(daShellAction('Add customer','user-plus','blue',daShellAddCustomer),daShellAction('Add payment','wallet','green',()=>openPaymentOverview('record')),daShellAction('Review work','shield-check','purple',r8ReviewMenu),daShellAction('Assign project','user-check','orange',daShellAssign));
+  primary.append(daShellAction('Add customer','user-plus','blue',daShellAddCustomer,'New record'),daShellAction('Assign project','user-check','orange',daShellAssign,'Choose team'));
+  secondary.append(daShellAction('Review work','shield-check','purple',r8ReviewMenu),daShellAction('Add payment','wallet','green',()=>openPaymentOverview('record')));
  }else{
-  actions.append(daShellAction('Customers','users-round','blue',openCustomerIndex),daShellAction('Projects','layers','purple',()=>!ctx?r9ProjectsMenu():openProjectSubset('primary')),daShellAction('Payments','wallet','green',()=>openPaymentOverview()));
+  primary.append(daShellAction('Customers','users-round','blue',openCustomerIndex),daShellAction('Projects','layers','purple',()=>!ctx?r9ProjectsMenu():openProjectSubset('primary')));
+  secondary.append(daShellAction('Payments','wallet','green',()=>openPaymentOverview()));
  }
+ actions.append(primary,secondary);
  overview.append(actions);
- const attention=el('section','','da-home-section'),list=el('div','','da-home-attention');
+ const attention=el('section','','da-home-section'),list=el('div','','da-home-attention');attention.classList.add('da-home-attention-card');
  attention.append(el('h2','Needs attention'),list);lower.append(attention);
  let due=null;
  if(canDailyEntry()){due=daShellAction('Daily lead entry','clock','purple',openDailyEntry,'Deadline today','…');list.append(due);}
@@ -185,16 +191,11 @@ async function daShellHomeDashboard(){
   const view=overviewView(),ticket={actor,ctx,mode,epoch:navEpoch,generation:da90Generation,day:istDate(),view};
   const data=await readOverviewProjects(preview.signal);if(!valid())return;
   if(da89Scope(ticket))r3eOverviewRead={...ticket,result:data};
-  if(!data.complete){pct.textContent='Totals unavailable: more than 500 records';overdue.querySelector('.da-home-meta').textContent='—';return;}
-  const t=periodTotals(data.rows),ratio=t.expected>0?t.verified/t.expected*100:0;
-  amount.textContent=money(t.verified/100);bar.value=Math.min(100,Math.max(0,ratio));
-  pct.textContent=t.expected>0?ratio.toFixed(1)+'% received':'No expected amount recorded';
-  customers.textContent=String(new Set(data.rows.map(p=>p.customer?.id||p.id)).size);
-  projects.textContent=String(data.rows.filter(p=>p.state==='OPERATIONAL').length);
+  if(!data.complete){overdue.querySelector('.da-home-meta').textContent='—';return;}
+  const t=periodTotals(data.rows);
   overdue.querySelector('.da-home-meta').textContent=money(t.overdue/100);
- }catch(_){if(valid()){pct.textContent='Totals unavailable';overdue.querySelector('.da-home-meta').textContent='—';}}})();
- const campaignsJob=(async()=>{try{const s=await campaigns('summary',{},preview.signal);if(valid()&&Number.isFinite(Number(s.meta)+Number(s.google)))live.textContent=String(Number(s.meta)+Number(s.google));}catch(_){} })();
- await Promise.all([projectsJob,campaignsJob]);if(valid()){snapshot.summaryReady=true;r3fWarmMenuViews(20);}
+ }catch(_){if(valid())overdue.querySelector('.da-home-meta').textContent='—';}})();
+ await projectsJob;if(valid()){snapshot.summaryReady=true;r3fWarmMenuViews(20);}
 }
 daShellInstall();
 if(me)syncDock();

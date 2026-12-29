@@ -5,7 +5,7 @@ const read=p=>readFileSync(p,'utf8');
 const js=read('crm/crm-adaptive-shell.js'),legacy=read('crm/crm-ui1575-corrections.js'),css=read('crm/crm-adaptive-shell.css'),html=read('crm/index.html');
 assert.match(html,/<header id="daShellHeader" class="da1571-royal"/);
 assert(html.includes('crm-ui1575-corrections.js?v=r539-desktop-workspace-1-shell-fix-2'));
-assert(html.includes('crm-adaptive-shell.css?v=3-magnetic')&&html.includes('crm-adaptive-shell.js?v=3-magnetic'));
+assert(html.includes('crm-adaptive-shell.css?v=4-actionable')&&html.includes('crm-adaptive-shell.js?v=4-actionable'));
 assert(legacy.includes("if(document.body.classList.contains('da-shell-active')){h.classList.remove('da1575-away-top','da1575-scrolling');return;}"));
 assert(legacy.includes("if (document.body.classList.contains('da-shell-active') || was === y || !compact.matches) return;"));
 assert(legacy.includes("if(document.body.classList.contains('da-shell-active') || !compact.matches || !document.body.classList.contains('workspace-active')"));
