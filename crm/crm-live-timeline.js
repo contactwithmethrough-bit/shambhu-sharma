@@ -6,7 +6,7 @@ const r10WaitLabels={CUSTOMER:'Waiting for customer',CUSTOMER_APPROVAL:'Waiting 
 async function r10TimelineRequest(op,data,signal){
  if(!r9CanOpen())throw Error('Open your own workspace.');
  const actor=me,mode=auditMode,edit=superEdit();
- const opts={method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({action:'project_timeline',op,data})};
+ const opts={method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({action:'project_checklist',op,data})};
  if(signal&&op==='read')opts.signal=signal;
  const res=await fetch('/api/crm',opts),out=await res.json();
  if(me!==actor||accountView||auditMode!==mode||superEdit()!==edit)throw Error('Workspace changed.');
@@ -15,7 +15,7 @@ async function r10TimelineRequest(op,data,signal){
 async function r10TimelinePage(id,editor){
  const root=r9Page('live-timeline:'+id,'Live Work Progress',()=>r10TimelinePage(id,editor));root.classList.add('r10-timeline');
  const content=el('div','','r10-content');root.append(content);
- const actor=me,mode=auditMode,edit=superEdit();let snapshot=null,busy=false,signature='';
+ const actor=me,mode=auditMode,edit=superEdit();let snapshot=null,busy=false,signature='',selectedDay=null;const expanded=new Map();
  const active=()=>root.isConnected&&me===actor&&!accountView&&auditMode===mode&&superEdit()===edit;
  async function refresh(poll=false){
   if(!active()||busy)return;
@@ -28,7 +28,14 @@ async function r10TimelinePage(id,editor){
  async function write(op,payload){
   if(!active()||busy)return;busy=true;
   try{const data=await r10TimelineRequest(op,{service_id:id,...payload});if(!active())return;
-   snapshot=data;signature=JSON.stringify(data);render();msg('Timeline updated.');
+   const focused=document.activeElement?.dataset?.r11Task;
+   const scrolls=[];for(let node=content;node;node=node.parentElement)if(node.scrollTop)scrolls.push([node,node.scrollTop]);
+   const pageScroll=document.scrollingElement?.scrollTop||0;
+   snapshot=data;signature=JSON.stringify(data);render();
+   for(const [node,top] of scrolls)if(node.isConnected)node.scrollTop=top;
+   if(document.scrollingElement)document.scrollingElement.scrollTop=pageScroll;
+   if(focused)content.querySelector('[data-r11-task="'+focused+'"]')?.focus({preventScroll:true});
+   msg(op==='set_task'?'Task updated.':op==='link_review'?'Review linked.':'Timeline updated.');
   }finally{busy=false;}
  }
  function render(){
@@ -37,6 +44,7 @@ async function r10TimelinePage(id,editor){
   identity.append(el('h2',s.customer||s.business||'Customer'),el('p',[s.business,s.project_code].filter(Boolean).join(' · '),'r10-muted'),el('p',s.label||'Project','r10-service'),r9Field('Current stage',s.stage));content.append(identity);
   const actions=el('div','','r10-actions');actions.append(readButton('Refresh',()=>refresh()));
   if(typeof editor==='function'&&r8Mode()!=='CUSTOMER')actions.append(readButton(s.can_edit?'Open Work Progress Editor':'View Work Progress',editor));
+  if(r8Mode()!=='DEV'&&!s.can_edit)actions.append(readButton(r8Mode()==='CUSTOMER'?'Customer Approvals':'Quality & Customer Approvals',()=>r8List({id,label:s.label,customer:s.customer,state:'ACTIVE'},'all',0,true)));
   content.append(actions);
   if(!t){
    const p=el('section','','r10-card');p.append(el('h3','Project schedule'),r9Field('Assigned on',r10Date(s.assignment_date)));
@@ -52,14 +60,67 @@ async function r10TimelinePage(id,editor){
   if(t.paused)summary.append(el('p',t.wait_reasons.map(k=>r10WaitLabels[k]||'External delay').join(' · '),'r10-pause'));
   if(t.pause_days||t.paused)summary.append(r9Field('Calendar days excluded',t.pause_days));
   content.append(summary);
+  const counts=el('section','','r10-card r11-progress');
+  const n=Number(t.task_count||0),done=Number(t.completed_task_count||0);
+  const bar=el('progress','','r11-meter');bar.max=Math.max(n,1);bar.value=done;bar.setAttribute('aria-label','Completed checklist tasks');
+  counts.append(el('h3','Daily Task Checklist'),el('strong',done+' of '+n+' tasks completed'),bar);
+  if(selectedDay===null||!t.milestones.some(m=>m.task_day===selectedDay))selectedDay=(t.milestones.find(m=>m.date===t.today)||t.milestones.find(m=>m.completed_count<m.task_count)||t.milestones.at(-1))?.task_day??null;
+  if(s.can_edit&&!t.completed_at){
+   const picker=el('select','');picker.setAttribute('aria-label','Select working day');
+   for(const m of t.milestones){const option=el('option','Day '+m.day+' · '+r10Date(m.date)+' · '+m.task);option.value=String(m.task_day);picker.append(option);}
+   picker.value=String(selectedDay);
+   const label=el('label','Select working day');label.append(picker);counts.append(label);
+   picker.addEventListener('change',()=>{selectedDay=Number(picker.value);expanded.set(selectedDay,true);render();content.querySelector('[data-r11-day="'+selectedDay+'"]')?.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});});
+  }
+  content.append(counts);
   const timeline=el('ol','','r10-days');
+  const reviewLabel={SCRIPT:'Script',VIDEO:'Video',CREATIVE:'Creative',DESIGN:'Design',DELIVERY:'Customer delivery'};
+  const sourceLabel={WORK_STAGE:'Synced from work progress',REVIEW:'Synced from review & approval',DESIGN_APPROVAL:'Synced from company design approval',PROJECT_STATUS:'Synced from actual project status'};
+  const reviewState={NOT_LINKED:'Awaiting review link',CHANGES_REQUIRED:'Changes required',AWAITING_APPROVAL:'Awaiting approval',PENDING:'Pending'};
+  const openReview=()=>r8List({id,label:s.label,customer:s.customer,state:'ACTIVE'},'all');
   for(const m of t.milestones){
-   const step=el('li','','r10-day');step.dataset.status=m.status;
-   const dot=el('span',m.status==='COMPLETED'?'✓':String(m.day),'r10-dot');dot.setAttribute('aria-hidden','true');
-   const card=el('div','','r10-step');const heading=el('div','','r10-step-heading');heading.append(el('strong','Day '+m.day+' · '+r10Date(m.date)),el('span',r10Status[m.status]||m.status,'r10-status'));card.append(heading,el('p',m.task,'r10-task'));
-   if(m.actual_at)card.append(el('small','Recorded '+r10Time(m.actual_at),'r10-muted'));
+   const tasks=m.tasks||[],finished=tasks.length>0&&Number(m.completed_count)===tasks.length;
+   const status=finished?'COMPLETED':t.completed_at?'NOT_RECORDED':m.date<t.today?'DELAYED':m.date===t.today?(t.paused?'PAUSED':'IN_PROGRESS'):'UPCOMING';
+   const step=el('li','','r10-day');step.dataset.status=status;step.dataset.r11Day=String(m.task_day);
+   const dot=el('span',finished?'✓':String(m.day),'r10-dot');dot.setAttribute('aria-hidden','true');
+   const card=el('details','','r10-step r11-day-card');
+   card.open=expanded.has(m.task_day)?expanded.get(m.task_day):t.milestones.length<=7||m.task_day===selectedDay;
+   const heading=el('summary','','r11-day-summary');const head=el('div','','r10-step-heading');head.append(el('strong','Day '+m.day+' · '+r10Date(m.date)),el('span',r10Status[status]||status,'r10-status'));
+   heading.append(head,el('p',m.task,'r10-task'),el('small',m.completed_count+' / '+m.task_count+' tasks','r10-muted'));
+   card.append(heading);card.addEventListener('toggle',()=>{if(card.isConnected)expanded.set(m.task_day,card.open);});
+   const list=el('div','','r11-task-list');
+   for(const task of tasks){
+    const checked=task.status==='COMPLETED';
+    const line=el('div','','r11-task-row');line.dataset.state=task.status;
+    const text=el('div','','r11-task-copy');text.append(el('span',task.label,'r11-task-label'));
+    if(task.source!=='MANUAL')text.append(el('small',sourceLabel[task.source]||'Synced status','r10-muted'));
+    if(checked&&task.done_at)text.append(el('small','Recorded '+r10Time(task.done_at),'r10-muted'));
+    if(!checked&&task.source!=='MANUAL')text.append(el('small',reviewState[task.status]||'Awaiting recorded completion','r11-task-status'));
+    if(task.editable&&s.can_edit&&!t.completed_at){
+     const toggle=button('',()=>write('set_task',{version:t.version,task_day:m.task_day,task_id:task.id,checked:!checked}));
+     toggle.classList.add('r11-task-check');toggle.dataset.r11Task=m.task_day+'-'+task.id;toggle.setAttribute('role','checkbox');toggle.setAttribute('aria-checked',String(checked));toggle.setAttribute('aria-label',task.label);toggle.append(el('span',checked?'✓':'','r11-check-mark'));line.append(toggle,text);
+    }else{const mark=el('span',checked?'✓':'○','r11-read-mark');mark.setAttribute('aria-label',checked?'Completed':'Not completed');line.append(mark,text);}
+    list.append(line);
+   }
+   card.append(list);
+   if(finished&&m.tasks_completed_at)card.append(el('small','All tasks recorded '+r10Time(m.tasks_completed_at),'r10-muted'));
+   if(!finished&&m.actual_at)card.append(el('small','Previous milestone recorded '+r10Time(m.actual_at)+' · detailed tasks not all recorded','r10-muted'));
+   if(s.can_edit&&!t.completed_at){
+    const groupKeys=new Set(tasks.map(a=>a.group).filter(Boolean));
+    for(const g of (t.review_groups||[]).filter(a=>groupKeys.has(a.group))){
+     const link=el('div','','r11-review-link');const current=g.options.find(x=>x.series_id===g.linked_series);
+     link.append(el('strong',(reviewLabel[g.group]||g.group)+' approval'));
+     if(g.linked_series)link.append(el('small',current?'Linked: '+current.title+' · V'+current.version:'Review linked · check latest attachment','r10-muted'));
+     if(!g.linked_series||superEdit()){
+      if(g.options.length){
+       const choices=[['','Select existing review'],...g.options.map(x=>[x.series_id,x.title+' · V'+x.version])];
+       form(link,[['series_id','Approval source',g.linked_series||'',{required:true,options:choices}]],g.linked_series?'Change review link':'Link review',d=>write('link_review',{version:t.version,review_group:g.group,series_id:d.series_id}));
+      }else link.append(el('small','Submit the matching attachment in Quality Review first, then link it here.','r10-muted'));
+     }
+     link.append(readButton('Open Quality Review',openReview));card.append(link);
+    }
+   }
    if(m.updates.length){const items=el('ul','','r10-updates');for(const u of m.updates)items.append(el('li',u.stage+' · '+r10Time(u.at)));card.append(items);}
-   if(s.can_edit&&!t.completed_at&&m.milestone&&m.milestone<t.days&&!m.actual_at){card.append(button('Confirm this milestone',()=>write('mark_done',{version:t.version,day:m.milestone})));}
    step.append(dot,card);timeline.append(step);
   }
   content.append(timeline);

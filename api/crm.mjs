@@ -161,6 +161,10 @@ function client(c,fetcher) {
     const errors={VERIFY_ADVANCE_FIRST:'Verify a positive advance payment before assigning the team or marking Live.',VERIFY_RENEWAL_FIRST:'Verify a payment for the next month before restarting.',ASSIGN_TEAM_FIRST:'Assign a Primary Developer first.',LIFECYCLE_DATE_MANAGED:'Campaign start is recorded when the developer marks Live.',AGREED_AMOUNT_REQUIRED:'Enter positive service fees before activation.',INVALID_MONTH_OR_SCOPE:'Choose a valid payment month or service.',INVALID_PAYMENT:'Check amount and received date.',PAYMENT_EXCEEDS_BALANCE:'Payment exceeds the remaining balance, including pending receipts.',INVALID_PROMISE_DATE:'Choose a promise date on or after the next payment date and today.',INVALID_EXTENSION:'Enter 1–180 additional days.',REASON_REQUIRED:'Enter a reason.',RESUME_AUTHORIZATION_REQUIRED:'Admin must authorize restart after verifying next month advance.',RESUME_NOT_AVAILABLE:'Restart is not available.',CAMPAIGN_NOT_LIVE:'Campaign must have been Live first.',USE_PAYMENT_V2_ACTION:'Use Add Payment in the V2 payment panel.',FULL_FIRST_PAYMENT_REQUIRED:'Verify the full first-month payment or get Admin approval before Live.',ASSIGNED_DEVELOPER_REQUIRED:'Only the assigned Primary Developer can record actual Live.',INVALID_FIRST_PROMISE:'Choose a valid first balance promise date.',FIRST_LIVE_APPROVAL_NOT_AVAILABLE:'First Live approval is not available.',SERVICE_NOT_ACTIVE:'This service is not active on the project.'};
     if(Object.hasOwn(errors,data.message))throw fail(data.code==='42501'?403:400,errors[data.message]);
    }
+   if(path.endsWith('/da_crm_project_checklist')){
+    const messages={'TASK IS CONTROLLED BY EXISTING WORKFLOW':'This task is synchronized from its original workflow and cannot be checked manually.','CHOOSE A MATCHING REVIEW FROM THIS SERVICE':'Choose the matching review from this service and assignment period.','SUPER ADMIN EDIT MODE REQUIRED TO CHANGE REVIEW LINK':'Only Super Admin Edit Mode can correct an existing review link.','TIMELINE VERSION CHANGED':'Timeline changed. Refresh before updating.','ONLY ASSIGNED DEVELOPER OR SUPER ADMIN EDIT MODE':'Only the assigned developer or Super Admin Edit Mode can edit this checklist.'};
+    if(Object.hasOwn(messages,data.message))throw fail(data.code==='40001'?409:data.code==='42501'?403:400,messages[data.message]);
+   }
    if(path.endsWith('/da_crm_payment_correction')){
     const messages={REASON_REQUIRED:'Enter a reason.',TARGET_MONTH_NOT_FOUND:'Choose an existing payment month.',PAYMENT_EXCEEDS_BALANCE:'Payment would exceed the remaining amount.',CORRECTION_WOULD_INVALIDATE_ACTIVE_PAYMENT:'Cannot remove the only verified advance for an assigned or active project.',CANNOT_CHANGE_FUTURE_CYCLE:'Cannot move a payment into a future billing cycle.',CORRECTION_ALREADY_PENDING:'Review the existing correction first.',RECEIPT_CHANGED_REJECT_CORRECTION:'Payment changed. Reject this request and refresh.',CORRECTION_NOT_PENDING:'Correction already reviewed.',RECEIPT_NOT_EDITABLE:'Payment is not editable.'};
     if(Object.hasOwn(messages,data.message))throw fail(data.code==='40001'?409:400,messages[data.message]);
@@ -384,9 +388,9 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     if(b.op==='followup'&&!actualRM&&!actualCustomer&&!superEdit)return reply(403,{error:'Follow-ups belong to RM or the customer'});
    }
    if(b.action==='smart_import'&&['mapping','import','backfill'].includes(b.op)&&!primaryDev&&!superEdit)return reply(403,{error:'Lead import belongs to assigned Primary Developer'});
-   if(b.action==='project_timeline'){
+   if(['project_timeline','project_checklist'].includes(b.action)){
     if(!v2Available)return reply(403,{error:'Project timeline is not enabled'});
-    const d=b.data,op=b.op,keys={read:['service_id'],start:['service_id','setup','days'],mark_done:['service_id','version','day'],extend:['service_id','version','days','reason'],external_wait:['service_id','version','reason'],external_resume:['service_id','version']};
+    const d=b.data,op=b.op,checklist=b.action==='project_checklist',keys={read:['service_id'],start:['service_id','setup','days'],extend:['service_id','version','days','reason'],external_wait:['service_id','version','reason'],external_resume:['service_id','version'],...(checklist?{set_task:['service_id','version','task_day','task_id','checked'],link_review:['service_id','version','review_group','series_id']}:{mark_done:['service_id','version','day']})};
     if(!Object.hasOwn(keys,op)||!d||typeof d!=='object'||Array.isArray(d)||Object.keys(b).some(k=>!['action','op','data'].includes(k))||Object.keys(d).some(k=>!keys[op].includes(k))||!uuid(d.service_id))return reply(400,{error:'Invalid timeline request'});
     if(op!=='read'&&(me.auditMode||(!actualDev&&!superEdit)||(op==='extend'&&!superEdit)))return reply(403,{error:'Timeline editing is restricted to assigned developers; extensions require Super Admin Edit Mode'});
     if(!['read','start'].includes(op)&&(!Number.isSafeInteger(d.version)||d.version<0))return reply(400,{error:'Invalid timeline version'});
@@ -394,7 +398,9 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     if(op==='extend'&&(!Number.isSafeInteger(d.days)||d.days<1||d.days>365||typeof d.reason!=='string'||!d.reason.trim()||d.reason.length>500))return reply(400,{error:'Enter valid extension and reason'});
     if(op==='mark_done'&&(!Number.isSafeInteger(d.day)||d.day<1||d.day>180))return reply(400,{error:'Invalid milestone'});
     if(op==='external_wait'&&!['CUSTOMER','PLATFORM','PAYMENT'].includes(d.reason))return reply(400,{error:'Choose a delay reason'});
-    return reply(200,{result:await db.rpc('project_timeline',{p_hash,p_action:op,p_data:d})});
+    if(op==='set_task'&&(!Number.isSafeInteger(d.task_day)||d.task_day<1||d.task_day>545||!Number.isSafeInteger(d.task_id)||d.task_id<1||d.task_id>20||typeof d.checked!=='boolean'))return reply(400,{error:'Invalid checklist task'});
+    if(op==='link_review'&&(!['SCRIPT','VIDEO','CREATIVE','DESIGN','DELIVERY'].includes(d.review_group)||!uuid(d.series_id)))return reply(400,{error:'Choose a valid review'});
+    return reply(200,{result:await db.rpc(checklist?'project_checklist':'project_timeline',{p_hash,p_action:op,p_data:d})});
    }
    if(b.action==='project_progress'){
     if(!v2Available)return reply(403,{error:'Project progress is not enabled in this environment'});
