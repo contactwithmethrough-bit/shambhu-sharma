@@ -51,9 +51,9 @@ for(const write of [true,false]){
  const over=root.querySelector('.da-home-overview');
  assert.deepEqual(over.children.map(n=>n.className),['da-home-stats','da-home-quick']);
  const rail=over.querySelector('.da-home-stats'),labels=rail.children.map(n=>n.children[0].textContent);
- assert.deepEqual(labels,['Customers','Campaigns','Projects']);
+ assert.deepEqual(labels,write?['Customers','Campaigns','Projects','Approvals']:['Customers','Campaigns','Projects']);
  for(const button of rail.children)button.invoke();
- assert.deepEqual(routes,['customerList','campaign','projects']);
+ assert.deepEqual(routes,write?['customerList','campaign','projects','approval']:['customerList','campaign','projects']);
  const tiles=over.querySelector('.da-home-tiles');
  const actions=over.querySelector('.da-home-compact-actions');
  assert.deepEqual(tiles.children.map(n=>n.textContent),write?['Add customer','Assign project']:['Customers','Projects']);

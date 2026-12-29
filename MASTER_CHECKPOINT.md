@@ -171,3 +171,10 @@ Date: 2026-12-25
 - Headless Edge CDP matrix (Light/Dark/Co, `1280x900`, `390x844`, `844x390`, rapid tab switch, 10x toggle, error state, Back nav): PASS (`0` JS errors).
 - Live deployed authenticated acceptance & physical Android testing: PENDING owner approval and deployment.
 - No database migration, financial calculation change, or email dispatch enabled.
+
+
+## 30 December 2026 — Approved mobile dock and Workspace inline search
+- Baseline: Header76 commit e8d044b (clean main). R5 UI-only candidate: Home shortcuts in a 56px magnetic rail and matching round Workspace control, Pending approvals moved to authorized top rail. No search on Home. Existing route permissions and data/API operations unchanged.
+- Workspace root: clean title, no mobile logo/back button, existing notification retained; desktop back remains. Single actual global search input/results reparent into the floating pill, with viewport/keyboard positioning. Light/Dark/Co contrast tokens; other existing compact inner headings preserved.
+- Existing route/action animations retained; new header departure uses existing motion timing and reduced-motion guard. Extremely short screens and audit/account banners preserve scrolling access rather than clipping actions.
+- No SQL or API changes; authenticated mobile/desktop/theme/keyboard acceptance and staging deployment verification still pending.

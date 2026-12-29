@@ -5,7 +5,7 @@ const read=p=>readFileSync(p,'utf8');
 const js=read('crm/crm-adaptive-shell.js'),legacy=read('crm/crm-ui1575-corrections.js'),css=read('crm/crm-adaptive-shell.css'),html=read('crm/index.html');
 assert.match(html,/<header id="daShellHeader" class="da1571-royal"/);
 assert(html.includes('crm-ui1575-corrections.js?v=r539-desktop-workspace-1-shell-fix-2'));
-assert(html.includes('crm-adaptive-shell.css?v=5-header76')&&html.includes('crm-adaptive-shell.js?v=4-actionable'));
+assert(html.includes('crm-adaptive-shell.css?v=6-dock-inline')&&html.includes('crm-adaptive-shell.js?v=5-dock-inline'));
 assert(legacy.includes("if(document.body.classList.contains('da-shell-active')){h.classList.remove('da1575-away-top','da1575-scrolling');return;}"));
 assert(legacy.includes("if (document.body.classList.contains('da-shell-active') || was === y || !compact.matches) return;"));
 assert(legacy.includes("if(document.body.classList.contains('da-shell-active') || !compact.matches || !document.body.classList.contains('workspace-active')"));
@@ -34,22 +34,23 @@ function mockNode(id=''){
  return {id,hidden:false,children:[],classList:{contains:k=>set.has(k),add:(...a)=>a.forEach(k=>set.add(k)),remove:(...a)=>a.forEach(k=>set.delete(k)),toggle:(k,on)=>on?set.add(k):set.delete(k)},append(...a){this.children.push(...a);for(const n of a)n.parent=this;},insertBefore(n){this.append(n);},replaceChildren(...a){this.children=a;},querySelector(sel){return this[sel]||null;},remove(){delete nodes[this.id];},setAttribute(){},removeAttribute(){}};
 }
 const nodes={royalDock:mockNode('royalDock'),globalSearch:mockNode('globalSearch'),dockNotifications:mockNode('dockNotifications')};
-const body=mockNode(),header=mockNode(),label=mockNode(),search=mockNode(),account=mockNode(),bar=mockNode();
+const body=mockNode(),header=mockNode(),label=mockNode(),search=mockNode(),account=mockNode(),bar=mockNode('r-bar');
 body.classList.add('da1575-edge-ready');header.classList.add('da1575-away-top','da1575-scrolling');header['.r-bar']=bar;search['.r-label']=label;
 const ctx={me:{name:'Super Admin'},r539DesktopActive:false,navCurrent:{key:'dashboard'},dockHeader:header,dockSearchButton:search,dockAccount:account,
  matchMedia:()=>({matches:true}),document:{body,querySelectorAll:()=>[]},$:k=>nodes[k]||null,
  el:(tag,t,cls)=>{const n=mockNode();Object.defineProperty(n,'id',{set(k){nodes[k]=n;},get(){return Object.keys(nodes).find(k=>nodes[k]===n)||'';}});return n;},
- canOverview:()=>true,rmOverview:()=>false,daShellDepart:()=>{},daShellTitle:()=>{}};
+ canOverview:()=>true,rmOverview:()=>false,daShellDepart:()=>{},daShellHeaderDepart:()=>{},daShellDockMode:()=>{},daShellTitle:()=>{}};
 vm.createContext(ctx);
 const syncSrc=js.slice(js.indexOf('function daShellMobile'),js.indexOf('function daShellDepart'));
 vm.runInContext(syncSrc+';daShellSync();',ctx);
 assert(body.classList.contains('da-shell-active')&&body.classList.contains('da-shell-home'));
 assert(!body.classList.contains('da1575-edge-ready')&&!header.classList.contains('da1575-away-top')&&!header.classList.contains('da1575-scrolling'));
 assert.equal(label.textContent,'Search');assert.equal(label.hidden,false);
-assert.equal(search.parent.id,'daShellPill');assert.equal(account.parent.id,'daShellPill');
+assert.equal(search.parent.id,'daShellPill');assert.equal(nodes.globalSearch.parent.id,'daShellPill');assert.equal(account.parent.id,'daShellPill');
 ctx.navCurrent={key:'workspace-home'};vm.runInContext('daShellSync()',ctx);
 assert(!body.classList.contains('da-shell-home')&&body.classList.contains('da-shell-active'));
 ctx.r539DesktopActive=true;vm.runInContext('daShellSync()',ctx);
-assert(!body.classList.contains('da-shell-active'));assert.equal(label.hidden,true);
-assert.equal(search.parent.id,'royalDock');assert.equal(account.parent.id,'royalDock');
+assert(!body.classList.contains('da-shell-active'));assert(body.classList.contains('da-shell-desktop-workspace'));assert.equal(label.hidden,true);assert.equal(search.parent.id,'daShellPill');
+ctx.navCurrent={key:'directory'};vm.runInContext('daShellSync()',ctx);assert(!body.classList.contains('da-shell-desktop-workspace'));
+assert.equal(search.parent.id,'royalDock');assert.equal(nodes.globalSearch.parent.id,'r-bar');assert.equal(account.parent.id,'royalDock');
 console.log('PASS: legacy owner guards, separate grid rows, single original mark, real search label, white Workspace glyph, bottom clearance, 9 explicit SVG icons and actual mobile/desktop shell sync (mock DOM).');

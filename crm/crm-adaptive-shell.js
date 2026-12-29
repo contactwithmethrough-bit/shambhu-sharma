@@ -1,21 +1,28 @@
 /* Mobile app shell: existing navigation and authorized APIs remain the authority. */
 function daShellMobile(){return !r539DesktopActive&&matchMedia('(max-width:899px), (pointer:coarse)').matches;}
 function daShellSync(){
- const active=!!me&&!me.mustChangePassword&&daShellMobile(), home=active&&navCurrent?.key==='dashboard';
+ const active=!!me&&!me.mustChangePassword&&daShellMobile(), home=active&&navCurrent?.key==='dashboard', workspace=active&&navCurrent?.key==='workspace-home';
+ const desktopWorkspace=!!me&&!me.mustChangePassword&&r539DesktopActive&&navCurrent?.key==='workspace-home', floating=active||desktopWorkspace;
  const header=dockHeader, body=document.body;
  const searchLabel=dockSearchButton.querySelector('.r-label');
- if(active&&!home&&body.classList.contains('da-shell-home'))daShellDepart();
+ if(active&&!home&&body.classList.contains('da-shell-home')){daShellDepart();if(workspace)daShellHeaderDepart();}
  let pill=$('daShellPill');
- if(active&&!pill){
+ if(floating&&!pill){
    pill=el('div','','da-shell-pill');pill.id='daShellPill';header.append(pill);
    pill.append(dockSearchButton,dockAccount);
+   pill.insertBefore($('globalSearch'),dockAccount);
  }
- if(!active&&pill){
+ if(!floating&&pill){
+   header.querySelector('.r-bar').insertBefore($('globalSearch'),$('royalDock'));
+   const query=$('globalQuery');if(query)query.placeholder='Search customer, developer, RM.';
    $('royalDock').insertBefore(dockSearchButton,$('dockNotifications'));
    $('royalDock').append(dockAccount);pill.remove();
  }
  body.classList.toggle('da-shell-active',active);
  body.classList.toggle('da-shell-home',home);
+ body.classList.toggle('da-shell-workspace',workspace);
+ body.classList.toggle('da-shell-desktop-workspace',desktopWorkspace);
+ if(floating){dockAccount.hidden=false;daShellDockMode(pill,home);}
  if(!active){
    if(searchLabel){searchLabel.hidden=true;searchLabel.textContent='Open global search';}
    document.querySelectorAll('[data-da-shell-title-copy]').forEach(n=>n.removeAttribute('data-da-shell-title-copy'));
@@ -27,7 +34,7 @@ function daShellSync(){
  header.classList.remove('da1575-away-top','da1575-scrolling');
  if(searchLabel){searchLabel.textContent='Search';searchLabel.hidden=false;}
  // The actual search input, results, notifications and Workspace button are retained.
- dockSearchButton.hidden=$('globalSearch').hidden;
+ dockSearchButton.hidden=$('globalSearch').hidden||floating;
  dockAccount.hidden=false;
  let title=$('daShellTitle');
  if(!title){title=el('span','','da-shell-title');title.id='daShellTitle';header.querySelector('.r-bar').append(title);}
@@ -57,6 +64,61 @@ function daShellDepart(){
  ghost.addEventListener('animationend',()=>ghost.remove(),{once:true});
  setTimeout(()=>ghost.remove(),400);
 }
+// Reuse the original search field, its API, debounce and result event handlers.
+function daShellDockMode(pill,home){
+ const search=$('globalSearch'),query=$('globalQuery');
+ if(!pill||!search||!query)return;
+ dockSearchButton.hidden=true;
+ const rail=$('daShellNavRail');
+ if(home){
+   if(dockHeader.dataset.searchOpen==='true')dockSearch(false);
+   if(document.activeElement===query)query.blur();
+   daShellHomeRail(pill);
+ }else if(rail)rail.hidden=true;
+ query.placeholder='Search';
+}
+function daShellHomeRail(pill){
+ let rail=$('daShellNavRail');
+ if(!rail){rail=el('div','','da-shell-nav-rail');rail.id='daShellNavRail';pill.insertBefore(rail,dockAccount);}
+ rail.hidden=false;
+ const scope=v116Scope()?v116Workspace:null;
+ const groups=scope?.groups||[], actions=scope?.actions;
+ const menuButton=name=>[...$('menu').querySelectorAll('button[data-menu]')].find(b=>b.dataset.menu===name&&!b.disabled);
+ const leads=groups.find(g=>['Leads Management','My Leads'].includes(g.name));
+ const team=groups.find(g=>g.name==='Team Management');
+ const report=actions?.get('Campaign Performance Reports');
+ const entries=[['Home','home',null]];
+ if(leads&&menuButton(leads.name))entries.push(['Leads','list',menuButton(leads.name)]);
+ if(report&&!report.disabled)entries.push(['Reports','chart',report]);
+ if(team&&menuButton(team.name))entries.push(['Team','users-round',menuButton(team.name)]);
+ const signature=entries.map(x=>x[0]).join('|');
+ if(rail.dataset.signature===signature&&rail.daScope===scope){rail.dataset.selected='0';return;}
+ rail.dataset.signature=signature;rail.daScope=scope;rail.dataset.selected='0';rail.style.setProperty('--da-nav-count',entries.length);
+ rail.replaceChildren();
+ for(const [i,[label,icon,source]] of entries.entries()){
+   const b=el('button','','da-shell-nav-item');b.type='button';
+   b.append(daShellIcon(icon,'da-shell-nav-icon'),el('span',label));
+   b.addEventListener('click',()=>{if(!source)return;void daShellMetricInvoke(rail,i,()=>source.click(),()=>document.body.classList.contains('da-shell-home')&&navCurrent?.key==='dashboard'&&v116Scope()&&v116Workspace===scope&&!source.disabled&&!pending&&!document.querySelector('dialog[open]'));});
+   rail.append(b);
+ }
+}
+function daShellHeaderDepart(){
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ const brand=dockHeader.querySelector('.r-brand'),intro=$('daShellIntro');if(!brand||!intro)return;
+ const rect=dockHeader.getBoundingClientRect();if(!rect.height)return;
+ const ghost=el('div','','da-shell-header-depart');
+ ghost.inert=true;ghost.setAttribute('aria-hidden','true');
+ for(const source of [brand,intro]){
+   const clone=source.cloneNode(true);clone.removeAttribute('id');clone.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));ghost.append(clone);
+ }
+ Object.assign(ghost.style,{top:rect.top+'px',left:rect.left+'px',width:rect.width+'px',height:rect.height+'px'});
+ document.body.append(ghost);ghost.addEventListener('animationend',()=>ghost.remove(),{once:true});setTimeout(()=>ghost.remove(),400);
+}
+function daShellKeyboardInset(){
+ const vv=window.visualViewport;
+ const gap=vv?Math.max(0,document.documentElement.clientHeight-vv.height-vv.offsetTop):0;
+ document.body.style.setProperty('--da-shell-keyboard',gap+'px');
+}
 function daShellTitle(){
  if(!document.body.classList.contains('da-shell-active'))return;
  const target=$('daShellTitle');if(!target||target.hidden){
@@ -75,6 +137,11 @@ function daShellTitle(){
 
 }
 function daShellInstall(){
+ const query=$('globalQuery');
+ query.addEventListener('focus',()=>{if($('daShellPill')?.contains(query)&&!document.body.classList.contains('da-shell-home'))dockSearch(true);});
+ window.visualViewport?.addEventListener('resize',daShellKeyboardInset);
+ window.visualViewport?.addEventListener('scroll',daShellKeyboardInset);
+ window.addEventListener('resize',daShellKeyboardInset);
  const observer=new MutationObserver(()=>daShellTitle());
  for(const id of ['coreBody','users','change','reset']){const node=$(id);if(node)observer.observe(node,{childList:true,subtree:true,characterData:true});}
  for(const id of ['core','dashboard','users','change','reset']){const node=$(id);if(node)observer.observe(node,{attributes:true,attributeFilter:['hidden']});}
@@ -82,6 +149,9 @@ function daShellInstall(){
 }
 // Local, explicit icon paths: do not pass Lucide names to the old uiIcon registry.
 const daShellIconPaths={
+ 'home':'M3 10 12 3l9 7v11H3zM9 21v-8h6v8',
+ 'list':'M3 3h18v18H3zM3 9h18M3 15h18M9 3v18',
+ 'chart':'M3 3v18h18M8 16v-5m5 5V7m5 9v-8',
  'users-round':'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.2a4 4 0 0 1 0 7.6',
  'user-plus':'M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M8.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6m-3-3h6',
  'user-check':'M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M8.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM16 11l2 2 4-4',
@@ -153,6 +223,7 @@ async function daShellHomeDashboard(){
  stat('Customers',()=>!accountView?r9CustomerList(false,'','All Customers'):openCustomerIndex());
  stat('Campaigns',openLiveCampaignOverview);
  stat('Projects',()=>!accountView?r9ProjectsMenu():openProjectSubset('primary'));
+ if(privileged()&&!ctx){stat('Approvals',()=>r8List(null,'CUSTOMER_PENDING'));stats.dataset.count='4';}
  overview.append(stats);
  const snapshot={content:home,revision:dashboardRevision,actor,ctx,mode,day:istDate(),summaryReady:false,deadlineReady:!canDailyEntry(),resume:()=>{},_da77Theme:document.documentElement.dataset.da77Theme||''};
  frame.dashboardSnapshot=snapshot;
@@ -174,7 +245,7 @@ async function daShellHomeDashboard(){
  if(canDailyEntry()){due=daShellAction('Daily lead entry','clock','purple',openDailyEntry,'Deadline today','…');list.append(due);}
  list.append(daShellAction('Project deadlines','activity','orange',()=>r7Monitor(),'Due and delayed work'));
  const overdue=daShellAction('Overdue payments','wallet','red',()=>openPaymentOverview('overdue'),'Review outstanding balances','…');list.append(overdue);
- if(privileged()&&!ctx)list.append(daShellAction('Pending approvals','shield-check','blue',()=>r8List(null,'CUSTOMER_PENDING'),'Customer approvals'));
+ // Pending approvals now occupy the authorized top magnetic shortcut.
  async function deadline(signal){
   if(!due)return;
   try{

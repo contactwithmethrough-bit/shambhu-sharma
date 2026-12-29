@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const js=readFileSync('crm/crm-adaptive-shell.js','utf8'),css=readFileSync('crm/crm-adaptive-shell.css','utf8'),crm=readFileSync('crm/crm.js','utf8');
+assert(js.includes("pill.insertBefore($('globalSearch'),dockAccount)"));
+assert(js.includes("insertBefore($('globalSearch'),$('royalDock'))"));
+assert(js.includes("query.addEventListener('focus'") && js.includes("window.visualViewport?.addEventListener('resize'"));
+assert(css.includes('da-shell-workspace') && css.includes('color:var(--da-shell-ink)!important'));
+assert(css.includes('height:56px!important;width:56px!important'));
+assert(css.includes('bottom:calc(100% + 12px)!important'));
+assert(css.includes('da-home-stats[data-count="4"]'));
+assert(js.includes("stat('Approvals',()=>r8List(null,'CUSTOMER_PENDING'))"));
+assert(js.includes("if(leads&&menuButton(leads.name))")&&js.includes("if(report&&!report.disabled)")&&js.includes("if(team&&menuButton(team.name))"));
+assert(crm.includes("async function globalSearch(q,token,actor,signal)")&&crm.includes("searchTimer=setTimeout(()=>globalSearch(q,token,actor,request.signal),300)"));
+assert(!js.includes('fetch('));
+console.log('PASS: actual original global-search node, role-gated dock routes, matching 56px rail and circle, clean Workspace header, keyboard viewport handling, original search API and approvals.');

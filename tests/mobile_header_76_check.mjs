@@ -4,7 +4,7 @@ const css=readFileSync('crm/crm-adaptive-shell.css','utf8');
 const html=readFileSync('crm/index.html','utf8');
 const marker='/* Compact inner mobile header: owner-approved 76px content height; safe-area is additional. Home and desktop are excluded. */';
 const i=css.indexOf(marker); assert(i>0);
-const prior=css.slice(0,i),patch=css.slice(i+marker.length);
+const prior=css.slice(0,i),patch=css.slice(i+marker.length,css.indexOf("/* R5 approved"));
 const scope='html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity):not(.da-shell-home)>header#daShellHeader.da1571-royal';
 assert.equal(patch.match(/not\(\.da-shell-home\)/g)?.length,3,'Every new selector excludes Home');
 assert(patch.includes(scope+'{')&&patch.includes(scope+' .r-bar{')&&patch.includes(scope+' #daShellTitle:not([hidden]){'));
@@ -19,7 +19,7 @@ assert(!/background|color:|border-radius|da-home-lower|#daShellPill|#workspaceCo
 assert(prior.includes('174px + env(safe-area-inset-top,0px)')&&prior.includes('max-height:570px')&&prior.includes('prefers-reduced-motion'));
 assert(prior.includes('width:32px!important;height:32px!important')&&prior.includes('width:38px!important;max-width:38px!important'));
 assert(prior.includes('data-da77-theme="dark"')&&prior.includes('data-da77-theme="co"'));
-assert(html.includes('crm-adaptive-shell.css?v=5-header76')&&html.includes('crm-adaptive-shell.js?v=4-actionable'));
+assert(html.includes('crm-adaptive-shell.css?v=6-dock-inline')&&html.includes('crm-adaptive-shell.js?v=5-dock-inline'));
 // Geometry contract: 14px horizontal inset, 81px pair of controls, 8px guard on each side.
 for(const viewport of [320,350,390,430,844]){
  const bar=viewport-28, titleMax=bar-178, dock=38*2+5, titleEnd=(bar+titleMax)/2;
