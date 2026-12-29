@@ -225,3 +225,20 @@ html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-activ
 html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity) .da-home-attention-card{display:grid!important;gap:0!important;background:var(--da-shell-surface)!important;border:1px solid var(--da-shell-line)!important;border-radius:22px!important;overflow:hidden!important;box-shadow:none!important;}
 html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity) .da-home-attention-card>h2{background:var(--da-shell-blue)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;text-align:center!important;margin:0!important;padding:10px 12px!important;font-size:16px!important;line-height:1.2!important;letter-spacing:0!important;font-weight:700!important;}
 html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity) .da-home-attention-card .da-home-attention{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:5px 9px!important;}
+
+/* Compact inner mobile header: owner-approved 76px content height; safe-area is additional. Home and desktop are excluded. */
+html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity):not(.da-shell-home)>header#daShellHeader.da1571-royal{
+ height:calc(76px + env(safe-area-inset-top,0px))!important;
+ padding:env(safe-area-inset-top,0px) 14px 0!important;
+}
+html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity):not(.da-shell-home)>header#daShellHeader.da1571-royal .r-bar{
+ height:76px!important;min-height:76px!important;
+ align-items:center!important;
+}
+html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity):not(.da-shell-home)>header#daShellHeader.da1571-royal #daShellTitle:not([hidden]){
+ top:50%!important;bottom:auto!important;left:50%!important;
+ transform:translate(-50%,-50%)!important;margin:0!important;
+ width:max-content!important;max-width:calc(100% - 178px)!important;min-width:0!important;
+ font-size:clamp(15px,4.36vw,17px)!important;line-height:1.14!important;
+ text-align:center!important;overflow-wrap:anywhere!important;
+}

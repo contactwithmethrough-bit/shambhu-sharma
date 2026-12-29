@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(p,'utf8');
 const html=read('crm/index.html'),crm=read('crm/crm.js'),js=read('crm/crm-adaptive-shell.js'),css=read('crm/crm-adaptive-shell.css');
-assert(html.includes('crm-adaptive-shell.css?v=4-actionable')&&html.includes('crm-adaptive-shell.js?v=4-actionable'));
+assert(html.includes('crm-adaptive-shell.css?v=5-header76')&&html.includes('crm-adaptive-shell.js?v=4-actionable'));
 assert(html.indexOf('src="./crm.js?')<html.indexOf('src="./crm-adaptive-shell.js?'));
 assert(crm.includes("daShellMobile()&&canOverview())return daShellHomeDashboard()"));
 assert(crm.includes("if(typeof daShellSync==='function')daShellSync()"));
