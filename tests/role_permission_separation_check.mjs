@@ -7,6 +7,7 @@ let roles=['ADMIN'],calls=[];
 const handler=makeHandler({env,fetcher:async(url,opts)=>{
  const body=JSON.parse(opts.body);calls.push({url,body});
  if(url.endsWith('/da_crm_me'))return Response.json({id,roles,auditMode:false});
+ if(url.endsWith('/da_crm_super_edit_mode'))return Response.json({enabled:false});
  return Response.json({ok:true});
 }});
 async function check(role,action,op,data,status,extra={}) {
@@ -14,8 +15,9 @@ async function check(role,action,op,data,status,extra={}) {
  const req=new Request(env.CRM_ORIGIN+'/api/crm',{method:'POST',headers:{origin:env.CRM_ORIGIN,'content-type':'application/json',cookie:'__Host-da-crm='+'A'.repeat(43)},body:JSON.stringify({action,op,data,...extra})});
  const res=await handler(req);const body=await res.json();
  assert.equal(res.status,status,JSON.stringify({role,action,op,body}));
- if(status===403)assert.equal(calls.length,1,'Forbidden write reached DB');
- if(status===200)assert.ok(calls.length>1,'Expected authorized RPC');
+ const operations=calls.filter(x=>!x.url.endsWith('/da_crm_me')&&!x.url.endsWith('/da_crm_super_edit_mode'));
+ if(status===403)assert.equal(operations.length,0,'Forbidden write reached DB');
+ if(status===200)assert.ok(operations.length>0,'Expected authorized RPC');
 }
 const stage={service_id:id,version:3,stage:'ALL DATA COLLECTED'};
 const design={r4_service_id:id,design_approval:'APPROVED',idempotency_key:'design-1'};

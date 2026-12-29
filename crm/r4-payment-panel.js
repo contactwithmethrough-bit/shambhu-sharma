@@ -262,7 +262,7 @@
     const isAdmin = roles.includes('SUPER_ADMIN') || roles.includes('ADMIN');
     const isRM = !isAdmin && roles.includes('RM');
     const isDev = !isAdmin && !isRM && (roles.includes('PRIMARY_DEV') || roles.includes('MAJOR_DEV'));
-    return { roles, isAdmin, isRM, isDev, isAudit: user?.auditMode === true };
+    return { roles, isAdmin, isRM, isDev, isSuperEdit:roles.includes('SUPER_ADMIN')&&user?.superEditMode===true, isAudit: user?.auditMode === true };
   }
 
   // ---------------------------------------------------------------------------
@@ -3543,7 +3543,7 @@
     }
 
     const r = roleInfo(host.getUser());
-    const canWriteService = s => s.state !== 'CLOSED' && !r.isAudit && (r.isDev && s.assigned_dev?.assignee_id === host.getUser()?.id);
+    const canWriteService = s => s.state !== 'CLOSED' && !r.isAudit && (r.isSuperEdit || (r.isDev && s.assigned_dev?.assignee_id === host.getUser()?.id));
     const canApproveCreativeOrDesign = s => s.state !== 'CLOSED' && !r.isAudit && r.isAdmin;
 
     // 14.1 Authoritative Project Summary Card (uses actual campaign + primary_progress + r4 state; zero fabricated defaults)
@@ -3905,7 +3905,7 @@
       }
       box.append(content);
       const ctr = el('div', '', 'r4c3-actions wallet-ws-note-actions');
-      const canAddThis = !r.isAudit && channel === 'RM' && r.isRM;
+      const canAddThis = !r.isAudit && (r.isSuperEdit || (channel === 'RM' && r.isRM));
       if (canAddThis) ctr.append(r530Action(btn('Add Note', () => openAddNoteModal(channel), 'r4c3-btn primary'),'plus'));
       ctr.append(r530Action(btn(`History (${list.length})`, () => openAllNotesModal(ws, project, channel, onDone), 'r4c3-btn'),'history'));
       box.append(ctr,r530Action(btn(`All Notes History (${notes.length})`, () => openAllNotesModal(ws, project, 'ALL', onDone), 'r4c3-btn wallet-ws-all-notes'),'history'));
@@ -3979,7 +3979,7 @@
           el('p', n.note_text),
           el('small', `${fmtStamp(n.updated_at || n.created_at)} · Version ${n.version}`, 'r4c3-sub')
         );
-        if (!r.isAudit && r.isRM && n.note_channel === 'RM' && n.author_id === meId) {
+        if (!r.isAudit && (r.isSuperEdit || (r.isRM && n.note_channel === 'RM' && n.author_id === meId))) {
           card.append(btn('Edit Note', async () => {
             const nxt = window.prompt('Edit note text:', n.note_text);
             if (!nxt || !nxt.trim() || nxt.trim() === n.note_text) return;
