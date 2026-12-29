@@ -3,6 +3,7 @@ function daShellMobile(){return !r539DesktopActive&&matchMedia('(max-width:899px
 function daShellSync(){
  const active=!!me&&!me.mustChangePassword&&daShellMobile(), home=active&&navCurrent?.key==='dashboard';
  const header=dockHeader, body=document.body;
+ const searchLabel=dockSearchButton.querySelector('.r-label');
  if(active&&!home&&body.classList.contains('da-shell-home'))daShellDepart();
  let pill=$('daShellPill');
  if(active&&!pill){
@@ -15,7 +16,16 @@ function daShellSync(){
  }
  body.classList.toggle('da-shell-active',active);
  body.classList.toggle('da-shell-home',home);
- if(!active)return;
+ if(!active){
+   if(searchLabel){searchLabel.hidden=true;searchLabel.textContent='Open global search';}
+   document.querySelectorAll('[data-da-shell-title-copy]').forEach(n=>n.removeAttribute('data-da-shell-title-copy'));
+   return;
+ }
+ // Disable the older absolute/transparent header owner. The legacy enhancer
+ // also has a guard so it cannot re-enable the overlay on ResizeObserver.
+ body.classList.remove('da1575-edge-ready');
+ header.classList.remove('da1575-away-top','da1575-scrolling');
+ if(searchLabel){searchLabel.textContent='Search';searchLabel.hidden=false;}
  // The actual search input, results, notifications and Workspace button are retained.
  dockSearchButton.hidden=$('globalSearch').hidden;
  dockAccount.hidden=false;
@@ -41,11 +51,20 @@ function daShellDepart(){
 }
 function daShellTitle(){
  if(!document.body.classList.contains('da-shell-active'))return;
- const target=$('daShellTitle');if(!target||target.hidden)return;
+ const target=$('daShellTitle');if(!target||target.hidden){
+   document.querySelectorAll('[data-da-shell-title-copy]').forEach(n=>n.removeAttribute('data-da-shell-title-copy'));return;
+ }
  const key=navCurrent?.key||'';
  const page=$('workspaceContent')?.querySelector(':scope > section:not([hidden])');
- const label=key==='workspace-home'?'Workspace':page?.querySelector('h1,h2')?.textContent||'';
+ const heading=page?.querySelector('h1,h2');
+ const label=key==='workspace-home'?'Workspace':heading?.textContent?.trim()||'';
  if(target.textContent!==label)target.textContent=label;
+ // Keep the semantic page heading accessible; visually suppress only the
+ // exact same plain H1 that is already presented in the compact header.
+ const mirror=heading?.tagName==='H1'&&label.length<=24&&heading.textContent.trim()===label&&!heading.querySelector('button,a,input,select')?heading:null;
+ document.querySelectorAll('[data-da-shell-title-copy]').forEach(n=>{if(n!==mirror)n.removeAttribute('data-da-shell-title-copy');});
+ if(mirror&&!mirror.hasAttribute('data-da-shell-title-copy'))mirror.setAttribute('data-da-shell-title-copy','');
+
 }
 function daShellInstall(){
  const observer=new MutationObserver(()=>daShellTitle());
@@ -53,10 +72,28 @@ function daShellInstall(){
  for(const id of ['core','dashboard','users','change','reset']){const node=$(id);if(node)observer.observe(node,{attributes:true,attributeFilter:['hidden']});}
  matchMedia('(max-width:899px), (pointer:coarse)').addEventListener('change',()=>syncDock());
 }
+// Local, explicit icon paths: do not pass Lucide names to the old uiIcon registry.
+const daShellIconPaths={
+ 'users-round':'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.2a4 4 0 0 1 0 7.6',
+ 'user-plus':'M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M8.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6m-3-3h6',
+ 'user-check':'M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M8.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM16 11l2 2 4-4',
+ 'target':'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+ 'layers':'M12 2 2 7l10 5 10-5-10-5zM2 12l10 5 10-5M2 17l10 5 10-5',
+ 'clock':'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',
+ 'activity':'M3 12h4l3-8 4 16 3-8h4',
+ 'shield-check':'M12 3 4 6v6c0 5 4 8 8 10 4-2 8-5 8-10V6l-8-3zM8 12l3 3 5-6',
+ 'wallet':'M3 6h16v14H3zM3 6l14-3v3M14 11h7v5h-7z'
+};
+function daShellIcon(key,cls){
+ const box=el('span','',cls);box.setAttribute('aria-hidden','true');
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+ for(const [k,v] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.7','stroke-linecap':'round','stroke-linejoin':'round'}))svg.setAttribute(k,v);
+ path.setAttribute('d',daShellIconPaths[key]||daShellIconPaths.layers);svg.append(path);box.append(svg);return box;
+}
 function daShellAction(label,icon,tone,fn,detail='',metric=''){
  const b=readButton('',fn);b.className='da-home-action';b.dataset.tone=tone;
  const copy=el('span','','da-home-copy');copy.append(el('strong',label));if(detail)copy.append(el('small',detail));
- b.append(uiIcon(icon,'da-home-icon'),copy);
+ b.append(daShellIcon(icon,'da-home-icon'),copy);
  if(metric)b.append(el('span',metric,'da-home-meta'));
  return b;
 }
@@ -91,7 +128,7 @@ async function daShellHomeDashboard(){
  const bar=el('progress');bar.max=100;bar.value=0;bar.setAttribute('aria-label','Verified payment collection');
  const meta=el('div','','da-home-payment-meta');meta.append(pct,readButton('View payments ↗',()=>openPaymentOverview()));
  const stats=el('div','','da-home-stats');
- function stat(label,icon,fn){const x=readButton('',fn);x.className='da-home-stat';const value=el('strong','—');x.append(uiIcon(icon,'da-home-stat-icon'),value,el('span',label));stats.append(x);return value;}
+ function stat(label,icon,fn){const x=readButton('',fn);x.className='da-home-stat';const value=el('strong','—');x.append(daShellIcon(icon,'da-home-stat-icon'),value,el('span',label));stats.append(x);return value;}
  const customers=stat('Customers','users-round',()=>!accountView?r9CustomerList(false,'','All Customers'):openCustomerIndex());
  const live=stat('Live campaigns','target',openLiveCampaignOverview);
  const projects=stat('Projects','layers',()=>!accountView?r9ProjectsMenu():openProjectSubset('primary'));
@@ -101,7 +138,7 @@ async function daShellHomeDashboard(){
  const valid=(signal=preview.signal)=>me===actor&&accountView===ctx&&auditMode===mode&&navCurrent===frame&&home.isConnected&&!signal.aborted;
  const quick=el('section','','da-home-section'), actions=el('div','','da-home-quick');
  if(privileged()&&editable()&&!ctx){
-  actions.append(daShellAction('Add customer','users-round','blue',daShellAddCustomer),daShellAction('Add payment','wallet','green',()=>openPaymentOverview('record')),daShellAction('Review work','shield-check','purple',r8ReviewMenu),daShellAction('Assign project','users-round','orange',daShellAssign));
+  actions.append(daShellAction('Add customer','user-plus','blue',daShellAddCustomer),daShellAction('Add payment','wallet','green',()=>openPaymentOverview('record')),daShellAction('Review work','shield-check','purple',r8ReviewMenu),daShellAction('Assign project','user-check','orange',daShellAssign));
  }else{
   actions.append(daShellAction('Customers','users-round','blue',openCustomerIndex),daShellAction('Projects','layers','purple',()=>!ctx?r9ProjectsMenu():openProjectSubset('primary')),daShellAction('Payments','wallet','green',()=>openPaymentOverview()));
  }

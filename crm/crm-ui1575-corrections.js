@@ -10,6 +10,7 @@
  // restores it on Back. Read that real position; never reset the renderer ourselves.
  function syncBrand(){
    const h=header();if(!h)return;
+   if(document.body.classList.contains('da-shell-active')){h.classList.remove('da1575-away-top','da1575-scrolling');return;}
    if(!compact.matches){if(h.classList.contains('da1575-away-top'))h.classList.remove('da1575-away-top');return;}
    const workspace=(cachedWorkspace&&cachedWorkspace.isConnected)?cachedWorkspace:(cachedWorkspace=document.getElementById('workspaceContent'));
    const owner=workspace||document.scrollingElement;
@@ -30,7 +31,7 @@
    const y = target.scrollTop, was = previous.get(target);
    previous.set(target,y);
    syncBrand();
-   if (was === y || !compact.matches) return;
+   if (document.body.classList.contains('da-shell-active') || was === y || !compact.matches) return;
    const h = header();
    clearTimeout(idle);
    if (h && !keepDock(h) && !document.getElementById("da1575-phase-dialog")?.open) h.classList.add('da1575-scrolling');
@@ -119,7 +120,7 @@
    if(!document.body.classList.contains('da1575-phase-ready'))document.body.classList.add('da1575-phase-ready');
    // Activate overlay only where established UI1572 workspace containment exists.
    function measure(){
-     if(!compact.matches || !document.body.classList.contains('workspace-active') || !document.body.classList.contains('da1572')){
+     if(document.body.classList.contains('da-shell-active') || !compact.matches || !document.body.classList.contains('workspace-active') || !document.body.classList.contains('da1572')){
        if(document.body.classList.contains('da1575-edge-ready'))document.body.classList.remove('da1575-edge-ready');lastHeight=0;return;
      }
      const expanded=h.dataset.searchOpen==='true'||menu.getClientRects().length>0;
