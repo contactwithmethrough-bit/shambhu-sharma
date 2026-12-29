@@ -387,12 +387,12 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
    if(b.action==='project_progress'){
     if(!v2Available)return reply(403,{error:'Project progress is not enabled in this environment'});
     const d=b.data,op=b.op;
-    const keys={customer_catalog:['active'],customers:['active','service_key','offset','search'],service_catalog:['category','service_key','bucket','stage','search'],services:['category','service_key','bucket','stage','offset','search'],detail:['service_id'],history:['service_id','offset'],save:['service_id','version','stage','note']};
+    const keys={customer_catalog:['active'],customers:['active','inactive','service_key','offset','search'],service_catalog:['category','service_key','bucket','stage','search'],services:['category','service_key','bucket','stage','offset','search'],detail:['service_id'],history:['service_id','offset'],save:['service_id','version','stage','note']};
     if(!Object.hasOwn(keys,op)||!d||typeof d!=='object'||Array.isArray(d)||Object.keys(b).some(k=>!['action','op','data'].includes(k))||Object.keys(d).some(k=>!keys[op].includes(k)))return reply(400,{error:'Invalid project progress request'});
     if(op==='save'&&me.auditMode===true)return reply(403,{error:'Audit Mode is read-only'});
     if(['customer_catalog','customers'].includes(op)&&!me.roles?.some(r=>['ADMIN','SUPER_ADMIN','RM'].includes(r)))return reply(403,{error:'Customer directory is restricted'});
     if(op==='save'&&!actualDev&&!superEdit)return reply(403,{error:'Only assigned developers may update progress'});
-    if(d.active!==undefined&&typeof d.active!=='boolean'||d.offset!==undefined&&(!Number.isInteger(d.offset)||d.offset<0||d.offset>100000)||d.category!==undefined&&!['PRIMARY','MAJOR'].includes(d.category))return reply(400,{error:'Invalid filters'});
+    if(d.inactive!==undefined&&typeof d.inactive!=='boolean'||d.active===true&&d.inactive===true||d.active!==undefined&&typeof d.active!=='boolean'||d.offset!==undefined&&(!Number.isInteger(d.offset)||d.offset<0||d.offset>100000)||d.category!==undefined&&!['PRIMARY','MAJOR'].includes(d.category))return reply(400,{error:'Invalid filters'});
     for(const k of ['service_key','bucket','stage','search','note'])if(d[k]!==undefined&&(typeof d[k]!=='string'||d[k].length>(k==='note'?1000:200)))return reply(400,{error:'Invalid progress input'});
     if(['detail','history','save'].includes(op)&&!uuid(d.service_id))return reply(400,{error:'Choose a service'});
     if(op==='save'&&(!Number.isSafeInteger(d.version)||d.version<0||typeof d.stage!=='string'||!d.stage.trim()))return reply(400,{error:'Choose a valid stage and version'});

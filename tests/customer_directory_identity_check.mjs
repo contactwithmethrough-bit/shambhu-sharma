@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import {makeHandler} from '../api/crm.mjs';
+const w={};
+vm.runInNewContext(fs.readFileSync('crm/crm-service-identity.js','utf8'),{window:w});
+const map=w.daServiceIdentity;
+for(const [k,b] of [['meta_ads','meta'],['Google Ads','google'],['GMB','googleSearch'],['WhatsApp API','whatsapp']])assert.equal(map.service(k).brand,b);
+assert.equal(map.service('CRM').glyph,'contact-round');
+assert.notEqual(map.service('CRM').color,map.service('SEO').color);
+assert.notEqual(map.business('School').glyph,map.business('Coaching institute').glyph);
+assert.notEqual(map.business('Real estate').color,map.business('Mobile shop').color);
+assert.equal(map.business('unknown xyz').glyph,'briefcase-business');
+assert.equal(map.service('Payment History'),null);
+assert.deepEqual(['seo','meta_ads','google_ads'].map(service_key=>({service_key})).sort(map.categorySort).map(x=>x.service_key),['meta_ads','google_ads','seo']);
+const js=fs.readFileSync('crm/crm.js','utf8');
+const menu=js.slice(js.indexOf('function r9CustomerMenu(){'),js.indexOf('function r9ProjectsMenu(){'));
+assert.equal((menu.match(/wsMenuRow\('All Customers'/g)||[]).length,1);
+assert.ok(!menu.includes("wsMenuRow('Active Customers'"));
+for(const s of ['Primary Services','Major Services','Inactive','r9IdentityServices','r9IdentityCustomerRow','active,inactive,service_key:key,search,offset','data.categories'])assert.ok(menu.includes(s),s);
+const sql=fs.readFileSync('supabase/migrations/20261229050000_customer_directory_identity.sql','utf8');
+for(const s of ['pg_get_functiondef','NOT cs.active','sc.category::text AS category','crm.r7_can(u,c.id,NULL)','Unexpected project progress function version'])assert.ok(sql.includes(s),s);
+const env={CRM_SUPABASE_URL:'https://kudegfuoyuvneflouozl.supabase.co',CRM_SUPABASE_SERVICE_ROLE_KEY:'mock',CRM_SUPABASE_ANON_KEY:'mock',CRM_ORIGIN:'https://app.digitaladbird.com'};
+const id='12345678-1234-1234-1234-123456789abc';
+let roles=['ADMIN'],calls=[];
+const handler=makeHandler({env,fetcher:async(url,opts)=>{
+ if(url.endsWith('/da_crm_me'))return Response.json({id,roles,auditMode:false});
+ calls.push(url);assert.ok(url.endsWith('/da_crm_project_progress'));return Response.json(JSON.parse(opts.body).p_data);
+}});
+async function query(data,status){calls=[];const res=await handler(new Request(env.CRM_ORIGIN+'/api/crm',{method:'POST',headers:{origin:env.CRM_ORIGIN,'content-type':'application/json',cookie:'__Host-da-crm='+'A'.repeat(43)},body:JSON.stringify({action:'project_progress',op:'customers',data})}));assert.equal(res.status,status);if(status!==200)assert.equal(calls.length,0);}
+await query({active:false,inactive:true,offset:50,service_key:'meta_ads'},200);
+await query({active:true,inactive:true},400);
+await query({inactive:'true'},400);
+roles=['PRIMARY_DEV'];await query({inactive:true},403);
+console.log('PASS: canonical brand/business maps, directory structure, read-filter validation and role gates; guarded SQL source patch.');

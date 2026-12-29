@@ -2629,6 +2629,7 @@
   // Shared compact option selection: keep existing brand artwork, use the
   // approved solid Customer glyphs for semantic options, and never animate layout.
   function optionBadge(title,key,existing) {
+    const mapped=window.daServiceIdentity?.badge(title);if(mapped)return mapped;
     const label=String(title||'').toLowerCase(), mark=el('span','','crm-option-badge');
     let brand=null,color='blue',glyph=key;
     if(/\b(meta|facebook|instagram)\b/.test(label))brand='meta';
