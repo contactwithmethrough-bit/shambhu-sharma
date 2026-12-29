@@ -384,6 +384,18 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     if(b.op==='followup'&&!actualRM&&!actualCustomer&&!superEdit)return reply(403,{error:'Follow-ups belong to RM or the customer'});
    }
    if(b.action==='smart_import'&&['mapping','import','backfill'].includes(b.op)&&!primaryDev&&!superEdit)return reply(403,{error:'Lead import belongs to assigned Primary Developer'});
+   if(b.action==='project_timeline'){
+    if(!v2Available)return reply(403,{error:'Project timeline is not enabled'});
+    const d=b.data,op=b.op,keys={read:['service_id'],start:['service_id','setup','days'],mark_done:['service_id','version','day'],extend:['service_id','version','days','reason'],external_wait:['service_id','version','reason'],external_resume:['service_id','version']};
+    if(!Object.hasOwn(keys,op)||!d||typeof d!=='object'||Array.isArray(d)||Object.keys(b).some(k=>!['action','op','data'].includes(k))||Object.keys(d).some(k=>!keys[op].includes(k))||!uuid(d.service_id))return reply(400,{error:'Invalid timeline request'});
+    if(op!=='read'&&(me.auditMode||(!actualDev&&!superEdit)||(op==='extend'&&!superEdit)))return reply(403,{error:'Timeline editing is restricted to assigned developers; extensions require Super Admin Edit Mode'});
+    if(!['read','start'].includes(op)&&(!Number.isSafeInteger(d.version)||d.version<0))return reply(400,{error:'Invalid timeline version'});
+    if(op==='start'&&(d.setup!==undefined&&!['EXISTING','NEW'].includes(d.setup)||d.days!==undefined&&(!Number.isSafeInteger(d.days)||d.days<1||d.days>180)))return reply(400,{error:'Invalid timeline setup'});
+    if(op==='extend'&&(!Number.isSafeInteger(d.days)||d.days<1||d.days>365||typeof d.reason!=='string'||!d.reason.trim()||d.reason.length>500))return reply(400,{error:'Enter valid extension and reason'});
+    if(op==='mark_done'&&(!Number.isSafeInteger(d.day)||d.day<1||d.day>180))return reply(400,{error:'Invalid milestone'});
+    if(op==='external_wait'&&!['CUSTOMER','PLATFORM','PAYMENT'].includes(d.reason))return reply(400,{error:'Choose a delay reason'});
+    return reply(200,{result:await db.rpc('project_timeline',{p_hash,p_action:op,p_data:d})});
+   }
    if(b.action==='project_progress'){
     if(!v2Available)return reply(403,{error:'Project progress is not enabled in this environment'});
     const d=b.data,op=b.op;

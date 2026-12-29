@@ -23,7 +23,7 @@ const ctx=vm.createContext({root,sample,me:{roles:['ADMIN']},registry:{},auditMo
  r9Page:(key,title)=>{root.replaceChildren(el('h1',title));return root;},
  replaceTableContent:(r,...n)=>r.replaceChildren(...n),
  r3eNeedOptions:()=>false,openDetail:()=>{capture=ctx.viewState;},r9Request:async()=>({service_id:'s1',label:'Meta Ads',category:'PRIMARY',state:'ACTIVE',project_id:'p1',customer:'Customer A',project_code:'DA-1'}),
- r9Quick:()=>{},r8List:()=>{},r8Submit:()=>{},r9History:()=>{},
+ r10TimelinePage:(id,editor)=>{ctx.timelineId=id;return editor();},r9Quick:()=>{},r8List:()=>{},r8Submit:()=>{},r9History:()=>{},
  window:{daR4Panel:{mountR5CustomerWorkspace:args=>{ctx.lastMount=args;}}}
 });
 vm.runInContext(code,ctx);
@@ -33,7 +33,7 @@ assert.deepEqual(buttons().map(n=>n.text),['Customer Profile','Contact Details',
 buttons()[1].click();assert.equal(capture.detailSection,'contact');
 await ctx.r10ServicePage('s1');
 assert.deepEqual(buttons().map(n=>n.text),['Project Overview','Project Assignment','Work Progress','Quality & Approval','Tracking & Notes','Project History','Campaign Information & Reports']);
-buttons()[2].click();assert.equal(capture.detailSection,'work');assert.equal(capture.serviceProject.id,'s1');
+buttons()[2].click();assert.equal(ctx.timelineId,'s1');assert.equal(capture.detailSection,'work');assert.equal(capture.serviceProject.id,'s1');
 mode='DEV';ctx.me.roles=['PRIMARY_DEV'];await ctx.r10ServicePage('s1');
 assert.ok(buttons().some(n=>n.text==='Creative Submission'));
 mode='CUSTOMER';ctx.me.roles=['CUSTOMER'];await ctx.r10ServicePage('s1');

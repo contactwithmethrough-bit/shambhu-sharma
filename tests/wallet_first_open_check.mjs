@@ -23,7 +23,7 @@ const preview=ctx.walletRowPreview(p,'payment');
 const flat=n=>[n,...n.children.flatMap(flat)];
 let job=ctx.openWalletDetail('p','c',preview);
 assert.deepEqual(calls,['enter','show','draw','entry','read'],'Card is mounted before request settles');
-const loading=flat(nodes[0]);assert.ok(loading.some(n=>n.text==='Business'));
+const loading=flat(nodes[0]);assert.ok(loading.some(n=>n.tag==='h2'&&n.text==='Customer'));assert.ok(loading.some(n=>n.tag==='small'&&n.text.startsWith('Business')));
 assert.ok(loading.some(n=>n.text==='Loading payment details…'));
 assert.ok(!loading.some(n=>/Add Payment|Corrections|₹/.test(n.text||'')));
 assert.ok(nodes[0].cls.includes('r3f-streaming'));

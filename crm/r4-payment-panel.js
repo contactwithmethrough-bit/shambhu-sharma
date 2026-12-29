@@ -3596,7 +3596,7 @@
       ext.append(sum);
 
       const body = el('div', '', 'r5-svc-body');
-      if((!sectionMode||sectionMode==='work')&&window.r9CanOpen?.())body.append(btn(sectionMode?'View / Update Stage':'Work Progress & History',()=>window.runRead(()=>window.r9Quick(s.id,!!sectionMode)),'r4c3-btn'));
+      if((!sectionMode||sectionMode==='work')&&window.r9CanOpen?.())body.append(btn(sectionMode?'View / Update Stage':'Live Work Progress',()=>window.runRead(()=>sectionMode?window.r9Quick(s.id,true):window.r10TimelinePage(s.id,()=>window.r9Quick(s.id,true))),'r4c3-btn'));
       if(!sectionMode&&window.r8CanOpen?.())body.append(btn('Quality Review & Customer Approval',()=>window.runRead(()=>window.r8List({id:s.id,label:s.instance_label,customer:project?.customer?.display_name,state:s.state,stage:s.primary_work_stage||s.major_work?.work_stage},'all')),'r4c3-btn'));
       if (s.state === 'CLOSED') {
         body.append(el('div', `Service Permanently Closed (${textOrDash(s.closure_reason)}). Active work updates stopped.`, 'r4c3-note err'));
