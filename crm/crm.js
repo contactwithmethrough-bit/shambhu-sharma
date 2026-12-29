@@ -1412,6 +1412,7 @@ function dockSearch(open,restoreFocus=false){
  dockHeader.dataset.searchOpen=String(open);
  dockSearchButton.setAttribute('aria-expanded',String(open));
  dockSearchButton.setAttribute('aria-label',open?'Close global search':'Open global search');
+ if(typeof daShellSearchState==='function')daShellSearchState(open);
  if(open)$('globalQuery').focus();
  else if(restoreFocus&&!dockSearchButton.hidden)dockSearchButton.focus();
 }
@@ -5191,6 +5192,7 @@ window.daAndroidBack=()=>{
  if(pending)return true;
  if(document.body.classList.contains('mobile-menu-open')){closeMobileMenu();return true;}
  if(!dockPanel.hidden){dockMore(false);return true;}
+ if(document.body.classList.contains('da-shell-search-expanded')){dockSearch(false);return true;}
  if(!$('globalResults').hidden){clearGlobal();return true;}
  if(dockSearchButton.getAttribute('aria-expanded')==='true'){dockSearch(false);return true;}
  if(me&&(navStack.length||accountView)){ $('workspaceBack').click();return true; }

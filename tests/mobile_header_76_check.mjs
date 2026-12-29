@@ -19,7 +19,7 @@ assert(!/background|color:|border-radius|da-home-lower|#daShellPill|#workspaceCo
 assert(prior.includes('174px + env(safe-area-inset-top,0px)')&&prior.includes('max-height:570px')&&prior.includes('prefers-reduced-motion'));
 assert(prior.includes('width:32px!important;height:32px!important')&&prior.includes('width:38px!important;max-width:38px!important'));
 assert(prior.includes('data-da77-theme="dark"')&&prior.includes('data-da77-theme="co"'));
-assert(html.includes('crm-adaptive-shell.css?v=6-dock-inline')&&html.includes('crm-adaptive-shell.js?v=5-dock-inline'));
+assert(html.includes('crm-adaptive-shell.css?v=7-universal-inner')&&html.includes('crm-adaptive-shell.js?v=6-universal-inner'));
 // Geometry contract: 14px horizontal inset, 81px pair of controls, 8px guard on each side.
 for(const viewport of [320,350,390,430,844]){
  const bar=viewport-28, titleMax=bar-178, dock=38*2+5, titleEnd=(bar+titleMax)/2;

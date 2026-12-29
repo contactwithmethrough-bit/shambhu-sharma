@@ -178,3 +178,10 @@ Date: 2026-12-25
 - Workspace root: clean title, no mobile logo/back button, existing notification retained; desktop back remains. Single actual global search input/results reparent into the floating pill, with viewport/keyboard positioning. Light/Dark/Co contrast tokens; other existing compact inner headings preserved.
 - Existing route/action animations retained; new header departure uses existing motion timing and reduced-motion guard. Extremely short screens and audit/account banners preserve scrolling access rather than clipping actions.
 - No SQL or API changes; authenticated mobile/desktop/theme/keyboard acceptance and staging deployment verification still pending.
+
+
+## 30 December 2026 — R6 universal inner chrome and adaptive Home clearance
+- Base: clean main 8de65af, owner tested R5 live. Approved corrections: all authenticated non-Home pages share clean left-aligned Workspace header; mobile Back hidden but native/browser history retained; desktop Back remains. Home remains the only expanded blue header.
+- Separate floating Search pill on the LEFT and original 56px Workspace circle on the RIGHT; explicit CSS order. Existing globalQuery and results reused; focus expands Search and hides Workspace; keyboard dismissal, Escape, close or route change restore dock. No API, RBAC, DB or SQL changes.
+- Home retains existing text/icon sizing, Needs attention heading uses existing Business overview 23px/17px short-viewport size and left alignment. Attention flexes into available vertical space; parent reserves dock height plus 18px clearance. Extremely constrained content scrolls above reserved dock, regular phones have no scroll range when content fits.
+- Actual authenticated device acceptance, keyboard/Android and Vercel verification pending.

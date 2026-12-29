@@ -2,10 +2,10 @@
 function daShellMobile(){return !r539DesktopActive&&matchMedia('(max-width:899px), (pointer:coarse)').matches;}
 function daShellSync(){
  const active=!!me&&!me.mustChangePassword&&daShellMobile(), home=active&&navCurrent?.key==='dashboard', workspace=active&&navCurrent?.key==='workspace-home';
- const desktopWorkspace=!!me&&!me.mustChangePassword&&r539DesktopActive&&navCurrent?.key==='workspace-home', floating=active||desktopWorkspace;
+ const desktopWorkspace=!!me&&!me.mustChangePassword&&r539DesktopActive&&navCurrent?.key!=='dashboard', floating=active||desktopWorkspace;
  const header=dockHeader, body=document.body;
  const searchLabel=dockSearchButton.querySelector('.r-label');
- if(active&&!home&&body.classList.contains('da-shell-home')){daShellDepart();if(workspace)daShellHeaderDepart();}
+ if(active&&!home&&body.classList.contains('da-shell-home')){daShellDepart();daShellHeaderDepart();}
  let pill=$('daShellPill');
  if(floating&&!pill){
    pill=el('div','','da-shell-pill');pill.id='daShellPill';header.append(pill);
@@ -13,6 +13,8 @@ function daShellSync(){
    pill.insertBefore($('globalSearch'),dockAccount);
  }
  if(!floating&&pill){
+   if(dockHeader.dataset.searchOpen==='true')dockSearch(false);
+   body.classList.remove('da-shell-search-expanded');
    header.querySelector('.r-bar').insertBefore($('globalSearch'),$('royalDock'));
    const query=$('globalQuery');if(query)query.placeholder='Search customer, developer, RM.';
    $('royalDock').insertBefore(dockSearchButton,$('dockNotifications'));
@@ -21,6 +23,7 @@ function daShellSync(){
  body.classList.toggle('da-shell-active',active);
  body.classList.toggle('da-shell-home',home);
  body.classList.toggle('da-shell-workspace',workspace);
+ body.classList.toggle('da-shell-inner',active&&!home);
  body.classList.toggle('da-shell-desktop-workspace',desktopWorkspace);
  if(floating){dockAccount.hidden=false;daShellDockMode(pill,home);}
  if(!active){
@@ -68,6 +71,12 @@ function daShellDepart(){
 function daShellDockMode(pill,home){
  const search=$('globalSearch'),query=$('globalQuery');
  if(!pill||!search||!query)return;
+ // Reassert DOM order, only if a legacy layout actually moved the elements.
+ if(search.parentElement!==pill||search.nextElementSibling!==dockAccount)pill.insertBefore(search,dockAccount);
+ if(pill.dataset.route!==navCurrent?.key){
+   if(dockHeader.dataset.searchOpen==='true')dockSearch(false);
+   pill.dataset.route=navCurrent?.key||'';
+ }
  dockSearchButton.hidden=true;
  const rail=$('daShellNavRail');
  if(home){
@@ -75,7 +84,7 @@ function daShellDockMode(pill,home){
    if(document.activeElement===query)query.blur();
    daShellHomeRail(pill);
  }else if(rail)rail.hidden=true;
- query.placeholder='Search';
+ if(!document.body.classList.contains('da-shell-search-expanded'))query.placeholder='Search';
 }
 function daShellHomeRail(pill){
  let rail=$('daShellNavRail');
@@ -114,11 +123,38 @@ function daShellHeaderDepart(){
  Object.assign(ghost.style,{top:rect.top+'px',left:rect.left+'px',width:rect.width+'px',height:rect.height+'px'});
  document.body.append(ghost);ghost.addEventListener('animationend',()=>ghost.remove(),{once:true});setTimeout(()=>ghost.remove(),400);
 }
-function daShellKeyboardInset(){
- const vv=window.visualViewport;
- const gap=vv?Math.max(0,document.documentElement.clientHeight-vv.height-vv.offsetTop):0;
- document.body.style.setProperty('--da-shell-keyboard',gap+'px');
+// One search field; focus expands its pill. Detect both Android resize-content and
+// resize-visual keyboard modes, and restore after native keyboard dismissal.
+let daShellIdleHeight=0,daShellKeyboardSeen=false;
+function daShellViewportHeight(){return window.visualViewport?.height||window.innerHeight;}
+function daShellSearchState(open){
+ const body=document.body,query=$('globalQuery'),pill=$('daShellPill');
+ const floating=!!pill?.contains(query)&&!body.classList.contains('da-shell-home');
+ if(open&&floating){
+   if(!body.classList.contains('da-shell-search-expanded')){
+     daShellIdleHeight=Math.max(daShellIdleHeight,daShellViewportHeight());
+     daShellKeyboardSeen=false;
+   }
+   body.classList.add('da-shell-search-expanded');query.placeholder='Search customer, developer, RM…';
+ }else{
+   body.classList.remove('da-shell-search-expanded');daShellKeyboardSeen=false;
+   if(floating){query.placeholder='Search';if(document.activeElement===query)query.blur();}
+ }
 }
+function daShellKeyboardInset(){
+ const vv=window.visualViewport,body=document.body;
+ const gap=vv?Math.max(0,document.documentElement.clientHeight-vv.height-vv.offsetTop):0;
+ body.style.setProperty('--da-shell-keyboard',gap+'px');
+ if(vv&&Math.abs(vv.scale-1)>.05)return;
+ const height=daShellViewportHeight();
+ if(!body.classList.contains('da-shell-search-expanded')){daShellIdleHeight=height;return;}
+ const loss=daShellIdleHeight-height;
+ if(loss>100||gap>100)daShellKeyboardSeen=true;
+ if(daShellKeyboardSeen&&loss<55&&gap<55){
+   daShellIdleHeight=height;dockSearch(false);
+ }
+}
+
 function daShellTitle(){
  if(!document.body.classList.contains('da-shell-active'))return;
  const target=$('daShellTitle');if(!target||target.hidden){
@@ -131,14 +167,25 @@ function daShellTitle(){
  if(target.textContent!==label)target.textContent=label;
  // Keep the semantic page heading accessible; visually suppress only the
  // exact same plain H1 that is already presented in the compact header.
- const mirror=heading?.tagName==='H1'&&label.length<=24&&heading.textContent.trim()===label&&!heading.querySelector('button,a,input,select')?heading:null;
+ const mirror=heading?.tagName==='H1'&&label.length<=48&&heading.textContent.trim()===label&&!heading.querySelector('button,a,input,select')?heading:null;
  document.querySelectorAll('[data-da-shell-title-copy]').forEach(n=>{if(n!==mirror)n.removeAttribute('data-da-shell-title-copy');});
  if(mirror&&!mirror.hasAttribute('data-da-shell-title-copy'))mirror.setAttribute('data-da-shell-title-copy','');
 
 }
 function daShellInstall(){
  const query=$('globalQuery');
- query.addEventListener('focus',()=>{if($('daShellPill')?.contains(query)&&!document.body.classList.contains('da-shell-home'))dockSearch(true);});
+ query.addEventListener('focus',()=>{if($('daShellPill')?.contains(query)&&!document.body.classList.contains('da-shell-home')&&dockHeader.dataset.searchOpen!=='true')dockSearch(true);});
+ query.addEventListener('keydown',event=>{if(event.key==='Escape'&&document.body.classList.contains('da-shell-search-expanded'))dockSearch(false);});
+ const search=$('globalSearch'),close=el('button','×','da-shell-search-close');
+ close.id='daShellSearchClose';close.type='button';close.setAttribute('aria-label','Close search');
+ close.addEventListener('click',()=>dockSearch(false));search.append(close);
+ // Mobile keyboard dismissal is handled by viewport/native events; avoid clearing
+ // a touched result on the blur that can precede its click.
+ search.addEventListener('focusout',()=>setTimeout(()=>{
+   if(r539DesktopActive&&document.body.classList.contains('da-shell-search-expanded')&&!search.contains(document.activeElement))dockSearch(false);
+ },0));
+ window.addEventListener('keyboardDidHide',()=>{if(document.body.classList.contains('da-shell-search-expanded'))dockSearch(false);});
+ daShellKeyboardInset();
  window.visualViewport?.addEventListener('resize',daShellKeyboardInset);
  window.visualViewport?.addEventListener('scroll',daShellKeyboardInset);
  window.addEventListener('resize',daShellKeyboardInset);
