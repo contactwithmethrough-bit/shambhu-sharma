@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(p,'utf8');
+const html=read('crm/index.html'),crm=read('crm/crm.js'),js=read('crm/crm-adaptive-shell.js'),css=read('crm/crm-adaptive-shell.css');
+assert(html.includes('crm-adaptive-shell.css?v=1')&&html.includes('crm-adaptive-shell.js?v=1'));
+assert(html.indexOf('src="./crm.js?')<html.indexOf('src="./crm-adaptive-shell.js?'));
+assert(crm.includes("daShellMobile()&&canOverview())return daShellHomeDashboard()"));
+assert(crm.includes("if(typeof daShellSync==='function')daShellSync()"));
+assert(js.includes("navCurrent?.key==='dashboard'")&&!js.includes("addEventListener('scroll'"));
+assert(js.includes('pill.append(dockSearchButton,dockAccount)')&&js.includes("insertBefore(dockSearchButton,$('dockNotifications'))"));
+assert(js.includes('readOverviewProjects(preview.signal)')&&js.includes("campaigns('summary',{},preview.signal)")&&js.includes('periodTotals(data.rows)'));
+assert(js.includes("if(!data.complete)")&&js.includes("Totals unavailable"));
+assert(js.includes("if(privileged()&&editable()&&!ctx)")&&js.includes("if(!privileged()||!editable()||accountView)"));
+assert(js.includes("openPaymentOverview('record')")&&js.includes('r11ProjectChooser(p,')&&js.includes('r8ReviewMenu'));
+assert(css.includes('da-home-lower')&&css.includes('overflow:auto!important')&&css.includes('prefers-reduced-motion'));
+assert(css.includes('data-da77-theme="dark"')&&css.includes('data-da77-theme="co"'));
+assert(!js.includes('fetch(')&&!js.includes('localStorage'));
+console.log('ADAPTIVE MOBILE SHELL: 13 structure and integration checks passed.');
