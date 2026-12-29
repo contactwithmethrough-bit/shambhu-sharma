@@ -3134,6 +3134,7 @@
         const hd = el('div', '', 'cp-card-head');
         hd.append(r530ServiceTitle(s.instance_label || s.short_code), svcStateBadge(s));
         card.append(hd);
+        if(host.openServiceProject&&window.r9CanOpen?.())card.append(btn('Open Service Project',()=>host.openServiceProject(s.id),'r4c3-btn'));
         if(!r.isDev)card.append(
           r530Metrics([['Service Amount',dsc.origLabel],['Agreed',fmtINR(s.agreed_amount)]]),
           el('div', `Discount: ${dsc.discLabel}`, 'cp-row')
@@ -3257,7 +3258,7 @@
     copy.append(el('strong',title),el('small',sub));
     box.append(r530Icon(icon),copy); return box;
   }
-  function mountUnifiedAssignments(container, project, assignees = [], onDone = null, preloadedWs = null) {
+  function mountUnifiedAssignments(container, project, assignees = [], onDone = null, preloadedWs = null, serviceId = null) {
     if (!host || !container || !project?.customer?.id) return;
     const r = roleInfo(host.getUser());
     if (!r.isAdmin && !r.isRM && !r.isDev) return;
@@ -3265,7 +3266,7 @@
     const refresh = (forceFetch = true) => (forceFetch || !preloadedWs ? readWorkspace(project.customer.id, true) : Promise.resolve(preloadedWs))
       .then(ws => {
         if (!container.isConnected) return;
-        const services = Array.isArray(ws?.services) ? ws.services : [];
+        const services = (Array.isArray(ws?.services) ? ws.services : []).filter(s=>!serviceId||s.id===serviceId);
         container.replaceChildren();
 
         // 11.1 & 11.2 Clickable grouped existing assignment cards
@@ -3362,6 +3363,7 @@
           // RM Golden Card
           const rmCard = el('section', '', 'r5-assign-card tone-gold');
           rmCard.append(el('h4', 'Relationship Manager'));
+          if(serviceId)rmCard.append(el('small','RM assignment is shared across this customer’s services.','r4c3-sub'));
           const rmSel = makeSelect([['', 'Unassigned'], ...assignees.filter(a => a.role === 'RM').map(a => [a.id, a.name])], ws.common_rm?.rm_user_id || '');
           rmCard.append(fieldWrap('Select RM', rmSel));
           form.append(rmCard);roleNodes.RM.push(rmCard);
@@ -3457,7 +3459,7 @@
             try {
               await r5Call('assignments_save', {
                 customer_id: project.customer.id,
-                rm_user_id: rmSel.value || null,
+                ...((rmSel.value||'')!==(ws.common_rm?.rm_user_id||'')?{rm_user_id:rmSel.value||null}:{}),
                 reason: reasonInp.value.trim() || 'Service-wise assignments updated',
                 assignments: rowCtrls.filter(x => x.service.state !== 'CLOSED').map(x => ({
                   r4_service_id: x.service.id,
@@ -3485,7 +3487,7 @@
           mountWorkspaceDeck(existingWrap,[...roleEntries(),{id:'summary',title:'Assignment Summary',sub:assigned+' assigned · '+(active.length-assigned)+' remaining',tone:'slate',iconKey:'clipboard-list',nodes:[sb]}],{focus:true});
         }
 
-        const hist = ws.assignment_history || [];
+        const hist = (ws.assignment_history || []).filter(h=>!serviceId||h.r4_service_id===serviceId);
         if (hist.length) {
           const det = document.createElement('details'); det.className = 'r5-svc-item';
           det.append(el('summary', `Assignment History (${hist.length})`, 'r5-svc-sum'));
@@ -3795,7 +3797,7 @@
   }
 
   // Sections 16 — Restore & Extend Green Project Tracking + Purple Developer Notes / Golden RM Notes
-  function mountR5TrackingAndNotes(trackingHost, project, ws, onDone) {
+  function mountR5TrackingAndNotes(trackingHost, project, ws, onDone, notesOnly=false) {
     if (!trackingHost || !ws) return;
     const r = roleInfo(host.getUser());
     const services = Array.isArray(ws.services) ? ws.services : [];
@@ -3850,8 +3852,8 @@
 
     const openAddNoteModal = (channelHint) => {
       const form = trackDirty(document.createElement('form')); form.className = 'r4u-form';
-      const activeSvcs = services.filter(s => s.state !== 'CLOSED' && (r.isAdmin || r.isRM || s.assigned_dev?.assignee_id === host.getUser()?.id));
-      const svcSel = makeSelect([...(r.isAdmin || r.isRM ? [['', 'General — Customer']] : []), ...activeSvcs.map(s => [s.id, s.instance_label])], activeSvcs[0]?.id || '');
+      const activeSvcs = services.filter(s => s.state !== 'CLOSED' && (r.isSuperEdit || r.isRM || s.assigned_dev?.assignee_id === host.getUser()?.id));
+      const svcSel = makeSelect([...(!ws.serviceProjectId && (r.isSuperEdit || r.isRM) && channelHint==='RM' ? [['', 'General — Customer']] : []), ...activeSvcs.map(s => [s.id, s.instance_label])], activeSvcs[0]?.id || '');
       const txtInp = document.createElement('textarea'); txtInp.rows = 3; txtInp.required = true; txtInp.maxLength = 3000; txtInp.placeholder = 'Write note…';
       const attachPicker = createProofInput(ws.customer_id, 'Optional Screenshot / File Attachment');
       const sb = btn('Save Note', () => {}, 'r4c3-btn primary'); sb.type = 'submit';
@@ -3905,7 +3907,8 @@
       }
       box.append(content);
       const ctr = el('div', '', 'r4c3-actions wallet-ws-note-actions');
-      const canAddThis = !r.isAudit && (r.isSuperEdit || (channel === 'RM' && r.isRM));
+      const hasAssigned=services.some(s=>s.state!=='CLOSED'&&(r.isSuperEdit||s.assigned_dev?.assignee_id===host.getUser()?.id));
+      const canAddThis = !r.isAudit && (channel==='RM'?(r.isSuperEdit||r.isRM)&&(!ws.serviceProjectId||services.some(s=>s.state!=='CLOSED')):(r.isSuperEdit||r.isDev)&&hasAssigned);
       if (canAddThis) ctr.append(r530Action(btn('Add Note', () => openAddNoteModal(channel), 'r4c3-btn primary'),'plus'));
       ctr.append(r530Action(btn(`History (${list.length})`, () => openAllNotesModal(ws, project, channel, onDone), 'r4c3-btn'),'history'));
       box.append(ctr,r530Action(btn(`All Notes History (${notes.length})`, () => openAllNotesModal(ws, project, 'ALL', onDone), 'r4c3-btn wallet-ws-all-notes'),'history'));
@@ -3933,9 +3936,10 @@
     mountWorkspaceDeck(trackingHost,[
       {id:'developer',title:'Developer Notes',sub:noteSub(devNotes),tone:'partialPromise',iconKey:'notebook-pen',nodes:[devBox]},
       {id:'rm',title:'RM Notes',sub:noteSub(rmNotes),tone:'gold',iconKey:'notebook-pen',nodes:[rmBox]},
-      {id:'tracking',title:'Project Tracking',sub:services.length+' services',tone:'slate',iconKey:'activity',nodes:[origTrack||trackCard]}
+      ...(!notesOnly?[{id:'tracking',title:'Project Tracking',sub:services.length+' services',tone:'slate',iconKey:'activity',nodes:[origTrack||trackCard]}]:[])
     ],{focus:true});
     noteOuter.classList.add('wallet-ws-legacy-hidden');
+    if(notesOnly){trackCard.remove();origTrack?.remove();}
   }
 
   function openAllNotesModal(ws, project, initialFilter = 'ALL', onDone = null) {
@@ -3979,7 +3983,9 @@
           el('p', n.note_text),
           el('small', `${fmtStamp(n.updated_at || n.created_at)} · Version ${n.version}`, 'r4c3-sub')
         );
-        if (!r.isAudit && (r.isSuperEdit || (r.isRM && n.note_channel === 'RM' && n.author_id === meId))) {
+        const noteService=(ws.services||[]).find(s=>s.id===n.r4_service_id);
+        const serviceOpen=!n.r4_service_id||noteService&&noteService.state!=='CLOSED';
+        if (!r.isAudit && serviceOpen && (r.isSuperEdit || (n.author_id===meId&&((r.isRM&&n.note_channel==='RM')||(r.isDev&&n.note_channel==='DEVELOPER'&&noteService?.assigned_dev?.assignee_id===meId))))) {
           card.append(btn('Edit Note', async () => {
             const nxt = window.prompt('Edit note text:', n.note_text);
             if (!nxt || !nxt.trim() || nxt.trim() === n.note_text) return;
@@ -4040,8 +4046,8 @@
               badge(`Live Gate: ${s.full_first_paid || s.first_live_approved ? 'OPEN' : 'LOCKED'}`, s.full_first_paid || s.first_live_approved ? 'green' : 'red')
             );
             card.append(flags);
-            if (s.project_id && host.openProjectById) {
-              card.append(btn('Open Service Workspace', () => host.openProjectById(s.project_id), 'r4c3-btn primary'));
+            if (s.project_id && host.openServiceProject && (s.id||s.r4_service_id)) {
+              card.append(btn('Open Service Workspace', () => host.openServiceProject(s.id||s.r4_service_id), 'r4c3-btn primary'));
             }
             grid.append(card);
           }
@@ -4098,7 +4104,7 @@
   let r5MountSeq = 0;
 
   // Complete R5.1 Customer Workspace Orchestrator inside drawDetail
-  function mountR5CustomerWorkspace({ root, p, registry, servicesHost, teamHost, workHost, trackingHost, paymentHost, overviewHost, earlyWorkspace = null, refreshProject }) {
+  function mountR5CustomerWorkspace({ root, p, registry, servicesHost, teamHost, workHost, trackingHost, paymentHost, overviewHost, earlyWorkspace = null, detailScope=null, serviceProject=null, refreshProject }) {
     if (!host || !p?.customer?.id) return;
     const r = roleInfo(host.getUser());
     if (!r.isAdmin && !r.isRM && !r.isDev) return;
@@ -4128,7 +4134,9 @@
         try { await fn(); }
         catch (panelErr) { showPanelError(target, label, panelErr, () => loadAll(true)); }
       };
-      safeMount(overviewHost, 'Overview', () => mountR5Overview(overviewHost, p, ws, refreshProject));
+      if(!detailScope&&!serviceProject)safeMount(overviewHost, 'Overview', () => mountR5Overview(overviewHost, p, ws, refreshProject));
+      const scoped=serviceProject?{...ws,serviceProjectId:serviceProject.id,services:(ws.services||[]).filter(s=>s.id===serviceProject.id),notes:(ws.notes||[]).filter(n=>n.r4_service_id===serviceProject.id)}:ws;
+      if(serviceProject&&!scoped.services.length)throw Error('Selected service is no longer accessible.');
       if (ledgerEl && paymentHost?.isConnected && ledgerEl.parentElement !== paymentHost) {
         paymentHost.replaceChildren(ledgerEl);
       }
@@ -4140,9 +4148,11 @@
       safeMount(servicesHost, 'Services', () => {
         if (registry?.catalog) mountR5Services(servicesHost, p, registry.catalog, ws, refreshProject);
       });
-      await safeMount(assignTarget, 'Assignments', () => mountUnifiedAssignments(assignTarget, p, registry?.assignees || [], refreshProject, ws));
-      safeMount(workHost, 'Work progress', () => mountR5WorkProgress(workHost, p, ws, refreshProject));
-      safeMount(trackingHost, 'Tracking & notes', () => mountR5TrackingAndNotes(trackingHost, p, ws, refreshProject));
+      if(detailScope!=='customer'){
+        await safeMount(assignTarget, 'Assignments', () => mountUnifiedAssignments(assignTarget, p, registry?.assignees || [], refreshProject, ws,serviceProject?.id));
+        safeMount(workHost, 'Work progress', () => mountR5WorkProgress(workHost, p, scoped, refreshProject));
+      }
+      safeMount(trackingHost, 'Tracking & notes', () => mountR5TrackingAndNotes(trackingHost, p, scoped, refreshProject,detailScope==='customer'));
     }).catch(err => {
       if (isStale()) return;
       if (overviewHost?.isConnected && err?.message && !String(err.message).includes('Access denied')) {

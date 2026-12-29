@@ -39,6 +39,13 @@ await check('PRIMARY_DEV','project_progress','save',stage,200);
 await check('RM','project_progress','save',stage,403);
 await check('RM','r5','creative_approve',{},403);
 await check('PRIMARY_DEV','r5','note_add',{customer_id:id,note_channel:'RM',note_text:'note'},403);
+for(const role of ['PRIMARY_DEV','MAJOR_DEV']){
+ await check(role,'r5','note_add',{customer_id:id,r4_service_id:id,note_channel:'DEVELOPER',note_text:'note'},200);
+ await check(role,'r5','note_add',{customer_id:id,note_channel:'DEVELOPER',note_text:'note'},403);
+ await check(role,'r5','note_edit',{note_id:id,note_text:'updated'},200);
+}
+await check('ADMIN','r5','note_edit',{note_id:id,note_text:'updated'},403);
+await check('CUSTOMER','r5','note_edit',{note_id:id,note_text:'updated'},403);
 await check('MAJOR_DEV','r5','major_work_save',design,403);
 await check('MAJOR_DEV','r5','major_work_save',{r4_service_id:id,work_stage:'Development'},200);
 await check('RM','r5','note_add',{customer_id:id,note_channel:'RM',note_text:'note'},200);
@@ -49,4 +56,4 @@ const sql=fs.readFileSync('supabase/migrations/20261229020000_role_permission_se
 assert.ok(sql.includes("mode='DEV' AND x.service_state='ACTIVE'"));
 assert.ok(sql.includes('MANAGEMENT APPROVAL ONLY'));
 assert.ok(sql.includes('REVOKE ALL ON FUNCTION public.da_crm_r5_operations_role_split_impl'));
-console.log('PASS: 32 mocked direct role/action checks and SQL boundary assertions (not a live database test).');
+console.log('PASS: 40 mocked direct role/action checks and SQL boundary assertions (not a live database test).');

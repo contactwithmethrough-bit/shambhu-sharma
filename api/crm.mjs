@@ -365,7 +365,7 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
    if(b.action==='r5'){
     if(['primary_work_save','creative_save','creative_edit','creative_delete','campaign_cycle_select'].includes(b.op)&&!actualDev&&!superEdit)return reply(403,{error:'Developer execution only'});
     if(b.op==='creative_approve'&&!managementRole)return reply(403,{error:'Company approval requires management'});
-    if(['note_add','note_edit'].includes(b.op)&&!superEdit&&(!actualRM||(b.op==='note_add'&&b.data?.note_channel!=='RM')))return reply(403,{error:'Tracking notes are editable only by RM'});
+    if(['note_add','note_edit'].includes(b.op)&&!superEdit&&(!(actualRM||actualDev)||(b.op==='note_add'&&(b.data?.note_channel!==(actualRM?'RM':'DEVELOPER')||(actualDev&&!b.data?.r4_service_id)))))return reply(403,{error:'Only assigned staff may edit their own note channel'});
     if(b.op==='major_work_save'){
      const approvalOnly=!!b.data&&Object.keys(b.data).every(k=>['r4_service_id','design_approval','idempotency_key'].includes(k))&&['APPROVED','CHANGES_REQUIRED','PENDING'].includes(b.data.design_approval);
      if(!superEdit&&(managementRole?!approvalOnly:!majorDev||Object.hasOwn(b.data||{},'design_approval')))return reply(403,{error:'Developer stages and management design approval must be saved separately'});
