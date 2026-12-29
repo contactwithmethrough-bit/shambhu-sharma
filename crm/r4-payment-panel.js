@@ -3530,7 +3530,7 @@
     return null;
   }
 
-  function mountR5WorkProgress(workHost, project, ws, onDone) {
+  function mountR5WorkProgress(workHost, project, ws, onDone, sectionMode=null) {
     if (!workHost) return;
     restoreWorkspaceDeck(workHost);
     for(const p of workHost.querySelectorAll(':scope > [data-sw-progress-type]'))p.classList.remove('wallet-ws-legacy-hidden');
@@ -3545,8 +3545,8 @@
     }
 
     const r = roleInfo(host.getUser());
-    const canWriteService = s => s.state !== 'CLOSED' && !r.isAudit && (r.isSuperEdit || (r.isDev && s.assigned_dev?.assignee_id === host.getUser()?.id));
-    const canApproveCreativeOrDesign = s => s.state !== 'CLOSED' && !r.isAudit && r.isAdmin;
+    const canWriteService = s => sectionMode!=='quality'&&sectionMode!=='campaign'&&s.state !== 'CLOSED' && !r.isAudit && (r.isSuperEdit || (r.isDev && s.assigned_dev?.assignee_id === host.getUser()?.id));
+    const canApproveCreativeOrDesign = s => (!sectionMode||sectionMode==='quality')&&s.state !== 'CLOSED' && !r.isAudit && r.isAdmin;
 
     // 14.1 Authoritative Project Summary Card (uses actual campaign + primary_progress + r4 state; zero fabricated defaults)
     const primList = svcs.filter(s => s.category === 'PRIMARY');
@@ -3557,7 +3557,7 @@
       el('h3', `Project Summary · ${textOrDash(ws.project_code || project?.short_code)}`),
       r530Metrics([['Primary',primList.length],['Live',liveCnt],['In Progress',Math.max(0,primList.length-liveCnt)],['Major',svcs.length-primList.length]])
     );
-    workHost.prepend(sumCard);
+    if(!sectionMode)workHost.prepend(sumCard);
     const workEntries=[{id:'summary',title:'Project Summary',sub:liveCnt+' live · '+Math.max(0,primList.length-liveCnt)+' in progress',tone:'slate',iconKey:'activity',nodes:[sumCard]}];
     const usedGroups=new Set();
     const legacyGroups=[...workHost.querySelectorAll('.d-group')];
@@ -3595,22 +3595,22 @@
       ext.append(sum);
 
       const body = el('div', '', 'r5-svc-body');
-      if(window.r9CanOpen?.())body.append(btn('Work Progress & History',()=>window.runRead(()=>window.r9Quick(s.id)),'r4c3-btn'));
-      if(window.r8CanOpen?.())body.append(btn('Quality Review & Customer Approval',()=>window.runRead(()=>window.r8List({id:s.id,label:s.instance_label,customer:project?.customer?.display_name,state:s.state,stage:s.primary_work_stage||s.major_work?.work_stage},'all')),'r4c3-btn'));
+      if((!sectionMode||sectionMode==='work')&&window.r9CanOpen?.())body.append(btn(sectionMode?'View / Update Stage':'Work Progress & History',()=>window.runRead(()=>window.r9Quick(s.id,!!sectionMode)),'r4c3-btn'));
+      if(!sectionMode&&window.r8CanOpen?.())body.append(btn('Quality Review & Customer Approval',()=>window.runRead(()=>window.r8List({id:s.id,label:s.instance_label,customer:project?.customer?.display_name,state:s.state,stage:s.primary_work_stage||s.major_work?.work_stage},'all')),'r4c3-btn'));
       if (s.state === 'CLOSED') {
         body.append(el('div', `Service Permanently Closed (${textOrDash(s.closure_reason)}). Active work updates stopped.`, 'r4c3-note err'));
       }
 
-      if (s.category === 'PRIMARY') {
+      if (s.category === 'PRIMARY'&&(!sectionMode||['work','campaign'].includes(sectionMode))) {
         const cyc = s.active_cycle;
         const camps = s.campaign_metrics || [];
         const infoRow = el('div', '', 'r5-cycle-row');
         infoRow.append(
           r530Metrics([['Status',statusLabel],['First Live',liveStart?fmtDate(liveStart):'Not Started'],['Handover',cyc?.cycle_mode==='FRESH_START'?'Fresh Campaign Start':'Continue Existing Campaign'],['Running Days',liveStart?(cyc?.running_days??calcDaysFrom(liveStart)):0]])
         );
-        body.append(infoRow);
+        if(sectionMode!=='campaign')body.append(infoRow);
 
-        if (camps.length) {
+        if ((!sectionMode||sectionMode==='campaign')&&camps.length) {
           const mcCard = el('div', '', 'r4c3-note');
           mcCard.append(el('h4', 'Campaign Information & Performance'));
           for (const mc of camps) {
@@ -3689,10 +3689,10 @@
         for (const h of s.creative_history) ch.append(el('div', `${h.action} · ${h.actor_name} · ${fmtStamp(h.created_at)}`, 'r4c3-sub'));
         crBox.append(ch);
       }
-      body.append(crBox);
+      if(!sectionMode||['creative','quality'].includes(sectionMode))body.append(crBox);
 
       // 15. Major Project Workflow (Website exact 5 stages + Design Approval ONLY + View Design + Open Website + Timeline)
-      if (s.category === 'MAJOR') {
+      if (s.category === 'MAJOR'&&(!sectionMode||['work','quality'].includes(sectionMode))) {
         const mw = s.major_work || {};
         const isWeb = /website/i.test(s.instance_label || '');
         const majBox = el('div', '', 'r5-major-box r4u-form');
@@ -3772,7 +3772,7 @@
         body.append(majBox);
       }
 
-      if ((s.work_history || []).length) {
+      if ((!sectionMode||sectionMode==='work')&&(s.work_history || []).length) {
         const wh = document.createElement('details');
         wh.append(el('summary', `Work Progress History (${s.work_history.length})`));
         for (const h of s.work_history) wh.append(el('div', `${h.action.replaceAll('_', ' ')} · ${h.actor_name} (${h.actor_role}) · ${fmtStamp(h.occurred_at)} · ${textOrDash(h.reason)}`, 'r4c3-sub'));
@@ -3781,13 +3781,18 @@
 
       ext.append(body);
       const origCard = findOriginalGroupCard(s);
-      if (origCard&&!usedGroups.has(origCard)) {
+      if(sectionMode){
+        ext.open=true;
+        if(origCard&&!usedGroups.has(origCard)){workHost.append(origCard);origCard.append(ext);usedGroups.add(origCard);if(origCard.tagName==='DETAILS')origCard.open=true;}
+        else workHost.append(ext);
+      }else if (origCard&&!usedGroups.has(origCard)) {
         origCard.append(ext);usedGroups.add(origCard);
         if(origCard.tagName==='DETAILS')origCard.open=true;
       } else workHost.append(ext);
       workEntries.push({id:s.id,title:s.instance_label||s.short_code,sub:(s.assigned_dev?.name||'Unassigned')+' · '+statusLabel,tone:workspaceServiceTone(s),icon:workspaceServiceIcon(s),nodes:[origCard&&origCard.contains(ext)?origCard:ext]});
     }
-    mountWorkspaceDeck(workHost,workEntries,{focus:true});
+    if(!sectionMode)mountWorkspaceDeck(workHost,workEntries,{focus:true});
+    else for(const node of workHost.querySelectorAll(':scope > [data-sw-progress-type]'))node.remove();
     for(const group of legacyGroups){
       if(usedGroups.has(group))continue;
       const title=group.querySelector('summary,h3,h4')?.textContent||'';
@@ -3853,7 +3858,7 @@
     const openAddNoteModal = (channelHint) => {
       const form = trackDirty(document.createElement('form')); form.className = 'r4u-form';
       const activeSvcs = services.filter(s => s.state !== 'CLOSED' && (r.isSuperEdit || r.isRM || s.assigned_dev?.assignee_id === host.getUser()?.id));
-      const svcSel = makeSelect([...(!ws.serviceProjectId && (r.isSuperEdit || r.isRM) && channelHint==='RM' ? [['', 'General — Customer']] : []), ...activeSvcs.map(s => [s.id, s.instance_label])], activeSvcs[0]?.id || '');
+      const svcSel = makeSelect([...((r.isSuperEdit || r.isRM) && channelHint==='RM' ? [['', 'General — Customer']] : []), ...activeSvcs.map(s => [s.id, s.instance_label])], activeSvcs[0]?.id || '');
       const txtInp = document.createElement('textarea'); txtInp.rows = 3; txtInp.required = true; txtInp.maxLength = 3000; txtInp.placeholder = 'Write note…';
       const attachPicker = createProofInput(ws.customer_id, 'Optional Screenshot / File Attachment');
       const sb = btn('Save Note', () => {}, 'r4c3-btn primary'); sb.type = 'submit';
@@ -3933,12 +3938,12 @@
     trackingHost.append(noteOuter);
     const [devBox,rmBox]=[...splitGrid.children];
     const noteSub=list=>list.length+' notes'+(list[0]?' · '+fmtDate(list[0].updated_at||list[0].created_at):'');
-    mountWorkspaceDeck(trackingHost,[
+    if(!ws.serviceProjectId)mountWorkspaceDeck(trackingHost,[
       {id:'developer',title:'Developer Notes',sub:noteSub(devNotes),tone:'partialPromise',iconKey:'notebook-pen',nodes:[devBox]},
       {id:'rm',title:'RM Notes',sub:noteSub(rmNotes),tone:'gold',iconKey:'notebook-pen',nodes:[rmBox]},
       ...(!notesOnly?[{id:'tracking',title:'Project Tracking',sub:services.length+' services',tone:'slate',iconKey:'activity',nodes:[origTrack||trackCard]}]:[])
     ],{focus:true});
-    noteOuter.classList.add('wallet-ws-legacy-hidden');
+    if(!ws.serviceProjectId)noteOuter.classList.add('wallet-ws-legacy-hidden');
     if(notesOnly){trackCard.remove();origTrack?.remove();}
   }
 
@@ -4104,7 +4109,7 @@
   let r5MountSeq = 0;
 
   // Complete R5.1 Customer Workspace Orchestrator inside drawDetail
-  function mountR5CustomerWorkspace({ root, p, registry, servicesHost, teamHost, workHost, trackingHost, paymentHost, overviewHost, earlyWorkspace = null, detailScope=null, serviceProject=null, refreshProject }) {
+  function mountR5CustomerWorkspace({ root, p, registry, servicesHost, teamHost, workHost, trackingHost, paymentHost, overviewHost, earlyWorkspace = null, detailScope=null, serviceProject=null, sectionMode=null, refreshProject }) {
     if (!host || !p?.customer?.id) return;
     const r = roleInfo(host.getUser());
     if (!r.isAdmin && !r.isRM && !r.isDev) return;
@@ -4135,7 +4140,7 @@
         catch (panelErr) { showPanelError(target, label, panelErr, () => loadAll(true)); }
       };
       if(!detailScope&&!serviceProject)safeMount(overviewHost, 'Overview', () => mountR5Overview(overviewHost, p, ws, refreshProject));
-      const scoped=serviceProject?{...ws,serviceProjectId:serviceProject.id,services:(ws.services||[]).filter(s=>s.id===serviceProject.id),notes:(ws.notes||[]).filter(n=>n.r4_service_id===serviceProject.id)}:ws;
+      const scoped=serviceProject?{...ws,serviceProjectId:serviceProject.id,services:(ws.services||[]).filter(s=>s.id===serviceProject.id),notes:(ws.notes||[]).filter(n=>n.r4_service_id===serviceProject.id||!n.r4_service_id)}:ws;
       if(serviceProject&&!scoped.services.length)throw Error('Selected service is no longer accessible.');
       if (ledgerEl && paymentHost?.isConnected && ledgerEl.parentElement !== paymentHost) {
         paymentHost.replaceChildren(ledgerEl);
@@ -4150,7 +4155,7 @@
       });
       if(detailScope!=='customer'){
         await safeMount(assignTarget, 'Assignments', () => mountUnifiedAssignments(assignTarget, p, registry?.assignees || [], refreshProject, ws,serviceProject?.id));
-        safeMount(workHost, 'Work progress', () => mountR5WorkProgress(workHost, p, scoped, refreshProject));
+        safeMount(workHost, 'Work progress', () => mountR5WorkProgress(workHost, p, scoped, refreshProject,sectionMode));
       }
       safeMount(trackingHost, 'Tracking & notes', () => mountR5TrackingAndNotes(trackingHost, p, scoped, refreshProject,detailScope==='customer'));
     }).catch(err => {
