@@ -349,3 +349,13 @@ html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-activ
 html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home:has(main > :is(#auditModeBar,#accountViewBar):not([hidden])) :is(#dashboard,#dashboardBody,.da-home-v1):has(.da-home-overview){height:100%!important;min-height:0!important;}
 html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home:has(main > :is(#auditModeBar,#accountViewBar):not([hidden])) .da-home-v1:has(.da-home-overview){overflow-y:auto!important;overflow-x:hidden!important;}
 @media(prefers-reduced-motion:reduce){html:root body.da1572.da1573.workspace-active:is(.da-shell-inner,.da-shell-desktop-workspace):is(.da-shell-active,.da-shell-desktop-workspace,#daShellSpecificity) header#daShellHeader #daShellPill#daShellPill,html:root body.da1572.da1573.workspace-active:is(.da-shell-inner,.da-shell-desktop-workspace):is(.da-shell-active,.da-shell-desktop-workspace,#daShellSpecificity) header#daShellHeader #daShellPill#daShellPill #dockAccount,html:root body.da1572.da1573.workspace-active:is(.da-shell-inner,.da-shell-desktop-workspace):is(.da-shell-active,.da-shell-desktop-workspace,#daShellSpecificity) header#daShellHeader #daShellPill#daShellPill #globalSearch:not([hidden]){transition:none!important}}
+
+/* R7 approved 12px blue attention strip; heading remains accessible. */
+html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home .da-home-attention-card>h2{
+ display:block!important;box-sizing:border-box!important;
+ height:12px!important;min-height:12px!important;max-height:12px!important;flex:0 0 12px!important;
+ padding:0!important;margin:0!important;border:0!important;
+ background:var(--da-shell-blue)!important;background-image:var(--da-shell-blue)!important;
+ color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;
+ text-indent:-9999px!important;white-space:nowrap!important;overflow:hidden!important;
+}

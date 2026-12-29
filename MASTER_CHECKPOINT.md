@@ -185,3 +185,9 @@ Date: 2026-12-25
 - Separate floating Search pill on the LEFT and original 56px Workspace circle on the RIGHT; explicit CSS order. Existing globalQuery and results reused; focus expands Search and hides Workspace; keyboard dismissal, Escape, close or route change restore dock. No API, RBAC, DB or SQL changes.
 - Home retains existing text/icon sizing, Needs attention heading uses existing Business overview 23px/17px short-viewport size and left alignment. Attention flexes into available vertical space; parent reserves dock height plus 18px clearance. Extremely constrained content scrolls above reserved dock, regular phones have no scroll range when content fits.
 - Actual authenticated device acceptance, keyboard/Android and Vercel verification pending.
+
+
+## 30 December 2026 — R7 Home attention strip
+- Base: 2d7f3c2, R6 actual commit clean. Owner live screenshot rejected the oversized Needs attention label and explicitly approved only a slim blue strip without visible text.
+- Mobile Home attention card heading only becomes 12 CSS px of original blue gradient; semantic heading text remains for accessibility but is not visible. R6 flexible rows, 18px dock reserve, typography of all actual visible content, other pages, search, role permissions, animation and theme behavior unchanged.
+- CSS-only runtime patch with cache tag and regression checks. No database/API/SQL changes. Physical device acceptance and Vercel verification pending.

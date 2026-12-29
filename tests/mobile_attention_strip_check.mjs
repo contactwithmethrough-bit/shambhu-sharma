@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const css=readFileSync('crm/crm-adaptive-shell.css','utf8'),js=readFileSync('crm/crm-adaptive-shell.js','utf8'),html=readFileSync('crm/index.html','utf8');
+const marker="/* R7 approved 12px blue attention strip; heading remains accessible. */",i=css.indexOf(marker);assert(i>0);
+const patch=css.slice(i),scope="html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home .da-home-attention-card>h2";
+assert(patch.includes(scope+'{'));
+assert.equal((patch.match(/\{/g)||[]).length,1,'Only the Home attention heading is affected');
+assert(patch.includes('height:12px!important;min-height:12px!important;max-height:12px!important;flex:0 0 12px!important;'));
+assert(patch.includes('background:var(--da-shell-blue)!important;background-image:var(--da-shell-blue)!important;'));
+assert(patch.includes('color:transparent!important')&&patch.includes('text-indent:-9999px!important')&&patch.includes('overflow:hidden!important'));
+assert(!patch.includes('display:none')&&!patch.includes('visibility:hidden'),'Semantic heading remains accessible');
+assert(js.includes("attention.append(el('h2','Needs attention'),list)"));
+assert(css.slice(0,i).includes('calc(var(--da-shell-dock-bottom) + 56px + 18px)'));
+assert(!/font-size|animation|transition|#daShellPill|#globalSearch|\.da-home-action\{/.test(patch),'No unrelated style changes');
+assert(html.includes('crm-adaptive-shell.css?v=8-attention-strip'));
+console.log('PASS: exact 12px original-gradient strip, visually hidden but accessible heading, only Home attention heading affected, R6 dock clearance and cache preserved.');
