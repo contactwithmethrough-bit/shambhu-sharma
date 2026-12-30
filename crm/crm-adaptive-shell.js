@@ -22,11 +22,11 @@ function daShellSync(){
    $('royalDock').insertBefore(dockSearchButton,$('dockNotifications'));
    $('royalDock').append(dockAccount);pill.remove();
  }
- const wasActive=body.classList.contains('da-shell-active');
+ const wasActive=body.classList.contains('da-shell-active'),wasHome=body.classList.contains('da-shell-home');
  body.classList.toggle('da-shell-active',active);
- if(wasActive!==active){
+ if(wasActive!==active||wasHome!==home){
    const theme=document.documentElement?.dataset?.da77Theme;
-   const color=active?'#141b40':theme==='co'?'#0f1d42':theme==='dark'?'#000000':'#fafafa';
+   const color=home?'#141b40':active?(theme==='dark'||theme==='co'?'#171b23':'#f5f5f3'):theme==='co'?'#0f1d42':theme==='dark'?'#000000':'#fafafa';
    document.querySelectorAll?.('meta[name="theme-color"]').forEach(m=>m.setAttribute('content',color));
  }
  body.classList.toggle('da-shell-home',home);

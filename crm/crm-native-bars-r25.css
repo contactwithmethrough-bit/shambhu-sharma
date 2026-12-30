@@ -1,0 +1,5 @@
+/* First native WebView paint matches the unchanged DA Construct splash. */
+html[data-da-r25-boot="true"]{background:#141b40!important;color-scheme:light!important}
+html[data-da-r25-boot="true"]::before{
+ content:"";position:fixed;inset:0;background:#141b40;z-index:2147483645;pointer-events:none;
+}
