@@ -2,7 +2,7 @@
 #daShellTitle,#daShellIntro{display:none}
 html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity){
  --da-shell-bg:#f5f5f3;--da-shell-surface:#fff;--da-shell-ink:#171a1b;--da-shell-muted:#555a59;--da-shell-line:#e3e6e5;
- --da-shell-blue:var(--da-net-bg);
+ --da-shell-blue:var(--da-net-bg);--da-system-bar-navy:#141b40;
  --da-home-header-height:calc(174px + env(safe-area-inset-top,0px));--da-home-edge-height:28px;
  --da-inner-header-height:calc(64px + env(safe-area-inset-top,0px));--da-route-duration:480ms;
  --da-shell-dock-bottom:calc(14px + env(safe-area-inset-bottom,0px));
@@ -481,7 +481,7 @@ html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-activ
 }
 /* Native edge-to-edge safe inset if the WebView exposes it. Real system icons are set by Android. */
 html:root[data-da1583-native="true"] body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-inner>header#daShellHeader.da1571-royal::before{
- content:""!important;display:block!important;position:absolute!important;inset:0 0 auto!important;height:env(safe-area-inset-top,0px)!important;background:#141b40!important;pointer-events:none!important;z-index:0!important;
+ content:""!important;display:block!important;position:absolute!important;inset:0 0 auto!important;height:env(safe-area-inset-top,0px)!important;background:var(--da-system-bar-navy)!important;pointer-events:none!important;z-index:0!important;
 }
 html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody,#dashboardBody#dashboardBody) .v116-deck > .v116-card[data-v116-tone="blue"]{--v116-from:#141b40;--v116-to:#273d76;}
 html:root :is(#v117ModuleChrome,.v117-workspace-popup) [data-v116-tone="blue"]{--v117-from:#141b40;--v117-to:#273d76;}
@@ -499,3 +499,12 @@ html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody,#dashbo
 html:root :is(#v117ModuleChrome,.v117-workspace-popup) [data-v116-tone="gold"]{--v117-from:#A66A12;--v117-to:#72450d;}
 html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody,#dashboardBody#dashboardBody) .v116-deck > .v116-card[data-v116-tone="red"]{--v116-from:#B63753;--v116-to:#85143b;}
 html:root :is(#v117ModuleChrome,.v117-workspace-popup) [data-v116-tone="red"]{--v117-from:#B63753;--v117-to:#85143b;}
+
+/* R24: paint only real exposed native safe-area pixels. The Android Activity
+   owns the actual system bar foregrounds and protects edge-to-edge insets.
+   No extra body padding or duplicate navigation space is introduced. */
+html:root[data-da1583-native="true"] body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity):not(:has(:is(input,textarea,[contenteditable="true"]):focus))::after{
+ content:""!important;display:block!important;position:fixed!important;inset:auto 0 0!important;
+ height:max(0px,calc(env(safe-area-inset-bottom,0px) - var(--da-shell-keyboard,0px)))!important;
+ background:var(--da-system-bar-navy)!important;pointer-events:none!important;z-index:39!important;box-shadow:none!important;
+}
