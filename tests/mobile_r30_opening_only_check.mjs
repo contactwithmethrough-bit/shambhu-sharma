@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const read=n=>readFileSync('crm/'+n,'utf8');
+const js=read('crm.js'),shell=read('crm-adaptive-shell.js'),css=read('crm-adaptive-shell.css'),launch=read('crm-launch-auth.js');
+assert.equal((launch.match(/\bcreateSplash\(\)/g)||[]).length,2,'Definition and one init call only');
+assert(!shell.includes('daShellHeaderReturn')&&!shell.includes("classList.add('da-shell-returning')"));
+assert(!css.includes('daR28HeaderDown')&&!css.includes('daR28EdgeDown')&&!css.includes('daR28GreetingReveal'));
+assert(launch.includes('splashDismissed = true;')&&launch.includes('if (splashDismissed || !splash) return;'));
+assert(launch.includes('const duration=950,delay=190;')&&launch.includes('clipPath:clipAt(.96),opacity:.58,offset:.63'));
+let calls=[],jobs=[],target={animate(frames,options){const a={frames,options,cancel(){this.cancelled=true;this.oncancel?.()}};calls.push(a);return a}};
+const home={key:'dashboard'},inner={key:'workspace-home'},panel={id:'dashboard',childNodes:[{}],querySelector:()=>target},workspace={querySelector:()=>panel};
+const ctx=vm.createContext({$:()=>workspace,routeVisit:1,routeEntry:null,routeLastFrame:null,navCurrent:home,me:{},readNavigation:null,reducedRouteMotion:{matches:false},document:{hidden:false,body:{classList:{contains:k=>k==='da-shell-home'}}},daShellMobile:()=>true,queueMicrotask:f=>jobs.push(f),MutationObserver:class{observe(){} disconnect(){}}});
+vm.runInContext(js.slice(js.indexOf('let daR27Pending='),js.indexOf('const reducedRouteMotion=matchMedia'))+'\nglobalThis.arm=daR27Arm;globalThis.snap=daR27Snapshot;globalThis.play=daR27Play;',ctx);
+// Direct Home (not Back flag) must use exactly the same reverse content transition.
+ctx.arm(home,inner,ctx.snap(),false);panel.childNodes=[{}];jobs.shift()();
+assert.equal(calls.length,1);assert.equal(calls[0].frames[0].transform,'translate3d(-24px,0,0)');assert.equal(calls[0].options.duration,480);
+ctx.play(home,true);assert.equal(calls.length,1,'No duplicate animation on a second sync');
+ctx.arm(home,home,ctx.snap(),false);assert.equal(jobs.length,0,'Same-page navigation does not replay');
+assert.equal(calls.length,1);
+console.log('PASS R30: one cold-opening owner, early landing blend, no route-header animation, direct Home uses reverse content slide, no repeated animation.');

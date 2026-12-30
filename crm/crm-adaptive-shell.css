@@ -452,30 +452,7 @@ html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-activ
 html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-inner>header#daShellHeader.da1571-royal{background-size:100% calc(202px + env(safe-area-inset-top,0px))!important;background-position:0 0!important;background-repeat:no-repeat!important;}
 
 html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home header#daShellHeader #daShellPill#daShellPill #dockAccount svg.r-icon{width:32px!important;height:32px!important;min-width:32px!important;padding:6px!important;box-sizing:border-box!important;}
-/* R28: Home return only. Preserve final geometry and native top inset; the
-   fixed magnetic dock is a descendant of header, so never clip/transform the header itself. */
-@media(prefers-reduced-motion:no-preference){
- html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home.da-shell-returning>header#daShellHeader.da1571-royal{
-  background:transparent!important;background-image:none!important;
- }
- html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home.da-shell-returning>header#daShellHeader.da1571-royal::before{
-  content:""!important;display:block!important;position:absolute!important;inset:0!important;pointer-events:none!important;z-index:-1!important;
-  background:var(--da-net-bg)!important;background-size:100% calc(var(--da-home-header-height) + var(--da-home-edge-height))!important;background-position:0 0!important;background-repeat:no-repeat!important;
-  animation:daR28HeaderDown var(--da-route-duration) cubic-bezier(.22,.65,.25,1) both!important;
- }
- html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home.da-shell-returning>main::before{
-  animation:daR28EdgeDown 160ms 320ms cubic-bezier(.22,.65,.25,1) both!important;
- }
- html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home.da-shell-returning #daShellIntro:not([hidden]){
-  animation:daR28GreetingReveal 360ms 120ms cubic-bezier(.22,.65,.25,1) both!important;
- }
-}
-@keyframes daR28HeaderDown{
- from{clip-path:inset(0 0 max(0px,calc(100% - var(--da-inner-header-height))) 0)}
- to{clip-path:inset(0 0 0 0)}
-}
-@keyframes daR28EdgeDown{from{clip-path:inset(0 0 100% 0 round 0 0 25px 25px)}to{clip-path:inset(0 0 0 0 round 0 0 25px 25px)}}
-@keyframes daR28GreetingReveal{from{opacity:0}to{opacity:1}}
+/* R30: header and rounded edge stay static after the cold-opening handoff. */
 html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody,#dashboardBody#dashboardBody) .v116-deck > .v116-card[data-v116-tone="blue"]{--v116-from:#141b40;--v116-to:#273d76;}
 html:root :is(#v117ModuleChrome,.v117-workspace-popup) [data-v116-tone="blue"]{--v117-from:#141b40;--v117-to:#273d76;}
 html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody,#dashboardBody#dashboardBody) .v116-deck > .v116-card[data-v116-tone="campaign"]{--v116-from:#141b40;--v116-to:#273d76;}

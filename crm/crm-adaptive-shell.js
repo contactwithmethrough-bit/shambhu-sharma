@@ -1,6 +1,5 @@
 /* Mobile app shell: existing navigation and authorized APIs remain the authority. */
 function daShellMobile(){return !r539DesktopActive&&matchMedia('(max-width:899px), (pointer:coarse)').matches;}
-let daShellLastRoute=null;
 function daShellSync(){
  const active=!!me&&!me.mustChangePassword&&daShellMobile(), home=active&&navCurrent?.key==='dashboard', workspace=active&&navCurrent?.key==='workspace-home';
  const desktopWorkspace=!!me&&!me.mustChangePassword&&r539DesktopActive&&navCurrent?.key!=='dashboard', floating=active||desktopWorkspace;
@@ -8,11 +7,8 @@ function daShellSync(){
  const searchLabel=dockSearchButton.querySelector('.r-label');
  const accountLabel=dockAccount.querySelector?.('.r-label');if(accountLabel)accountLabel.hidden=!home;
  const wasActive=body.classList.contains('da-shell-active'),wasHome=body.classList.contains('da-shell-home');
- const previousRoute=daShellLastRoute;
- if(!active)daShellLastRoute=null;
- else if(navCurrent?.key)daShellLastRoute=navCurrent.key;
- // R28: leaving Home is an immediate chrome swap. Only a genuine return reveals the navy header.
- if(!active||(wasHome&&!home))daShellCancelDeparture();
+ // R30: both Home entry and departure swap static chrome. Only startup reveals the header.
+ if(!active||wasHome!==home)daShellCancelDeparture();
  let pill=$('daShellPill');
  if(floating&&!pill){
    pill=el('div','','da-shell-pill');pill.id='daShellPill';header.append(pill);
@@ -62,7 +58,6 @@ function daShellSync(){
  daShellEnsureWordmark();
  daShellGrowth(home);
  daShellTitle();
- if(home&&wasActive&&!wasHome&&previousRoute&&previousRoute!=='dashboard'&&!$('daFlightIntro'))daShellHeaderReturn();
 }
 // Rebuild a missing wordmark even if the WebView initially loads an older HTML shell.
 function daShellEnsureWordmark(){
@@ -72,37 +67,14 @@ function daShellEnsureWordmark(){
  word.id='daShellWordmark';word.setAttribute('aria-hidden','true');
 }
 // Route changes must never snapshot text or duplicate interactive cards.
-let daShellCollapseTimer=0,daShellCollapseEnd=null,daShellCollapseId=0;
 function daShellDepart(){
  document.querySelectorAll('.da-home-depart,.da-shell-header-depart').forEach(node=>node.remove());
 }
-function daShellFinishCollapse(id=daShellCollapseId){
- if(id!==daShellCollapseId)return;
- clearTimeout(daShellCollapseTimer);daShellCollapseTimer=0;
- if(daShellCollapseEnd){
-  dockHeader.removeEventListener?.('animationend',daShellCollapseEnd);
-  dockHeader.removeEventListener?.('animationcancel',daShellCollapseEnd);
-  daShellCollapseEnd=null;
- }
- // Also clear the old class from a retained shell during an upgrade.
+function daShellCancelDeparture(){
+ // Clear legacy motion state on route changes, resume and reduced-motion events.
  document.body.classList.remove('da-shell-returning');
  document.body.classList.remove('da-shell-collapsing');
  dockHeader.style?.removeProperty?.('--da-route-plane-height');
-}
-function daShellHeaderReturn(){
- daShellFinishCollapse();const id=++daShellCollapseId;
- if(document.hidden||!document.body.classList.contains('da-shell-home')||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
- // Paint-only reveal at the final header height. The fixed dock and real text are not transformed.
- document.body.classList.add('da-shell-returning');
- daShellCollapseEnd=e=>{
-  if(e.target===dockHeader&&e.pseudoElement==='::before'&&e.animationName==='daR28HeaderDown')daShellFinishCollapse(id);
- };
- dockHeader.addEventListener?.('animationend',daShellCollapseEnd);
- dockHeader.addEventListener?.('animationcancel',daShellCollapseEnd);
- daShellCollapseTimer=setTimeout(()=>daShellFinishCollapse(id),650);
-}
-function daShellCancelDeparture(){
- daShellFinishCollapse();daShellCollapseId++;
  daShellDepart();
 }
 let daShellGreetingTimer=0;

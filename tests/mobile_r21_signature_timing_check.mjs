@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const read=n=>readFileSync('crm/'+n,'utf8');
 const launch=read('crm-launch-auth.js'),css=read('crm-adaptive-shell.css'),html=read('index.html');
-const transition=Number(launch.match(/const duration=(\d+),easing=/)[1]);
+const transition=Number(launch.match(/const duration=(\d+),delay=/)[1]);
 const minimum=Number(launch.match(/splash.id==="daFlightIntro" \? (\d+) : 680/)[1]);
 const cleanup=Number(launch.match(/setTimeout\(clear,(\d+)\)/)[1]);
 assert.equal(minimum,750);assert.equal(transition,950);assert.equal(minimum+transition,1700);

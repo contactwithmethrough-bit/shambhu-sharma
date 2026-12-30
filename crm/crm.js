@@ -38,8 +38,8 @@ function daR27Play(frame,force=false,records=[]){
  const home=frame.key==='dashboard';
  const target=home?(next.root.querySelector?.('.da-home-v1')||next.root):next.root;
  if(typeof target.animate!=='function')return;
- // One real destination view. Home return is vertical; all inner pages (including Home departures) slide horizontally.
- const start=home?'translate3d(0,12px,0)':'translate3d('+(entry.back?-24:24)+'px,0,0)';
+ // R30: the same horizontal destination motion in both directions, including Home.
+ const start='translate3d('+((home||entry.back)?-24:24)+'px,0,0)';
  const animation=target.animate([{transform:start},{transform:'translate3d(0,0,0)'}],{duration:480,easing:'cubic-bezier(.22,.65,.25,1)',fill:'none'});
  routeEntry=animation;
  const done=()=>{if(routeEntry===animation)routeEntry=null;};

@@ -165,21 +165,21 @@
       }
       const headerHeight=Math.max(0,Math.min(height,bounds.bottom+edge));
       if(headerHeight<=0||headerHeight>=height){quickFade();return;}
-      const duration=950,easing="cubic-bezier(.22,.65,.25,1)";
+      const duration=950,delay=190;
       const cut=height-headerHeight;
-      const full="inset(0px round 0px)";
-      const landed="inset(0px 0px "+cut+"px 0px round 0px 0px 25px 25px)";
-      // R29: keep the original opening-to-Home header contraction, but use the
-      // existing single sky plane. Fade the mark/name before revealing the real
-      // Home, then clip the sky onto its measured navy header and dissolve it.
-      // No duplicate gradient, cloned text, header layout change or route delay.
+      const clipAt=progress=>"inset(0px 0px "+(cut*progress)+"px 0px round 0px 0px "+(25*progress)+"px "+(25*progress)+"px)";
+      const landed=clipAt(1);
+      // R30: only the cold-opening sky owns the header reveal. Start blending
+      // before it lands so the final greeting/logo are already becoming visible.
+      // The real Home header never moves, and no duplicate text is animated.
       mark.animate([{opacity:1},{opacity:0}],{duration:220,fill:"forwards"});
       name.animate([{opacity:1},{opacity:0}],{duration:200,fill:"forwards"});
       const reveal=sky.animate([
-        {clipPath:full,opacity:1,offset:0,easing},
-        {clipPath:landed,opacity:1,offset:.72,easing:"ease-out"},
+        {clipPath:clipAt(0),opacity:1,offset:0,easing:"ease-out"},
+        {clipPath:clipAt(.72),opacity:1,offset:.34},
+        {clipPath:clipAt(.96),opacity:.58,offset:.63,easing:"ease-out"},
         {clipPath:landed,opacity:0,offset:1}
-      ],{duration:duration-220,delay:220,easing:"linear",fill:"both"});
+      ],{duration:duration-delay,delay,easing:"linear",fill:"both"});
       reveal.onfinish=clear;reveal.oncancel=clear;
     } catch { clear(); }
   }

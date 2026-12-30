@@ -18,7 +18,7 @@ arm(b,c);assert(calls[0].cancelled);node.childNodes=[{}];flush();assert.equal(ca
 arm(c,b,true);node.childNodes=[{}];flush();assert.equal(calls.length,3);assert.equal(calls[2].frames[0].transform,'translate3d(-24px,0,0)');
 arm(b,c);const stale=observers.at(-1);arm(c,a);node.childNodes=[{}];stale.fn([]);flush();assert.equal(calls.length,4,'Stale callbacks cannot start animation on new page');
 homeMode=true;currentPanel=homePanel;arm(home,a);homeMode=false;currentPanel=panel;node.childNodes=[{}];flush();assert.equal(calls.length,5,'Home departure slides destination only');assert.equal(calls.at(-1).frames[0].transform,'translate3d(24px,0,0)');
-arm(a,home,true);homeMode=true;currentPanel=homePanel;homePanel.childNodes=[{}];flush();assert.equal(calls.length,6);assert.equal(calls.at(-1).frames[0].transform,'translate3d(0,12px,0)');
+arm(a,home,true);homeMode=true;currentPanel=homePanel;homePanel.childNodes=[{}];flush();assert.equal(calls.length,6);assert.equal(calls.at(-1).frames[0].transform,'translate3d(-24px,0,0)');
 homeMode=false;currentPanel=panel;
 ctx.reducedRouteMotion.matches=true;arm(a,b);node.childNodes=[{}];flush();assert.equal(calls.length,6);
 ctx.reducedRouteMotion.matches=false;arm(a,b);ctx.readNavigation={signal:{aborted:true}};node.childNodes=[{}];flush();assert.equal(calls.length,6);assert(!observers.at(-1).active);

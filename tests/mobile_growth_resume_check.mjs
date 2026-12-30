@@ -22,7 +22,7 @@ const document={hidden:false,body:{classList,style:{setProperty(k,v){style[k]=v}
 const window={innerHeight:800,addEventListener:(k,v)=>listeners[k]=v,Capacitor:{Plugins:{App:{addListener:(k,v)=>{listeners[k]=v;return Promise.resolve({})}}}}};
 const ctx={document,window,me:{},pending:false,navCurrent:{restore:()=>restores++},sections:['dashboard','core'],dockHeader:{append(n){nodes[n.id]=n}},$:k=>nodes[k]||null,el:tag=>node(tag),matchMedia:()=>({matches:false}),setTimeout:(f,ms)=>{timers.set(++timer,{f,ms});return timer},clearTimeout:n=>timers.delete(n),Date:class extends Date {static now(){return now}},daShellMobile:()=>true,cancelRouteEntry:()=>routeCancel++,syncDock:()=>repairs++,daShellKeyboardInset:()=>keyboard++,runRead:fn=>fn()};
 vm.createContext(ctx);
-const helpers=js.slice(js.indexOf('let daShellCollapseTimer='),js.indexOf('// Reuse the original search field'));
+const helpers=js.slice(js.indexOf('function daShellDepart()'),js.indexOf('// Reuse the original search field'));
 const resume=js.slice(js.indexOf('let daShellWasBackgrounded='),js.indexOf('function daShellInstall(){'));
 vm.runInContext(helpers+'\n'+resume+'\ndaShellGrowth(true);daShellInstallResume();',ctx);
 assert.equal(nodes.daShellGrowth,undefined,'No Home art created');
