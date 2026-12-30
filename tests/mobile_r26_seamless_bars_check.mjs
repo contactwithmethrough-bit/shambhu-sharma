@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(p,'utf8');
+const css=read('crm/crm-adaptive-shell.css'),html=read('crm/index.html'),js=read('crm/crm-native-bars-r25.js');
+assert(!/data-da1583-native="true"[^\n]+::(?:before|after)\{/.test(css));
+assert(css.includes('background:var(--da-shell-bg)!important;'));
+assert(css.includes('--da-net-bg:linear-gradient(145deg,#141b40 0%,#192852 62%,#273d76 100%)'));
+assert(css.includes('--da-home-header-height:calc(174px + env(safe-area-inset-top,0px))'));
+assert(css.includes('--da-shell-dock-bottom:calc(14px + env(safe-area-inset-bottom,0px))'));
+assert(css.includes('--da-route-duration:480ms'));
+assert(css.includes('@keyframes daRoutePlaneDissolve{0%,32%{opacity:1}100%{opacity:0}}'));
+assert(css.includes('@keyframes daConstructD'));
+assert(js.includes("b.classList.contains('da-shell-home')?'home':'inner'"));
+assert(js.includes("['dark','co'].includes(root.dataset.da77Theme)"));
+assert(html.match(/crm-adaptive-shell\.css\?v=[^"]+/)[0].endsWith('-r26-seamless'));
+console.log('PASS R26: original Home gradient and page surface, no separately painted inset layers, original safe-area layout, route dissolve, theme and opening behavior retained.');
