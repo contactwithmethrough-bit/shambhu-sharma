@@ -129,83 +129,52 @@
     return svg;
   }
 
-  function daBuildNetwork(prefix){
-   const svg=(tag,attrs)=>{const node=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);return node;};
-   const art=svg('svg',{class:'da-network',viewBox:'0 0 600 450','aria-hidden':'true',focusable:'false'});
-   const defs=svg('defs',{}), glow=svg('radialGradient',{id:prefix+'Glow'});
-   glow.append(svg('stop',{offset:'0%','stop-color':'#60dfff','stop-opacity':'.62'}),svg('stop',{offset:'100%','stop-color':'#3188ff','stop-opacity':'0'}));
-   defs.append(glow);art.append(defs);
-   const points=[[55,285],[155,115],[274,228],[376,65],[513,150],[452,319],[246,385],[94,370],[561,348],[315,128],[187,279],[394,208]];
-   const links=svg('g',{class:'da-net-links'});
-   for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++){
-    const [x,y]=points[i],[u,v]=points[j];
-    if(Math.hypot(x-u,y-v)>=195)continue;
-    const start=x<u?points[i]:points[j],end=x<u?points[j]:points[i];
-    links.append(svg('path',{d:'M'+start.join(' ')+' L'+end.join(' '),pathLength:'1',fill:'none',stroke:'#86cdff','stroke-opacity':'.48','stroke-width':'2.8','stroke-linecap':'round'}));
-   }
-   art.append(links);
-   const nodes=svg('g',{class:'da-net-nodes'});
-   points.forEach(([x,y],i)=>{
-    const group=svg('g',{class:'da-net-node',style:'--node-delay:'+ (i%5)*35 +'ms'});
-    if(i===2)for(const r of [34,56,79])group.append(svg('circle',{class:'da-net-ring',cx:x,cy:y,r,fill:'none',stroke:'#88dcff','stroke-opacity':'.42','stroke-width':'2'}));
-    group.append(svg('circle',{cx:x,cy:y,r:i===2?46:32,fill:'url(#'+prefix+'Glow)'}),svg('circle',{cx:x,cy:y,r:i===2?15:6,fill:'#b1dfff'}),svg('circle',{cx:x,cy:y,r:i===2?9.3:3.72,fill:'#fff'}));
-    nodes.append(group);
-   });
-   art.append(nodes);
-   return art;
-  }
-
+  // R20 Signature Reveal: one original mark travels to the actual Home mark.
+  // The wordmark is never scaled or cloned from the live page.
   function startFlight(layer) {
-    const sky = el("div","flight-sky");
-    const brand = el("div","flight-name");
-    const name = el("span","","Digital");
+    const sky=el("div","flight-sky");
+    const mark=buildLogoSvg();
+    mark.setAttribute("class","flight-mark");
+    const name=el("div","flight-name","Digital");
     name.append(el("span","flight-ad","Ad"),document.createTextNode("Bird"));
-    brand.append(buildLogoSvg(),name);
-    const chart=el('div','flight-chart');
-    chart.append(daBuildNetwork('daLaunchNet'));
-    layer.append(sky,chart,brand);
-    const mark=brand.children[0];
-    if(mark.animate && layer.clientWidth){
-      const b=mark.getBoundingClientRect();
-      const dx=layer.clientWidth/2-b.left-b.width/2,dy=layer.clientHeight/2-b.top-b.height/2;
-      mark.animate([{transform:"translate("+dx+"px,"+dy+"px) scale("+(96/Math.max(1,b.width))+")"},{transform:"none"}],{duration:440,easing:"cubic-bezier(.3,0,.2,1)"});
-    }
-    name.animate([{opacity:0,transform:"translateY(6px)"},{opacity:1,transform:"none"}],{delay:240,duration:280,fill:"backwards"});
+    layer.append(sky,mark,name);
   }
 
   function finishFlight(layer) {
-    const clear=()=>{layer.remove();if(splash===layer)splash=null;};
-    setTimeout(clear,680);
-    const chart=layer.querySelector(".flight-chart");
-    const brand=layer.querySelector(".flight-name");
-    const hero=document.querySelector(".da-shell-home #daShellHeader");
-    const target=hero?.querySelector("#daShellGrowth:not([hidden]) .da-network");
-    const logo=hero?.querySelector(".r-brand");
-    if(!target?.getBoundingClientRect().width || !logo?.getBoundingClientRect().width ||
-       document.querySelector("#login:not([hidden]),#sessionRetry:not([hidden])") || document.hidden){
-      layer.animate([{opacity:1},{opacity:0}],180).onfinish=clear;
-      return;
-    }
-    target.closest("#daShellGrowth").classList.remove("da-growth-enter");
-    layer.classList.add("da-flight-landing");
-    const timing={duration:520,easing:"cubic-bezier(.65,0,.18,1)",fill:"forwards"};
-    function move(from,to,scale){
-      const a=from.getBoundingClientRect(), b=to.getBoundingClientRect();
-      const x=b.left+b.width/2-a.left-a.width/2, y=b.top+b.height/2-a.top-a.height/2;
-      from.animate([{transform:"none"},{transform:"translate("+x+"px,"+y+"px) scale("+scale+")"}],timing);
-    }
-    const b=target.getBoundingClientRect(), a=chart.getBoundingClientRect();
-    move(chart,target,Math.min(b.width/600,b.height/450)/Math.min(a.width/600,a.height/450));
-    move(brand,logo,logo.getBoundingClientRect().width/brand.getBoundingClientRect().width);
-    const cut=Math.max(0,layer.clientHeight-hero.getBoundingClientRect().bottom);
-    layer.querySelector(".flight-sky").animate([{clipPath:"inset(0px round 0px)"},{clipPath:"inset(0px 0px "+cut+"px 0px round 0px 0px 24px 24px)"}],timing);
-    layer.querySelector(".flight-sky").animate([{opacity:1,offset:0},{opacity:1,offset:.8},{opacity:0}],{duration:520,fill:"forwards"}).onfinish=clear;
+    let cleared=false;
+    const clear=()=>{if(cleared)return;cleared=true;layer.remove();if(splash===layer)splash=null;};
+    setTimeout(clear,640);
+    try {
+      const hero=document.querySelector(".da-shell-home #daShellHeader");
+      const mark=layer.querySelector(".flight-mark");
+      const target=hero?.querySelector(".r-brand .da-vector-mark");
+      const sky=layer.querySelector(".flight-sky");
+      const name=layer.querySelector(".flight-name");
+      const a=mark?.getBoundingClientRect(),b=target?.getBoundingClientRect();
+      if(!a?.width||!b?.width||!b.height||!hero?.getBoundingClientRect().height||
+         document.querySelector("#login:not([hidden]),#sessionRetry:not([hidden])")||document.hidden){
+        if(document.hidden){clear();return;}
+        layer.animate([{opacity:1},{opacity:0}],{duration:160,fill:"forwards"}).onfinish=clear;
+        return;
+      }
+      // Only the actual destination mark is temporarily hidden. Auth/route text
+      // and cards are never cloned or scaled; the live wordmark appears beneath.
+      layer.classList.add("da-flight-landing");
+      const duration=480,easing="cubic-bezier(.22,.72,.27,1)";
+      const x=b.left+b.width/2-a.left-a.width/2,y=b.top+b.height/2-a.top-a.height/2;
+      mark.animate([{transform:"none"},{transform:"translate("+x+"px,"+y+"px) scale("+b.width/a.width+")"}],{duration,easing,fill:"forwards"});
+      name.animate([{opacity:1},{opacity:0}],{duration:120,fill:"forwards"});
+      const cut=Math.max(0,layer.clientHeight-hero.getBoundingClientRect().bottom);
+      sky.animate([{clipPath:"inset(0px round 0px)",opacity:1},{clipPath:"inset(0px 0px "+cut+"px 0px round 0px 0px 25px 25px)",opacity:0}],{duration,easing,fill:"forwards"});
+      // Keep the moving mark crisp through the landing and remove the overlay atomically.
+      layer.animate([{opacity:1},{opacity:1}],{duration,fill:"forwards"}).onfinish=clear;
+    } catch { clear(); }
   }
 
   function createSplash() {
     if (REDUCED || splash || document.hidden || (navigator.deviceMemory && navigator.deviceMemory<=2)) return;
     if (window.innerWidth <= 768) {
-      if(!Element.prototype.animate || !CSS.supports("translate","-50% -50%")) return;
+      if(!Element.prototype.animate) return;
       splash=el("div");
       splash.id="daFlightIntro";
       splash.setAttribute("aria-hidden","true");
@@ -269,7 +238,7 @@
     setTimeout(() => {
       splashMinElapsed = true;
       if (isAppReady()) dismissSplash();
-    }, splash.id==="daFlightIntro" ? 520 : 680);
+    }, splash.id==="daFlightIntro" ? 300 : 680);
 
     const poll = setInterval(() => {
       if (splashDismissed) { clearInterval(poll); return; }

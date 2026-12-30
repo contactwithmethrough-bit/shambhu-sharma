@@ -26,7 +26,7 @@ const helpers=js.slice(js.indexOf('let daShellCollapseTimer='),js.indexOf('// Re
 const resume=js.slice(js.indexOf('let daShellWasBackgrounded='),js.indexOf('function daShellInstall(){'));
 vm.runInContext(helpers+'\n'+resume+'\ndaShellGrowth(true);daShellInstallResume();',ctx);
 const art=nodes.daShellGrowth;
-assert(art.classList.contains('da-growth-enter'));assert.equal(art.children[0].children.length,3);assert.equal(art.attrs['aria-hidden'],'true');
+assert(art.classList.contains('da-growth-enter'));assert.equal(art.children[0].children.length,2);assert.equal(art.attrs['aria-hidden'],'true');
 vm.runInContext('daShellGrowth(false);daShellGrowth(true)',ctx);
 assert.equal(nodes.daShellGrowth,art);assert(!art.classList.contains('da-growth-enter'),'Return Home must not replay');
 assert.equal(style['--da-shell-live-height'],'800px');
@@ -39,7 +39,7 @@ ctx.pending=true;nodes.dashboard.hidden=true;now+=500;listeners.resume();assert.
 ctx.pending=false;now+=500;listeners.resume();assert.equal(restores,1,'Hidden route may be restored via existing read-only callback');
 ctx.me=null;now+=500;listeners.resume();assert.equal(restores,1,'No unauthorized restoration');
 assert(removed>0);
-console.log('PASS: one-time digital network, notification clearance, no cloned text or route scaling, current title lifecycle, native viewport recovery, deduplicated resume, no write/session replay (mock DOM; physical Android test pending).');
+console.log('PASS: one-time signature watermark, notification clearance, no cloned text or route scaling, current title lifecycle, native viewport recovery, deduplicated resume, no write/session replay (mock DOM; physical Android test pending).');
 
 // Unlock with a transient viewport, delayed panel loss, duplicate signals and route changes.
 ctx.accountView=null;ctx.me={};nodes.dashboard.hidden=false;nodes.workspaceContent=node();
