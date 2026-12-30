@@ -28,12 +28,12 @@ assert(js.includes('expires:row.ts+ttl'));assert(js.includes('entry.expires>Date
 const classes=new Set(),events=new Map(),timers=new Map();let timer=0;
 const hctx=vm.createContext({document:{hidden:false,body:{classList:{add:k=>classes.add(k),remove:k=>classes.delete(k)}},querySelectorAll:()=>[]},dockHeader:{addEventListener:(k,f)=>events.set(k,f),removeEventListener:(k)=>events.delete(k)},matchMedia:()=>({matches:false}),setTimeout:(f,ms)=>{timers.set(++timer,{f,ms});return timer},clearTimeout:t=>timers.delete(t)});
 vm.runInContext(shell.slice(shell.indexOf('let daShellCollapseTimer='),shell.indexOf('// The approved Home header'))+'\nglobalThis.start=daShellHeaderDepart;globalThis.cancel=daShellCancelDeparture;globalThis.greet=daShellGreetingText;',hctx);
-hctx.start();assert(classes.has('da-shell-collapsing'));events.get('transitionend')({target:hctx.dockHeader,propertyName:'opacity'});assert(classes.has('da-shell-collapsing'));events.get('transitionend')({target:hctx.dockHeader,propertyName:'height'});assert(!classes.has('da-shell-collapsing'));assert.equal(timers.size,0);
-hctx.start();events.get('transitioncancel')({target:hctx.dockHeader,propertyName:'height'});assert(!classes.has('da-shell-collapsing'));
+hctx.start();assert(classes.has('da-shell-collapsing'));events.get('animationend')({target:hctx.dockHeader,animationName:'daRouteTitleInk',pseudoElement:''});assert(classes.has('da-shell-collapsing'));events.get('animationend')({target:hctx.dockHeader,animationName:'daRoutePlaneDissolve',pseudoElement:'::after'});assert(!classes.has('da-shell-collapsing'));assert.equal(timers.size,0);
+hctx.start();events.get('animationcancel')({target:hctx.dockHeader,animationName:'daRoutePlaneDissolve',pseudoElement:'::after'});assert(!classes.has('da-shell-collapsing'));
 hctx.start();[...timers.values()][0].f();assert(!classes.has('da-shell-collapsing'));
 hctx.start();hctx.cancel();assert(!classes.has('da-shell-collapsing'));
 assert.deepEqual([0,4,5,11,12,16,17,23].map(hctx.greet),['Good evening','Good evening','Good morning','Good morning','Good afternoon','Good afternoon','Good evening','Good evening']);
-assert(css.includes('transition:height 320ms')&&css.includes('border-radius 320ms'));
+assert(css.includes('transition:height var(--da-route-duration)')&&css.includes('border-radius var(--da-route-duration)'));
 assert(css.includes('#daShellGrowth{display:none!important}'));
 assert(!shell.includes('cloneNode('));
 console.log('PASS R11: shared read, independent cancel, scope separation, TTL, forced fresh poll, no retained core duplicates, write invalidation, animation end/cancel/fallback, time boundaries, growth clearance.');

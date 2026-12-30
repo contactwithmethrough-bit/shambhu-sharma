@@ -277,3 +277,9 @@ Owner approved a slightly slower premium Signature Reveal. Verified R20 remote m
 - Original navy #141b40 / #192852 / #273d76 and bright accent #F000B4; shared CRM navigation/option badges and module headers use consistent semantic brand hues. Team & assignment amber #A66A12; payment/report green #397E38; leads teal #087C93; deadlines orange #C05D12; overdue red #B63753. Official provider artwork and payment-status meaning retained.
 - Home nav: rounded shared dock, original Workspace action as equal fifth slot, navy badge. Role-filtered entries, real existing inner search, aligned 32px badge slots, Add payment left / Review work right.
 - Native status-bar styling is a separate Android project update; OS white indicators depend on native install and physical test. No SQL migration; no auth, permission, or API-write changes.
+
+### CRM R23 — Connected route header transition
+- Base: R22 (14b8682). Mobile Home to Workspace or any inner route uses a single rounded navy paint plane with the original Home gradient and edge. Its clip and dissolve match the opening easing/fade, with a shorter 480ms route duration.
+- The existing header height transition shares that duration. The real current title is retained with contrast-aware ink; there are no snapshots, text scaling, extra navigation reads, delayed route callbacks, or native/database changes.
+- Cleanup follows the plane's own animation end/cancel, guarded by a route token and a 650ms fallback. Home return, background/resume and reduced motion cancel the temporary state.
+- Updated asset versions and regression tests; physical Android visual confirmation remains pending.

@@ -75,23 +75,29 @@ function daShellFinishCollapse(id=daShellCollapseId){
  if(id!==daShellCollapseId)return;
  clearTimeout(daShellCollapseTimer);daShellCollapseTimer=0;
  if(daShellCollapseEnd){
-  dockHeader.removeEventListener?.('transitionend',daShellCollapseEnd);
-  dockHeader.removeEventListener?.('transitioncancel',daShellCollapseEnd);
+  dockHeader.removeEventListener?.('animationend',daShellCollapseEnd);
+  dockHeader.removeEventListener?.('animationcancel',daShellCollapseEnd);
   daShellCollapseEnd=null;
  }
  document.body.classList.remove('da-shell-collapsing');
+ dockHeader.style?.removeProperty?.('--da-route-plane-height');
 }
 function daShellHeaderDepart(){
  daShellFinishCollapse();const id=++daShellCollapseId;
  if(document.hidden||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ // Capture the visible Home height before switching route classes. One
+ // layout read only; the CSS motion owns all subsequent frames.
+ const height=dockHeader.getBoundingClientRect?.().height;
+ const edge=typeof getComputedStyle==='function'?parseFloat(getComputedStyle(document.body).getPropertyValue('--da-home-edge-height')):28;
+ if(Number.isFinite(height)&&height>0)dockHeader.style?.setProperty('--da-route-plane-height',Math.round(height+(Number.isFinite(edge)?edge:28))+'px');
  document.body.classList.add('da-shell-collapsing');
  daShellCollapseEnd=e=>{
-  if(e.target===dockHeader&&e.propertyName==='height')daShellFinishCollapse(id);
+  if(e.target===dockHeader&&e.pseudoElement==='::after'&&e.animationName==='daRoutePlaneDissolve')daShellFinishCollapse(id);
  };
- dockHeader.addEventListener?.('transitionend',daShellCollapseEnd);
- dockHeader.addEventListener?.('transitioncancel',daShellCollapseEnd);
- // Fallback for interrupted transitions and old WebViews, not the primary clock.
- daShellCollapseTimer=setTimeout(()=>daShellFinishCollapse(id),450);
+ dockHeader.addEventListener?.('animationend',daShellCollapseEnd);
+ dockHeader.addEventListener?.('animationcancel',daShellCollapseEnd);
+ // The plane, not a height transition or child animation, owns cleanup.
+ daShellCollapseTimer=setTimeout(()=>daShellFinishCollapse(id),650);
 }
 function daShellCancelDeparture(){
  daShellFinishCollapse();daShellCollapseId++;
