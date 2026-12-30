@@ -26,8 +26,8 @@
  function dark(){return current()!=='light'}
  function set(theme){if(valid(theme)){explicit=true;root.dataset.da77Theme=theme;syncStatusBarMeta(theme);try{localStorage.setItem(key,theme)}catch{}}updateTheme();schedule(true)}
  syncStatusBarMeta(current());
- let toggle,group;const buttons=[];
- function updateTheme(){if(!toggle)return;for(const [theme,b,check] of buttons){const active=current()===theme;b.setAttribute('aria-pressed',String(active));check.textContent=active?'✓':''}}
+ let toggle,group;const buttons=[],popupButtons=[];
+ function updateTheme(){if(!toggle)return;for(const [theme,b,check] of [...buttons,...popupButtons]){const active=current()===theme;b.setAttribute('aria-pressed',String(active));check.textContent=active?(b.classList.contains('da-r27-theme-choice')?'\u2713':'✓'):''}}
  function collapse(){if(!group)return;group.hidden=true;toggle.setAttribute('aria-expanded','false')}
  if(more){
    toggle=document.createElement('button');toggle.type='button';toggle.className='r-control da77-theme';toggle.setAttribute('aria-label','Choose theme');toggle.setAttribute('aria-controls','da1592-theme-options');toggle.setAttribute('aria-expanded','false');
@@ -49,6 +49,46 @@
    function signOutLast(){if(logout&&logout.parentElement===more&&more.lastElementChild!==logout)more.append(logout)}
    signOutLast();
    new MutationObserver(()=>{if(more.hidden)collapse();signOutLast()}).observe(more,{attributes:true,attributeFilter:['hidden'],childList:true});
+ }
+ // R27: Workspace settings open a real modal, not the hidden legacy More strip.
+ if(more){
+   let dialog=null,returnFocus=null;
+   const svg=(paths)=>{
+     const ns='http://www.w3.org/2000/svg',icon=document.createElementNS(ns,'svg');
+     icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');
+     for(const d of paths){const p=document.createElementNS(ns,'path');p.setAttribute('d',d);icon.append(p);}
+     return icon;
+   };
+   const icons={light:['M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8','M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2'],dark:['M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z'],co:['M12 3a9 9 0 1 0 0 18h2a2 2 0 0 0 1-3.7 1.8 1.8 0 0 1 1-3.3h2a3 3 0 0 0 3-3c0-4.4-4-8-9-8Z','M7 10h.1M11 6.5h.1M16 8h.1']};
+   function close(restore=true){
+     if(!dialog?.open)return false;
+     const focus=returnFocus;returnFocus=null;dialog.close();
+     if(restore&&focus?.isConnected)focus.focus({preventScroll:true});
+     return true;
+   }
+   function build(){
+     dialog=document.createElement('dialog');dialog.id='daR27ThemeDialog';dialog.setAttribute('aria-labelledby','daR27ThemeTitle');
+     const head=document.createElement('div');head.className='da-r27-theme-head';
+     const title=document.createElement('h2');title.id='daR27ThemeTitle';title.textContent='Theme';
+     const x=document.createElement('button');x.type='button';x.className='da-r27-theme-close';x.setAttribute('aria-label','Close theme window');x.append(svg(['m6 6 12 12M18 6 6 18']));x.addEventListener('click',()=>close());
+     head.append(title,x);dialog.append(head);
+     const list=document.createElement('div');list.className='da-r27-theme-list';
+     for(const [theme,name] of Object.entries(themes)){
+       const b=document.createElement('button');b.type='button';b.className='da-r27-theme-choice';
+       const badge=document.createElement('span');badge.className='da-r27-theme-icon';badge.append(svg(icons[theme]));
+       const label=document.createElement('span');label.textContent=name;
+       const check=document.createElement('span');check.className='da-r27-theme-check';check.setAttribute('aria-hidden','true');
+       b.append(badge,label,check);b.addEventListener('click',()=>{set(theme);close();});list.append(b);popupButtons.push([theme,b,check]);
+     }
+     dialog.append(list);
+     dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
+     dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();});
+     body.append(dialog);
+   }
+   window.da77ThemePopup=Object.freeze({
+     open(trigger){if(!dialog)build();if(dialog.open)return;returnFocus=trigger;collapse();updateTheme();dialog.showModal();popupButtons.find(([theme])=>theme===current())?.[1].focus({preventScroll:true});},
+     close
+   });
  }
  let lastPopupTop='',lastMoreTop='',lastDotWidth='';
  function place(){if(!header||!dock||dock.hidden)return;const r=dock.getBoundingClientRect(),h=header.getBoundingClientRect();if(r.height<1)return;

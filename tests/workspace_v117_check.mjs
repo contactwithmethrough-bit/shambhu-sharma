@@ -51,7 +51,7 @@ const historyCalls=[];
 const n=vm.createContext({
  v117Intent:null,v116Workspace:{},navCurrent:null,navStack:[],navRestoring:false,navReturning:false,navRestoreFrame:null,navSequence:0,navQueued:null,navPushRoot:false,navEpoch:1,
  stopDashboardPreview(){},leadSummaryRequest:null,swStopPaymentReads(){},clearGlobal(){},$:()=>({scrollTop:0,reset(){}}),
- cancelRouteEntry(){},destroyTablePans(){},resetScrollFeedback(){},stopScrollRestore:null,saveWorkspacePosition(){},syncNav(){},
+ window:{},daR27RestoreFrom:null,daR27Snapshot:()=>({}),daR27Arm(){},cancelRouteEntry(){},destroyTablePans(){},resetScrollFeedback(){},stopScrollRestore:null,saveWorkspacePosition(){},syncNav(){},
  browserFrame:()=>n.browser||null,
  writeBrowserFrame:(frame,position,push=false)=>{frame.position=position;n.browser={id:frame.id,position,epoch:1};historyCalls.push({position,push});},
  rememberFrame(){},console

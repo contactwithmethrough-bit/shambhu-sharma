@@ -13,17 +13,58 @@ const navDocument=globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.rando
 let navEpoch=0,navSequence=0,navView=null,navPushRoot=false,navQueued=null,navExpected=null,navBackTimer=null;
 const navFrames=new Map();
 let routeVisit=0,routeEntry=null,routeLastFrame=null,swStopPaymentReads=null;
+// R27: one route-owned animation; observe only until the destination first renders.
+let daR27Pending=null,daR27RestoreFrom=null;
+function daR27Disarm(){
+ daR27Pending?.observer?.disconnect();
+ daR27Pending=null;
+}
+function daR27Panel(){return $('workspaceContent').querySelector(':scope > .panel:not([hidden])');}
+function daR27Snapshot(){
+ const panel=daR27Panel(),root=panel?.id==='core'?$('coreBody'):panel;
+ return {panel,root,nodes:root?[...root.childNodes]:[]};
+}
+function daR27Play(frame,force=false,records=[]){
+ const entry=daR27Pending;
+ if(!entry||entry.frame!==frame)return;
+ if(entry.visit!==routeVisit||navCurrent!==frame||!me||document.hidden||readNavigation?.signal.aborted||reducedRouteMotion.matches||!document.body.classList.contains('da-shell-inner')){daR27Disarm();return;}
+ const next=daR27Snapshot();
+ if(!next.panel||!next.root)return;
+ const before=entry.before;
+ const changed=next.panel!==before.panel||next.root!==before.root||next.nodes.length!==before.nodes.length||next.nodes.some((n,i)=>n!==before.nodes[i]);
+ const rendered=records.some(r=>r.type==='childList'&&(r.target===next.root||next.root.contains(r.target))&&(r.addedNodes.length||r.removedNodes.length));
+ if(!force&&!changed&&!rendered)return;
+ daR27Disarm();routeLastFrame=frame;
+ const target=next.root;
+ if(typeof target.animate!=='function')return;
+ // No clone, opacity, scale, reflow wait or extra fetch. The real view is interactive now.
+ const animation=target.animate([{transform:'translate3d('+(entry.back?-24:24)+'px,0,0)'},{transform:'translate3d(0,0,0)'}],{duration:480,easing:'cubic-bezier(.22,.65,.25,1)',fill:'none'});
+ routeEntry=animation;
+ const done=()=>{if(routeEntry===animation)routeEntry=null;};
+ animation.onfinish=done;animation.oncancel=done;
+}
+function daR27Arm(frame,from,before,back){
+ if(!before||!from||from===frame||from.key==='dashboard'||frame.key==='dashboard'||!me||me.mustChangePassword||typeof daShellMobile!=='function'||!daShellMobile()||reducedRouteMotion.matches||document.hidden)return;
+ const entry={frame,before,back,visit:routeVisit,observer:null};
+ daR27Pending=entry;
+ entry.observer=new MutationObserver(records=>daR27Play(frame,false,records));
+ entry.observer.observe($('workspaceContent'),{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});
+ // Render paths that replace the destination synchronously are visible before paint.
+ queueMicrotask(()=>daR27Play(frame));
+}
 const reducedRouteMotion=matchMedia('(prefers-reduced-motion: reduce)');
 function cancelRouteEntry(){
  da1572Layout.cancelReveal();
+ daR27Disarm();
  routeVisit++;
  routeEntry?.cancel();
  routeEntry=null;
 }
 reducedRouteMotion.addEventListener('change',event=>{if(event.matches)cancelRouteEntry();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&typeof daShellMobile==='function'&&daShellMobile())cancelRouteEntry();});
 function scheduleRouteEntry(frame,back=false){
  routeLastFrame=frame;
- if(typeof daShellMobile==='function'&&daShellMobile())return;
+ if(typeof daShellMobile==='function'&&daShellMobile()){daR27Play(frame,true);return;}
  const visit=routeVisit;
  queueMicrotask(()=>{
   if(visit!==routeVisit||navCurrent!==frame||!me||readNavigation?.signal.aborted||reducedRouteMotion.matches||(back&&frame.key==='dashboard'))return;
@@ -696,6 +737,7 @@ function writeBrowserFrame(frame,position,push=false){
 function rememberFrame(frame,stack){navFrames.set(frame.id,{frame,stack:[...stack]});while(navFrames.size>40)navFrames.delete(navFrames.keys().next().value);}
 function syncNav(){syncMenu();syncAuditMode();v117Sync();const b=$('workspaceBack');b.hidden=!me||(!navStack.length&&!accountView&&!navCurrent?.v117Root);b.disabled=(pending&&!readNavigation)||b.hidden;$('royalContext').hidden=b.hidden;syncDock();}
 function resetNav(){
+ window.da77ThemePopup?.close(false);
  r7StopPoll();
  v117Intent=null;
  clearTimeout(navBackTimer);navBackTimer=null;
@@ -728,6 +770,9 @@ function navEnter(key,restore,_legacy=false,forcePage=false){
  const content=$('workspaceContent');
  if(navCurrent?.key==='reset'&&key!=='reset'){target=null;$('resetForm').reset();}
  if(navCurrent?.key===key&&!forcePage){navCurrent.restore=restore;if(v117Selection)navCurrent.v117Root=v117Selection;syncNav();return;}
+ const daR27From=navRestoring?daR27RestoreFrom:navCurrent;
+ const daR27Before=daR27From&&typeof daShellMobile==='function'&&daShellMobile()?daR27Snapshot():null;
+ window.da77ThemePopup?.close(false);
  cancelRouteEntry();
  destroyTablePans();
  resetScrollFeedback();
@@ -759,10 +804,13 @@ function navEnter(key,restore,_legacy=false,forcePage=false){
   }catch(e){console.warn('CRM browser navigation unavailable',e?.message||'history error');}
  }
  syncNav();
+ const reverse=navReturning||(navRestoring&&(!Number.isSafeInteger(daR27From?.position)||!Number.isSafeInteger(navCurrent.position)||navCurrent.position<=daR27From.position));
+ daR27Arm(navCurrent,daR27From,daR27Before,reverse);
 
 }
 async function restoreNavFrame(prev,parents){
  if(!me||!prev)return;
+ daR27RestoreFrom=navCurrent;
  cancelRouteEntry();
  if(navCurrent)saveWorkspacePosition(navCurrent);
  stopScrollRestore?.();
@@ -782,10 +830,11 @@ async function restoreNavFrame(prev,parents){
   if(me&&navCurrent===prev){
    restoreWorkspacePosition(prev);scheduleRouteEntry(prev,true);
   }
- }finally{navRestoring=false;navRestoreFrame=null;syncNav();}
+ }finally{daR27RestoreFrom=null;navRestoring=false;navRestoreFrame=null;syncNav();}
 }
 async function navBack(){
  if(!me)return;
+ if(window.da77ThemePopup?.close())return;
  const walletDialog=document.querySelector('dialog.wallet-v5-tools-dialog[open]');if(walletDialog){walletDismissTools(walletDialog);return;}
  if(window.daR4Panel?.handleBack?.())return;
  if(window.daR4Panel?.confirmLeaveDirty?.()===false)return;
@@ -856,6 +905,7 @@ function drainBrowserNavigation(){
  },undefined,null,true);
 }
 function requestWorkspaceBack(){
+ if(window.da77ThemePopup?.close())return;
  if(!me||navBackTimer!==null||navQueued||navExpected)return;
  if(!dockPanel.hidden){dockMore(false,true);return;}
  if(window.daR4Panel?.handleBack?.())return;
@@ -879,6 +929,7 @@ function requestWorkspaceBack(){
  return runRead(navBack);
 }
 window.addEventListener('popstate',event=>{
+ window.da77ThemePopup?.close(false);
  clearTimeout(navBackTimer);navBackTimer=null;
  if(window.daR4Panel?.handlePopstate?.(event))return;
  const state=browserFrame(event.state);
@@ -1151,6 +1202,7 @@ async function run(fn,source,controller=null,browserRestore=false){
     if(source&&controller&&departure!==navCurrent&&da89CoreKey(navCurrent.key))da89Actions.set(source,navCurrent);
    }
   }
+  if(!completed||controller?.signal.aborted)daR27Disarm();
   if(controller?.signal.aborted)interruptedFrame=navCurrent;
   else interruptedFrame=null;
   readNavigation=null;
@@ -2665,6 +2717,7 @@ let cpRemember={key:'',tab:'overview'};
 const r3fReducedMotionMQ=window.matchMedia('(prefers-reduced-motion: reduce)');
 function r3fAnimatePane(pane,reverse=false){
  if(!pane||typeof pane.animate!=='function'||r3fReducedMotionMQ.matches)return;
+ if(daR27Pending?.frame===navCurrent)return; // The route owns this first paint; local pane switches still animate normally.
  cancelRouteEntry();
  for(const a of pane.getAnimations?.()||[])a.cancel();
  if(!pane.isConnected||pane.hidden)return;
@@ -4055,6 +4108,7 @@ function v116AccountUtilities(list,tone){
    if(!v116Scope()||control.hidden||control.disabled||!dockPanel.contains(control))return;
    event.stopPropagation();
    if(control===walletSoundSetting){control.click();card.querySelector('.v116-label').textContent=control.textContent;return;}
+   if(control.matches('.da77-theme')&&window.da77ThemePopup){dockMore(false);window.da77ThemePopup.open(card);return;}
    dockMore(true);control.click();
   },control.id==='logout'?'ui15-lock':control.id==='auditModeToggle'?'ui15-shield':'⚙',false);
   list.append(card);

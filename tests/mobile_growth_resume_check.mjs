@@ -9,7 +9,7 @@ assert(css.includes('transition:height var(--da-route-duration)')&&css.includes(
 assert(css.includes('#daShellGrowth{display:none!important}'));
 assert(css.includes('@media(prefers-reduced-motion:reduce){#daFlightIntro *{animation:none!important}}'));
 assert(css.includes('height:var(--da-shell-live-height,100dvh)'));
-assert(crm.includes("if(typeof daShellMobile==='function'&&daShellMobile())return;"));
+assert(crm.includes("if(typeof daShellMobile==='function'&&daShellMobile()){daR27Play(frame,true);return;}"));
 assert(motion.includes("document.body.classList.contains('da-shell-active')) return;"));
 assert(launch.includes('#dashboardBody .da-home-v1')&&launch.includes("document.addEventListener('resume', resumeSplash)"));
 assert.equal((html.match(/-r10-growth-resume-1/g)||[]).length,5);
