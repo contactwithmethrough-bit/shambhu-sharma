@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const css=readFileSync('crm/crm-adaptive-shell.css','utf8'),js=readFileSync('crm/crm-adaptive-shell.js','utf8'),html=readFileSync('crm/index.html','utf8');
+assert.equal((html.match(/r13-align-1/g)||[]).length,2);
+const rule=(selector)=>{const found=css.split('\n').find(l=>l.includes(selector+'{'));assert(found,selector);return found.slice(found.indexOf(selector+'{')+selector.length+1)};
+for(const selector of ['.da-home-tiles .da-home-icon','.da-home-compact-actions .da-home-icon']){
+ const r=rule(selector);for(const token of ['width:32px!important','height:32px!important','flex:0 0 32px!important'])assert(r.includes(token),selector+' '+token);
+}
+assert(rule('.da-home-tiles .da-home-action').includes('padding:10px 12px!important'));
+assert(rule('.da-home-compact-actions .da-home-action').includes('padding:5px 12px!important'));
+assert(css.includes('.da-home-compact-actions{position:relative!important;gap:8px!important;'));
+assert(css.includes('.da-home-compact-actions:has(>button+button)::after{content:"";position:absolute;left:50%;'));
+assert(!css.includes('.da-home-compact-actions .da-home-action+button{border-left'));
+assert(rule('.da-home-compact-actions .da-home-icon svg').includes('width:19px!important;height:19px!important'));
+assert(rule('.da-home-tiles .da-home-icon svg').includes('width:19px!important;height:19px!important'));
+assert(css.includes('.da-home-compact-actions .da-home-action{padding-inline:9px!important;}'));
+assert(css.includes('.da-home-compact-actions .da-home-copy strong{white-space:normal!important;overflow-wrap:break-word!important;word-break:normal!important;}'));
+assert(css.includes('width:24px!important;height:24px!important;flex:0 0 24px!important;border-radius:50%!important;background:var(--da-nav-badge,#377be8)!important;'));
+assert(css.includes('width:15px!important;height:15px!important;color:#fff!important;stroke:#fff!important;fill:none!important'));
+assert(css.includes('--da-shell-workspace-ink:#7454df')&&css.includes('--da-shell-workspace-ink:#b7a5ff'));
+assert(css.includes('stroke:var(--da-shell-workspace-ink)!important;color:var(--da-shell-workspace-ink)!important'));
+assert(css.includes('#daShellNavRail::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/var(--da-nav-count));background:var(--da-shell-surface)'));
+assert(css.includes('transition:transform 190ms cubic-bezier(.22,.9,.32,1.1)'));
+function node(tag,text='',cls=''){return {tag,text,cls,dataset:{},attrs:{},children:[],style:{setProperty(k,v){this[k]=v}},append(...a){this.children.push(...a)},get firstElementChild(){return this.children[0]},setAttribute(k,v){this.attrs[k]=v},replaceChildren(){this.children=[]},addEventListener(k,fn){this[k]=fn}};}
+const called=[],lead={dataset:{menu:'Leads Management'},click(){called.push('lead')}},team={dataset:{menu:'Team Management'},click(){called.push('team')}},report={click(){called.push('report')}};
+const scope={groups:[{name:'Leads Management'},{name:'Team Management'}],actions:new Map([['Campaign Performance Reports',report]])};
+const window={daReferenceIcons:{create:key=>Object.assign(node('svg'),{key})}},menu={querySelectorAll:()=>[lead,team]},pill=node('div'),account=node('button');
+let rail=null;
+pill.insertBefore=(n,b)=>{assert.equal(b,account);rail=n;};
+const ctx=vm.createContext({window,el:node,daShellIcon:key=>{const n=node('span');n.append(Object.assign(node('svg'),{key}));return n},$:k=>k==='daShellNavRail'?rail:menu,dockAccount:account,v116Scope:()=>true,v116Workspace:scope,navCurrent:{key:'dashboard'},pending:false,document:{body:{classList:{contains:()=>true}},querySelector:()=>null},daShellMetricInvoke:(_,i,fn,valid)=>{assert(valid());fn()}});
+vm.runInContext(js.slice(js.indexOf('function daShellNavBadge'),js.indexOf('// Reuse the shared Workspace option badge factory')),ctx);
+vm.runInContext(js.slice(js.indexOf('function daShellHomeRail'),js.indexOf('// One search field')),ctx);
+ctx.daShellHomeRail(pill);
+assert.equal(rail.style['--da-nav-count'],4);
+assert.deepEqual(rail.children.map(b=>[b.children[1].text,b.children[0].dataset.navTone,b.children[0].children[0].key]),[['Home','blue','house'],['Leads','cyan','table-2'],['Reports','green','chart-column'],['Team','purple','users-round']]);
+rail.children.forEach(b=>b.click());assert.deepEqual(called,['lead','report','team']);
+const old=rail.children;ctx.daShellHomeRail(pill);assert.equal(rail.children,old);
+lead.disabled=true;report.disabled=true;ctx.daShellHomeRail(pill);
+assert.deepEqual(rail.children.map(b=>b.children[1].text),['Home','Team']);
+assert.equal(rail.style['--da-nav-count'],2);
+delete window.daReferenceIcons;
+assert.equal(ctx.daShellNavBadge('home').children[0].key,'home');
+console.log('PASS: matched four action badge sizes and column insets, responsive wrapping, neutral rail with four colored badges, purple Workspace with Dark/Co variant, role-filtered navigation and fallback.');

@@ -169,7 +169,7 @@ function daShellHomeRail(pill){
  rail.replaceChildren();
  for(const [i,[label,icon,source]] of entries.entries()){
    const b=el('button','','da-shell-nav-item');b.type='button';
-   b.append(daShellIcon(icon,'da-shell-nav-icon'),el('span',label));
+   b.append(daShellNavBadge(icon),el('span',label));
    b.addEventListener('click',()=>{if(!source)return;void daShellMetricInvoke(rail,i,()=>source.click(),()=>document.body.classList.contains('da-shell-home')&&navCurrent?.key==='dashboard'&&v116Scope()&&v116Workspace===scope&&!source.disabled&&!pending&&!document.querySelector('dialog[open]'));});
    rail.append(b);
  }
@@ -346,9 +346,17 @@ function daShellIcon(key,cls){
  for(const [k,v] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.7','stroke-linecap':'round','stroke-linejoin':'round'}))svg.setAttribute(k,v);
  path.setAttribute('d',daShellIconPaths[key]||daShellIconPaths.layers);svg.append(path);box.append(svg);return box;
 }
+// Keep the neutral rail/route behavior; use the same reference icon palette as Workspace.
+function daShellNavBadge(icon){
+ const key=({home:'house',list:'table-2',chart:'chart-column','users-round':'users-round'})[icon]||icon;
+ const glyph=window.daReferenceIcons?.create(key)||daShellIcon(icon,'').firstElementChild;
+ const badge=el('span','','da-shell-nav-icon');badge.dataset.navTone=({home:'blue',list:'cyan',chart:'green','users-round':'purple'})[icon]||'blue';
+ badge.setAttribute('aria-hidden','true');if(glyph)badge.append(glyph);
+ return badge;
+}
 // Reuse the shared Workspace option badge factory and reference icon library.
 function daShellHomeBadge(label,icon,tone){
- const key=({'user-plus':'user-round-plus','user-check':'user-round','clock':'clock'})[icon]||icon;
+ const key=({'user-plus':'user-round-plus','user-check':'user-round-check','clock':'clock'})[icon]||icon;
  const glyph=window.daReferenceIcons?.create(key)||daShellIcon(icon,'').firstElementChild;
  const badge=window.daR4Panel?.optionBadge?.(label,key,glyph)||el('span','','crm-option-badge');
  if(!badge.firstElementChild&&glyph)badge.append(glyph);
