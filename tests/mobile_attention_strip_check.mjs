@@ -6,6 +6,6 @@ assert(css.includes('.da-home-attention-card{padding:0!important;gap:0!important
 assert(css.includes('.da-home-attention-card .da-home-attention{border:0!important'));
 assert(js.includes("attention.setAttribute('aria-label','Daily priorities and attention');attention.append(list)"));
 assert(!js.includes("el('h2','Daily priorities and attention')"));
-assert(css.includes('calc(var(--da-shell-dock-bottom) + 56px + 18px)'));
+assert(css.includes('calc(var(--da-shell-dock-bottom) + 62px + 18px)'));
 assert((html.match(/r12-neutral-1/g)||[]).length===2);
 console.log('PASS: heading-free rounded attention card, accessible name, original dock reserve.');

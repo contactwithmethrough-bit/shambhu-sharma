@@ -242,3 +242,8 @@ DigitalAdBird R14 | 30 December 2026 | base 2f2b0f9
 Extract and run Apply-CRM-R14-Wake.ps1 from clean main. Installer checks input blobs and SHA256, runs tests and restores touched files on failure. No SQL or push.
 Web recovery after lock: coalesce duplicate wake events, retain last valid height, recheck at 350/1250ms, request repaint, restore an absent route at most once per wake via existing read-only callback. No forced page reload. Keep login/dialog/pending operations intact. Coalesce resize/scroll work per frame and reduce magnetic navigation wait from 190ms to 85ms, discard superseded taps. R13 visual reference remains current.
 Phone verification pending: lock/unlock on Home, Workspace and a partly filled form, repeat from Recents and check scrolling, keyboard and rapid shortcuts. If only the installed app blanks, compare Chrome and provide Android wrapper source for native renderer investigation. No native Android code in this repository. Network latency and frame rate not measured.
+
+## R15 Uniform Growth | 30 Dec 2026
+Home uses 32px badges with 19px symbols, aligned priority rows and a 62px navigation rail. Six gradient bars rise once, followed by a single endpoint pulse. Reduced motion stays static. R14 wake behavior retained.
+Run Apply-CRM-R15-Uniform-Growth.ps1 on clean main with R14 installed. Requires Git and Node. No SQL, automatic commit or push.
+Open REFERENCE_PACK/INTERACTIVE_PREVIEWS/DA_CRM_R15_Uniform_Growth.html offline. This is a design sample. Test Home on Android at normal and enlarged text, check navigation clearance, lock/unlock and reduced motion before release.

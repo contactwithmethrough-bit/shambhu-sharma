@@ -8,7 +8,7 @@ assert(js.includes('daShellDepart();daShellHeaderDepart();'));
 assert(patch.includes('.da-shell-inner>header#daShellHeader.da1571-royal{background:transparent!important'));
 assert(patch.includes('#globalSearch:not([hidden]){order:1!important')&&patch.includes('#dockAccount{order:2!important;width:56px!important'));
 assert(patch.includes('.da-shell-search-expanded header#daShellHeader #daShellPill#daShellPill #dockAccount{visibility:hidden!important;opacity:0!important;pointer-events:none!important;width:0!important;'));
-assert(patch.includes('padding:0 0 calc(var(--da-shell-dock-bottom) + 56px + 18px)!important'));
+assert(patch.includes('padding:0 0 calc(var(--da-shell-dock-bottom) + 62px + 18px)!important'));
 assert(!patch.includes('.da-home-attention-card>h2'));
 assert(patch.includes('.da-home-v1{height:100%!important;min-height:0!important;overflow-y:auto!important'));
 assert(crm.includes("if(typeof daShellSearchState==='function')daShellSearchState(open)"));

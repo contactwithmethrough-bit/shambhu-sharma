@@ -119,6 +119,11 @@ function daShellGrowth(home){
    const bars=svg('g',{class:'da-growth-bars'});
    [21,33,30,48,64,77].forEach((height,i)=>bars.append(svg('rect',{x:34+i*19,y:100-height,width:13,height,rx:3})));
    chart.append(bars,svg('path',{class:'da-growth-line',d:'M34 80 L54 66 L75 70 L95 50 L115 35 L137 12',fill:'none','pathLength':'100'}),svg('circle',{class:'da-growth-dot',cx:137,cy:12,r:3}));
+   const defs=svg('defs',{});
+   const tint=svg('linearGradient',{id:'daGrowthTint',x1:'0%',y1:'0%',x2:'0%',y2:'100%'});
+   tint.append(svg('stop',{offset:'0%','stop-color':'#bcdcff'}),svg('stop',{offset:'100%','stop-color':'#9187ff','stop-opacity':'.38'}));
+   defs.append(tint);
+   chart.append(defs);
    art.append(chart);dockHeader.append(art);
  }
  art.hidden=false;

@@ -10,7 +10,7 @@ assert.match(css,/#dockAccount\{background:var\(--da-shell-surface\)!important;b
 assert.match(css,/\.da-home-icon\[data-home-option\] svg\.crm-customer-option-glyph\{fill:currentColor!important;stroke:none!important/);
 assert(css.includes('.da-home-tiles .da-home-icon{width:32px!important;height:32px!important;flex:0 0 32px!important'));
 assert(css.includes('.da-home-compact-actions .da-home-icon{width:32px!important;height:32px!important;flex:0 0 32px!important'));
-assert(css.includes('.da-home-icon{width:39px!important;height:39px!important;flex:0 0 39px!important;display:grid!important;place-items:center!important'));
+assert(css.includes('.da-home-icon{width:32px!important;height:32px!important;flex:0 0 32px!important;display:grid!important;place-items:center!important'));
 const el=(tag,text='',cls='')=>{const n={tag,text,cls,children:[],dataset:{},attrs:{},append(...a){this.children.push(...a)},get firstElementChild(){return this.children[0]},setAttribute(k,v){this.attrs[k]=v}};n.classList={add(v){n.cls+=' '+v}};return n};
 const calls=[],window={daReferenceIcons:{create:key=>({...el('svg'),key})},daR4Panel:{optionBadge(label,key,glyph){calls.push([label,key]);const b=el('span','','crm-option-badge');b.append(glyph);return b}}};
 const ctx=vm.createContext({window,el,daShellIcon:()=>{const b=el('span');b.append(el('svg'));return b},readButton:(text,fn)=>({...el('button',text),fn})});

@@ -16,8 +16,8 @@ assert(rule('.da-home-compact-actions .da-home-icon svg').includes('width:19px!i
 assert(rule('.da-home-tiles .da-home-icon svg').includes('width:19px!important;height:19px!important'));
 assert(css.includes('.da-home-compact-actions .da-home-action{padding-inline:9px!important;}'));
 assert(css.includes('.da-home-compact-actions .da-home-copy strong{white-space:normal!important;overflow-wrap:break-word!important;word-break:normal!important;}'));
-assert(css.includes('width:24px!important;height:24px!important;flex:0 0 24px!important;border-radius:50%!important;background:var(--da-nav-badge,#377be8)!important;'));
-assert(css.includes('width:15px!important;height:15px!important;color:#fff!important;stroke:#fff!important;fill:none!important'));
+assert(css.includes('width:32px!important;height:32px!important;flex:0 0 32px!important;border-radius:50%!important;background:var(--da-nav-badge,#377be8)!important;'));
+assert(css.includes('width:19px!important;height:19px!important;color:#fff!important;stroke:#fff!important;fill:none!important'));
 assert(css.includes('--da-shell-workspace-ink:#7454df')&&css.includes('--da-shell-workspace-ink:#b7a5ff'));
 assert(css.includes('stroke:var(--da-shell-workspace-ink)!important;color:var(--da-shell-workspace-ink)!important'));
 assert(css.includes('#daShellNavRail::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/var(--da-nav-count));background:var(--da-shell-surface)'));
