@@ -7,8 +7,8 @@ assert(html.includes('id="daShellWordmark" class="da-shell-wordmark"'));
 assert(css.includes('#daShellWordmark{display:inline-block!important;visibility:visible!important;opacity:1!important'));
 assert(css.includes('height:38px!important;min-height:38px!important;max-height:38px!important'));
 assert(css.includes('min-height:30px!important;max-height:30px!important;height:30px!important'));
-assert(css.includes('.da-home-attention-card>h2{background:var(--da-shell-blue)!important'));
-assert(css.includes('text-align:center!important;margin:0!important'));
+assert(!css.includes('.da-home-attention-card>h2'));
+assert(css.includes('.da-home-attention-card{padding:0!important;gap:0!important;border-radius:22px!important'));
 assert(css.includes('.da-home-attention-card .da-home-attention{border:0!important'));
 assert(!js.includes('Total verified payments')&&!js.includes('Verified payment collection')&&!js.includes('View payments ↗'));
 assert(!js.includes("campaigns('summary'"));
@@ -58,9 +58,10 @@ for(const write of [true,false]){
  const actions=over.querySelector('.da-home-compact-actions');
  assert.deepEqual(tiles.children.map(n=>n.textContent),write?['Add customer','Assign project']:['Customers','Projects']);
  assert.deepEqual(actions.children.map(n=>n.textContent),write?['Review work','Add payment']:['Payments']);
- assert.equal(root.querySelector('.da-home-attention-card').children[0].textContent,'Daily priorities and attention');
- assert.equal(root.querySelector('.da-home-attention-card').children.length,2);
+ assert.equal(root.querySelector('.da-home-attention-card').attrs['aria-label'],'Daily priorities and attention');
+ assert.equal(root.querySelector('.da-home-attention-card').children[0].className,'da-home-attention');
+ assert.equal(root.querySelector('.da-home-attention-card').children.length,1);
  assert.equal(walk(root).find(n=>n.textContent==='Overdue payments').querySelector('.da-home-meta').textContent,'10500');
  assert(navCurrent.dashboardSnapshot.summaryReady);
 }
-console.log('PASS: 38px text-only rail, live wordmark fallback, action-first authorized routes, overdue data, joined gradient attention card.');
+console.log('PASS: 38px text-only rail, live wordmark fallback, action-first authorized routes, overdue data, heading-free attention card.');

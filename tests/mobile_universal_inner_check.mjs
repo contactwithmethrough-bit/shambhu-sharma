@@ -9,7 +9,7 @@ assert(patch.includes('.da-shell-inner>header#daShellHeader.da1571-royal{backgro
 assert(patch.includes('#globalSearch:not([hidden]){order:1!important')&&patch.includes('#dockAccount{order:2!important;width:56px!important'));
 assert(patch.includes('.da-shell-search-expanded header#daShellHeader #daShellPill#daShellPill #dockAccount{visibility:hidden!important;opacity:0!important;pointer-events:none!important;width:0!important;'));
 assert(patch.includes('padding:0 0 calc(var(--da-shell-dock-bottom) + 56px + 18px)!important'));
-assert(patch.includes('.da-home-attention-card>h2{text-align:left!important;font-size:23px!important;line-height:1.15!important;font-weight:700!important'));
+assert(!patch.includes('.da-home-attention-card>h2'));
 assert(patch.includes('.da-home-v1{height:100%!important;min-height:0!important;overflow-y:auto!important'));
 assert(crm.includes("if(typeof daShellSearchState==='function')daShellSearchState(open)"));
 const classes=new Set(),query={placeholder:'',blur(){doc.activeElement=null}},pill={contains:x=>x===query};
@@ -25,4 +25,4 @@ viewport.height=490;vm.runInContext('daShellKeyboardInset()',ctx);assert(classes
 viewport.height=820;vm.runInContext('daShellKeyboardInset()',ctx);assert(!classes.has('da-shell-search-expanded'));assert.equal(closeCount,1);assert.equal(query.placeholder,'Search');
 doc.activeElement=query;vm.runInContext('daShellSearchState(true)',ctx);doc.documentElement.clientHeight=490;viewport.height=490;vm.runInContext('daShellKeyboardInset()',ctx);assert(classes.has('da-shell-search-expanded'));assert.equal(body.style['--da-shell-keyboard'],'0px');
 doc.documentElement.clientHeight=820;viewport.height=820;vm.runInContext('daShellKeyboardInset()',ctx);assert.equal(closeCount,2);assert(!classes.has('da-shell-search-expanded'));
-console.log('PASS: route-independent clean inner chrome, right Workspace ordering, fixed 18px reserve, matched heading, actual keyboard state logic in resize-visual and resize-content modes.');
+console.log('PASS: route-independent clean inner chrome, right Workspace ordering, fixed 18px reserve, heading-free Home card, actual keyboard state logic in resize-visual and resize-content modes.');

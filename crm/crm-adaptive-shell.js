@@ -346,10 +346,21 @@ function daShellIcon(key,cls){
  for(const [k,v] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.7','stroke-linecap':'round','stroke-linejoin':'round'}))svg.setAttribute(k,v);
  path.setAttribute('d',daShellIconPaths[key]||daShellIconPaths.layers);svg.append(path);box.append(svg);return box;
 }
+// Reuse the shared Workspace option badge factory and reference icon library.
+function daShellHomeBadge(label,icon,tone){
+ const key=({'user-plus':'user-round-plus','user-check':'user-round','clock':'clock'})[icon]||icon;
+ const glyph=window.daReferenceIcons?.create(key)||daShellIcon(icon,'').firstElementChild;
+ const badge=window.daR4Panel?.optionBadge?.(label,key,glyph)||el('span','','crm-option-badge');
+ if(!badge.firstElementChild&&glyph)badge.append(glyph);
+ badge.classList.add('da-home-icon');
+ badge.dataset.homeOption=label==='Assign project'?'purple':label==='Daily lead entry'?'cyan':tone;
+ badge.setAttribute('aria-hidden','true');
+ return badge;
+}
 function daShellAction(label,icon,tone,fn,detail='',metric=''){
  const b=readButton('',fn);b.className='da-home-action';b.dataset.tone=tone;
  const copy=el('span','','da-home-copy');copy.append(el('strong',label));if(detail)copy.append(el('small',detail));
- b.append(daShellIcon(icon,'da-home-icon'),copy);
+ b.append(daShellHomeBadge(label,icon,tone),copy);
  if(metric)b.append(el('span',metric,'da-home-meta'));
  return b;
 }
@@ -418,7 +429,7 @@ async function daShellHomeDashboard(){
  actions.append(primary,secondary);
  overview.append(actions);
  const attention=el('section','','da-home-section'),list=el('div','','da-home-attention');attention.classList.add('da-home-attention-card');
- attention.append(el('h2','Daily priorities and attention'),list);lower.append(attention);
+ attention.setAttribute('aria-label','Daily priorities and attention');attention.append(list);lower.append(attention);
  let due=null;
  if(canDailyEntry()){due=daShellAction('Daily lead entry','clock','purple',openDailyEntry,'Deadline today','…');list.append(due);}
  list.append(daShellAction('Project deadlines','activity','orange',()=>r7Monitor(),'Due and delayed work'));
