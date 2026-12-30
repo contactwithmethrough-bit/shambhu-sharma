@@ -9,5 +9,5 @@ assert(!header.includes('height:12px')&&!header.includes('color:transparent')&&!
 assert(!css.includes('/* R7 approved 12px blue attention strip'));
 assert(js.includes("attention.append(el('h2','Daily priorities and attention'),list)"));
 assert(css.includes('calc(var(--da-shell-dock-bottom) + 56px + 18px)'));
-assert(html.includes('crm-adaptive-shell.css?v=9-home-typography')&&html.includes('crm-adaptive-shell.js?v=7-priority-heading'));
+assert(html.includes('crm-adaptive-shell.css?v=10-attention-typography-only')&&html.includes('crm-adaptive-shell.js?v=7-priority-heading'));
 console.log('PASS: full-bleed original 39.2px rounded gradient heading, visible centered title, original dock reserve.');
