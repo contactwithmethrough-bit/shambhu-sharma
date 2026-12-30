@@ -121,16 +121,15 @@
 
   function buildLogoSvg() {
     const svg = svgEl("svg", { viewBox: "0 0 48 48", "aria-hidden": "true" });
-    svg.appendChild(svgEl("path", { fill: "#ffffff", d: "M0 0H22C36.4 0 48 10.5 48 24S36.4 48 22 48H0Z" }));
+    svg.appendChild(svgEl("path", { fill: "#ffffff", class: "flight-d", d: "M0 0H22C36.4 0 48 10.5 48 24S36.4 48 22 48H0Z" }));
     svg.appendChild(svgEl("path", {
-      fill: "#d946ef", "fill-rule": "evenodd",
+      fill: "#F000B4", class: "flight-a", "fill-rule": "evenodd",
       d: "M12 12H23C32 12 36 17 36 25V36H29V29H19V36H12ZM19 19V23H29C28.7 20.5 27 19 23 19Z"
     }));
     return svg;
   }
 
-  // R20 Signature Reveal: one original mark travels to the actual Home mark.
-  // The wordmark is never scaled or cloned from the live page.
+  // R22 DA Construct. Build the original D and A in place; never fly or clone a logo.
   function startFlight(layer) {
     const sky=el("div","flight-sky");
     const mark=buildLogoSvg();
@@ -143,31 +142,32 @@
   function finishFlight(layer) {
     let cleared=false;
     const clear=()=>{if(cleared)return;cleared=true;layer.remove();if(splash===layer)splash=null;};
-    setTimeout(clear,950);
+    setTimeout(clear,1100);
     try {
       const hero=document.querySelector(".da-shell-home #daShellHeader");
       const mark=layer.querySelector(".flight-mark");
-      const target=hero?.querySelector(".r-brand .da-vector-mark");
       const sky=layer.querySelector(".flight-sky");
       const name=layer.querySelector(".flight-name");
-      const a=mark?.getBoundingClientRect(),b=target?.getBoundingClientRect();
-      if(!a?.width||!b?.width||!b.height||!hero?.getBoundingClientRect().height||
-         document.querySelector("#login:not([hidden]),#sessionRetry:not([hidden])")||document.hidden){
-        if(document.hidden){clear();return;}
+      const bounds=hero?.getBoundingClientRect();
+      if(document.hidden){clear();return;}
+      if(!bounds?.height||!mark||!sky||!name||
+         document.querySelector("#login:not([hidden]),#sessionRetry:not([hidden])")){
         layer.animate([{opacity:1},{opacity:0}],{duration:160,fill:"forwards"}).onfinish=clear;
         return;
       }
-      // Only the actual destination mark is temporarily hidden. Auth/route text
-      // and cards are never cloned or scaled; the live wordmark appears beneath.
-      layer.classList.add("da-flight-landing");
-      const duration=750,easing="cubic-bezier(.22,.72,.27,1)";
-      const x=b.left+b.width/2-a.left-a.width/2,y=b.top+b.height/2-a.top-a.height/2;
-      mark.animate([{transform:"none"},{transform:"translate("+x+"px,"+y+"px) scale("+b.width/a.width+")"}],{duration,easing,fill:"forwards"});
-      name.animate([{opacity:1},{opacity:0}],{duration:180,fill:"forwards"});
-      const cut=Math.max(0,layer.clientHeight-hero.getBoundingClientRect().bottom);
-      sky.animate([{clipPath:"inset(0px round 0px)",opacity:1},{clipPath:"inset(0px 0px "+cut+"px 0px round 0px 0px 25px 25px)",opacity:0}],{duration,easing,fill:"forwards"});
-      // Keep the moving mark crisp through the landing and remove the overlay atomically.
-      layer.animate([{opacity:1},{opacity:1}],{duration,fill:"forwards"}).onfinish=clear;
+      const duration=950,easing="cubic-bezier(.22,.65,.25,1)";
+      const edge=parseFloat(getComputedStyle(document.body).getPropertyValue("--da-home-edge-height"))||0;
+      const headerHeight=Math.max(0,Math.min(layer.clientHeight,bounds.bottom+edge));
+      const cut=Math.max(0,layer.clientHeight-headerHeight);
+      // The matched gradient sits inside the clipping plane until it is dissolved.
+      // Both the mark and name fade in their original position.
+      const match=el("div","flight-header-match");
+      match.style.height=headerHeight+"px";sky.append(match);
+      mark.animate([{opacity:1},{opacity:0}],{duration:300,fill:"forwards"});
+      name.animate([{opacity:1},{opacity:0}],{duration:240,fill:"forwards"});
+      match.animate([{opacity:0},{opacity:1}],{duration:550,easing,fill:"forwards"});
+      sky.animate([{clipPath:"inset(0px round 0px)"},{clipPath:"inset(0px 0px "+cut+"px 0px round 0px 0px 25px 25px)"}],{duration,easing,fill:"forwards"});
+      sky.animate([{opacity:1,offset:0},{opacity:1,offset:.32},{opacity:0,offset:1}],{duration,easing:"linear",fill:"forwards"}).onfinish=clear;
     } catch { clear(); }
   }
 
@@ -238,7 +238,7 @@
     setTimeout(() => {
       splashMinElapsed = true;
       if (isAppReady()) dismissSplash();
-    }, splash.id==="daFlightIntro" ? 450 : 680);
+    }, splash.id==="daFlightIntro" ? 750 : 680);
 
     const poll = setInterval(() => {
       if (splashDismissed) { clearInterval(poll); return; }

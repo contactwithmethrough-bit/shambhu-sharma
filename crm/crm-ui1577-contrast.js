@@ -6,7 +6,7 @@
  const saved=read();if(valid(saved))root.dataset.da77Theme=saved;
  function syncStatusBarMeta(t){
   try{
-   const color=t==='co'?'#0f1d42':t==='dark'?'#000000':'#fafafa';
+   const color=document.body?.classList.contains('da-shell-active')?'#141b40':t==='co'?'#0f1d42':t==='dark'?'#000000':'#fafafa';
    document.querySelectorAll('meta[name="theme-color"]').forEach(m=>{m.setAttribute('content',color);m.removeAttribute('media');});
    if(!document.querySelector('meta[name="theme-color"]')){
     const m=document.createElement('meta');m.setAttribute('name','theme-color');m.setAttribute('content',color);document.head?.append(m);

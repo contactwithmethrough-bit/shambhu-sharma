@@ -15,7 +15,7 @@ const el=(tag,text='',cls='')=>{const n={tag,text,cls,children:[],dataset:{},att
 const calls=[],window={daReferenceIcons:{create:key=>({...el('svg'),key})},daR4Panel:{optionBadge(label,key,glyph){calls.push([label,key]);const b=el('span','','crm-option-badge');b.append(glyph);return b}}};
 const ctx=vm.createContext({window,el,daShellIcon:()=>{const b=el('span');b.append(el('svg'));return b},readButton:(text,fn)=>({...el('button',text),fn})});
 vm.runInContext(js.slice(js.indexOf('function daShellHomeBadge'),js.indexOf('async function daShellAddCustomer')),ctx);
-const expected=[['Add customer','user-plus','blue','blue','user-round-plus'],['Assign project','user-check','orange','purple','user-round-check'],['Review work','shield-check','purple','purple','shield-check'],['Add payment','wallet','green','green','wallet'],['Daily lead entry','clock','purple','cyan','clock'],['Project deadlines','activity','orange','orange','activity'],['Overdue payments','wallet','red','red','wallet']];
+const expected=[['Add customer','user-plus','blue','blue','user-round-plus'],['Assign project','user-check','orange','amber','user-round-check'],['Review work','shield-check','purple','purple','shield-check'],['Add payment','wallet','green','green','wallet'],['Daily lead entry','clock','purple','cyan','clock'],['Project deadlines','activity','orange','orange','activity'],['Overdue payments','wallet','red','red','wallet']];
 for(const [label,key,tone,color,mapped] of expected){
  const b=ctx.daShellAction(label,key,tone,()=>{},'Detail','Metric');
  assert.equal(b.children.length,3);const [badge,copy,metric]=b.children;
@@ -25,4 +25,4 @@ for(const [label,key,tone,color,mapped] of expected){
 assert.equal(calls.length,7);
 delete window.daR4Panel;delete window.daReferenceIcons;
 assert.equal(ctx.daShellHomeBadge('Projects','layers','purple').children[0].tag,'svg');
-console.log('PASS: neutral theme rails and Workspace, shared seven badge mappings, approved uniform quick-icon slots, accessible fallback, unchanged action/copy/metric order.');
+console.log('PASS: neutral theme rails and Workspace, shared seven badge mappings, approved uniform quick-icon slots, accessible fallback, approved payment-first action order; unchanged copy/metrics.');

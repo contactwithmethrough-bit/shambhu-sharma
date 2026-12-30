@@ -18,5 +18,5 @@ assert(css.includes('--da-home-header-height:calc(174px + env(safe-area-inset-to
 assert(css.includes('--da-home-header-height:calc(143px + env(safe-area-inset-top,0px))'));
 assert(css.includes('height:var(--da-home-header-height)!important'));
 assert(!css.includes('linear-gradient(115deg,#202a69,#2d3e91)'));
-assert(html.match(/crm-adaptive-shell\.css\?v=[^"]+/)[0].endsWith('-r19-seam-r20-signature-r21-timing'));
+assert(html.match(/crm-adaptive-shell\.css\?v=[^"]+/)[0].endsWith('-r19-seam-r20-signature-r21-timing-r22-construct'));
 console.log('PASS R19: same gradient canvas at the Home overlap, matching top/bottom alignment at both heights, rounded corners and cache version.');

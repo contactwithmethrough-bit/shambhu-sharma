@@ -2643,7 +2643,11 @@
       else if(existing)mark.append(existing);
       return mark;
     }
-    if(/payment history|history|duration|continuity|renewal|delayed/.test(label)){color='orange';glyph=key||'history';}
+    if(/\b(overdue|late payment)\b/.test(label)){color='red';glyph=key||'wallet';}
+    else if(/\b(team|assign|assignment|staff|employee|counsellor|developer|users?)\b/.test(label)){color='amber';glyph=key||'user-round';}
+    else if(/\b(review|approval|approvals)\b/.test(label)){color='purple';glyph=key||'shield-check';}
+    else if(/\breports?\b/.test(label)){color='green';glyph=key||'layers';}
+    else if(/payment history|history|duration|continuity|renewal|delayed/.test(label)){color='orange';glyph=key||'history';}
     else if(/payment|billing|receipt|continuing|active customer|follow-up|contact/.test(label)){color='green';glyph=key||'wallet';}
     else if(/major|paused|assignment|website|development|app|tracking/.test(label)){color='purple';glyph=key||'layers';}
     else if(/lead|primary|metrics|reports|monitoring/.test(label)){color='cyan';glyph=key||'layers';}
@@ -2686,7 +2690,7 @@
         const glyph=entry.customerOption?customerOptionIcon(entry.customerOption):null;
         const badge=optionBadge(entry.title,entry.customerOption||entry.iconKey,glyph||entry.icon);
         badge.classList.add('da-ws-badge');badge.dataset.wsColor=badge.dataset.optionColor||'blue';
-        if(entry.customerOption)badge.dataset.wsColor=({phone:'green','calendar-days':'orange',layers:'cyan','settings-2':'purple','user-round':'purple'})[entry.customerOption]||'blue';
+        if(entry.customerOption)badge.dataset.wsColor=({phone:'green','calendar-days':'orange',layers:'cyan','settings-2':'purple','user-round':'amber'})[entry.customerOption]||'blue';
         const copy=el('span','','da-ws-label'),sub=el('small',entry.sub||'','da-ws-row-sub');copy.append(el('span',entry.title),sub);
         b.append(badge,copy,el('span','›','da-ws-chevron'));
         const pane=el('section','','wallet-ws-pane');pane.dataset.wsTone=entry.tone||'slate';

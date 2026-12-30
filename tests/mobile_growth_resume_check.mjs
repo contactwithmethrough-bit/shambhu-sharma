@@ -5,9 +5,9 @@ const read=p=>readFileSync(p,'utf8');
 const js=read('crm/crm-adaptive-shell.js'),css=read('crm/crm-adaptive-shell.css'),crm=read('crm/crm.js'),html=read('crm/index.html'),launch=read('crm/crm-launch-auth.js'),motion=read('crm/crm-futuristic-motion.js');
 assert(!js.includes('cloneNode('),'No old route/header clone');
 assert(!css.includes('scale(.97)')&&!css.includes('@keyframes da-shell-header-depart'));
-assert(css.includes('transition:height 280ms')&&css.includes('da-shell-collapsing.da-shell-inner'));
-assert(css.includes('top:calc(68px + env(safe-area-inset-top,0px))')&&css.includes('pointer-events:none!important;z-index:0!important'));
-assert(css.includes('@media(prefers-reduced-motion:reduce){#daShellGrowth.da-growth-enter *{animation:none!important}'));
+assert(css.includes('transition:height 320ms')&&css.includes('border-radius 320ms'));
+assert(css.includes('#daShellGrowth{display:none!important}'));
+assert(css.includes('@media(prefers-reduced-motion:reduce){#daFlightIntro *{animation:none!important}}'));
 assert(css.includes('height:var(--da-shell-live-height,100dvh)'));
 assert(crm.includes("if(typeof daShellMobile==='function'&&daShellMobile())return;"));
 assert(motion.includes("document.body.classList.contains('da-shell-active')) return;"));
@@ -25,10 +25,9 @@ vm.createContext(ctx);
 const helpers=js.slice(js.indexOf('let daShellCollapseTimer='),js.indexOf('// Reuse the original search field'));
 const resume=js.slice(js.indexOf('let daShellWasBackgrounded='),js.indexOf('function daShellInstall(){'));
 vm.runInContext(helpers+'\n'+resume+'\ndaShellGrowth(true);daShellInstallResume();',ctx);
-const art=nodes.daShellGrowth;
-assert(art.classList.contains('da-growth-enter'));assert.equal(art.children[0].children.length,2);assert.equal(art.attrs['aria-hidden'],'true');
+assert.equal(nodes.daShellGrowth,undefined,'No Home art created');
 vm.runInContext('daShellGrowth(false);daShellGrowth(true)',ctx);
-assert.equal(nodes.daShellGrowth,art);assert(!art.classList.contains('da-growth-enter'),'Return Home must not replay');
+assert.equal(nodes.daShellGrowth,undefined,'No art replay on return Home');
 assert.equal(style['--da-shell-live-height'],'800px');
 document.hidden=true;listeners.visibilitychange();window.innerHeight=0;document.documentElement.clientHeight=0;listeners.resize();
 assert.equal(style['--da-shell-live-height'],'800px','Do not apply zero height while backgrounded');
@@ -39,7 +38,7 @@ ctx.pending=true;nodes.dashboard.hidden=true;now+=500;listeners.resume();assert.
 ctx.pending=false;now+=500;listeners.resume();assert.equal(restores,1,'Hidden route may be restored via existing read-only callback');
 ctx.me=null;now+=500;listeners.resume();assert.equal(restores,1,'No unauthorized restoration');
 assert(removed>0);
-console.log('PASS: one-time signature watermark, notification clearance, no cloned text or route scaling, current title lifecycle, native viewport recovery, deduplicated resume, no write/session replay (mock DOM; physical Android test pending).');
+console.log('PASS: clean header with no decorative watermark, no cloned text or route scaling, current title lifecycle, native viewport recovery, deduplicated resume, no write/session replay (mock DOM; physical Android test pending).');
 
 // Unlock with a transient viewport, delayed panel loss, duplicate signals and route changes.
 ctx.accountView=null;ctx.me={};nodes.dashboard.hidden=false;nodes.workspaceContent=node();

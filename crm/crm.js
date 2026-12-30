@@ -3871,7 +3871,7 @@ function wsLoadProfile(){if(!me||accountView||me.mustChangePassword)return Promi
  const task=wsProfileRequest('read',{},controller.signal).then(result=>{if(me===actor&&!accountView&&!controller.signal.aborted){wsProfile={name:result?.name||null,photo:wsPhotoValid(result?.photo)?result.photo:null};wsPaintIdentity();return wsProfile;}return null;}).finally(()=>{if(wsProfileTask===task){wsProfileTask=null;wsProfileAbort=null;}});
  wsProfileTask=task;return task;
 }
-const wsGroupStyles={'Customers & Projects':['blue','user-round','♙'],'Assigned Projects':['blue','layers','▤'],'My Services & Projects':['blue','layers','▤'],'Campaign Management':['blue','target','ui15-target'],'Leads Management':['cyan','table','☷'],'My Leads':['cyan','table','☷'],'Payments & Billing':['green','wallet','wallet'],'Payment History':['green','wallet','wallet'],'Team Management':['purple','users','♙'],'Customer Support':['orange','phone','ui15-phone'],'Account & Settings':['purple','settings','⚙']};
+const wsGroupStyles={'Customers & Projects':['blue','user-round','♙'],'Assigned Projects':['blue','layers','▤'],'My Services & Projects':['blue','layers','▤'],'Campaign Management':['blue','target','ui15-target'],'Leads Management':['cyan','table','☷'],'My Leads':['cyan','table','☷'],'Payments & Billing':['green','wallet','wallet'],'Payment History':['green','wallet','wallet'],'Team Management':['amber','users','♙'],'Customer Support':['orange','phone','ui15-phone'],'Account & Settings':['purple','settings','⚙']};
 function v117OpenWorkspace(){
  if(!v116Scope()||me.mustChangePassword)return;
  dockMore(false);dockSearch(false);closeMobileMenu();
@@ -3942,7 +3942,7 @@ function v116Plan(labels,management,customer){
  add('Campaign Management','campaign',['Campaign Management','Meta Ads Live Projects','Google Ads Live Projects','Campaign Performance Reports','Weekly & Monthly Reports (legacy)','Live campaigns','Metrics Overview']);
  add(customer?'My Leads':'Leads Management','teal',['Customer Leads','My Leads','Customer Scoreboard','My Performance Scoreboard','Follow-up Monitoring','My Follow-ups','Developer Lead Entry Monitoring','Daily Lead Entry']);
  add(management?'Payments & Billing':'Payment History','green',['Payment History','Payment Analytics','Upcoming Payments'],!management&&!remaining.has('Payment Analytics'));
- add('Team Management','violet',['Team','Developer & RM Directories','User Management','RM Performance','Developer Performance','My Performance']);
+ add('Team Management','gold',['Team','Developer & RM Directories','User Management','RM Performance','Developer Performance','My Performance']);
  add('Customer Support','blue',['Customer Support']);
  // Unknown/future authorized entries are never silently discarded.
  for(const name of [...remaining])if(name!=='Change Password')add(name,'slate',[name],true);

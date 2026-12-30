@@ -5,6 +5,7 @@ function daShellSync(){
  const desktopWorkspace=!!me&&!me.mustChangePassword&&r539DesktopActive&&navCurrent?.key!=='dashboard', floating=active||desktopWorkspace;
  const header=dockHeader, body=document.body;
  const searchLabel=dockSearchButton.querySelector('.r-label');
+ const accountLabel=dockAccount.querySelector?.('.r-label');if(accountLabel)accountLabel.hidden=!home;
  if(active&&!home&&body.classList.contains('da-shell-home')){daShellDepart();daShellHeaderDepart();}
  if(home||!active)daShellCancelDeparture();
  let pill=$('daShellPill');
@@ -21,7 +22,13 @@ function daShellSync(){
    $('royalDock').insertBefore(dockSearchButton,$('dockNotifications'));
    $('royalDock').append(dockAccount);pill.remove();
  }
+ const wasActive=body.classList.contains('da-shell-active');
  body.classList.toggle('da-shell-active',active);
+ if(wasActive!==active){
+   const theme=document.documentElement?.dataset?.da77Theme;
+   const color=active?'#141b40':theme==='co'?'#0f1d42':theme==='dark'?'#000000':'#fafafa';
+   document.querySelectorAll?.('meta[name="theme-color"]').forEach(m=>m.setAttribute('content',color));
+ }
  body.classList.toggle('da-shell-home',home);
  body.classList.toggle('da-shell-workspace',workspace);
  body.classList.toggle('da-shell-inner',active&&!home);
@@ -105,32 +112,8 @@ function daShellGreeting(){
  // Only one timer, aligned to the minute. Resume sync updates immediately.
  daShellGreetingTimer=setTimeout(daShellGreeting,60000-now.getSeconds()*1000-now.getMilliseconds()+20);
 }
-// Decorative, intentionally not a live business metric. Play once per document.
-function daBuildSignatureWatermark(){
- const svg=(tag,attrs)=>{const node=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);return node;};
- const art=svg('svg',{class:'da-signature-watermark',viewBox:'0 0 48 48','aria-hidden':'true',focusable:'false'});
- // Same original DA geometry, subdued as a decorative monochrome signature.
- art.append(svg('path',{fill:'#fff','fill-opacity':'.055',stroke:'#fff','stroke-opacity':'.18','stroke-width':'.65',d:'M0 0H22C36.4 0 48 10.5 48 24S36.4 48 22 48H0Z'}),svg('path',{fill:'#fff','fill-opacity':'.16','fill-rule':'evenodd',d:'M12 12H23C32 12 36 17 36 25V36H29V29H19V36H12ZM19 19V23H29C28.7 20.5 27 19 23 19Z'}));
- return art;
-}
-let daShellGrowthPlayed=false;
-function daShellGrowth(home){
- let art=$('daShellGrowth');
- if(!home){if(art){art.hidden=true;art.classList.remove('da-growth-enter');}return;}
- if(!art){
-   art=el('div','','da-shell-growth');art.id='daShellGrowth';
-   art.setAttribute('aria-hidden','true');art.setAttribute('role','presentation');
-   art.append(daBuildSignatureWatermark());dockHeader.append(art);
- }
- art.hidden=false;
- if(!daShellGrowthPlayed){
-   daShellGrowthPlayed=true;
-   if(!(window.navigator?.deviceMemory<=2)&&!$('daFlightIntro')&&!document.hidden&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
-     art.classList.add('da-growth-enter');
-     setTimeout(()=>art.classList.remove('da-growth-enter'),420);
-   }
- }
-}
+// The approved Home header is clean: remove any legacy decorative watermark.
+function daShellGrowth(){ $('daShellGrowth')?.remove(); }
 // Reuse the original search field, its API, debounce and result event handlers.
 function daShellDockMode(pill,home){
  const search=$('globalSearch'),query=$('globalQuery');
@@ -166,7 +149,7 @@ function daShellHomeRail(pill){
  if(team&&menuButton(team.name))entries.push(['Team','users-round',menuButton(team.name)]);
  const signature=entries.map(x=>x[0]).join('|');
  if(rail.dataset.signature===signature&&rail.daScope===scope){rail.dataset.selected='0';return;}
- rail.dataset.signature=signature;rail.daScope=scope;rail.dataset.selected='0';rail.style.setProperty('--da-nav-count',entries.length);
+ rail.dataset.signature=signature;rail.daScope=scope;rail.dataset.selected='0';rail.style.setProperty('--da-nav-count',entries.length);pill.style.setProperty('--da-nav-count',entries.length);
  rail.replaceChildren();
  for(const [i,[label,icon,source]] of entries.entries()){
    const b=el('button','','da-shell-nav-item');b.type='button';
@@ -389,7 +372,7 @@ function daShellIcon(key,cls){
 function daShellNavBadge(icon){
  const key=({home:'house',list:'table-2',chart:'chart-column','users-round':'users-round'})[icon]||icon;
  const glyph=window.daReferenceIcons?.create(key)||daShellIcon(icon,'').firstElementChild;
- const badge=el('span','','da-shell-nav-icon');badge.dataset.navTone=({home:'blue',list:'cyan',chart:'green','users-round':'purple'})[icon]||'blue';
+ const badge=el('span','','da-shell-nav-icon');badge.dataset.navTone=({home:'blue',list:'cyan',chart:'green','users-round':'amber'})[icon]||'blue';
  badge.setAttribute('aria-hidden','true');if(glyph)badge.append(glyph);
  return badge;
 }
@@ -400,7 +383,7 @@ function daShellHomeBadge(label,icon,tone){
  const badge=window.daR4Panel?.optionBadge?.(label,key,glyph)||el('span','','crm-option-badge');
  if(!badge.firstElementChild&&glyph)badge.append(glyph);
  badge.classList.add('da-home-icon');
- badge.dataset.homeOption=label==='Assign project'?'purple':label==='Daily lead entry'?'cyan':tone;
+ badge.dataset.homeOption=label==='Assign project'?'amber':label==='Daily lead entry'?'cyan':tone;
  badge.setAttribute('aria-hidden','true');
  return badge;
 }
@@ -469,7 +452,7 @@ async function daShellHomeDashboard(){
  const primary=el('div','','da-home-tiles'),secondary=el('div','','da-home-compact-actions');
  if(privileged()&&editable()&&!ctx){
   primary.append(daShellAction('Add customer','user-plus','blue',daShellAddCustomer,'New record'),daShellAction('Assign project','user-check','orange',daShellAssign,'Choose team'));
-  secondary.append(daShellAction('Review work','shield-check','purple',r8ReviewMenu),daShellAction('Add payment','wallet','green',()=>openPaymentOverview('record')));
+  secondary.append(daShellAction('Add payment','wallet','green',()=>openPaymentOverview('record')),daShellAction('Review work','shield-check','purple',r8ReviewMenu));
  }else{
   primary.append(daShellAction('Customers','users-round','blue',openCustomerIndex),daShellAction('Projects','layers','purple',()=>!ctx?r9ProjectsMenu():openProjectSubset('primary')));
   secondary.append(daShellAction('Payments','wallet','green',()=>openPaymentOverview()));

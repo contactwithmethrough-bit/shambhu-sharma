@@ -16,9 +16,9 @@ assert(rule('.da-home-compact-actions .da-home-icon svg').includes('width:19px!i
 assert(rule('.da-home-tiles .da-home-icon svg').includes('width:19px!important;height:19px!important'));
 assert(css.includes('.da-home-compact-actions .da-home-action{padding-inline:9px!important;}'));
 assert(css.includes('.da-home-compact-actions .da-home-copy strong{white-space:normal!important;overflow-wrap:break-word!important;word-break:normal!important;}'));
-assert(css.includes('width:32px!important;height:32px!important;flex:0 0 32px!important;border-radius:50%!important;background:var(--da-nav-badge,#377be8)!important;'));
+assert(css.includes('width:32px!important;height:32px!important;flex:0 0 32px!important;border-radius:50%!important;background:var(--da-nav-badge,#273d76)!important;'));
 assert(css.includes('width:19px!important;height:19px!important;color:#fff!important;stroke:#fff!important;fill:none!important'));
-assert(css.includes('--da-shell-workspace-ink:#7454df')&&css.includes('--da-shell-workspace-ink:#b7a5ff'));
+assert(css.includes('--da-shell-workspace-ink:#273d76')&&css.includes('--da-shell-workspace-ink:#aabdf5'));
 assert(css.includes('stroke:var(--da-shell-workspace-ink)!important;color:var(--da-shell-workspace-ink)!important'));
 assert(css.includes('#daShellNavRail::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/var(--da-nav-count));background:var(--da-shell-surface)'));
 assert(css.includes('transition:transform 190ms cubic-bezier(.22,.9,.32,1.1)'));
@@ -33,7 +33,7 @@ vm.runInContext(js.slice(js.indexOf('function daShellNavBadge'),js.indexOf('// R
 vm.runInContext(js.slice(js.indexOf('function daShellHomeRail'),js.indexOf('// One search field')),ctx);
 ctx.daShellHomeRail(pill);
 assert.equal(rail.style['--da-nav-count'],4);
-assert.deepEqual(rail.children.map(b=>[b.children[1].text,b.children[0].dataset.navTone,b.children[0].children[0].key]),[['Home','blue','house'],['Leads','cyan','table-2'],['Reports','green','chart-column'],['Team','purple','users-round']]);
+assert.deepEqual(rail.children.map(b=>[b.children[1].text,b.children[0].dataset.navTone,b.children[0].children[0].key]),[['Home','blue','house'],['Leads','cyan','table-2'],['Reports','green','chart-column'],['Team','amber','users-round']]);
 rail.children.forEach(b=>b.click());assert.deepEqual(called,['lead','report','team']);
 const old=rail.children;ctx.daShellHomeRail(pill);assert.equal(rail.children,old);
 lead.disabled=true;report.disabled=true;ctx.daShellHomeRail(pill);
@@ -41,4 +41,4 @@ assert.deepEqual(rail.children.map(b=>b.children[1].text),['Home','Team']);
 assert.equal(rail.style['--da-nav-count'],2);
 delete window.daReferenceIcons;
 assert.equal(ctx.daShellNavBadge('home').children[0].key,'home');
-console.log('PASS: matched four action badge sizes and column insets, responsive wrapping, neutral rail with four colored badges, purple Workspace with Dark/Co variant, role-filtered navigation and fallback.');
+console.log('PASS: matched four action badge sizes and column insets, responsive wrapping, neutral rail with four colored badges, navy Workspace with Dark/Co variant, role-filtered navigation and fallback.');

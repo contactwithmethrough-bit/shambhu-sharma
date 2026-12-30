@@ -57,7 +57,7 @@ for(const write of [true,false]){
  const tiles=over.querySelector('.da-home-tiles');
  const actions=over.querySelector('.da-home-compact-actions');
  assert.deepEqual(tiles.children.map(n=>n.textContent),write?['Add customer','Assign project']:['Customers','Projects']);
- assert.deepEqual(actions.children.map(n=>n.textContent),write?['Review work','Add payment']:['Payments']);
+ assert.deepEqual(actions.children.map(n=>n.textContent),write?['Add payment','Review work']:['Payments']);
  assert.equal(root.querySelector('.da-home-attention-card').attrs['aria-label'],'Daily priorities and attention');
  assert.equal(root.querySelector('.da-home-attention-card').children[0].className,'da-home-attention');
  assert.equal(root.querySelector('.da-home-attention-card').children.length,1);
