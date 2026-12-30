@@ -149,20 +149,38 @@
       const sky=layer.querySelector(".flight-sky");
       const name=layer.querySelector(".flight-name");
       if(document.hidden||window.matchMedia("(prefers-reduced-motion: reduce)").matches){clear();return;}
-      if(!hero||!mark||!sky||!name||
-         document.querySelector("#login:not([hidden]),#sessionRetry:not([hidden])")){
+      const quickFade=()=>{
         const fade=layer.animate([{opacity:1},{opacity:0}],{duration:160,fill:"forwards"});
         fade.onfinish=clear;fade.oncancel=clear;
-        return;
+      };
+      if(!hero||!mark||!sky||!name||
+         document.querySelector("#login:not([hidden]),#sessionRetry:not([hidden])")){
+        quickFade();return;
       }
+      const bounds=hero.getBoundingClientRect();
+      const edge=Math.max(0,parseFloat(getComputedStyle(document.body).getPropertyValue("--da-home-edge-height"))||0);
+      const height=layer.clientHeight;
+      if(!Number.isFinite(height)||height<=0||!Number.isFinite(bounds.bottom)||!Number.isFinite(bounds.height)||bounds.height<=0){
+        quickFade();return;
+      }
+      const headerHeight=Math.max(0,Math.min(height,bounds.bottom+edge));
+      if(headerHeight<=0||headerHeight>=height){quickFade();return;}
       const duration=950,easing="cubic-bezier(.22,.65,.25,1)";
-      // R28: preserve one opaque, full-screen navy surface until the mark and wordmark
-      // are gone. Then dissolve that surface once into the already rendered Home.
-      // No measured clip plane, competing gradient, layout/size animation or logo clone.
+      const cut=height-headerHeight;
+      const full="inset(0px round 0px)";
+      const landed="inset(0px 0px "+cut+"px 0px round 0px 0px 25px 25px)";
+      // R29: keep the original opening-to-Home header contraction, but use the
+      // existing single sky plane. Fade the mark/name before revealing the real
+      // Home, then clip the sky onto its measured navy header and dissolve it.
+      // No duplicate gradient, cloned text, header layout change or route delay.
       mark.animate([{opacity:1},{opacity:0}],{duration:220,fill:"forwards"});
       name.animate([{opacity:1},{opacity:0}],{duration:200,fill:"forwards"});
-      const fade=layer.animate([{opacity:1,offset:0},{opacity:1,offset:.25},{opacity:0,offset:1}],{duration,easing,fill:"forwards"});
-      fade.onfinish=clear;fade.oncancel=clear;
+      const reveal=sky.animate([
+        {clipPath:full,opacity:1,offset:0,easing},
+        {clipPath:landed,opacity:1,offset:.72,easing:"ease-out"},
+        {clipPath:landed,opacity:0,offset:1}
+      ],{duration:duration-220,delay:220,easing:"linear",fill:"both"});
+      reveal.onfinish=clear;reveal.oncancel=clear;
     } catch { clear(); }
   }
 

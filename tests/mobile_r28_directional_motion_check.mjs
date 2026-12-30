@@ -33,9 +33,9 @@ nav(null);nav('dashboard');assert.equal(counts.returns,2,'Navigation restore wit
 nav('workspace-home');splash=true;nav('dashboard');assert.equal(counts.returns,2,'Splash is sole opening owner');splash=false;
 hasPill=false;ctx.me=null;nav(null);hasPill=true;ctx.me={};nav('dashboard');assert.equal(counts.returns,2,'No return after logout/session reset');
 const opening=launch.slice(launch.indexOf('  function finishFlight('),launch.indexOf('  function createSplash('));
-assert(!opening.includes('getBoundingClientRect')&&!opening.includes('clipPath')&&!opening.includes('scale('));
-assert(opening.includes('offset:.25')&&opening.includes('duration:220')&&opening.includes('duration:200'));
-assert(opening.includes('fade.onfinish=clear;fade.oncancel=clear'));
+assert(opening.includes('hero.getBoundingClientRect()')&&opening.includes('clipPath:landed')&&!opening.includes('scale('));
+assert(opening.includes('offset:.72')&&opening.includes('duration:220')&&opening.includes('duration:200')&&opening.includes('delay:220'));
+assert(opening.includes('reveal.onfinish=clear;reveal.oncancel=clear'));
 assert(css.includes('transition:none!important; /* R28: final geometry immediately'));
 assert(!css.includes('daRoutePlaneDissolve')&&!css.includes('daRouteTitleInk'));
 assert(css.includes('.da-shell-home.da-shell-returning>header#daShellHeader.da1571-royal::before'));

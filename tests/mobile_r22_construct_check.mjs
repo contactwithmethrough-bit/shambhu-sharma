@@ -7,7 +7,7 @@ assert(css.includes('linear-gradient(145deg,#141b40 0%,#192852 62%,#273d76 100%)
 assert(css.includes('#daShellGrowth{display:none!important}'));
 assert(!js.includes('daBuildSignatureWatermark'));
 assert(!launch.includes('mark.animate([{transform'));
-assert(launch.includes('const fade=layer.animate([{opacity:1,offset:0},{opacity:1,offset:.25},{opacity:0,offset:1}]'));
+assert(launch.includes('const reveal=sky.animate([')&&launch.includes('clipPath:landed,opacity:0,offset:1'));
 assert(css.includes('daR28HeaderDown var(--da-route-duration)'));
 assert(css.includes('daR28EdgeDown 160ms 320ms'));
 assert(css.includes('#daShellPill#daShellPill{gap:0!important;padding:4px!important;background:var(--da-home-rail)!important;border:1px solid var(--da-shell-line)!important;border-radius:22px!important'));
@@ -19,7 +19,7 @@ assert(crm.includes("add('Team Management','gold'")&&crm.includes("'Team Managem
 assert(crm.includes("dockAccount.addEventListener('click'"));
 assert(js.includes("secondary.append(daShellAction('Add payment'"));
 assert(r('crm-ui1577-contrast.js').includes("'da-shell-home')?'#141b40'"));
-for(const name of ['crm-adaptive-shell.css','crm-adaptive-shell.js','crm-launch-auth.js','crm.js','r4-payment-panel.js','crm-option-focus.css','crm-workspace-page.css','crm-ui1577-contrast.js'])assert(html.match(new RegExp(name.replace('.','\\.')+'\\?v=[^"]+'))?.[0].endsWith(name==='crm-adaptive-shell.css'?'-r22-construct-r23-route-plane-r24-system-bars-r25-route-bars-r26-seamless-r28-seamless-motion':name==='crm-adaptive-shell.js'?'-r22-construct-r23-route-plane-r25-route-bars-r28-seamless-motion':name==='crm-ui1577-contrast.js'?'-r22-construct-r25-route-bars-r27-workspace':name==='crm.js'?'-r22-construct-r27-workspace-r28-seamless-motion':name==='crm-launch-auth.js'?'-r22-construct-r28-seamless-motion':'-r22-construct'));
+for(const name of ['crm-adaptive-shell.css','crm-adaptive-shell.js','crm-launch-auth.js','crm.js','r4-payment-panel.js','crm-option-focus.css','crm-workspace-page.css','crm-ui1577-contrast.js'])assert(html.match(new RegExp(name.replace('.','\\.')+'\\?v=[^"]+'))?.[0].endsWith(name==='crm-adaptive-shell.css'?'-r22-construct-r23-route-plane-r24-system-bars-r25-route-bars-r26-seamless-r28-seamless-motion':name==='crm-adaptive-shell.js'?'-r22-construct-r23-route-plane-r25-route-bars-r28-seamless-motion':name==='crm-ui1577-contrast.js'?'-r22-construct-r25-route-bars-r27-workspace':name==='crm.js'?'-r22-construct-r27-workspace-r28-seamless-motion':name==='crm-launch-auth.js'?'-r22-construct-r28-seamless-motion-r29-opening-header':'-r22-construct'));
 const code=opt.slice(opt.indexOf('  function optionBadge('),opt.indexOf('  const optionAnimations='));
 const node=()=>({dataset:{},children:[],append(...n){this.children.push(...n)}});
 const ctx={el:node,window:{},customerOptionIcon:()=>node(),r530Icon:()=>node()};

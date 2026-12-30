@@ -13,7 +13,7 @@ assert(plane.includes('calc(100% - var(--da-inner-header-height))'));
 assert(plane.includes('pointer-events:none!important'));
 assert(plane.includes('daR28EdgeDown 160ms 320ms'));
 assert(plane.includes('cubic-bezier(.22,.65,.25,1)'));
-assert(opening.includes('cubic-bezier(.22,.65,.25,1)')&&opening.includes('offset:.25'));
+assert(opening.includes('cubic-bezier(.22,.65,.25,1)')&&opening.includes('offset:.72'));
 assert(!plane.includes('scale(')&&!plane.includes('transform:'));
 assert(!js.includes('cloneNode(')&&!js.includes('daShellHeaderDepart()'));
 assert(js.includes('if(!active||(wasHome&&!home))daShellCancelDeparture();'));
