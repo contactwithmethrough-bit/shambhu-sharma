@@ -30,9 +30,9 @@ for(const mode of ['home','login','resume','hidden','reduced','low-memory','miss
  if(mode==='home'||mode==='fallback'){
   assert.equal(animations.length,4);assert(layer.classes.has('da-flight-landing'));
   assert.equal(animations[0].frames[1].transform,'translate(-167px,-336px) scale(0.4375)');
-  assert.equal(animations[1].opts.duration,120);
-  assert.equal(animations[3].opts.duration,480);
-  if(mode==='fallback')timers.find(t=>t[1]===640)[0]();else animations[3].onfinish();
+  assert.equal(animations[1].opts.duration,180);
+  assert.equal(animations[3].opts.duration,750);
+  if(mode==='fallback')timers.find(t=>t[1]===950)[0]();else animations[3].onfinish();
  }else if(mode==='login'||mode==='missing-target'){
   assert.equal(animations.length,1);assert.equal(animations[0].opts.duration,160);animations[0].onfinish();
  }

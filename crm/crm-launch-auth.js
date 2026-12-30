@@ -143,7 +143,7 @@
   function finishFlight(layer) {
     let cleared=false;
     const clear=()=>{if(cleared)return;cleared=true;layer.remove();if(splash===layer)splash=null;};
-    setTimeout(clear,640);
+    setTimeout(clear,950);
     try {
       const hero=document.querySelector(".da-shell-home #daShellHeader");
       const mark=layer.querySelector(".flight-mark");
@@ -160,10 +160,10 @@
       // Only the actual destination mark is temporarily hidden. Auth/route text
       // and cards are never cloned or scaled; the live wordmark appears beneath.
       layer.classList.add("da-flight-landing");
-      const duration=480,easing="cubic-bezier(.22,.72,.27,1)";
+      const duration=750,easing="cubic-bezier(.22,.72,.27,1)";
       const x=b.left+b.width/2-a.left-a.width/2,y=b.top+b.height/2-a.top-a.height/2;
       mark.animate([{transform:"none"},{transform:"translate("+x+"px,"+y+"px) scale("+b.width/a.width+")"}],{duration,easing,fill:"forwards"});
-      name.animate([{opacity:1},{opacity:0}],{duration:120,fill:"forwards"});
+      name.animate([{opacity:1},{opacity:0}],{duration:180,fill:"forwards"});
       const cut=Math.max(0,layer.clientHeight-hero.getBoundingClientRect().bottom);
       sky.animate([{clipPath:"inset(0px round 0px)",opacity:1},{clipPath:"inset(0px 0px "+cut+"px 0px round 0px 0px 25px 25px)",opacity:0}],{duration,easing,fill:"forwards"});
       // Keep the moving mark crisp through the landing and remove the overlay atomically.
@@ -238,7 +238,7 @@
     setTimeout(() => {
       splashMinElapsed = true;
       if (isAppReady()) dismissSplash();
-    }, splash.id==="daFlightIntro" ? 300 : 680);
+    }, splash.id==="daFlightIntro" ? 450 : 680);
 
     const poll = setInterval(() => {
       if (splashDismissed) { clearInterval(poll); return; }

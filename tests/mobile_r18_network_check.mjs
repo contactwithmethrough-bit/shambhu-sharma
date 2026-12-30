@@ -13,8 +13,8 @@ assert.deepEqual(home.children.map(n=>n.attrs.d).join('|'),intro.children.map(n=
 assert.equal(intro.children[1].attrs.fill,'#d946ef');
 assert(!js.includes('daBuildNetwork')&&!launch.includes('daBuildNetwork')&&!css.includes('da-net-node')&&!css.includes('daNetConnect'));
 assert(!/animation:[^;{}]*daSignature[^;{}]*infinite/.test(css));
-assert(launch.includes('splash.id==="daFlightIntro" ? 300 : 680'));
-assert(launch.includes('setTimeout(clear,640)'));
+assert(launch.includes('splash.id==="daFlightIntro" ? 450 : 680'));
+assert(launch.includes('setTimeout(clear,950)'));
 assert(launch.includes("document.hidden && splash?.id==='daFlightIntro'"));
 assert.equal(read('index.html').split('r18-network').length-1,3);
 console.log('PASS R18/R20: replaced network with original two-path monochrome signature, exact launch mark, finite motion and cleanup, retained versions.');

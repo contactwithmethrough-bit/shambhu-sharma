@@ -445,8 +445,8 @@ html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-activ
 #daFlightIntro .flight-ad{color:#d946ef}
 #daShellGrowth .da-signature-watermark{display:block;width:100%;height:100%;max-width:94px;margin-left:auto;overflow:visible;pointer-events:none;padding:4px}
 @media(prefers-reduced-motion:no-preference){
- #daFlightIntro .flight-sky::before{content:"";position:absolute;inset:0;background:#161a50;animation:daSignatureTone .28s ease-out both;pointer-events:none}
- #daFlightIntro .flight-name{animation:daSignatureName .22s ease-out both}
+ #daFlightIntro .flight-sky::before{content:"";position:absolute;inset:0;background:#161a50;animation:daSignatureTone .40s ease-out both;pointer-events:none}
+ #daFlightIntro .flight-name{animation:daSignatureName .32s ease-out both}
  #daShellGrowth.da-growth-enter .da-signature-watermark{animation:daSignatureName .36s ease-out both}
 }
 @keyframes daSignatureTone{from{opacity:1}to{opacity:0}}
