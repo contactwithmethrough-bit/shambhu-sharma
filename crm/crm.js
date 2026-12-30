@@ -27,7 +27,7 @@ function daR27Snapshot(){
 function daR27Play(frame,force=false,records=[]){
  const entry=daR27Pending;
  if(!entry||entry.frame!==frame)return;
- if(entry.visit!==routeVisit||navCurrent!==frame||!me||document.hidden||readNavigation?.signal.aborted||reducedRouteMotion.matches||!document.body.classList.contains('da-shell-inner')){daR27Disarm();return;}
+ if(entry.visit!==routeVisit||navCurrent!==frame||!me||document.hidden||readNavigation?.signal.aborted||reducedRouteMotion.matches||!document.body.classList.contains(frame.key==='dashboard'?'da-shell-home':'da-shell-inner')){daR27Disarm();return;}
  const next=daR27Snapshot();
  if(!next.panel||!next.root)return;
  const before=entry.before;
@@ -35,16 +35,18 @@ function daR27Play(frame,force=false,records=[]){
  const rendered=records.some(r=>r.type==='childList'&&(r.target===next.root||next.root.contains(r.target))&&(r.addedNodes.length||r.removedNodes.length));
  if(!force&&!changed&&!rendered)return;
  daR27Disarm();routeLastFrame=frame;
- const target=next.root;
+ const home=frame.key==='dashboard';
+ const target=home?(next.root.querySelector?.('.da-home-v1')||next.root):next.root;
  if(typeof target.animate!=='function')return;
- // No clone, opacity, scale, reflow wait or extra fetch. The real view is interactive now.
- const animation=target.animate([{transform:'translate3d('+(entry.back?-24:24)+'px,0,0)'},{transform:'translate3d(0,0,0)'}],{duration:480,easing:'cubic-bezier(.22,.65,.25,1)',fill:'none'});
+ // One real destination view. Home return is vertical; all inner pages (including Home departures) slide horizontally.
+ const start=home?'translate3d(0,12px,0)':'translate3d('+(entry.back?-24:24)+'px,0,0)';
+ const animation=target.animate([{transform:start},{transform:'translate3d(0,0,0)'}],{duration:480,easing:'cubic-bezier(.22,.65,.25,1)',fill:'none'});
  routeEntry=animation;
  const done=()=>{if(routeEntry===animation)routeEntry=null;};
  animation.onfinish=done;animation.oncancel=done;
 }
 function daR27Arm(frame,from,before,back){
- if(!before||!from||from===frame||from.key==='dashboard'||frame.key==='dashboard'||!me||me.mustChangePassword||typeof daShellMobile!=='function'||!daShellMobile()||reducedRouteMotion.matches||document.hidden)return;
+ if(!before||!from||from===frame||!me||me.mustChangePassword||typeof daShellMobile!=='function'||!daShellMobile()||reducedRouteMotion.matches||document.hidden)return;
  const entry={frame,before,back,visit:routeVisit,observer:null};
  daR27Pending=entry;
  entry.observer=new MutationObserver(records=>daR27Play(frame,false,records));
@@ -60,7 +62,7 @@ function cancelRouteEntry(){
  routeEntry?.cancel();
  routeEntry=null;
 }
-reducedRouteMotion.addEventListener('change',event=>{if(event.matches)cancelRouteEntry();});
+reducedRouteMotion.addEventListener('change',event=>{if(event.matches){cancelRouteEntry();if(typeof daShellCancelDeparture==='function')daShellCancelDeparture();}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&typeof daShellMobile==='function'&&daShellMobile())cancelRouteEntry();});
 function scheduleRouteEntry(frame,back=false){
  routeLastFrame=frame;

@@ -20,7 +20,7 @@ html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-activ
  background:var(--da-shell-blue)!important;background-image:var(--da-shell-blue)!important;border:0!important;border-radius:0 0 25px 25px!important;
  padding:calc(10px + env(safe-area-inset-top,0px)) 14px 0!important;overflow:visible!important;
  display:block!important;box-shadow:none!important;backdrop-filter:none!important;filter:none!important;
- transition:height var(--da-route-duration) cubic-bezier(.22,.65,.25,1),border-radius var(--da-route-duration) cubic-bezier(.22,.65,.25,1)!important;
+ transition:none!important; /* R28: final geometry immediately; no departure/chrome resize animation. */
 }
 html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home>header#daShellHeader.da1571-royal{height:var(--da-home-header-height)!important}
 html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity)>header#daShellHeader.da1571-royal .r-bar{
@@ -347,7 +347,7 @@ html:root[data-da1583-native="true"] body.da1572.da1573.workspace-active.da-shel
  height:100vh!important;height:var(--da-shell-live-height,100dvh)!important;
 }
 html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-resuming>header#daShellHeader.da1571-royal{transition:none!important}
-@media(prefers-reduced-motion:reduce){#daShellGrowth.da-growth-enter *{animation:none!important}html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-collapsing.da-shell-inner>header#daShellHeader.da1571-royal::after{display:none!important;content:none!important}}
+@media(prefers-reduced-motion:reduce){#daShellGrowth.da-growth-enter *{animation:none!important}}
 
 /* R12 heading-free rounded card and retained Home dock focus correction. */
 html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home .da-home-attention-card{padding:0!important;gap:0!important;border-radius:22px!important;overflow:hidden!important;}
@@ -418,7 +418,6 @@ html:root body.da-shell-active #daShellNavRail button,html:root body.da-shell-ac
 html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home>header#daShellHeader.da1571-royal{background:var(--da-net-bg)!important;background-image:var(--da-net-bg)!important;background-size:100% calc(var(--da-home-header-height) + var(--da-home-edge-height))!important;background-position:0 0!important;background-repeat:no-repeat!important}
 #daFlightIntro{position:fixed;inset:0;z-index:2147483646;isolation:isolate;overflow:hidden;color:#fff;pointer-events:auto}
 #daFlightIntro .flight-sky{position:absolute;inset:0;background:var(--da-net-bg)}
-#daFlightIntro .flight-header-match{position:absolute;inset:0 0 auto;background:var(--da-net-bg);opacity:0;pointer-events:none}
 #daFlightIntro .flight-mark{position:absolute;left:50%;top:45%;translate:-50% -50%;width:88px;height:88px;display:block}
 #daFlightIntro .flight-name{position:absolute;left:50%;top:calc(45% + 72px);translate:-50% -50%;font:750 24px/1.1 system-ui,sans-serif;letter-spacing:-.035em;color:#fff;white-space:nowrap}
 #daFlightIntro .flight-ad{color:#F000B4}
@@ -453,30 +452,30 @@ html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-activ
 html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-inner>header#daShellHeader.da1571-royal{background-size:100% calc(202px + env(safe-area-inset-top,0px))!important;background-position:0 0!important;background-repeat:no-repeat!important;}
 
 html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home header#daShellHeader #daShellPill#daShellPill #dockAccount svg.r-icon{width:32px!important;height:32px!important;min-width:32px!important;padding:6px!important;box-sizing:border-box!important;}
-/* R23: carry the complete Home gradient and its rounded edge into the
-   compact header. Clip the paint rather than resizing its gradient or text. */
-html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-collapsing.da-shell-inner>header#daShellHeader.da1571-royal::after{
- content:""!important;display:block!important;position:absolute!important;inset:0 0 auto!important;pointer-events:none!important;z-index:-1!important;
- height:var(--da-route-plane-height,calc(var(--da-home-header-height) + var(--da-home-edge-height)))!important;
- border-radius:0 0 25px 25px!important;background:var(--da-net-bg)!important;
- background-size:100% calc(var(--da-home-header-height) + var(--da-home-edge-height))!important;background-position:0 0!important;background-repeat:no-repeat!important;
- opacity:0;
- animation:daRoutePlaneClip var(--da-route-duration) cubic-bezier(.22,.65,.25,1) both,daRoutePlaneDissolve var(--da-route-duration) linear both!important;
+/* R28: Home return only. Preserve final geometry and native top inset; the
+   fixed magnetic dock is a descendant of header, so never clip/transform the header itself. */
+@media(prefers-reduced-motion:no-preference){
+ html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home.da-shell-returning>header#daShellHeader.da1571-royal{
+  background:transparent!important;background-image:none!important;
+ }
+ html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home.da-shell-returning>header#daShellHeader.da1571-royal::before{
+  content:""!important;display:block!important;position:absolute!important;inset:0!important;pointer-events:none!important;z-index:-1!important;
+  background:var(--da-net-bg)!important;background-size:100% calc(var(--da-home-header-height) + var(--da-home-edge-height))!important;background-position:0 0!important;background-repeat:no-repeat!important;
+  animation:daR28HeaderDown var(--da-route-duration) cubic-bezier(.22,.65,.25,1) both!important;
+ }
+ html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home.da-shell-returning>main::before{
+  animation:daR28EdgeDown 160ms 320ms cubic-bezier(.22,.65,.25,1) both!important;
+ }
+ html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home.da-shell-returning #daShellIntro:not([hidden]){
+  animation:daR28GreetingReveal 360ms 120ms cubic-bezier(.22,.65,.25,1) both!important;
+ }
 }
-@keyframes daRoutePlaneClip{
- from{clip-path:inset(0px 0px 0px 0px round 0px 0px 25px 25px)}
- to{clip-path:inset(0px 0px max(0px,calc(var(--da-route-plane-height,calc(var(--da-home-header-height) + var(--da-home-edge-height))) - env(safe-area-inset-top,0px))) 0px round 0px 0px 25px 25px)}
+@keyframes daR28HeaderDown{
+ from{clip-path:inset(0 0 max(0px,calc(100% - var(--da-inner-header-height))) 0)}
+ to{clip-path:inset(0 0 0 0)}
 }
-@keyframes daRoutePlaneDissolve{0%,32%{opacity:1}100%{opacity:0}}
-/* Reveal only the new title once the shrinking navy plane clears it. */
-html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-collapsing.da-shell-inner>header#daShellHeader.da1571-royal #daShellTitle:not([hidden]){
- animation:daRouteTitleInk var(--da-route-duration) linear both!important;
-}
-@keyframes daRouteTitleInk{0%,32%{opacity:0}60%,100%{opacity:1}}
-@media(prefers-reduced-motion:reduce){
- html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-collapsing.da-shell-inner>header#daShellHeader.da1571-royal::after{display:none!important;animation:none!important}
- html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-collapsing.da-shell-inner>header#daShellHeader.da1571-royal #daShellTitle:not([hidden]){animation:none!important}
-}
+@keyframes daR28EdgeDown{from{clip-path:inset(0 0 100% 0 round 0 0 25px 25px)}to{clip-path:inset(0 0 0 0 round 0 0 25px 25px)}}
+@keyframes daR28GreetingReveal{from{opacity:0}to{opacity:1}}
 html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody,#dashboardBody#dashboardBody) .v116-deck > .v116-card[data-v116-tone="blue"]{--v116-from:#141b40;--v116-to:#273d76;}
 html:root :is(#v117ModuleChrome,.v117-workspace-popup) [data-v116-tone="blue"]{--v117-from:#141b40;--v117-to:#273d76;}
 html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody,#dashboardBody#dashboardBody) .v116-deck > .v116-card[data-v116-tone="campaign"]{--v116-from:#141b40;--v116-to:#273d76;}

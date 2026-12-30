@@ -1,13 +1,18 @@
 /* Mobile app shell: existing navigation and authorized APIs remain the authority. */
 function daShellMobile(){return !r539DesktopActive&&matchMedia('(max-width:899px), (pointer:coarse)').matches;}
+let daShellLastRoute=null;
 function daShellSync(){
  const active=!!me&&!me.mustChangePassword&&daShellMobile(), home=active&&navCurrent?.key==='dashboard', workspace=active&&navCurrent?.key==='workspace-home';
  const desktopWorkspace=!!me&&!me.mustChangePassword&&r539DesktopActive&&navCurrent?.key!=='dashboard', floating=active||desktopWorkspace;
  const header=dockHeader, body=document.body;
  const searchLabel=dockSearchButton.querySelector('.r-label');
  const accountLabel=dockAccount.querySelector?.('.r-label');if(accountLabel)accountLabel.hidden=!home;
- if(active&&!home&&body.classList.contains('da-shell-home')){daShellDepart();daShellHeaderDepart();}
- if(home||!active)daShellCancelDeparture();
+ const wasActive=body.classList.contains('da-shell-active'),wasHome=body.classList.contains('da-shell-home');
+ const previousRoute=daShellLastRoute;
+ if(!active)daShellLastRoute=null;
+ else if(navCurrent?.key)daShellLastRoute=navCurrent.key;
+ // R28: leaving Home is an immediate chrome swap. Only a genuine return reveals the navy header.
+ if(!active||(wasHome&&!home))daShellCancelDeparture();
  let pill=$('daShellPill');
  if(floating&&!pill){
    pill=el('div','','da-shell-pill');pill.id='daShellPill';header.append(pill);
@@ -22,7 +27,6 @@ function daShellSync(){
    $('royalDock').insertBefore(dockSearchButton,$('dockNotifications'));
    $('royalDock').append(dockAccount);pill.remove();
  }
- const wasActive=body.classList.contains('da-shell-active'),wasHome=body.classList.contains('da-shell-home');
  body.classList.toggle('da-shell-active',active);
  if(wasActive!==active||wasHome!==home){
    const theme=document.documentElement?.dataset?.da77Theme;
@@ -58,6 +62,7 @@ function daShellSync(){
  daShellEnsureWordmark();
  daShellGrowth(home);
  daShellTitle();
+ if(home&&wasActive&&!wasHome&&previousRoute&&previousRoute!=='dashboard'&&!$('daFlightIntro'))daShellHeaderReturn();
 }
 // Rebuild a missing wordmark even if the WebView initially loads an older HTML shell.
 function daShellEnsureWordmark(){
@@ -79,24 +84,21 @@ function daShellFinishCollapse(id=daShellCollapseId){
   dockHeader.removeEventListener?.('animationcancel',daShellCollapseEnd);
   daShellCollapseEnd=null;
  }
+ // Also clear the old class from a retained shell during an upgrade.
+ document.body.classList.remove('da-shell-returning');
  document.body.classList.remove('da-shell-collapsing');
  dockHeader.style?.removeProperty?.('--da-route-plane-height');
 }
-function daShellHeaderDepart(){
+function daShellHeaderReturn(){
  daShellFinishCollapse();const id=++daShellCollapseId;
- if(document.hidden||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
- // Capture the visible Home height before switching route classes. One
- // layout read only; the CSS motion owns all subsequent frames.
- const height=dockHeader.getBoundingClientRect?.().height;
- const edge=typeof getComputedStyle==='function'?parseFloat(getComputedStyle(document.body).getPropertyValue('--da-home-edge-height')):28;
- if(Number.isFinite(height)&&height>0)dockHeader.style?.setProperty('--da-route-plane-height',Math.round(height+(Number.isFinite(edge)?edge:28))+'px');
- document.body.classList.add('da-shell-collapsing');
+ if(document.hidden||!document.body.classList.contains('da-shell-home')||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ // Paint-only reveal at the final header height. The fixed dock and real text are not transformed.
+ document.body.classList.add('da-shell-returning');
  daShellCollapseEnd=e=>{
-  if(e.target===dockHeader&&e.pseudoElement==='::after'&&e.animationName==='daRoutePlaneDissolve')daShellFinishCollapse(id);
+  if(e.target===dockHeader&&e.pseudoElement==='::before'&&e.animationName==='daR28HeaderDown')daShellFinishCollapse(id);
  };
  dockHeader.addEventListener?.('animationend',daShellCollapseEnd);
  dockHeader.addEventListener?.('animationcancel',daShellCollapseEnd);
- // The plane, not a height transition or child animation, owns cleanup.
  daShellCollapseTimer=setTimeout(()=>daShellFinishCollapse(id),650);
 }
 function daShellCancelDeparture(){

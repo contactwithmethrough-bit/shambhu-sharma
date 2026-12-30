@@ -148,26 +148,21 @@
       const mark=layer.querySelector(".flight-mark");
       const sky=layer.querySelector(".flight-sky");
       const name=layer.querySelector(".flight-name");
-      const bounds=hero?.getBoundingClientRect();
-      if(document.hidden){clear();return;}
-      if(!bounds?.height||!mark||!sky||!name||
+      if(document.hidden||window.matchMedia("(prefers-reduced-motion: reduce)").matches){clear();return;}
+      if(!hero||!mark||!sky||!name||
          document.querySelector("#login:not([hidden]),#sessionRetry:not([hidden])")){
-        layer.animate([{opacity:1},{opacity:0}],{duration:160,fill:"forwards"}).onfinish=clear;
+        const fade=layer.animate([{opacity:1},{opacity:0}],{duration:160,fill:"forwards"});
+        fade.onfinish=clear;fade.oncancel=clear;
         return;
       }
       const duration=950,easing="cubic-bezier(.22,.65,.25,1)";
-      const edge=parseFloat(getComputedStyle(document.body).getPropertyValue("--da-home-edge-height"))||0;
-      const headerHeight=Math.max(0,Math.min(layer.clientHeight,bounds.bottom+edge));
-      const cut=Math.max(0,layer.clientHeight-headerHeight);
-      // The matched gradient sits inside the clipping plane until it is dissolved.
-      // Both the mark and name fade in their original position.
-      const match=el("div","flight-header-match");
-      match.style.height=headerHeight+"px";sky.append(match);
-      mark.animate([{opacity:1},{opacity:0}],{duration:300,fill:"forwards"});
-      name.animate([{opacity:1},{opacity:0}],{duration:240,fill:"forwards"});
-      match.animate([{opacity:0},{opacity:1}],{duration:550,easing,fill:"forwards"});
-      sky.animate([{clipPath:"inset(0px round 0px)"},{clipPath:"inset(0px 0px "+cut+"px 0px round 0px 0px 25px 25px)"}],{duration,easing,fill:"forwards"});
-      sky.animate([{opacity:1,offset:0},{opacity:1,offset:.32},{opacity:0,offset:1}],{duration,easing:"linear",fill:"forwards"}).onfinish=clear;
+      // R28: preserve one opaque, full-screen navy surface until the mark and wordmark
+      // are gone. Then dissolve that surface once into the already rendered Home.
+      // No measured clip plane, competing gradient, layout/size animation or logo clone.
+      mark.animate([{opacity:1},{opacity:0}],{duration:220,fill:"forwards"});
+      name.animate([{opacity:1},{opacity:0}],{duration:200,fill:"forwards"});
+      const fade=layer.animate([{opacity:1,offset:0},{opacity:1,offset:.25},{opacity:0,offset:1}],{duration,easing,fill:"forwards"});
+      fade.onfinish=clear;fade.oncancel=clear;
     } catch { clear(); }
   }
 

@@ -5,7 +5,7 @@ const read=p=>readFileSync(p,'utf8');
 const js=read('crm/crm-adaptive-shell.js'),css=read('crm/crm-adaptive-shell.css'),crm=read('crm/crm.js'),html=read('crm/index.html'),launch=read('crm/crm-launch-auth.js'),motion=read('crm/crm-futuristic-motion.js');
 assert(!js.includes('cloneNode('),'No old route/header clone');
 assert(!css.includes('scale(.97)')&&!css.includes('@keyframes da-shell-header-depart'));
-assert(css.includes('transition:height var(--da-route-duration)')&&css.includes('border-radius var(--da-route-duration)'));
+assert(css.includes('transition:none!important; /* R28: final geometry immediately')&&!css.includes('transition:height var(--da-route-duration)'));
 assert(css.includes('#daShellGrowth{display:none!important}'));
 assert(css.includes('@media(prefers-reduced-motion:reduce){#daFlightIntro *{animation:none!important}}'));
 assert(css.includes('height:var(--da-shell-live-height,100dvh)'));

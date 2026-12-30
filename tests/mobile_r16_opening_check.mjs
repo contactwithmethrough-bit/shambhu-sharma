@@ -28,16 +28,20 @@ for(const mode of ['home','login','resume','hidden','reduced','low-memory','miss
  if(mode==='resume'||mode==='hidden')document.hidden=true;
  vm.runInNewContext(mode==='resume'?'resumeSplash()':'dismissSplash()',ctx);
  if(mode==='home'||mode==='fallback'){
-  assert.equal(animations.length,5);
+  assert.equal(animations.length,3);
   assert.deepEqual(Array.from(animations[0].frames,f=>f.opacity),[1,0]);
-  assert(animations.every(a=>a.frames.every(f=>!('transform' in f))));
-  assert.equal(animations[0].opts.duration,300);
-  assert.equal(animations[4].opts.duration,950);
-  assert(animations[3].frames[1].clipPath.includes('642px'));
-  if(mode==='fallback')timers.find(t=>t[1]===1100)[0]();else animations[4].onfinish();
+  assert(animations.every(a=>a.frames.every(f=>!('transform' in f)&&!('clipPath' in f))));
+  assert.equal(animations[0].opts.duration,220);
+  assert.equal(animations[1].opts.duration,200);
+  assert.equal(animations[2].node,layer);
+  assert.equal(animations[2].opts.duration,950);
+  assert.deepEqual(Array.from(animations[2].frames,f=>f.opacity),[1,1,0]);
+  assert.equal(animations[2].frames[1].offset,.25);
+  assert(animations[2].opts.duration*.25>=animations[0].opts.duration);
+  if(mode==='fallback')timers.find(t=>t[1]===1100)[0]();else animations[2].onfinish();
  }else if(mode==='login'||mode==='missing-target'){
   assert.equal(animations.length,1);assert.equal(animations[0].opts.duration,160);animations[0].onfinish();
  }
  assert(layer.removed,mode+' must release overlay');
 }
-console.log('PASS R16/R20: centered mark fade and clipping plane, non-scaling wordmark, login/missing target fade, hidden/resume cleanup, low-memory/reduced-motion skip, animation error and timeout (mock DOM).');
+console.log('PASS R16/R20: centered mark fade, single opaque plane and seamless handoff, non-scaling wordmark, login/missing target fade, hidden/resume cleanup, low-memory/reduced-motion skip, animation error and timeout (mock DOM).');
