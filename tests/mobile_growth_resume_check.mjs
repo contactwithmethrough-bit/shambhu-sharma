@@ -40,3 +40,23 @@ ctx.pending=false;now+=500;listeners.resume();assert.equal(restores,1,'Hidden ro
 ctx.me=null;now+=500;listeners.resume();assert.equal(restores,1,'No unauthorized restoration');
 assert(removed>0);
 console.log('PASS: one-time six-bar growth, notification clearance, no cloned text or route scaling, current title lifecycle, native viewport recovery, deduplicated resume, no write/session replay (mock DOM; physical Android test pending).');
+
+// Unlock with a transient viewport, delayed panel loss, duplicate signals and route changes.
+ctx.accountView=null;ctx.me={};nodes.dashboard.hidden=false;nodes.workspaceContent=node();
+const frames=[];window.requestAnimationFrame=f=>frames.push(f);
+const tick=ms=>{for(const [k,t] of [...timers])if(t.ms===ms){timers.delete(k);t.f();}};
+listeners.freeze();now+=10;window.innerHeight=0;listeners.focus();
+nodes.dashboard.hidden=true;window.innerHeight=772;tick(350);
+assert.equal(restores,2);assert.equal(style['--da-shell-live-height'],'772px');
+assert(nodes.workspaceContent.classList.contains('da-wake-paint'));
+while(frames.length)frames.shift()();
+assert(!nodes.workspaceContent.classList.contains('da-wake-paint'));
+tick(1250);assert.equal(restores,2,'One restore per wake');
+nodes.dashboard.hidden=false;listeners.pause();now+=30;listeners.resume();
+ctx.navCurrent={restore:()=>restores++};nodes.dashboard.hidden=true;tick(350);tick(1250);
+assert.equal(restores,2,'Ignore a replaced route');
+listeners.pause();now+=50;ctx.pending=true;listeners.resume();tick(350);tick(1250);
+assert.equal(restores,2,'Pending operation never replayed');
+ctx.pending=false;listeners.blur();nodes.login.hidden=false;listeners.focus();tick(350);tick(1250);
+assert.equal(restores,2,'Do not disturb auth');
+console.log('PASS R14: fast lock cycles, late panel repair, paint cleanup, stale route, pending write and login guards.');

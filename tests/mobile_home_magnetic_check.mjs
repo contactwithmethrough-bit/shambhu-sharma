@@ -31,7 +31,7 @@ vm.createContext(ctx);
 vm.runInContext(js.slice(begin,end)+';globalThis.invoke=daShellMetricInvoke;',ctx);
 const stats={dataset:{selected:'0'}};let count=0,valid=true;
 const p=ctx.invoke(stats,1,()=>++count,()=>valid);
-assert.equal(stats.dataset.selected,'1');assert.equal(count,0);assert.equal(scheduled[0].ms,190);
+assert.equal(stats.dataset.selected,'1');assert.equal(count,0);assert.equal(scheduled[0].ms,85);
 scheduled.shift().fn();await p;assert.equal(count,1);
 const cancelled=ctx.invoke(stats,2,()=>++count,()=>valid);
 valid=false;scheduled.shift().fn();await cancelled;assert.equal(count,1);
@@ -40,3 +40,8 @@ valid=true;reduced=true;await ctx.invoke(stats,0,()=>++count,()=>valid);
 assert.equal(count,2);assert.equal(scheduled.length,0);assert.equal(stats.dataset.selected,'0');
 await ctx.invoke(stats,0,()=>++count,()=>valid);assert.equal(count,3);assert.equal(scheduled.length,0);
 console.log('PASS: exact original SVG, matching purple, equal pill alignment, connected actions, preserved routes, animation/cancel/reduced-motion behavior.');
+
+reduced=false;
+const first=ctx.invoke(stats,1,()=>++count,()=>true),second=ctx.invoke(stats,2,()=>++count,()=>true);
+scheduled.splice(0).forEach(t=>t.fn());await Promise.all([first,second]);
+assert.equal(count,4,'Only latest rapid shortcut may run');

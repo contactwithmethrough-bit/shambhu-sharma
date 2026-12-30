@@ -445,3 +445,7 @@ html:root body.da1572.da1573.workspace-active{--da-shell-workspace-ink:#7454df;}
 html:root:is([data-da77-theme="dark"],[data-da77-theme="co"]) body.da1572.da1573.workspace-active{--da-shell-workspace-ink:#b7a5ff;}
 html:root body.da1572.da1573.workspace-active:is(.da-shell-active,.da-shell-desktop-workspace):is(.da-shell-active,.da-shell-desktop-workspace,#daShellSpecificity) header#daShellHeader #daShellPill#daShellPill #dockAccount{color:var(--da-shell-workspace-ink)!important;-webkit-text-fill-color:var(--da-shell-workspace-ink)!important;}
 html:root body.da1572.da1573.workspace-active:is(.da-shell-active,.da-shell-desktop-workspace):is(.da-shell-active,.da-shell-desktop-workspace,#daShellSpecificity) header#daShellHeader #daShellPill#daShellPill #dockAccount :is(svg,path,rect,line,circle,polyline,.r-icon){stroke:var(--da-shell-workspace-ink)!important;color:var(--da-shell-workspace-ink)!important;-webkit-text-fill-color:var(--da-shell-workspace-ink)!important;}
+
+/* R14: short paint invalidation on Android wake, no transform or layout shift. */
+html:root body.da-shell-active #workspaceContent.da-wake-paint{opacity:.999!important;transition:none!important;}
+html:root body.da-shell-active #daShellNavRail button,html:root body.da-shell-active .da-home-action,html:root body.da-shell-active .da-home-stat{touch-action:manipulation;}

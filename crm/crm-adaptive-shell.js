@@ -194,8 +194,9 @@ function daShellSearchState(open){
 }
 function daShellKeyboardInset(){
  const vv=window.visualViewport,body=document.body;
+ if(document.hidden||(vv&&vv.height<120))return;
  const gap=vv?Math.max(0,document.documentElement.clientHeight-vv.height-vv.offsetTop):0;
- body.style.setProperty('--da-shell-keyboard',gap+'px');
+ if(body.style.getPropertyValue?.('--da-shell-keyboard')!==gap+'px')body.style.setProperty('--da-shell-keyboard',gap+'px');
  if(vv&&Math.abs(vv.scale-1)>.05)return;
  const height=daShellViewportHeight();
  if(!body.classList.contains('da-shell-search-expanded')){daShellIdleHeight=height;return;}
@@ -232,11 +233,12 @@ function daShellTitle(){
 // Native WebView/app lifecycle: never replay a write, clear login state or reload
 // a healthy page. Only remeasure/repaint and recover an objectively empty route.
 let daShellWasBackgrounded=false,daShellResumeAt=0,daShellResumeTimer=0,daShellResumePaintTimer=0;
+let daWakeId=0,daWakeLate=0,daWakeRestored=false,daResizeFrame=0;
 function daShellLiveViewport(){
  const root=document.documentElement,body=document.body;
- if(root.dataset.da1583Native!=='true')return;
+ if(document.hidden||root.dataset.da1583Native!=='true')return;
  const height=window.innerHeight||root.clientHeight;
- if(Number.isFinite(height)&&height>=120)body.style.setProperty('--da-shell-live-height',Math.round(height)+'px');
+ if(Number.isFinite(height)&&height>=120&&body.style.getPropertyValue?.('--da-shell-live-height')!==Math.round(height)+'px')body.style.setProperty('--da-shell-live-height',Math.round(height)+'px');
 }
 function daShellForegroundRepair(){
  if(document.hidden)return;
@@ -245,7 +247,7 @@ function daShellForegroundRepair(){
  if(!me||me.mustChangePassword||!daShellMobile())return;
  const body=document.body,workspace=$('workspace');
  // Leave any active login/biometric screen, dialogs and in-flight writes alone.
- if(!workspace||!$('login')?.hidden)return;
+ if(!workspace||!$('login')?.hidden||document.querySelector('dialog[open]'))return;
  body.classList.add('da-shell-resuming');
  cancelRouteEntry();
  document.querySelectorAll('.da-fx-page-enter').forEach(node=>node.classList.remove('da-fx-page-enter'));
@@ -255,17 +257,44 @@ function daShellForegroundRepair(){
  if(!pending&&!document.querySelector('dialog[open]')&&workspace.hidden)workspace.hidden=false;
  // The existing read-only route restore is a last resort for an absent panel.
  // It is never used when a visible form/panel or ongoing request exists.
- if(!pending&&!workspace.hidden&&!document.querySelector('dialog[open]')&&navCurrent&&
+ if(!daWakeRestored&&!pending&&!workspace.hidden&&!document.querySelector('dialog[open]')&&navCurrent&&
     sections.every(id=>$(id)?.hidden===true)&&typeof navCurrent.restore==='function'){
+   daWakeRestored=true;
    const frame=navCurrent;
    void runRead(()=>frame===navCurrent?frame.restore():undefined);
  }
- // Flush the repaired geometry without hiding the content or scaling its text.
- void workspace.offsetHeight;
+
  clearTimeout(daShellResumePaintTimer);
  daShellResumePaintTimer=setTimeout(()=>body.classList.remove('da-shell-resuming'),120);
 }
+function daWakeCheck(id,actor,route,context){
+ if(id!==daWakeId||document.hidden||!actor||actor!==me||actor.mustChangePassword||route!==navCurrent||context!==(typeof accountView==='undefined'?null:accountView)||!daShellMobile())return;
+ daShellLiveViewport();
+ const ws=$('workspace'),panel=$('workspaceContent');
+ if(!ws||!$('login')?.hidden||document.querySelector('dialog[open]'))return;
+ daShellKeyboardInset();
+ if((window.innerHeight||document.documentElement.clientHeight)<120)return;
+ if(!pending&&(ws.hidden||sections.every(k=>$(k)?.hidden===true)||panel?.clientHeight===0))daShellForegroundRepair();
+ if(!ws.hidden&&panel&&typeof window.requestAnimationFrame==='function'){
+  // Repaint the existing surface without replacing forms, focus, scroll or the current route.
+  panel.classList.add('da-wake-paint');
+  window.requestAnimationFrame(()=>window.requestAnimationFrame(()=>{
+   panel.classList.remove('da-wake-paint');
+  }));
+ }
+
+}
+function daQueueViewport(){
+ if(document.hidden||daResizeFrame)return;
+ daResizeFrame=window.requestAnimationFrame(()=>{daResizeFrame=0;if(!document.hidden){daShellLiveViewport();daShellKeyboardInset();}});
+}
 function daShellBackground(){
+ daWakeId++;
+ clearTimeout(daWakeLate);clearTimeout(daShellResumePaintTimer);
+ document.body.classList.remove('da-shell-resuming');
+ $('workspaceContent')?.classList.remove('da-wake-paint');
+ if(daResizeFrame)window.cancelAnimationFrame(daResizeFrame);
+ daResizeFrame=0;
  daShellWasBackgrounded=true;
  clearTimeout(daShellGreetingTimer);
  clearTimeout(daShellResumeTimer);
@@ -274,24 +303,32 @@ function daShellBackground(){
 function daShellForeground(force=false){
  if(document.hidden){daShellWasBackgrounded=true;return;}
  if(!force&&!daShellWasBackgrounded)return;
+ const slept=daShellWasBackgrounded;
  daShellWasBackgrounded=false;
  const now=Date.now();
- if(now-daShellResumeAt<240)return;
+ if(!slept&&now-daShellResumeAt<240)return;
+ const id=++daWakeId,actor=me,route=navCurrent,context=typeof accountView==='undefined'?null:accountView;
+ daWakeRestored=false;
+ clearTimeout(daWakeLate);
  daShellResumeAt=now;
  daShellForegroundRepair();
  clearTimeout(daShellResumeTimer);
  // Some Android devices publish their final viewport only after the first paint.
- daShellResumeTimer=setTimeout(()=>{if(!document.hidden){daShellLiveViewport();if(me&&daShellMobile())daShellKeyboardInset();}},350);
+ daShellResumeTimer=setTimeout(()=>daWakeCheck(id,actor,route,context),350);
+ daWakeLate=setTimeout(()=>daWakeCheck(id,actor,route,context),1250);
 }
 function daShellInstallResume(){
  daShellLiveViewport();
  document.addEventListener('visibilitychange',()=>document.hidden?daShellBackground():daShellForeground(true));
  window.addEventListener('pagehide',daShellBackground);
  window.addEventListener('pageshow',event=>daShellForeground(!!event.persisted));
+ window.addEventListener('blur',()=>{if(!document.hidden)daShellWasBackgrounded=true;});
  window.addEventListener('focus',()=>daShellForeground());
+ document.addEventListener('freeze',daShellBackground);
+ window.addEventListener('resume',()=>daShellForeground(true));
  document.addEventListener('pause',daShellBackground);
  document.addEventListener('resume',()=>daShellForeground(true));
- window.addEventListener('resize',daShellLiveViewport);
+ window.addEventListener('resize',typeof window.requestAnimationFrame==='function'?daQueueViewport:daShellLiveViewport);
  // Capacitor App is optional. If not present, standard browser events still work.
  try{
    const app=window.Capacitor?.Plugins?.App;
@@ -316,9 +353,9 @@ function daShellInstall(){
  },0));
  window.addEventListener('keyboardDidHide',()=>{if(document.body.classList.contains('da-shell-search-expanded'))dockSearch(false);});
  daShellKeyboardInset();
- window.visualViewport?.addEventListener('resize',daShellKeyboardInset);
- window.visualViewport?.addEventListener('scroll',daShellKeyboardInset);
- window.addEventListener('resize',daShellKeyboardInset);
+ window.visualViewport?.addEventListener('resize',daQueueViewport);
+ window.visualViewport?.addEventListener('scroll',daQueueViewport);
+
  let titleFrame=0;
  const observer=new MutationObserver(()=>{if(titleFrame)return;titleFrame=requestAnimationFrame(()=>{titleFrame=0;daShellTitle();});});
  for(const id of ['coreBody','users','change','reset']){const node=$(id);if(node)observer.observe(node,{childList:true,subtree:true,characterData:true});}
@@ -391,12 +428,13 @@ async function daShellAssign(){
 // A short, cancellable selection animation precedes the existing authorized route.
 async function daShellMetricInvoke(stats,index,fn,valid){
  if(!valid())return;
+ const token=stats.daTap=(stats.daTap||0)+1;
  const changed=stats.dataset.selected!==String(index);
  stats.dataset.selected=String(index);
  if(changed&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
-  await new Promise(resolve=>setTimeout(resolve,190));
+  await new Promise(resolve=>setTimeout(resolve,85));
  }
- if(valid())return fn();
+ if(stats.daTap===token&&valid())return fn();
 }
 async function daShellHomeDashboard(){
  stopDashboardPreview();stopDashboardTabs();
