@@ -20,13 +20,13 @@ function node(tag='div'){const attrs={},classes=new Set();return {tag,attrs,hidd
 const workspace={hidden:false,offsetHeight:600};nodes.workspace=workspace;nodes.login={hidden:true};nodes.dashboard={hidden:false};nodes.core={hidden:true};
 const document={hidden:false,body:{classList,style:{setProperty(k,v){style[k]=v}}},documentElement:{dataset:{da1583Native:'true'},clientHeight:800},createElementNS:(_,tag)=>node(tag),querySelectorAll:s=>s.includes('depart')?[{remove(){removed++}}]:[],querySelector:()=>null,addEventListener:(k,v)=>listeners[k]=v};
 const window={innerHeight:800,addEventListener:(k,v)=>listeners[k]=v,Capacitor:{Plugins:{App:{addListener:(k,v)=>{listeners[k]=v;return Promise.resolve({})}}}}};
-const ctx={document,window,me:{},pending:false,navCurrent:{restore:()=>restores++},sections:['dashboard','core'],dockHeader:{append(n){nodes[n.id]=n}},$:k=>nodes[k]||null,el:tag=>node(tag),matchMedia:()=>({matches:false}),setTimeout:(f,ms)=>{timers.set(++timer,{f,ms});return timer},clearTimeout:n=>timers.delete(n),Date:{now:()=>now},daShellMobile:()=>true,cancelRouteEntry:()=>routeCancel++,syncDock:()=>repairs++,daShellKeyboardInset:()=>keyboard++,runRead:fn=>fn()};
+const ctx={document,window,me:{},pending:false,navCurrent:{restore:()=>restores++},sections:['dashboard','core'],dockHeader:{append(n){nodes[n.id]=n}},$:k=>nodes[k]||null,el:tag=>node(tag),matchMedia:()=>({matches:false}),setTimeout:(f,ms)=>{timers.set(++timer,{f,ms});return timer},clearTimeout:n=>timers.delete(n),Date:class extends Date {static now(){return now}},daShellMobile:()=>true,cancelRouteEntry:()=>routeCancel++,syncDock:()=>repairs++,daShellKeyboardInset:()=>keyboard++,runRead:fn=>fn()};
 vm.createContext(ctx);
 const helpers=js.slice(js.indexOf('let daShellCollapseTimer='),js.indexOf('// Reuse the original search field'));
 const resume=js.slice(js.indexOf('let daShellWasBackgrounded='),js.indexOf('function daShellInstall(){'));
 vm.runInContext(helpers+'\n'+resume+'\ndaShellGrowth(true);daShellInstallResume();',ctx);
 const art=nodes.daShellGrowth;
-assert(art.classList.contains('da-growth-enter'));assert.equal(art.children[0].children[0].children.length,6);assert.equal(art.attrs['aria-hidden'],'true');
+assert(art.classList.contains('da-growth-enter'));assert.equal(art.children[0].children.length,4);assert.equal(art.attrs['aria-hidden'],'true');
 vm.runInContext('daShellGrowth(false);daShellGrowth(true)',ctx);
 assert.equal(nodes.daShellGrowth,art);assert(!art.classList.contains('da-growth-enter'),'Return Home must not replay');
 assert.equal(style['--da-shell-live-height'],'800px');
@@ -39,7 +39,7 @@ ctx.pending=true;nodes.dashboard.hidden=true;now+=500;listeners.resume();assert.
 ctx.pending=false;now+=500;listeners.resume();assert.equal(restores,1,'Hidden route may be restored via existing read-only callback');
 ctx.me=null;now+=500;listeners.resume();assert.equal(restores,1,'No unauthorized restoration');
 assert(removed>0);
-console.log('PASS: one-time six-bar growth, notification clearance, no cloned text or route scaling, current title lifecycle, native viewport recovery, deduplicated resume, no write/session replay (mock DOM; physical Android test pending).');
+console.log('PASS: one-time local sky, notification clearance, no cloned text or route scaling, current title lifecycle, native viewport recovery, deduplicated resume, no write/session replay (mock DOM; physical Android test pending).');
 
 // Unlock with a transient viewport, delayed panel loss, duplicate signals and route changes.
 ctx.accountView=null;ctx.me={};nodes.dashboard.hidden=false;nodes.workspaceContent=node();

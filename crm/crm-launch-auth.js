@@ -123,14 +123,73 @@
     const svg = svgEl("svg", { viewBox: "0 0 48 48", "aria-hidden": "true" });
     svg.appendChild(svgEl("path", { fill: "#ffffff", d: "M0 0H22C36.4 0 48 10.5 48 24S36.4 48 22 48H0Z" }));
     svg.appendChild(svgEl("path", {
-      fill: "#f000b4", "fill-rule": "evenodd",
+      fill: "#d946ef", "fill-rule": "evenodd",
       d: "M12 12H23C32 12 36 17 36 25V36H29V29H19V36H12ZM19 19V23H29C28.7 20.5 27 19 23 19Z"
     }));
     return svg;
   }
 
+  function startFlight(layer) {
+    const sky = el("div","flight-sky");
+    const brand = el("div","flight-name");
+    const name = el("span","","Digital");
+    name.append(el("span","flight-ad","Ad"),document.createTextNode("Bird"));
+    brand.append(buildLogoSvg(),name);
+    const hour=new Date().getHours();
+    layer.setAttribute('data-da-sky',hour>=5&&hour<12?'morning':hour>=12&&hour<17?'day':hour>=17&&hour<20?'evening':'night');
+    const chart=el('div','flight-chart'),land=el('div','da-land');
+    for(const part of ['orb','mist','ridge','near'])land.append(el('i',part));
+    chart.append(land);
+    layer.append(sky,chart,brand);
+    const mark=brand.children[0];
+    if(mark.animate && layer.clientWidth){
+      const b=mark.getBoundingClientRect();
+      const dx=layer.clientWidth/2-b.left-b.width/2,dy=layer.clientHeight/2-b.top-b.height/2;
+      mark.animate([{transform:"translate("+dx+"px,"+dy+"px) scale("+(96/Math.max(1,b.width))+")"},{transform:"none"}],{duration:440,easing:"cubic-bezier(.3,0,.2,1)"});
+    }
+    name.animate([{opacity:0,transform:"translateY(6px)"},{opacity:1,transform:"none"}],{delay:240,duration:280,fill:"backwards"});
+  }
+
+  function finishFlight(layer) {
+    const clear=()=>{layer.remove();if(splash===layer)splash=null;};
+    setTimeout(clear,720);
+    const chart=layer.querySelector(".flight-chart");
+    const brand=layer.querySelector(".flight-name");
+    const hero=document.querySelector(".da-shell-home #daShellHeader");
+    const target=hero?.querySelector("#daShellGrowth:not([hidden]) .da-land");
+    const logo=hero?.querySelector(".r-brand");
+    if(!target?.getBoundingClientRect().width || !logo?.getBoundingClientRect().width ||
+       document.querySelector("#login:not([hidden]),#sessionRetry:not([hidden])") || document.hidden){
+      layer.animate([{opacity:1},{opacity:0}],180).onfinish=clear;
+      return;
+    }
+    target.closest("#daShellGrowth").classList.remove("da-growth-enter");
+    const timing={duration:620,easing:"cubic-bezier(.65,0,.18,1)",fill:"forwards"};
+    function move(from,to,scale){
+      const a=from.getBoundingClientRect(), b=to.getBoundingClientRect();
+      const x=b.left+b.width/2-a.left-a.width/2, y=b.top+b.height/2-a.top-a.height/2;
+      from.animate([{transform:"none"},{transform:"translate("+x+"px,"+y+"px) scale("+scale+")"}],timing);
+    }
+    const b=target.getBoundingClientRect(), a=chart.getBoundingClientRect();
+    move(chart,target,b.width/a.width);
+    move(brand,logo,logo.getBoundingClientRect().width/brand.getBoundingClientRect().width);
+    const cut=Math.max(0,layer.clientHeight-hero.getBoundingClientRect().bottom);
+    layer.querySelector(".flight-sky").animate([{clipPath:"inset(0px round 0px)"},{clipPath:"inset(0px 0px "+cut+"px 0px round 0px 0px 24px 24px)"}],timing);
+    layer.animate([{opacity:1,offset:0},{opacity:1,offset:.72},{opacity:0}],{duration:660,fill:"forwards"}).onfinish=clear;
+  }
+
   function createSplash() {
-    if (REDUCED || splash) return;
+    if (REDUCED || splash || document.hidden || (navigator.deviceMemory && navigator.deviceMemory<=2)) return;
+    if (window.innerWidth <= 768) {
+      if(!Element.prototype.animate || !CSS.supports("translate","-50% -50%")) return;
+      splash=el("div");
+      splash.id="daFlightIntro";
+      splash.setAttribute("aria-hidden","true");
+      document.body.appendChild(splash);
+      try { startFlight(splash); }
+      catch { splash.remove(); splash=null; }
+      return;
+    }
     splash = el("div");
     splash.id = "daLaunchSplash";
     splash.setAttribute("aria-hidden", "true");
@@ -156,6 +215,7 @@
   function dismissSplash() {
     if (splashDismissed || !splash) return;
     splashDismissed = true;
+    if(splash.id==="daFlightIntro"){finishFlight(splash);return;}
     splash.classList.add("da-splash-ready");
     setTimeout(() => {
       if (!splash) return;
@@ -185,7 +245,7 @@
     setTimeout(() => {
       splashMinElapsed = true;
       if (isAppReady()) dismissSplash();
-    }, 680);
+    }, splash.id==="daFlightIntro" ? 820 : 680);
 
     const poll = setInterval(() => {
       if (splashDismissed) { clearInterval(poll); return; }
@@ -204,6 +264,9 @@
   // An app backgrounded mid-splash can resume with a stale compositor layer.
   // Only remove the splash once the authorized login/workspace is actually ready.
   function resumeSplash() {
+    if(document.hidden && splash?.id==='daFlightIntro'){
+      splashDismissed=true;splash.remove();splash=null;return;
+    }
     if (document.hidden || !splash || !isAppReady()) return;
     splashDismissed = true;
     splash.remove();

@@ -92,11 +92,21 @@ function daShellCancelDeparture(){
 }
 let daShellGreetingTimer=0;
 function daShellGreetingText(hour){return hour>=5&&hour<12?'Good morning':hour>=12&&hour<17?'Good afternoon':'Good evening';}
+function daLocalSky(hour){return hour>=5&&hour<12?'morning':hour>=12&&hour<17?'day':hour>=17&&hour<20?'evening':'night';}
+function daSkySync(hour){
+ const kind=daLocalSky(hour),art=$('daShellGrowth');
+ if(art&&art.daPhase!==kind){
+  art.daPhase=kind;
+  art.setAttribute('data-da-sky',kind);
+  dockHeader.setAttribute?.('data-da-sky',kind);
+ }
+}
 function daShellGreeting(){
  clearTimeout(daShellGreetingTimer);
  const intro=$('daShellIntro');
  if(!intro||intro.hidden||!me||document.hidden)return;
  const now=new Date(),welcome='Welcome, '+(me.name||'Digital Adbird'),greeting=daShellGreetingText(now.getHours());
+ daSkySync(now.getHours());
  if(intro.children.length!==2)intro.replaceChildren(el('span',welcome),el('strong',greeting));
  else{
   if(intro.children[0].textContent!==welcome)intro.children[0].textContent=welcome;
@@ -113,25 +123,17 @@ function daShellGrowth(home){
  if(!art){
    art=el('div','','da-shell-growth');art.id='daShellGrowth';
    art.setAttribute('aria-hidden','true');art.setAttribute('role','presentation');
-   const ns='http://www.w3.org/2000/svg';
-   const svg=(tag,attrs)=>{const node=document.createElementNS(ns,tag);for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);return node;};
-   const chart=svg('svg',{viewBox:'0 0 150 108',focusable:'false','aria-hidden':'true'});
-   const bars=svg('g',{class:'da-growth-bars'});
-   [21,33,30,48,64,77].forEach((height,i)=>bars.append(svg('rect',{x:34+i*19,y:100-height,width:13,height,rx:3})));
-   chart.append(bars,svg('path',{class:'da-growth-line',d:'M34 80 L54 66 L75 70 L95 50 L115 35 L137 12',fill:'none','pathLength':'100'}),svg('circle',{class:'da-growth-dot',cx:137,cy:12,r:3}));
-   const defs=svg('defs',{});
-   const tint=svg('linearGradient',{id:'daGrowthTint',x1:'0%',y1:'0%',x2:'0%',y2:'100%'});
-   tint.append(svg('stop',{offset:'0%','stop-color':'#bcdcff'}),svg('stop',{offset:'100%','stop-color':'#9187ff','stop-opacity':'.38'}));
-   defs.append(tint);
-   chart.append(defs);
-   art.append(chart);dockHeader.append(art);
+   const land=el('div','','da-land');
+   for(const part of ['orb','mist','ridge','near'])land.append(el('i','',part));
+   art.append(land);dockHeader.append(art);
  }
+ daSkySync(new Date().getHours());
  art.hidden=false;
  if(!daShellGrowthPlayed){
    daShellGrowthPlayed=true;
-   if(!document.hidden&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+   if(!(window.navigator?.deviceMemory<=2)&&!$('daFlightIntro')&&!document.hidden&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
      art.classList.add('da-growth-enter');
-     setTimeout(()=>art.classList.remove('da-growth-enter'),1800);
+     setTimeout(()=>art.classList.remove('da-growth-enter'),760);
    }
  }
 }
@@ -294,6 +296,7 @@ function daQueueViewport(){
  daResizeFrame=window.requestAnimationFrame(()=>{daResizeFrame=0;if(!document.hidden){daShellLiveViewport();daShellKeyboardInset();}});
 }
 function daShellBackground(){
+ $('daShellGrowth')?.classList.remove('da-growth-enter');
  daWakeId++;
  clearTimeout(daWakeLate);clearTimeout(daShellResumePaintTimer);
  document.body.classList.remove('da-shell-resuming');

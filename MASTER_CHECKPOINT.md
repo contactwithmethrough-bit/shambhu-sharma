@@ -247,3 +247,12 @@ Phone verification pending: lock/unlock on Home, Workspace and a partly filled f
 Home uses 32px badges with 19px symbols, aligned priority rows and a 62px navigation rail. Six gradient bars rise once, followed by a single endpoint pulse. Reduced motion stays static. R14 wake behavior retained.
 Run Apply-CRM-R15-Uniform-Growth.ps1 on clean main with R14 installed. Requires Git and Node. No SQL, automatic commit or push.
 Open REFERENCE_PACK/INTERACTIVE_PREVIEWS/DA_CRM_R15_Uniform_Growth.html offline. This is a design sample. Test Home on Android at normal and enlarged text, check navigation clearance, lock/unlock and reduced motion before release.
+
+## R16 Connected Opening | 30 Dec 2026
+Run Apply-CRM-R16-Opening.ps1 from a clean R15 main. No database edits, commits or pushes. Mobile web launch uses the blue Home gradient, six bars and one endpoint. Home ready at 820 ms gives a 1.48 s opening. Login and retry fade. Legacy desktop launch retained.
+Open REFERENCE_PACK/INTERACTIVE_PREVIEWS/DA_CRM_R16_Opening.html for the standalone demo. Check physical Android startup, lock, resume and slow connections before release.
+
+## R17 Morning Light | 30 Dec 2026
+Apply-CRM-R17-Morning-Light.ps1 requires clean main at R15 or R16, Git and Node. No automatic push, database edits or SQL. Previous reference previews are historical.
+05-12 sunrise, 12-17 daylight, 17-20 sunset, 20-05 moonlight. Local device clock. Static after launch. Mobile intro runs in parallel with initialization, with an 820ms minimum before the transition and 2400ms ready fallback. Reduced motion and reported memory <=2GB skip the mobile intro. Existing wake logic retained.
+Optional Android step after CRM validation: node Android-R17.mjs "PATH_TO_ANDROID_PROJECT" to check, then repeat with --apply. Target a Git-tracked AndroidX Theme.SplashScreen project with one launcher activity and explicit postSplashScreenTheme. Changes native startup to navy + white DA vector. The time-based artwork starts in the web layer. Rebuild, sync web assets if packaged locally, and install a new APK. Test cold start, login, normal and delayed Home, background, unlock, and font scaling on a real device. No native build included.

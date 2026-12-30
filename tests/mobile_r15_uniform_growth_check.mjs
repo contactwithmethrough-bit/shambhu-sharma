@@ -9,8 +9,6 @@ for (const selector of ['.da-home-icon','.da-shell-nav-icon[data-nav-tone]']) {
 assert(!css.includes('.da-home-icon{width:31px'));
 assert(css.includes('gap:7px!important;padding:6px 15px'));
 assert.equal(css.split('+ 62px + 18px').length-1,2);
-assert(js.includes("id:'daGrowthTint'") && css.includes('url(#daGrowthTint)'));
-for(let i=1;i<=6;i++) assert(css.includes('rect:nth-child('+i+'){animation-delay:'+(60+90*(i-1))+'ms}'));
-assert(css.includes('daGrowthPoint .5s 1.23s both') && js.includes("'da-growth-enter'),1800"));
+assert(js.includes('daSkySync') && css.includes('@keyframes daSun17'));
 assert.equal(read('index.html').split('r15-growth-1').length-1,2);
-console.log('PASS R15: uniform Home badges, aligned insets, rail reserve, six staggered bars and finite pulse.');
+console.log('PASS R15: uniform Home badges, aligned insets, rail reserve, local sky.');
