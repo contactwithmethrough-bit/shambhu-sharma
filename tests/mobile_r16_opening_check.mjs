@@ -6,7 +6,7 @@ const code=source.slice(source.indexOf('  const REDUCED'),source.indexOf('  func
 for(const mode of ['home','login','resume','reduced']){
  const animations=[], timers=[];
  class Node {
-  children=[];clientHeight=844;classList={remove(){}};
+  children=[];clientHeight=844;classList={add(){},remove(){}};
   append(...nodes){this.children.push(...nodes)}
   appendChild(n){this.append(n)}
   remove(){this.removed=true}
@@ -24,9 +24,9 @@ for(const mode of ['home','login','resume','reduced']){
  assert.equal(animations.length,1);
  vm.runInNewContext(mode==='resume'?'resumeSplash()':'dismissSplash()',ctx);
  if(mode!=='resume'){
- assert.equal(animations.at(-1).opts.duration||animations.at(-1).opts,mode==='login'?180:660);
+ assert.equal(animations.at(-1).opts.duration||animations.at(-1).opts,mode==='login'?180:520);
  animations.at(-1).onfinish();
  }
  assert(layer.removed);
 }
-console.log('PASS R16: local sky, Home transition, login fade, resume cleanup and reduced motion (mock DOM).');
+console.log('PASS R16: digital network, Home transition, login fade, resume cleanup and reduced motion (mock DOM).');

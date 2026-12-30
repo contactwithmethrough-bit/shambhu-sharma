@@ -9,6 +9,6 @@ for (const selector of ['.da-home-icon','.da-shell-nav-icon[data-nav-tone]']) {
 assert(!css.includes('.da-home-icon{width:31px'));
 assert(css.includes('gap:7px!important;padding:6px 15px'));
 assert.equal(css.split('+ 62px + 18px').length-1,2);
-assert(js.includes('daSkySync') && css.includes('@keyframes daSun17'));
+assert(js.includes('daBuildNetwork') && css.includes('@keyframes daNetConnect'));
 assert.equal(read('index.html').split('r15-growth-1').length-1,2);
-console.log('PASS R15: uniform Home badges, aligned insets, rail reserve, local sky.');
+console.log('PASS R15: uniform Home badges, aligned insets, rail reserve, digital network.');

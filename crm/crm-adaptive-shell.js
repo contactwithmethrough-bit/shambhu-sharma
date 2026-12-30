@@ -92,21 +92,11 @@ function daShellCancelDeparture(){
 }
 let daShellGreetingTimer=0;
 function daShellGreetingText(hour){return hour>=5&&hour<12?'Good morning':hour>=12&&hour<17?'Good afternoon':'Good evening';}
-function daLocalSky(hour){return hour>=5&&hour<12?'morning':hour>=12&&hour<17?'day':hour>=17&&hour<20?'evening':'night';}
-function daSkySync(hour){
- const kind=daLocalSky(hour),art=$('daShellGrowth');
- if(art&&art.daPhase!==kind){
-  art.daPhase=kind;
-  art.setAttribute('data-da-sky',kind);
-  dockHeader.setAttribute?.('data-da-sky',kind);
- }
-}
 function daShellGreeting(){
  clearTimeout(daShellGreetingTimer);
  const intro=$('daShellIntro');
  if(!intro||intro.hidden||!me||document.hidden)return;
  const now=new Date(),welcome='Welcome, '+(me.name||'Digital Adbird'),greeting=daShellGreetingText(now.getHours());
- daSkySync(now.getHours());
  if(intro.children.length!==2)intro.replaceChildren(el('span',welcome),el('strong',greeting));
  else{
   if(intro.children[0].textContent!==welcome)intro.children[0].textContent=welcome;
@@ -116,6 +106,31 @@ function daShellGreeting(){
  daShellGreetingTimer=setTimeout(daShellGreeting,60000-now.getSeconds()*1000-now.getMilliseconds()+20);
 }
 // Decorative, intentionally not a live business metric. Play once per document.
+function daBuildNetwork(prefix){
+ const svg=(tag,attrs)=>{const node=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);return node;};
+ const art=svg('svg',{class:'da-network',viewBox:'0 0 600 450','aria-hidden':'true',focusable:'false'});
+ const defs=svg('defs',{}), glow=svg('radialGradient',{id:prefix+'Glow'});
+ glow.append(svg('stop',{offset:'0%','stop-color':'#60dfff','stop-opacity':'.62'}),svg('stop',{offset:'100%','stop-color':'#3188ff','stop-opacity':'0'}));
+ defs.append(glow);art.append(defs);
+ const points=[[55,285],[155,115],[274,228],[376,65],[513,150],[452,319],[246,385],[94,370],[561,348],[315,128],[187,279],[394,208]];
+ const links=svg('g',{class:'da-net-links'});
+ for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++){
+  const [x,y]=points[i],[u,v]=points[j];
+  if(Math.hypot(x-u,y-v)>=195)continue;
+  const start=x<u?points[i]:points[j],end=x<u?points[j]:points[i];
+  links.append(svg('path',{d:'M'+start.join(' ')+' L'+end.join(' '),pathLength:'1',fill:'none',stroke:'#86cdff','stroke-opacity':'.48','stroke-width':'2.8','stroke-linecap':'round'}));
+ }
+ art.append(links);
+ const nodes=svg('g',{class:'da-net-nodes'});
+ points.forEach(([x,y],i)=>{
+  const group=svg('g',{class:'da-net-node',style:'--node-delay:'+ (i%5)*35 +'ms'});
+  if(i===2)for(const r of [34,56,79])group.append(svg('circle',{class:'da-net-ring',cx:x,cy:y,r,fill:'none',stroke:'#88dcff','stroke-opacity':'.42','stroke-width':'2'}));
+  group.append(svg('circle',{cx:x,cy:y,r:i===2?46:32,fill:'url(#'+prefix+'Glow)'}),svg('circle',{cx:x,cy:y,r:i===2?15:6,fill:'#b1dfff'}),svg('circle',{cx:x,cy:y,r:i===2?9.3:3.72,fill:'#fff'}));
+  nodes.append(group);
+ });
+ art.append(nodes);
+ return art;
+}
 let daShellGrowthPlayed=false;
 function daShellGrowth(home){
  let art=$('daShellGrowth');
@@ -123,17 +138,14 @@ function daShellGrowth(home){
  if(!art){
    art=el('div','','da-shell-growth');art.id='daShellGrowth';
    art.setAttribute('aria-hidden','true');art.setAttribute('role','presentation');
-   const land=el('div','','da-land');
-   for(const part of ['orb','mist','ridge','near'])land.append(el('i','',part));
-   art.append(land);dockHeader.append(art);
+   art.append(daBuildNetwork('daHomeNet'));dockHeader.append(art);
  }
- daSkySync(new Date().getHours());
  art.hidden=false;
  if(!daShellGrowthPlayed){
    daShellGrowthPlayed=true;
    if(!(window.navigator?.deviceMemory<=2)&&!$('daFlightIntro')&&!document.hidden&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
      art.classList.add('da-growth-enter');
-     setTimeout(()=>art.classList.remove('da-growth-enter'),760);
+     setTimeout(()=>art.classList.remove('da-growth-enter'),700);
    }
  }
 }

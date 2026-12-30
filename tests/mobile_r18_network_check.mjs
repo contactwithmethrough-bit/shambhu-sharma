@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const read=n=>readFileSync('crm/'+n,'utf8');
+const js=read('crm-adaptive-shell.js'),launch=read('crm-launch-auth.js'),css=read('crm-adaptive-shell.css');
+const extract=s=>s.slice(s.indexOf('function daBuildNetwork('),s.indexOf('return art;',s.indexOf('function daBuildNetwork('))+'return art;'.length).trim()+ '\n}';
+const make=(src,id)=>{
+ const ctx={document:{createElementNS:(_,tag)=>({tag,attrs:{},children:[],setAttribute(k,v){this.attrs[k]=v},append(...nodes){this.children.push(...nodes)}})}};
+ return vm.runInNewContext(extract(src)+'\ndaBuildNetwork('+JSON.stringify(id)+')',ctx);
+};
+const home=JSON.parse(JSON.stringify(make(js,'home')));
+const intro=JSON.parse(JSON.stringify(make(launch,'intro')));
+assert.equal(home.attrs.viewBox,'0 0 600 450');
+assert.equal(home.children[2].children.length,12);
+assert.equal(home.children[2].children[2].children.filter(n=>n.attrs.class==='da-net-ring').length,3);
+assert(home.children[1].children.length>=10);
+assert(home.children[1].children.every(n=>n.attrs.pathLength==='1'));
+assert.deepEqual(home,JSON.parse(JSON.stringify(intro).replaceAll('introGlow','homeGlow')));
+assert(!css.includes('.da-land')&&!css.includes('--sky17'));
+assert(css.includes('body:has(#daFlightIntro.da-flight-landing)'));
+assert(css.includes('animation:daNetConnect .48s'));
+assert(!/animation:[^;{}]*daNet[^;{}]*infinite/.test(css));
+assert(launch.includes('splash.id==="daFlightIntro" ? 520 : 680'));
+assert(launch.includes('setTimeout(clear,680)'));
+assert(launch.includes('document.hidden && splash?.id===\'daFlightIntro\''));
+assert.equal(read('index.html').split('r18-network').length-1,3);
+console.log('PASS R18: identical 12-node network in launch/Home, three rings, unique SVG IDs, finite motion, single handoff and asset versions.');

@@ -334,7 +334,7 @@ html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-activ
 html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home:has(main > :is(#auditModeBar,#accountViewBar):not([hidden])) .da-home-v1:has(.da-home-overview){overflow-y:auto!important;overflow-x:hidden!important;}
 @media(prefers-reduced-motion:reduce){html:root body.da1572.da1573.workspace-active:is(.da-shell-inner,.da-shell-desktop-workspace):is(.da-shell-active,.da-shell-desktop-workspace,#daShellSpecificity) header#daShellHeader #daShellPill#daShellPill,html:root body.da1572.da1573.workspace-active:is(.da-shell-inner,.da-shell-desktop-workspace):is(.da-shell-active,.da-shell-desktop-workspace,#daShellSpecificity) header#daShellHeader #daShellPill#daShellPill #dockAccount,html:root body.da1572.da1573.workspace-active:is(.da-shell-inner,.da-shell-desktop-workspace):is(.da-shell-active,.da-shell-desktop-workspace,#daShellSpecificity) header#daShellHeader #daShellPill#daShellPill #globalSearch:not([hidden]){transition:none!important}}
 
-/* R17 Local landscape: decorative, Home only, entirely below notification row. */
+/* R18 Digital Network: decorative, Home only, entirely below notification row. */
 #daShellGrowth{display:none!important}
 html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home>header#daShellHeader.da1571-royal #daShellGrowth:not([hidden]){
  display:block!important;position:absolute!important;right:14px!important;top:calc(68px + env(safe-area-inset-top,0px))!important;
@@ -435,43 +435,29 @@ html:root body.da-shell-active #daShellNavRail button,html:root body.da-shell-ac
 
 /* R16: opening canvas and Home share the same six-bar geometry. */
 #daFlightIntro{position:fixed;inset:0;z-index:2147483646;isolation:isolate;overflow:hidden;color:#fff;pointer-events:auto}
-#daFlightIntro .flight-sky{position:absolute;inset:0;background:radial-gradient(ellipse at 57% 42%,#6377f038,transparent 52%),linear-gradient(155deg,#161a50,#202a69 53%,#2d3e91)}
-#daFlightIntro .flight-sky:after{content:"";position:absolute;inset:0;background:radial-gradient(#becaff36 1px,transparent 1.4px) center/10px 10px;mask-image:radial-gradient(ellipse 49% 26% at 50% 42%,black,transparent)}
-#daFlightIntro .flight-chart{position:absolute;left:42%;top:42%;translate:-50% -50%;width:min(72vw,35vh,310px);height:auto;overflow:visible}
-#daFlightIntro rect{transform-box:fill-box;transform-origin:center bottom}
-#daFlightIntro circle{transform-origin:137px 12px;filter:drop-shadow(0 0 4px #d6cfff)}
-#daFlightIntro .flight-name{display:flex;align-items:center;gap:10px;position:absolute;left:50%;top:59%;translate:-50% -50%;font:750 clamp(20px,6vw,26px)/1.1 system-ui,sans-serif;letter-spacing:-.9px;white-space:nowrap;color:white}
+#daFlightIntro .flight-sky{position:absolute;inset:0;background:var(--da-net-bg)}
+#daFlightIntro .flight-chart{position:absolute;left:50%;top:42%;translate:-50% -50%;width:min(72vw,35vh,310px);aspect-ratio:4/3;overflow:visible}
+#daFlightIntro .flight-name{display:flex;align-items:center;gap:10px;position:absolute;left:50%;top:61%;translate:-50% -50%;font:750 clamp(20px,6vw,26px)/1.1 system-ui,sans-serif;letter-spacing:-.9px;white-space:nowrap;color:white}
 #daFlightIntro .flight-name svg{width:1.65em;height:1.65em}
 #daFlightIntro .flight-name .flight-ad{color:#d946ef}
 
-/* R17 local sky. Shared by the opening and Home; no image requests. */
-[data-da-sky="morning"]{--sky17:radial-gradient(ellipse at 82% 82%,#ffba81,transparent 28%),linear-gradient(135deg,#151b50 15%,#343d87 68%,#ba789a);--orb17:#fff3ba;--ridge17:#685899;--near17:#2c387b;--lift17:29%;--rise17:28px}
-[data-da-sky="day"]{--sky17:linear-gradient(120deg,#102550,#155991 60%,#6cbcea);--orb17:#fffbdc;--ridge17:#438ec1;--near17:#205b9c;--lift17:10%;--rise17:0px}
-[data-da-sky="evening"]{--sky17:radial-gradient(ellipse at 80% 80%,#ff9361,transparent 32%),linear-gradient(140deg,#191742,#523478 65%,#cb5679);--orb17:#ffd284;--ridge17:#834681;--near17:#432960;--lift17:44%;--rise17:-22px}
-[data-da-sky="night"]{--sky17:linear-gradient(140deg,#070e2c,#18285b 72%,#454085);--orb17:#f0f2ff;--ridge17:#353c83;--near17:#141c4b;--lift17:13%;--rise17:12px}
-html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-home>header#daShellHeader.da1571-royal[data-da-sky]{background:var(--sky17)!important;background-image:var(--sky17)!important}
-#daShellGrowth[data-da-sky]:not([hidden]){background:none!important}
-#daShellGrowth .da-land,#daFlightIntro .da-land{position:absolute;inset:0;overflow:hidden;pointer-events:none;mask-image:linear-gradient(0deg,transparent,#000 13%);border-radius:0 0 12% 12%}
-.da-land>i{display:block;position:absolute}
-.da-land .orb{top:var(--lift17);left:51%;width:27%;aspect-ratio:1;border-radius:50%;background:var(--orb17);box-shadow:0 0 24px 5px #ffe39b66}
-[data-da-sky="night"] .orb{mask-image:radial-gradient(circle at 74% 26%,transparent 46%,black 48%);box-shadow:none}
-.da-land .ridge,.da-land .near{width:150%;height:75%;left:-6%;top:62%;background:var(--ridge17);border-radius:50% 50% 0 0;transform:rotate(-13deg)}
-.da-land .near{top:74%;left:-30%;background:var(--near17);transform:rotate(10deg)}
-[data-da-sky="day"] .mist{left:26%;top:37%;width:23%;height:9%;border-radius:99px;background:#ffffffcc;box-shadow:9px -4px 0 #ffffffc9,50px 6px 0 #ffffff70}
-[data-da-sky="night"] .mist{inset:0;background:radial-gradient(circle at 30% 24%,white 1px,transparent 1.4px),radial-gradient(circle at 82% 43%,#fff 1px,transparent 1.5px),radial-gradient(circle at 43% 49%,#fff 1px,transparent 1.5px),radial-gradient(circle at 78% 9%,#fff 1px,transparent 1.5px)}
+
+/* R18: the approved Digital Network design, shared with the launch artwork. */
+:root{--da-net-bg:radial-gradient(ellipse at 85% 73%,#294b9a,transparent 51%),linear-gradient(140deg,#0d1539,#1c2c66)}
+html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home>header#daShellHeader.da1571-royal{background:var(--da-net-bg)!important;background-image:var(--da-net-bg)!important}
+#daShellGrowth .da-network,#daFlightIntro .da-network{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}
+#daFlightIntro .flight-sky:before{content:"";position:absolute;inset:0;background:#161a50;animation:daNetBlue .42s ease-out forwards}
+#daFlightIntro .flight-chart .da-network{position:absolute;inset:0}
 @media(prefers-reduced-motion:no-preference){
-:is(#daFlightIntro,#daShellGrowth.da-growth-enter) .orb{animation:daSun17 .68s cubic-bezier(.2,.75,.25,1) both}
-:is(#daFlightIntro,#daShellGrowth.da-growth-enter) .mist{animation:daMist17 .68s ease-out both}
-:is(#daFlightIntro,#daShellGrowth.da-growth-enter)[data-da-sky="night"] .mist{animation:daStars17 .7s both}
+:is(#daFlightIntro,#daShellGrowth.da-growth-enter) .da-net-links path{stroke-dasharray:1;animation:daNetConnect .48s .06s cubic-bezier(.35,0,.2,1) both}
+:is(#daFlightIntro,#daShellGrowth.da-growth-enter) .da-net-node{animation:daNetNode .3s calc(.1s + var(--node-delay)) ease-out both}
+:is(#daFlightIntro,#daShellGrowth.da-growth-enter) .da-net-ring{animation:daNetRing .38s .17s ease-out both;transform-box:fill-box;transform-origin:center}
 }
-@keyframes daSun17{from{opacity:0;transform:translateY(var(--rise17))}to{opacity:1;transform:none}}
-@keyframes daMist17{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
-@keyframes daStars17{0%,55%{opacity:.2}35%,100%{opacity:1}}
-#daFlightIntro .flight-sky{background:var(--sky17)}
-#daFlightIntro .flight-sky:after{display:none}
-#daFlightIntro .flight-chart{left:46%;height:auto;aspect-ratio:1.5;mask-image:linear-gradient(90deg,transparent,#000 24%,#000 89%,transparent)}
-#daFlightIntro .flight-name{top:61%}
-#daFlightIntro .flight-chart{animation:daSkyIn17 .35s .23s backwards}
-@keyframes daSkyIn17{from{opacity:0}to{opacity:1}}
-#daFlightIntro .flight-sky:before{content:"";position:absolute;inset:0;background:#161a50;animation:daBlue17 .45s forwards}
-@keyframes daBlue17{from{opacity:1}to{opacity:0}}
+@keyframes daNetConnect{from{stroke-dashoffset:1;opacity:0}to{stroke-dashoffset:0;opacity:1}}
+@keyframes daNetNode{from{opacity:0}to{opacity:1}}
+@keyframes daNetRing{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+@keyframes daNetBlue{from{opacity:1}to{opacity:0}}
+/* The moving artwork owns the destination during the handoff; preserve target geometry. */
+body:has(#daFlightIntro.da-flight-landing) #daShellHeader #daShellGrowth,
+body:has(#daFlightIntro.da-flight-landing) #daShellHeader .r-brand{opacity:0!important}
+@media(prefers-reduced-motion:reduce){#daFlightIntro *{animation:none!important}}
