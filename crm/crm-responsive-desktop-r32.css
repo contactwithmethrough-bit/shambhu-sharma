@@ -1,0 +1,51 @@
+/* R32: same authorized mobile shell; desktop geometry only. No mobile cascade changes. */
+@media (min-width:900px) and (hover:hover) and (pointer:fine) {
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity) {
+    --da-desktop-gutter:clamp(24px,4vw,64px);
+    --da-desktop-max:1440px;
+    --da-home-header-height:166px;
+    --da-home-edge-height:30px;
+    --da-inner-header-height:76px;
+    --da-shell-dock-bottom:18px;
+  }
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity)>header#daShellHeader.da1571-royal {
+    padding:10px var(--da-desktop-gutter) 0!important;
+  }
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity)>header#daShellHeader.da1571-royal .r-bar {
+    max-width:var(--da-desktop-max)!important;margin-inline:auto!important;
+  }
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity)>header#daShellHeader.da1571-royal #daShellIntro:not([hidden]) {
+    max-width:var(--da-desktop-max)!important;margin:14px auto 0!important;gap:6px!important;
+  }
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity)>header#daShellHeader.da1571-royal #daShellIntro strong {font-size:27px!important;}
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity).da-shell-inner>header#daShellHeader.da1571-royal #daShellTitle:not([hidden]) {max-width:calc(100% - 112px)!important;font-size:25px!important;}
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity).da-shell-inner>header#daShellHeader.da1571-royal #royalDock #workspaceBack:not([hidden]) {display:inline-flex!important;align-items:center!important;justify-content:center!important;}
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity)>main {
+    max-width:none!important;padding-inline:var(--da-desktop-gutter)!important;
+  }
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity) #workspace {width:100%!important;max-width:var(--da-desktop-max)!important;margin-inline:auto!important;}
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity).da-shell-home>main::before {left:0;right:0;}
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity) #workspaceContent#workspaceContent {padding-bottom:104px!important;scroll-padding-bottom:104px!important;min-width:0!important;}
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity).da-shell-home #workspaceContent#workspaceContent:has(.da-home-v1) {overflow-y:auto!important;overflow-x:hidden!important;padding:0 0 104px!important;}
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity) #dashboard:has(.da-home-v1),
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity) #dashboardBody:has(.da-home-v1) {height:auto!important;min-height:0!important;overflow:visible!important;}
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity).da-shell-home .da-home-v1 {display:grid!important;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)!important;align-items:stretch!important;gap:clamp(16px,2vw,28px)!important;height:auto!important;min-height:0!important;overflow:visible!important;}
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity).da-shell-home .da-home-v1> :is(.da-home-overview,.da-home-lower) {margin:0!important;min-width:0!important;min-height:0!important;}
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity).da-shell-home .da-home-overview {padding:18px!important;align-content:start!important;gap:14px!important;}
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity).da-shell-home .da-home-tiles .da-home-action {min-height:110px!important;padding:15px!important;}
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity).da-shell-home .da-home-compact-actions .da-home-action {min-height:58px!important;padding-inline:12px!important;}
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity).da-shell-home .da-home-lower {padding:0!important;overflow:visible!important;}
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity).da-shell-home .da-home-attention-card {min-height:0!important;}
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity).da-shell-home .da-home-attention .da-home-action {min-height:78px!important;padding:14px!important;gap:12px!important;}
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity).da-shell-home header#daShellHeader #daShellPill#daShellPill {width:min(570px,calc(100% - 48px))!important;}
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity).da-shell-inner header#daShellHeader #daShellPill#daShellPill {width:min(470px,calc(100% - 48px))!important;}
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity).da-shell-inner.da-shell-search-expanded header#daShellHeader #daShellPill#daShellPill {width:min(640px,calc(100% - 48px))!important;}
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity).da-shell-home header#daShellHeader #daShellPill#daShellPill :is(#dockAccount .r-label,#daShellNavRail .da-shell-nav-item > span:last-child) {font-size:12px!important;}
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity) #workspaceContent#workspaceContent #coreBody#coreBody .da-ws-page {max-width:1120px!important;}
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity) #workspaceContent#workspaceContent #coreBody#coreBody .da-ws-page .da-ws-grid:not(.da-ws-single) {grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:20px!important;}
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity) #workspaceContent#workspaceContent #coreBody#coreBody .da-ws-page .da-ws-row {min-height:62px!important;}
+}
+@media (min-width:900px) and (max-width:1050px) and (hover:hover) and (pointer:fine) {
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity).da-shell-home .da-home-v1 {grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:14px!important;}
+  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-wide:is(.da-shell-active,#daShellSpecificity).da-shell-home .da-home-overview {padding:12px!important;}
+}

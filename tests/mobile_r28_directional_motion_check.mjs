@@ -17,7 +17,7 @@ const ctx=vm.createContext({
  querySelectorAll:q=>q.includes('theme-color')?[{setAttribute:(_,v)=>meta.push(v)}]:[]},
  $:id=>id==='daShellPill'?(hasPill?pill:null):id==='daFlightIntro'?(splash?{}:null):nodes[id],
  dockHeader:header,dockSearchButton:search,dockAccount:account,
- daShellMobile:()=>activeMobile,daShellCancelDeparture:()=>{counts.cancels++;classes.delete('da-shell-returning')},
+ daShellMobile:()=>activeMobile,daShellDesktop:()=>false,daShellCancelDeparture:()=>{counts.cancels++;classes.delete('da-shell-returning')},
  daShellHeaderReturn:()=>{counts.returns++;classes.add('da-shell-returning')},
  daShellDockMode(){},daShellGrowth(){},daShellGreeting(){},daShellEnsureWordmark(){},daShellTitle(){},clearTimeout(){},dockSearch(){}
 });

@@ -4,7 +4,7 @@ const read=p=>readFileSync(p,'utf8');
 const html=read('crm/index.html'),crm=read('crm/crm.js'),js=read('crm/crm-adaptive-shell.js'),css=read('crm/crm-adaptive-shell.css');
 assert(html.includes('crm-adaptive-shell.css?v=10-attention-typography-only')&&html.includes('crm-adaptive-shell.js?v=7-priority-heading'));
 assert(html.indexOf('src="./crm.js?')<html.indexOf('src="./crm-adaptive-shell.js?'));
-assert(crm.includes("daShellMobile()&&canOverview())return daShellHomeDashboard()"));
+assert(crm.includes("daShellUnified()&&canOverview())return daShellHomeDashboard()"));
 assert(crm.includes("if(typeof daShellSync==='function')daShellSync()"));
 assert(js.includes("navCurrent?.key==='dashboard'")&&!js.includes("document.addEventListener('scroll'"));
 assert(js.includes('pill.append(dockSearchButton,dockAccount)')&&js.includes("insertBefore(dockSearchButton,$('dockNotifications'))"));

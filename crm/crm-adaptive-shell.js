@@ -1,8 +1,10 @@
 /* Mobile app shell: existing navigation and authorized APIs remain the authority. */
 function daShellMobile(){return !r539DesktopActive&&matchMedia('(max-width:899px), (pointer:coarse)').matches;}
+function daShellDesktop(){return typeof r539Eligible==='function'&&r539Eligible();}
+function daShellUnified(){return daShellMobile()||daShellDesktop();}
 function daShellSync(){
- const active=!!me&&!me.mustChangePassword&&daShellMobile(), home=active&&navCurrent?.key==='dashboard', workspace=active&&navCurrent?.key==='workspace-home';
- const desktopWorkspace=!!me&&!me.mustChangePassword&&r539DesktopActive&&navCurrent?.key!=='dashboard', floating=active||desktopWorkspace;
+ const desktop=!!me&&!me.mustChangePassword&&daShellDesktop(), active=!!me&&!me.mustChangePassword&&(daShellMobile()||desktop), home=active&&navCurrent?.key==='dashboard', workspace=active&&navCurrent?.key==='workspace-home';
+ const desktopWorkspace=!desktop&&!!me&&!me.mustChangePassword&&r539DesktopActive&&navCurrent?.key!=='dashboard', floating=active||desktopWorkspace;
  const header=dockHeader, body=document.body;
  const searchLabel=dockSearchButton.querySelector('.r-label');
  const accountLabel=dockAccount.querySelector?.('.r-label');if(accountLabel)accountLabel.hidden=!home;
@@ -24,6 +26,7 @@ function daShellSync(){
    $('royalDock').append(dockAccount);pill.remove();
  }
  body.classList.toggle('da-shell-active',active);
+ body.classList.toggle('da-shell-wide',desktop);
  if(wasActive!==active||wasHome!==home){
    const theme=document.documentElement?.dataset?.da77Theme;
    const color=home?'#141b40':active?(theme==='dark'||theme==='co'?'#171b23':'#f5f5f3'):theme==='co'?'#0f1d42':theme==='dark'?'#000000':'#fafafa';
@@ -314,7 +317,7 @@ function daShellInstall(){
  // Mobile keyboard dismissal is handled by viewport/native events; avoid clearing
  // a touched result on the blur that can precede its click.
  search.addEventListener('focusout',()=>setTimeout(()=>{
-   if(r539DesktopActive&&document.body.classList.contains('da-shell-search-expanded')&&!search.contains(document.activeElement))dockSearch(false);
+   if((r539DesktopActive||daShellDesktop())&&document.body.classList.contains('da-shell-search-expanded')&&!search.contains(document.activeElement))dockSearch(false);
  },0));
  window.addEventListener('keyboardDidHide',()=>{if(document.body.classList.contains('da-shell-search-expanded'))dockSearch(false);});
  daShellKeyboardInset();

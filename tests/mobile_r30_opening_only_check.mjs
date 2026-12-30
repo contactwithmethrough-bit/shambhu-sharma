@@ -10,7 +10,7 @@ assert(launch.includes('splashDismissed = true;')&&launch.includes('if (splashDi
 assert(launch.includes('const duration=950,delay=190;')&&launch.includes('clipPath:clipAt(.96),opacity:.58,offset:.63'));
 let calls=[],jobs=[],target={animate(frames,options){const a={frames,options,cancel(){this.cancelled=true;this.oncancel?.()}};calls.push(a);return a}};
 const home={key:'dashboard'},inner={key:'workspace-home'},panel={id:'dashboard',childNodes:[{}],querySelector:()=>target},workspace={querySelector:()=>panel};
-const ctx=vm.createContext({$:()=>workspace,routeVisit:1,routeEntry:null,routeLastFrame:null,navCurrent:home,me:{},readNavigation:null,reducedRouteMotion:{matches:false},document:{hidden:false,body:{classList:{contains:k=>k==='da-shell-home'}}},daShellMobile:()=>true,queueMicrotask:f=>jobs.push(f),MutationObserver:class{observe(){} disconnect(){}}});
+const ctx=vm.createContext({$:()=>workspace,routeVisit:1,routeEntry:null,routeLastFrame:null,navCurrent:home,me:{},readNavigation:null,reducedRouteMotion:{matches:false},document:{hidden:false,body:{classList:{contains:k=>k==='da-shell-home'}}},daShellUnified:()=>true,queueMicrotask:f=>jobs.push(f),MutationObserver:class{observe(){} disconnect(){}}});
 vm.runInContext(js.slice(js.indexOf('let daR27Pending='),js.indexOf('const reducedRouteMotion=matchMedia'))+'\nglobalThis.arm=daR27Arm;globalThis.snap=daR27Snapshot;globalThis.play=daR27Play;',ctx);
 // Direct Home (not Back flag) must use exactly the same reverse content transition.
 ctx.arm(home,inner,ctx.snap(),false);panel.childNodes=[{}];jobs.shift()();
