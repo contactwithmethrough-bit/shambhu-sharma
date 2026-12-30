@@ -191,3 +191,10 @@ Date: 2026-12-25
 - Base: 2d7f3c2, R6 actual commit clean. Owner live screenshot rejected the oversized Needs attention label and explicitly approved only a slim blue strip without visible text.
 - Mobile Home attention card heading only becomes 12 CSS px of original blue gradient; semantic heading text remains for accessibility but is not visible. R6 flexible rows, 18px dock reserve, typography of all actual visible content, other pages, search, role permissions, animation and theme behavior unchanged.
 - CSS-only runtime patch with cache tag and regression checks. No database/API/SQL changes. Physical device acceptance and Vercel verification pending.
+
+
+## 30 December 2026 - R8 Home original rounded priorities header, universal typography, outer focus outline
+- Exact clean base: 059ba08 (R7). Owner supersedes R7 textless strip: restore original full-width 22px rounded attention card and 39.2px nominal blue gradient heading, center visible “Daily priorities and attention” using original 16px/700/1.2 and 10px 12px padding. No inset white gap or bottom strip.
+- Universal same-category card title standard matches existing Workspace .da-ws-label: 16px / 500 / 1.3, descriptions 13px / 400. Apply to Home quick actions and attention rows; existing Workspace labels already match. Preserve other elements' semantic typography, themes, existing text colors, icon shapes, route permissions and data.
+- Home magnetic dock: remove only outer wrapper focus-within outline; do not change rail geometry, order, icons, selection movement, timing, touch handlers, keyboard button focus styles, Workspace circle, inner Search or header animation. Retain existing reserve to prevent dock overlap; fallback scroll on exceptionally short displays unchanged.
+- CSS plus one actual heading-text substitution; cache version and regression checks updated. No SQL/API/data changes. User applies ZIP, commits/pushes, and checks physical device.

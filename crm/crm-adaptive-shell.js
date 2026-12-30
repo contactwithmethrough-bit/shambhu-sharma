@@ -287,7 +287,7 @@ async function daShellHomeDashboard(){
  actions.append(primary,secondary);
  overview.append(actions);
  const attention=el('section','','da-home-section'),list=el('div','','da-home-attention');attention.classList.add('da-home-attention-card');
- attention.append(el('h2','Needs attention'),list);lower.append(attention);
+ attention.append(el('h2','Daily priorities and attention'),list);lower.append(attention);
  let due=null;
  if(canDailyEntry()){due=daShellAction('Daily lead entry','clock','purple',openDailyEntry,'Deadline today','…');list.append(due);}
  list.append(daShellAction('Project deadlines','activity','orange',()=>r7Monitor(),'Due and delayed work'));
