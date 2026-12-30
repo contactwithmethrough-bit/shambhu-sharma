@@ -47,7 +47,7 @@ function daShellSync(){
  let intro=$('daShellIntro');
  if(!intro){intro=el('div','','da-shell-intro');intro.id='daShellIntro';header.append(intro);}
  intro.hidden=!home;
- if(home){intro.replaceChildren(el('span','Welcome, '+(me.name||'Digital Adbird')),el('strong',canOverview()?(rmOverview()?'Assigned projects overview':'Business overview'):'Your workspace'));}
+ if(home)daShellGreeting();else clearTimeout(daShellGreetingTimer);
  daShellEnsureWordmark();
  daShellGrowth(home);
  daShellTitle();
@@ -60,21 +60,50 @@ function daShellEnsureWordmark(){
  word.id='daShellWordmark';word.setAttribute('aria-hidden','true');
 }
 // Route changes must never snapshot text or duplicate interactive cards.
-let daShellCollapseTimer=0;
+let daShellCollapseTimer=0,daShellCollapseEnd=null,daShellCollapseId=0;
 function daShellDepart(){
  document.querySelectorAll('.da-home-depart,.da-shell-header-depart').forEach(node=>node.remove());
 }
+function daShellFinishCollapse(id=daShellCollapseId){
+ if(id!==daShellCollapseId)return;
+ clearTimeout(daShellCollapseTimer);daShellCollapseTimer=0;
+ if(daShellCollapseEnd){
+  dockHeader.removeEventListener?.('transitionend',daShellCollapseEnd);
+  dockHeader.removeEventListener?.('transitioncancel',daShellCollapseEnd);
+  daShellCollapseEnd=null;
+ }
+ document.body.classList.remove('da-shell-collapsing');
+}
 function daShellHeaderDepart(){
- clearTimeout(daShellCollapseTimer);
+ daShellFinishCollapse();const id=++daShellCollapseId;
  if(document.hidden||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
- // The live header height transitions; only its empty lower blue surface is painted.
  document.body.classList.add('da-shell-collapsing');
- daShellCollapseTimer=setTimeout(()=>document.body.classList.remove('da-shell-collapsing'),300);
+ daShellCollapseEnd=e=>{
+  if(e.target===dockHeader&&e.propertyName==='height')daShellFinishCollapse(id);
+ };
+ dockHeader.addEventListener?.('transitionend',daShellCollapseEnd);
+ dockHeader.addEventListener?.('transitioncancel',daShellCollapseEnd);
+ // Fallback for interrupted transitions and old WebViews, not the primary clock.
+ daShellCollapseTimer=setTimeout(()=>daShellFinishCollapse(id),450);
 }
 function daShellCancelDeparture(){
- clearTimeout(daShellCollapseTimer);
- document.body.classList.remove('da-shell-collapsing');
+ daShellFinishCollapse();daShellCollapseId++;
  daShellDepart();
+}
+let daShellGreetingTimer=0;
+function daShellGreetingText(hour){return hour>=5&&hour<12?'Good morning':hour>=12&&hour<17?'Good afternoon':'Good evening';}
+function daShellGreeting(){
+ clearTimeout(daShellGreetingTimer);
+ const intro=$('daShellIntro');
+ if(!intro||intro.hidden||!me||document.hidden)return;
+ const now=new Date(),welcome='Welcome, '+(me.name||'Digital Adbird'),greeting=daShellGreetingText(now.getHours());
+ if(intro.children.length!==2)intro.replaceChildren(el('span',welcome),el('strong',greeting));
+ else{
+  if(intro.children[0].textContent!==welcome)intro.children[0].textContent=welcome;
+  if(intro.children[1].textContent!==greeting)intro.children[1].textContent=greeting;
+ }
+ // Only one timer, aligned to the minute. Resume sync updates immediately.
+ daShellGreetingTimer=setTimeout(daShellGreeting,60000-now.getSeconds()*1000-now.getMilliseconds()+20);
 }
 // Decorative, intentionally not a live business metric. Play once per document.
 let daShellGrowthPlayed=false;
@@ -238,6 +267,7 @@ function daShellForegroundRepair(){
 }
 function daShellBackground(){
  daShellWasBackgrounded=true;
+ clearTimeout(daShellGreetingTimer);
  clearTimeout(daShellResumeTimer);
  daShellCancelDeparture();
 }
@@ -289,7 +319,8 @@ function daShellInstall(){
  window.visualViewport?.addEventListener('resize',daShellKeyboardInset);
  window.visualViewport?.addEventListener('scroll',daShellKeyboardInset);
  window.addEventListener('resize',daShellKeyboardInset);
- const observer=new MutationObserver(()=>daShellTitle());
+ let titleFrame=0;
+ const observer=new MutationObserver(()=>{if(titleFrame)return;titleFrame=requestAnimationFrame(()=>{titleFrame=0;daShellTitle();});});
  for(const id of ['coreBody','users','change','reset']){const node=$(id);if(node)observer.observe(node,{childList:true,subtree:true,characterData:true});}
  for(const id of ['core','dashboard','users','change','reset']){const node=$(id);if(node)observer.observe(node,{attributes:true,attributeFilter:['hidden']});}
  matchMedia('(max-width:899px), (pointer:coarse)').addEventListener('change',()=>syncDock());
@@ -405,15 +436,18 @@ async function daShellHomeDashboard(){
  }
  snapshot.resumeDeadline=deadline;
  if(due)void deadline(preview.signal);
- const projectsJob=(async()=>{try{
+ let refreshedAt=0;
+ async function refreshProjects(signal){try{
   const view=overviewView(),ticket={actor,ctx,mode,epoch:navEpoch,generation:da90Generation,day:istDate(),view};
-  const data=await readOverviewProjects(preview.signal);if(!valid())return;
-  if(da89Scope(ticket))r3eOverviewRead={...ticket,result:data};
+  const data=await readOverviewProjects(signal);if(!valid(signal))return;
+  if(da89Scope(ticket))r3eOverviewRead={...ticket,result:data,expires:Date.now()+45000};
   if(!data.complete){overdue.querySelector('.da-home-meta').textContent='—';return;}
   const t=periodTotals(data.rows);
-  overdue.querySelector('.da-home-meta').textContent=money(t.overdue/100);
- }catch(_){if(valid())overdue.querySelector('.da-home-meta').textContent='—';}})();
- await projectsJob;if(valid()){snapshot.summaryReady=true;r3fWarmMenuViews(20);}
+  const node=overdue.querySelector('.da-home-meta'),value=money(t.overdue/100);if(node.textContent!==value)node.textContent=value;
+  refreshedAt=Date.now();
+ }catch(_){if(valid(signal)&&!refreshedAt)overdue.querySelector('.da-home-meta').textContent='—';}}
+ snapshot.resume=signal=>{if(Date.now()-refreshedAt>=60000){void refreshProjects(signal);if(due)void deadline(signal);}};
+ await refreshProjects(preview.signal);if(valid()){snapshot.summaryReady=true;r3fWarmMenuViews(20);}
 }
 daShellInstall();
 if(me)syncDock();

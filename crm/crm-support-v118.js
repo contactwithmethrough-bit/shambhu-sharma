@@ -28,8 +28,8 @@ async function r7Api(op,data={}){
   if(outer?.aborted)abort();else outer?.addEventListener('abort',abort,{once:true});
   const timeout=setTimeout(()=>controller.abort(),15000);
   try{
-   const response=await fetch('/api/crm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'r7_support',...body}),credentials:'same-origin',cache:'no-store',signal:controller.signal});
-   const payload=await response.json();
+   const opts={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'r7_support',...body}),credentials:'same-origin',cache:'no-store',signal:controller.signal};
+   const {r:response,data:payload}=typeof daR11ReadFetch==='function'?await daR11ReadFetch('/api/crm',opts):await fetch('/api/crm',opts).then(async r=>({r,data:await r.json()}));
    controller.signal.throwIfAborted();
    if(!response.ok){
     if(response.status===401&&actor===me&&ctx===accountView&&mode===auditMode)signedOut();

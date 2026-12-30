@@ -315,7 +315,7 @@ document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&me&&!me.mustChangePassword&&!pending)r3fWarmMenuViews(60);
 });
 
-const da88MaxEntries=80,da88MaxBytes=4*1024*1024;
+const da88MaxEntries=112,da88MaxBytes=6*1024*1024;
 let da88LastPrune=0;
 const da88ReadOps={
  meeting_links:['list'],
@@ -363,11 +363,11 @@ function daSwrOpen(){
 }
 if(typeof indexedDB!=='undefined')void daSwrOpen();
 function daSwrLoadScope(){
- const actor=me,ctx=accountView,mode=auditMode,epoch=navEpoch,scope=daSwrScopeKey(actor);
+ const actor=me,ctx=accountView,mode=auditMode,epoch=navEpoch,generation=da88Generation,scope=daSwrScopeKey(actor);
  if(!scope||typeof indexedDB==='undefined')return null;
  const job=Promise.race([
   daSwrOpen().then(db=>{
-   if(!db||me!==actor||accountView!==ctx||auditMode!==mode||navEpoch!==epoch)return;
+   if(!db||me!==actor||accountView!==ctx||auditMode!==mode||navEpoch!==epoch||generation!==da88Generation)return;
    return new Promise(resolve=>{
     try{
      const tx=db.transaction(daSwrStoreName,'readonly');
@@ -376,15 +376,17 @@ function daSwrLoadScope(){
      req.onsuccess=()=>{
       const rows=Array.isArray(req.result)?req.result:[];
       const now=Date.now();
-      if(me===actor&&accountView===ctx&&auditMode===mode&&navEpoch===epoch){
+      if(me===actor&&accountView===ctx&&auditMode===mode&&navEpoch===epoch&&generation===da88Generation){
        rows.sort((a,b)=>(b.ts||0)-(a.ts||0));
        for(const row of rows.slice(0,daSwrMaxEntries)){
-        if(!row?.action||!row?.json||(now-(row.ts||0))>daSwrTtl)continue;
+        if(!row?.action||!row?.body||!row?.json||!Number.isFinite(row.ts)||row.ts>now)continue;
+        const ttl=da88TtlFor(row.action,row.body);
+        if((now-(row.ts||0))>Math.min(daSwrTtl,ttl))continue;
         const ramKey=JSON.stringify([epoch,actor.id,ctx?.user?.id??null,mode,row.action,row.body]);
         if(da88Ram.has(ramKey))continue;
         const bytes=(row.json.length+ramKey.length)*2;
         if(bytes>da88MaxBytes||da88Bytes+bytes>da88MaxBytes||da88Ram.size>=da88MaxEntries)continue;
-        da88Ram.set(ramKey,{json:row.json,bytes,expires:now+900000,staleSwr:true});
+        da88Ram.set(ramKey,{json:row.json,bytes,expires:row.ts+ttl,staleSwr:true});
         da88Bytes+=bytes;
        }
       }
@@ -402,7 +404,7 @@ function daSwrLoadScope(){
 function daSwrPut(ticket,json){
  if(!ticket?.swrKey||!json||typeof indexedDB==='undefined')return;
  void daSwrOpen().then(db=>{
-  if(!db)return;
+  if(!db||!da88Valid(ticket))return;
   try{
    const tx=db.transaction(daSwrStoreName,'readwrite');
    const store=tx.objectStore(daSwrStoreName);
@@ -450,15 +452,21 @@ function daSwrRevalidate(action,body,ticket,prevJson){
   .catch(()=>{})
   .finally(()=>daSwrInFlight.delete(ticket.key));
 }
-function da88Clear(wipeDisk=false){da88Generation++;r3fClearWarm();da88Ram.clear();da88Bytes=0;if(wipeDisk)daSwrClearScope();}
+function da88Clear(wipeDisk=false){da88Generation++;daR11ReadClear();r3fClearWarm();da88Ram.clear();da88Bytes=0;if(wipeDisk)daSwrClearScope();}
 function da88Prune(now){for(const [key,entry] of da88Ram)if(entry.expires<=now)da88Delete(key)}
+function da88TtlFor(action,body){
+ const module=action==='accountView'?body.module:action;
+ if(module==='core'&&body.op==='options')return 900000;
+ if(module==='meeting_links'||module==='core'&&body.op==='directory')return 120000;
+ return 45000;
+}
 function da88Ticket(action,body){
  if(!me||document.hidden)return null;
  const module=action==='accountView'?body.module:action;
  if(!Object.hasOwn(da88ReadOps,module)||!da88ReadOps[module].includes(body.op))return null;
  // The server still authorizes each fresh read; scoped results cannot cross a role/session/account boundary.
- // Change-based retention: stays cached until a write/refresh/scope change bumps da88Generation (15m upper safety bound).
- const ttl=900000;
+ // Per-information expiry; writes/refresh/scope changes invalidate immediately.
+ const ttl=da88TtlFor(action,body);
  const key=JSON.stringify([navEpoch,me.id,accountView?.user?.id??null,auditMode,action,body]);
  const scopeKey=daSwrScopeKey(me);
  const swrKey=scopeKey+'|'+JSON.stringify([action,body]);
@@ -500,7 +508,7 @@ window.addEventListener('pagehide',event=>{if(!event.persisted){da89Clear();da88
 const da89Views=new Map(),da89Menus=new Map();
 let da90Generation=0,r3eOverviewRead=null;
 let da89Actions=new WeakMap();
-const da89MaxViews=8,da89MaxNodes=16000,da89MaxViewNodes=6000;
+const da89MaxViews=12,da89MaxNodes=24000,da89MaxViewNodes=6000;
 function da89Clear(){da90Generation++;r3eOverviewRead=null;da89Views.clear();da89Menus.clear();da89Actions=new WeakMap();}
 function da89CoreKey(key){
  return /^(cp-review:|list:|project:|payment-sub:|lead-source:|r3d-deleted$|campaigns:|campaign:|reports$|report:|lead-list$|lead-sheet:|lead:|followup-call:|weekly-reports$|monthly-reports$|weekly-report:|directory$|customer-index$|customer-v2:|customer-leads-v2:|customer-reports-v2:|team-index:|team-v2:|customers-index$|customers-account:|continuity:|subset:|live-v2$|payment-overview$|pay:(?!record$)|scoreboard$|followup-monitor|followup-directory|followup-customers$|followup-campaigns:|daily-entry$|portal-links$|meeting-links$|notification-messages$|r7-notifications$|r7-tickets$|r7-ticket:|r7-monitor:|r7-performance:|r7-campaign-metrics$)/.test(key||'');
@@ -515,9 +523,9 @@ function da89ReadTicket(action,body,signal){
 }
 function da89Record(ticket){
  if(!ticket||ticket.actor!==me||ticket.ctx!==accountView||ticket.mode!==auditMode||ticket.epoch!==navEpoch||ticket.generation!==da90Generation)return;
- ticket.frame.da90ReadGeneration=da90Generation;
+ ticket.frame.da90ReadGeneration=da90Generation;ticket.frame.daR11ReadAt=Date.now();
 }
-function da89Scope(entry){return entry&&me&&entry.actor===me&&entry.ctx===accountView&&entry.mode===auditMode&&entry.epoch===navEpoch&&entry.generation===da90Generation&&entry.day===istDate();}
+function da89Scope(entry){return entry&&me&&entry.actor===me&&entry.ctx===accountView&&entry.mode===auditMode&&entry.epoch===navEpoch&&entry.generation===da90Generation&&entry.day===istDate()&&(!entry.expires||entry.expires>Date.now());}
 function da89States(){return {viewState,registry,reportState,campaignState,leadListState,leadState,portalState,weeklyListState,monthlyListState};}
 function da89RestoreStates(s){({viewState,registry,reportState,campaignState,leadListState,leadState,portalState,weeklyListState,monthlyListState}=s);}
 function da89Save(){
@@ -543,7 +551,7 @@ function da89Save(){
  // The approved CSS is scoped to the root's data-ap2 marker, not the retained children.
  // Capture its presence as well as its value: unstyled routes must not inherit another screen's marker.
  da89Views.set(f,{frame:f,nodes:[...root.childNodes],ap2:root.dataset.ap2??null,states:da89States(),actor:me,ctx:accountView,mode:auditMode,epoch:navEpoch,generation:da90Generation,day:istDate(),theme:document.documentElement.dataset.da77Theme||'',
-  selectTab:projectLike?root.cpSelectTab:null,tab,paymentArea,paymentNodes:paymentArea?[...paymentArea.childNodes]:null,walletResume,nodeCount});
+  expires:(f.daR11ReadAt||Date.now())+60000,readAt:f.daR11ReadAt||Date.now(),selectTab:projectLike?root.cpSelectTab:null,tab,paymentArea,paymentNodes:paymentArea?[...paymentArea.childNodes]:null,walletResume,nodeCount});
  let totalNodes=[...da89Views.values()].reduce((n,v)=>n+v.nodeCount,0);
  while(da89Views.size>da89MaxViews||totalNodes>da89MaxNodes){const oldest=da89Views.keys().next().value;totalNodes-=da89Views.get(oldest).nodeCount;da89Views.delete(oldest);}
 }
@@ -570,7 +578,7 @@ function da89RestoreCore(frame,entry,enter=false){
  queueTablesIn(root);
  entry.walletResume?.();
  frame.da89Ready=true;
- frame.da90ReadGeneration=entry.generation;
+ frame.da90ReadGeneration=entry.generation;frame.daR11ReadAt=entry.readAt||Date.now();
  return true;
 }
 function da89RememberControls(frame){
@@ -916,6 +924,78 @@ async function da119ReadFetch(url,options){
   throw e;
  }finally{clearTimeout(timeout);outer?.removeEventListener('abort',abort);}
 }
+// R11: scope-bound read coalescing for the existing API and extension panels.
+// Only explicit read call sites use this helper. No fetch monkey patch, no writes,
+// no persistent copy of extension responses, and no speculative hidden screens.
+const daR11ReadJobs=new Map(),daR11ReadCache=new Map();
+let daR11ReadBytes=0;
+const daR11MaxReadBytes=2*1024*1024,daR11MaxReadEntries=40;
+function daR11ReadPolicy(action,op){
+ if(action==='workspace_profile'&&op==='read')return 60000;
+ if(action==='project_progress'&&['customer_catalog','customers','service_catalog','services','detail','history'].includes(op))return 20000;
+ if(action==='project_review'&&['services','list'].includes(op))return 15000;
+ if(action==='project_checklist'&&op==='read')return 10000;
+ return 0;
+}
+function daR11ReadScope(){return {actor:me,ctx:accountView,mode:auditMode,edit:me?.superEditMode,epoch:navEpoch,generation:da88Generation};}
+function daR11ReadValid(scope){return !!me&&scope.actor===me&&scope.ctx===accountView&&scope.mode===auditMode&&scope.edit===me.superEditMode&&scope.epoch===navEpoch&&scope.generation===da88Generation&&!document.hidden;}
+function daR11ReadRemove(key){const old=daR11ReadCache.get(key);if(old)daR11ReadBytes-=old.bytes;daR11ReadCache.delete(key);}
+function daR11ReadClear(){
+ for(const job of daR11ReadJobs.values())job.controller.abort();
+ daR11ReadJobs.clear();daR11ReadCache.clear();daR11ReadBytes=0;
+}
+function daR11ReadStore(key,scope,response,ttl){
+ if(!ttl||!response.r.ok||!daR11ReadValid(scope))return;
+ const json=JSON.stringify(response.data);if(!json)return;
+ const bytes=2*(json.length+key.length);if(bytes>daR11MaxReadBytes)return;
+ daR11ReadRemove(key);
+ while(daR11ReadCache.size>=daR11MaxReadEntries||daR11ReadBytes+bytes>daR11MaxReadBytes)daR11ReadRemove(daR11ReadCache.keys().next().value);
+ daR11ReadCache.set(key,{scope,json,status:response.r.status,bytes,expires:Date.now()+ttl});daR11ReadBytes+=bytes;
+}
+async function daR11ReadFetch(url,options,{retain=false,fresh=false}={}){
+ const signal=options.signal;signal?.throwIfAborted();
+ if(url!=='/api/crm'||!me||document.hidden||typeof options.body!=='string')return da119ReadFetch(url,options);
+ const scope=daR11ReadScope(),payload=JSON.parse(options.body);
+ const ttl=retain?daR11ReadPolicy(payload.action,payload.op):0;
+ const key=JSON.stringify([scope.epoch,scope.generation,scope.actor.id,scope.ctx?.user?.id??null,scope.mode,scope.edit,options.body]);
+ const old=daR11ReadCache.get(key);
+ if(old){
+  if(!fresh&&ttl&&daR11ReadValid(old.scope)&&old.expires>Date.now()){
+   daR11ReadCache.delete(key);daR11ReadCache.set(key,old);
+   return {r:{ok:true,status:old.status},data:JSON.parse(old.json)};
+  }
+  daR11ReadRemove(key);
+ }
+ let job=daR11ReadJobs.get(key);
+ if(!job||!daR11ReadValid(job.scope)||job.controller.signal.aborted){
+  if(daR11ReadJobs.size>=16){const response=await da119ReadFetch(url,options);if(!daR11ReadValid(scope))throw Error('Workspace changed. Reopen this view.');return response;}
+  const controller=new AbortController();
+  job={scope,controller,users:0,settled:false,ttl};
+  const current=job;
+  job.promise=da119ReadFetch(url,{...options,signal:controller.signal}).then(response=>{
+   if(!daR11ReadValid(scope)&&!document.hidden)throw Error('Workspace changed. Reopen this view.');
+   daR11ReadStore(key,scope,response,current.ttl);
+   return response;
+  }).finally(()=>{current.settled=true;if(daR11ReadJobs.get(key)===current)daR11ReadJobs.delete(key);});
+  daR11ReadJobs.set(key,job);
+ }else job.ttl=Math.max(job.ttl,ttl);
+ job.users++;
+ try{
+  const response=await r3fRaceAbort(job.promise,signal);
+  signal?.throwIfAborted();
+  if(scope.actor!==me||scope.ctx!==accountView||scope.mode!==auditMode||scope.edit!==me?.superEditMode||scope.epoch!==navEpoch||scope.generation!==da88Generation)throw Error('Workspace changed. Reopen this view.');
+  return {r:response.r,data:navCopy(response.data)};
+ }finally{
+  job.users--;
+  if(!job.users&&!job.settled){job.controller.abort();if(daR11ReadJobs.get(key)===job)daR11ReadJobs.delete(key);}
+ }
+}
+async function daR11WriteFetch(url,options){
+ // Extension writes previously bypassed the main invalidation pipeline.
+ da88Clear(true);da89Clear();dashboardRevision++;
+ try{return await fetch(url,options).then(async r=>({r,data:await r.json()}));}
+ finally{da88Clear(true);da89Clear();dashboardRevision++;}
+}
 async function rawApi(action,body={},signal){
  const read=keepDashboardSnapshot(action,body);
  if(!read){
@@ -944,7 +1024,7 @@ async function rawApi(action,body={},signal){
  const options={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...body}),credentials:'same-origin',cache:'no-store',...(signal?{signal}:{})};
  // Bound the wait for reads only. Never time out an edit at the UI layer and
  // accidentally invite the user to repeat a potentially committed payment.
- const response=read?await da119ReadFetch('/api/crm',options):await fetch('/api/crm',options).then(async r=>({r,data:await r.json()}));
+ const response=read?await daR11ReadFetch('/api/crm',options):await daR11WriteFetch('/api/crm',options);
  const {r,data}=response;
  signal?.throwIfAborted();
  if(!r.ok){const background=!!signal&&r3fBackgroundSignals.has(signal);if(da89Read)da89Read.frame.da89Bad=true;if(!background&&(r.status===401||r.status===403)){da89Clear();da88Clear(true);dashboardRevision++;}if(!background&&r.status===401&&action!=='login'&&action!=='changePassword')signedOut();throw Object.assign(Error(data.error||'Request failed'),{status:r.status});}
@@ -2377,7 +2457,7 @@ async function drawList(loadOptions=false){
  // Reuse a complete, unfiltered, role-checked list in the sibling overview.
  // Never promote a truncated or scoped list into aggregate counts.
  if(isWallet&&!scoped&&!state.search&&!state.kind&&state.view===overviewView()&&result?.complete&&result.rows.length<500&&da89Scope(overviewTicket))
-  r3eOverviewRead={...overviewTicket,result};
+  r3eOverviewRead={...overviewTicket,result,expires:Date.now()+45000};
  navEnter(listKey,async()=>{viewState=navCopy(state);await drawList(true);});show('core');r3fReadyRead();
  const root=$('coreBody');
  const liveTone=({live:'sapphire',google_live:'gold'})[state.view];
@@ -3785,7 +3865,7 @@ function wsDisplayName(){return !accountView&&wsProfile?.name||me?.name||'Accoun
 function wsPhotoValid(value){return typeof value==='string'&&value.length<=160040&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value);}
 function wsAvatar(avatar,name,photo){avatar.replaceChildren();if(wsPhotoValid(photo)){const img=el('img','');img.alt='';img.src=photo;avatar.append(img);}else{avatar.textContent=String(name).trim().split(/\s+/).slice(0,2).map(x=>Array.from(x)[0]||'').join('').toUpperCase()||'U';}}
 function wsPaintIdentity(){if(!me||accountView)return;$('welcome').textContent='Welcome, '+wsDisplayName();const card=$('coreBody').querySelector('.da-ws-profile');if(card){card.querySelector('.da-ws-profile-name').textContent=wsDisplayName();wsAvatar(card.querySelector('.da-ws-avatar'),wsDisplayName(),wsProfile?.photo);}}
-async function wsProfileRequest(op,data={},signal){const options={method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({action:'workspace_profile',op,data}),...(signal?{signal}:{})};const {r,data:body}=op==='read'?await da119ReadFetch('/api/crm',options):await fetch('/api/crm',options).then(async r=>({r,data:await r.json()}));if(!r.ok)throw Error(body.error||'Profile unavailable');return body.result;}
+async function wsProfileRequest(op,data={},signal){const options={method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({action:'workspace_profile',op,data}),...(signal?{signal}:{})};const {r,data:body}=op==='read'?await daR11ReadFetch('/api/crm',options,{retain:true}):await daR11WriteFetch('/api/crm',options);if(!r.ok)throw Error(body.error||'Profile unavailable');return body.result;}
 function wsLoadProfile(){if(!me||accountView||me.mustChangePassword)return Promise.resolve(null);if(wsProfile)return Promise.resolve(wsProfile);if(wsProfileTask)return wsProfileTask;
  const actor=me,controller=new AbortController();wsProfileAbort=controller;
  const task=wsProfileRequest('read',{},controller.signal).then(result=>{if(me===actor&&!accountView&&!controller.signal.aborted){wsProfile={name:result?.name||null,photo:wsPhotoValid(result?.photo)?result.photo:null};wsPaintIdentity();return wsProfile;}return null;}).finally(()=>{if(wsProfileTask===task){wsProfileTask=null;wsProfileAbort=null;}});
@@ -4434,7 +4514,7 @@ async function openPaymentOverview(filter='all',rmId=null){
    if(da89Scope(r3eOverviewRead)&&r3eOverviewRead.view===view)return r3eOverviewRead.result;
    const ticket={actor:me,ctx:accountView,mode:auditMode,epoch:navEpoch,generation:da90Generation,day:istDate(),view};
    const res=await readOverviewProjects(sig);
-   if(da89Scope(ticket))r3eOverviewRead={...ticket,result:res};
+   if(da89Scope(ticket))r3eOverviewRead={...ticket,result:res,expires:Date.now()+45000};
    return res;
   })();
   return Promise.all([ovJob,needDir?r534Directory(sig):Promise.resolve(null)]);
@@ -4616,7 +4696,7 @@ async function renderV2Dashboard(){
   if(i===4||i===5){node.classList.add('da1596-extra');node.dataset.da1596Tone=i===4?'pending':'leads';const icon=node.querySelector('.v2-icon');if(icon)icon.textContent=i===4?'⌛':'▤';}
   slots[i].replaceWith(node);
  };const remove=(i)=>slots[i].remove();
-const projectsJob=(async()=>{try{const ovView=overviewView(),ovTicket={actor,ctx,mode,epoch:navEpoch,generation:da90Generation,day:istDate(),view:ovView};const projects=await readOverviewProjects(preview.signal);if(!current())return;if(da89Scope(ovTicket))r3eOverviewRead={...ovTicket,result:projects};const rows=projects.rows,operational=rows.filter(p=>p.state==='OPERATIONAL');if(!projects.complete){top.replaceChildren(el('p','More than 500 projects: aggregate ledger counts unavailable. Open the corresponding modules.','muted'));for(const i of [0,2,3,4,5])remove(i);return;}const t=periodTotals(rows);top.replaceChildren(paymentHero(t,true));
+const projectsJob=(async()=>{try{const ovView=overviewView(),ovTicket={actor,ctx,mode,epoch:navEpoch,generation:da90Generation,day:istDate(),view:ovView};const projects=await readOverviewProjects(preview.signal);if(!current())return;if(da89Scope(ovTicket))r3eOverviewRead={...ovTicket,result:projects,expires:Date.now()+45000};const rows=projects.rows,operational=rows.filter(p=>p.state==='OPERATIONAL');if(!projects.complete){top.replaceChildren(el('p','More than 500 projects: aggregate ledger counts unavailable. Open the corresponding modules.','muted'));for(const i of [0,2,3,4,5])remove(i);return;}const t=periodTotals(rows);top.replaceChildren(paymentHero(t,true));
  const trend=el('details','','record mlg-trend-details');
  trend.append(el('summary','Payment collection trend'));
  const loadTrend=()=>{
@@ -4731,7 +4811,7 @@ async function cpReviewData(signal){
  // Never promote an incomplete list or a result invalidated during revalidation.
  if(generation===da90Generation&&day===istDate()){
   cpReviewCache={scope,view,day,generation,data};
-  if(raw.complete&&raw.rows.length<500&&!existing)r3eOverviewRead={actor:scope.actor,ctx:scope.ctx,mode:scope.mode,epoch:scope.epoch,generation,day,view,result:raw};
+  if(raw.complete&&raw.rows.length<500&&!existing)r3eOverviewRead={actor:scope.actor,ctx:scope.ctx,mode:scope.mode,epoch:scope.epoch,generation,day,view,result:raw,expires:Date.now()+45000};
  }
  return data;
 }
@@ -5662,7 +5742,7 @@ async function r8Request(op,data={}){
  if(!read&&mode)throw Error('Audit Mode is read-only.');
  const opts={method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({action:'project_review',op,data})};
  if(read&&readNavigation)opts.signal=readNavigation.signal;
- const {r,data:out}=read?await da119ReadFetch('/api/crm',opts):await fetch('/api/crm',opts).then(async r=>({r,data:await r.json()}));
+ const {r,data:out}=read?await daR11ReadFetch('/api/crm',opts,{retain:true}):await daR11WriteFetch('/api/crm',opts);
  if(me!==actor||accountView||auditMode!==mode)throw Error('Workspace changed.');
  if(!r.ok)throw Error(out.error||'Project review unavailable.');return out.result;
 }
@@ -5751,11 +5831,11 @@ function r9Field(label,value){const field=el('div','','r9-field');field.append(e
 function r9Page(key,title,restore){const p=r8Page('r9:'+key,title,restore);p.classList.add('r9-page');return p;}
 async function r9Request(op,data={}){
  if(!r9CanOpen())throw Error('Open your own workspace.');
- const actor=me,mode=auditMode,read=op!=='save';
+ const actor=me,mode=auditMode,read=['customer_catalog','customers','service_catalog','services','detail','history'].includes(op);
  if(!read&&mode)throw Error('Audit Mode is read-only.');
  const opts={method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({action:'project_progress',op,data})};
  if(read&&readNavigation)opts.signal=readNavigation.signal;
- const {r,data:out}=read?await da119ReadFetch('/api/crm',opts):await fetch('/api/crm',opts).then(async r=>({r,data:await r.json()}));
+ const {r,data:out}=read?await daR11ReadFetch('/api/crm',opts,{retain:true}):await daR11WriteFetch('/api/crm',opts);
  if(me!==actor||accountView||auditMode!==mode)throw Error('Workspace changed.');
  if(!r.ok)throw Error(out.error||'Work progress unavailable.');return out.result;
 }

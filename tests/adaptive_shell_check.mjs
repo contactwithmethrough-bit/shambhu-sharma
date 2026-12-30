@@ -8,7 +8,7 @@ assert(crm.includes("daShellMobile()&&canOverview())return daShellHomeDashboard(
 assert(crm.includes("if(typeof daShellSync==='function')daShellSync()"));
 assert(js.includes("navCurrent?.key==='dashboard'")&&!js.includes("document.addEventListener('scroll'"));
 assert(js.includes('pill.append(dockSearchButton,dockAccount)')&&js.includes("insertBefore(dockSearchButton,$('dockNotifications'))"));
-assert(js.includes('readOverviewProjects(preview.signal)')&&js.includes('periodTotals(data.rows)'));
+assert(js.includes('readOverviewProjects(signal)')&&js.includes('periodTotals(data.rows)'));
 assert(js.includes("if(!data.complete)")&&js.includes("overdue.querySelector('.da-home-meta').textContent='—'"));
 assert(js.includes("if(privileged()&&editable()&&!ctx)")&&js.includes("if(!privileged()||!editable()||accountView)"));
 assert(js.includes("openPaymentOverview('record')")&&js.includes('r11ProjectChooser(p,')&&js.includes('r8ReviewMenu'));

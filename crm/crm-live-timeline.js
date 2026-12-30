@@ -3,12 +3,12 @@ function r10Date(value){if(!value)return 'Not recorded';const s=String(value);co
 function r10Time(value){if(!value)return 'Not recorded';return new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'}).format(new Date(value));}
 const r10Status={COMPLETED:'Completed',NOT_RECORDED:'Not recorded',DELAYED:'Overdue',IN_PROGRESS:'In progress',PAUSED:'Paused',UPCOMING:'Upcoming'};
 const r10WaitLabels={CUSTOMER:'Waiting for customer',CUSTOMER_APPROVAL:'Waiting for customer approval',PLATFORM:'Waiting for platform',PAYMENT:'Waiting for payment'};
-async function r10TimelineRequest(op,data,signal){
+async function r10TimelineRequest(op,data,signal,fresh=false){
  if(!r9CanOpen())throw Error('Open your own workspace.');
  const actor=me,mode=auditMode,edit=superEdit();
  const opts={method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({action:'project_checklist',op,data})};
  if(signal&&op==='read')opts.signal=signal;
- const res=await fetch('/api/crm',opts),out=await res.json();
+ const {r:res,data:out}=op==='read'?await daR11ReadFetch('/api/crm',opts,{retain:true,fresh}):await daR11WriteFetch('/api/crm',opts);
  if(me!==actor||accountView||auditMode!==mode||superEdit()!==edit)throw Error('Workspace changed.');
  if(!res.ok)throw Error(out.error||'Timeline unavailable.');return out.result;
 }
@@ -20,9 +20,9 @@ async function r10TimelinePage(id,editor){
  async function refresh(poll=false){
   if(!active()||busy)return;
   busy=true;
-  try{const data=await r10TimelineRequest('read',{service_id:id},poll?null:readNavigation?.signal);if(!active())return;
-   const next=JSON.stringify(data);if(!poll||next!==signature){snapshot=data;signature=next;render();}
-  }catch(e){if(!active()||poll)return;content.replaceChildren(el('p',e.message,'muted'),readButton('Retry',()=>refresh()));}
+  try{const data=await r10TimelineRequest('read',{service_id:id},poll?null:readNavigation?.signal,poll);if(!active())return;
+   const next=JSON.stringify(data);if(next!==signature){snapshot=data;signature=next;render();}
+  }catch(e){if(!active()||poll)return;if(snapshot){msg(e.message||'Timeline unavailable.');return;}content.replaceChildren(el('p',e.message,'muted'),readButton('Retry',()=>refresh()));}
   finally{busy=false;}
  }
  async function write(op,payload){

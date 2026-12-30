@@ -39,7 +39,7 @@ body.classList.add('da1575-edge-ready');header.classList.add('da1575-away-top','
 const ctx={me:{name:'Super Admin'},r539DesktopActive:false,navCurrent:{key:'dashboard'},dockHeader:header,dockSearchButton:search,dockAccount:account,
  matchMedia:()=>({matches:true}),document:{body,querySelectorAll:()=>[]},$:k=>nodes[k]||null,
  el:(tag,t,cls)=>{const n=mockNode();Object.defineProperty(n,'id',{set(k){nodes[k]=n;},get(){return Object.keys(nodes).find(k=>nodes[k]===n)||'';}});return n;},
- canOverview:()=>true,rmOverview:()=>false,daShellDepart:()=>{},daShellHeaderDepart:()=>{},daShellCancelDeparture:()=>{},daShellGrowth:()=>{},daShellDockMode:()=>{},daShellTitle:()=>{}};
+ canOverview:()=>true,rmOverview:()=>false,daShellDepart:()=>{},daShellHeaderDepart:()=>{},daShellCancelDeparture:()=>{},daShellGrowth:()=>{},daShellGreeting:()=>{},daShellGreetingTimer:0,clearTimeout:()=>{},daShellDockMode:()=>{},daShellTitle:()=>{}};
 vm.createContext(ctx);
 const syncSrc=js.slice(js.indexOf('function daShellMobile'),js.indexOf('function daShellDepart'));
 vm.runInContext(syncSrc+';daShellSync();',ctx);

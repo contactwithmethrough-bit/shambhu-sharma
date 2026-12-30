@@ -57,7 +57,7 @@ assert.equal(timers.size,0);
 const outer=new AbortController();context.outer=outer;
 const cancelled=evalCode("da119ReadFetch('/api/crm',{signal:outer.signal})");const aborted=assert.rejects(cancelled,/aborted/);outer.abort();await aborted;
 assert.equal(timers.size,0);
-assert.ok(js.includes("read?await da119ReadFetch('/api/crm',options):await fetch("),'only reads use timeout');
+assert.ok(js.includes("read?await daR11ReadFetch('/api/crm',options):await daR11WriteFetch("),'only reads use timeout');
 
 assert.equal(html.split('crm.js?v=workspace-119').length,2);
 assert.equal(html.split('crm-support-v118.js?v=119').length,2);
