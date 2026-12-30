@@ -255,7 +255,7 @@
   }
 
   function firePageOpenSync(target) {
-    if (REDUCED || !target || target.hidden) return;
+    if (REDUCED || !target || target.hidden || document.body.classList.contains('da-shell-active')) return;
     const now = Date.now();
     if (now - lastOpenAt < 220) return;
     lastOpenAt = now;

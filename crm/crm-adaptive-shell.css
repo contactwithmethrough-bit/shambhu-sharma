@@ -141,9 +141,6 @@ html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-activ
  background:linear-gradient(115deg,#202a69,#2d3e91);pointer-events:none;z-index:0;
 }
 html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home #workspaceContent{position:relative!important;z-index:1!important}
-html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity) .da-home-depart{position:fixed!important;z-index:39!important;box-sizing:border-box!important;pointer-events:none!important;margin:0!important;animation:da-home-depart 270ms cubic-bezier(.22,.72,.27,1) both!important}
-@keyframes da-home-depart{to{transform:translateY(-65px) scale(.97);opacity:0}}
-@media(prefers-reduced-motion:reduce){html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity) .da-home-depart{display:none!important}}
 
 /* Shell owns mobile chrome; legacy theme selectors must not paint a second surface. */
 
@@ -254,16 +251,6 @@ html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-activ
 html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-workspace>header#daShellHeader.da1571-royal #royalDock button:not([hidden]) :is(svg,path,line,rect,circle,polyline,.r-icon){color:var(--da-shell-ink)!important;stroke:var(--da-shell-ink)!important;-webkit-text-fill-color:var(--da-shell-ink)!important;}
 html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-workspace .da-ws-page :is(.da-ws-profile-name,.da-ws-label){color:var(--da-shell-ink)!important;-webkit-text-fill-color:var(--da-shell-ink)!important;}
 html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-workspace .da-ws-subtitle{color:var(--da-shell-muted)!important;-webkit-text-fill-color:var(--da-shell-muted)!important;}
-html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity) .da-shell-header-depart{position:fixed!important;z-index:39!important;pointer-events:none!important;background:var(--da-shell-blue);border-radius:0 0 25px 25px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 0;animation:da-shell-header-depart 280ms cubic-bezier(.22,.72,.27,1) both;overflow:hidden;}
-@keyframes da-shell-header-depart{to{transform:translateY(-105%);opacity:0}}
-html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity) .da-shell-header-depart .r-brand{display:flex!important;align-items:center!important;gap:8px!important;height:54px!important;background:none!important;color:white!important;}
-html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity) .da-shell-header-depart .da-vector-mark{display:block!important;width:32px!important;height:32px!important;}
-html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity) .da-shell-header-depart :is(.da-vector-bird,.da-vector-wordmark){display:none!important;}
-html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity) .da-shell-header-depart .da-shell-wordmark{display:inline!important;visibility:visible!important;opacity:1!important;color:white!important;-webkit-text-fill-color:white!important;font-size:23px!important;font-weight:750!important;}
-html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity) .da-shell-header-depart .da-shell-wordmark span{color:#d946ef!important;-webkit-text-fill-color:#d946ef!important;}
-html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity) .da-shell-header-depart .da-shell-intro{display:flex!important;flex-direction:column;gap:6px;margin:15px 6px;color:white!important;}
-html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity) .da-shell-header-depart .da-shell-intro strong{font-size:23px!important;color:white!important;-webkit-text-fill-color:white!important;}
-html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity) .da-shell-header-depart .da-shell-intro span{color:#dce4ff!important;-webkit-text-fill-color:#dce4ff!important;}
 html:root body.da1572.da1573.workspace-active.r539-desktop.da-shell-desktop-workspace{--da-shell-surface:#fff;--da-shell-ink:#171a1b;--da-shell-muted:#555a59;--da-shell-line:#e3e6e5;--da-shell-blue:linear-gradient(155deg,#161a50,#202a69,#2d3e91);--da-shell-dock-bottom:14px;}
 html:root:is([data-da77-theme="dark"],[data-da77-theme="co"]) body.da1572.da1573.workspace-active.r539-desktop.da-shell-desktop-workspace{--da-shell-surface:#232a35;--da-shell-ink:#f5f7fa;--da-shell-muted:#bfcaDA;--da-shell-line:#414c5a;}
 html:root body.da1572.da1573.workspace-active.r539-desktop.da-shell-desktop-workspace .da-ws-title{color:var(--da-shell-ink)!important;-webkit-text-fill-color:var(--da-shell-ink)!important;}
@@ -309,7 +296,7 @@ html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-activ
 html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home:has(main > :is(#auditModeBar,#accountViewBar):not([hidden])) #workspaceContent#workspaceContent:has(.da-home-v1){overflow:auto!important;padding-bottom:85px!important;}
 html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home:has(main > :is(#auditModeBar,#accountViewBar):not([hidden])) :is(#dashboard,#dashboardBody,.da-home-v1):has(.da-home-overview){height:auto!important;overflow:visible!important;}
 html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home:has(main > :is(#auditModeBar,#accountViewBar):not([hidden])) .da-home-lower{overflow:visible!important;padding-bottom:0!important;}
-@media(prefers-reduced-motion:reduce){html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity) .da-shell-header-depart{display:none!important}html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity) #daShellNavRail::before{transition:none!important}}
+@media(prefers-reduced-motion:reduce){html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity) #daShellNavRail::before{transition:none!important}}
 
 /* R6 universal inner chrome, right Workspace, reserved Home dock */
 html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-inner>header#daShellHeader.da1571-royal{background:transparent!important;background-image:none!important;height:calc(64px + env(safe-area-inset-top,0px))!important;border-radius:0!important;}
@@ -349,6 +336,55 @@ html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-activ
 html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home:has(main > :is(#auditModeBar,#accountViewBar):not([hidden])) :is(#dashboard,#dashboardBody,.da-home-v1):has(.da-home-overview){height:100%!important;min-height:0!important;}
 html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home:has(main > :is(#auditModeBar,#accountViewBar):not([hidden])) .da-home-v1:has(.da-home-overview){overflow-y:auto!important;overflow-x:hidden!important;}
 @media(prefers-reduced-motion:reduce){html:root body.da1572.da1573.workspace-active:is(.da-shell-inner,.da-shell-desktop-workspace):is(.da-shell-active,.da-shell-desktop-workspace,#daShellSpecificity) header#daShellHeader #daShellPill#daShellPill,html:root body.da1572.da1573.workspace-active:is(.da-shell-inner,.da-shell-desktop-workspace):is(.da-shell-active,.da-shell-desktop-workspace,#daShellSpecificity) header#daShellHeader #daShellPill#daShellPill #dockAccount,html:root body.da1572.da1573.workspace-active:is(.da-shell-inner,.da-shell-desktop-workspace):is(.da-shell-active,.da-shell-desktop-workspace,#daShellSpecificity) header#daShellHeader #daShellPill#daShellPill #globalSearch:not([hidden]){transition:none!important}}
+
+/* R10 Classic Growth: decorative, Home only, entirely below notification row. */
+#daShellGrowth{display:none!important}
+html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home>header#daShellHeader.da1571-royal #daShellGrowth:not([hidden]){
+ display:block!important;position:absolute!important;right:14px!important;top:calc(68px + env(safe-area-inset-top,0px))!important;
+ width:min(39vw,150px)!important;height:100px!important;overflow:hidden!important;pointer-events:none!important;z-index:0!important;
+ background:radial-gradient(ellipse at 75% 48%,#9aabf72b,transparent 70%)!important;
+ mask-image:linear-gradient(to right,transparent,#000 24%);-webkit-mask-image:linear-gradient(to right,transparent,#000 24%);
+}
+#daShellGrowth::before{content:'';position:absolute;inset:0;background-image:radial-gradient(circle,#d9e4ff 1px,transparent 1.4px);background-size:7px 7px;opacity:.13;mask-image:radial-gradient(ellipse at 69% 53%,black 12%,transparent 75%);-webkit-mask-image:radial-gradient(ellipse at 69% 53%,black 12%,transparent 75%);}
+#daShellGrowth svg{position:relative;display:block;width:100%;height:100%;overflow:hidden;pointer-events:none}
+#daShellGrowth .da-growth-bars rect{fill:#b6c9ff;opacity:.33;transform-box:fill-box;transform-origin:50% 100%}
+#daShellGrowth .da-growth-bars rect:nth-child(even){fill:#b5b5fc;opacity:.29}
+#daShellGrowth .da-growth-line{stroke:#d2dfff;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;opacity:.8;stroke-dasharray:100;stroke-dashoffset:0;fill:none}
+#daShellGrowth .da-growth-dot{fill:#e3dcff;filter:drop-shadow(0 0 3px #bbaaff);opacity:.85}
+#daShellGrowth.da-growth-enter .da-growth-bars rect{animation:daGrowthRise .85s cubic-bezier(.2,.7,.2,1) both}
+#daShellGrowth.da-growth-enter .da-growth-bars rect:nth-child(1){animation-delay:.13s}
+#daShellGrowth.da-growth-enter .da-growth-bars rect:nth-child(2){animation-delay:.23s}
+#daShellGrowth.da-growth-enter .da-growth-bars rect:nth-child(3){animation-delay:.33s}
+#daShellGrowth.da-growth-enter .da-growth-bars rect:nth-child(4){animation-delay:.43s}
+#daShellGrowth.da-growth-enter .da-growth-bars rect:nth-child(5){animation-delay:.53s}
+#daShellGrowth.da-growth-enter .da-growth-bars rect:nth-child(6){animation-delay:.63s}
+#daShellGrowth.da-growth-enter .da-growth-line{animation:daGrowthDraw 1.08s .24s ease-out both}
+#daShellGrowth.da-growth-enter .da-growth-dot{animation:daGrowthPoint .38s 1.37s both}
+@keyframes daGrowthRise{from{transform:scaleY(.06)}to{transform:scaleY(1)}}
+@keyframes daGrowthDraw{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@keyframes daGrowthPoint{from{opacity:0}to{opacity:.85}}
+html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity)>header#daShellHeader.da1571-royal :is(.r-bar,#daShellIntro){position:relative!important;z-index:2!important}
+html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity)>header#daShellHeader.da1571-royal #daShellIntro[hidden]{display:none!important}
+html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home>header#daShellHeader.da1571-royal #daShellIntro strong{text-shadow:0 1px 6px #19235460!important}
+@media(max-height:710px){html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home>header#daShellHeader.da1571-royal #daShellGrowth:not([hidden]){height:69px!important;right:12px!important;width:min(36vw,120px)!important}}
+@media(max-height:570px){html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home>header#daShellHeader.da1571-royal #daShellGrowth:not([hidden]){display:none!important}}
+/* No text snapshots, no scaling of routes. Animate only the live header's height
+   and its empty blue lower region; the new route title is never cloned. */
+body .da-home-depart,body .da-shell-header-depart{display:none!important;animation:none!important}
+html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-collapsing.da-shell-inner>header#daShellHeader.da1571-royal::after{
+ content:''!important;display:block!important;position:absolute!important;pointer-events:none!important;z-index:-1!important;
+ top:calc(64px + env(safe-area-inset-top,0px))!important;bottom:0!important;left:0!important;right:0!important;
+ border-radius:0 0 25px 25px!important;background:var(--da-shell-blue)!important;
+ margin:0!important;transform:none!important;opacity:1!important;
+}
+html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity) #workspaceContent .da-fx-page-enter{animation:none!important;transform:none!important;opacity:1!important}
+/* A valid native viewport measurement survives transient zero-height lock/resume
+   events. Standard browser/desktop layout is unmodified. */
+html:root[data-da1583-native="true"] body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity){
+ height:100vh!important;height:var(--da-shell-live-height,100dvh)!important;
+}
+html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-resuming>header#daShellHeader.da1571-royal{transition:none!important}
+@media(prefers-reduced-motion:reduce){#daShellGrowth.da-growth-enter *{animation:none!important}html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-collapsing.da-shell-inner>header#daShellHeader.da1571-royal::after{display:none!important;content:none!important}}
 
 /* R8 approved original rounded heading, Workspace typography, Home dock focus correction. */
 html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity).da-shell-home .da-home-attention-card{padding:0!important;gap:0!important;border-radius:22px!important;overflow:hidden!important;}

@@ -175,7 +175,7 @@
     if (workspace && !workspace.hidden) {
       const dash = document.getElementById("dashboard");
       if (!dash || dash.hidden) return true;
-      return !!document.querySelector(".da1573-verified, .ref-tabs, #dashboardBody .v2-kpis");
+      return !!document.querySelector(".da1573-verified, .ref-tabs, #dashboardBody .v2-kpis, #dashboardBody .da-home-v1");
     }
     return false;
   }
@@ -200,6 +200,18 @@
       dismissSplash();
     }, 2400);
   }
+
+  // An app backgrounded mid-splash can resume with a stale compositor layer.
+  // Only remove the splash once the authorized login/workspace is actually ready.
+  function resumeSplash() {
+    if (document.hidden || !splash || !isAppReady()) return;
+    splashDismissed = true;
+    splash.remove();
+    splash = null;
+  }
+  document.addEventListener('visibilitychange', resumeSplash);
+  document.addEventListener('resume', resumeSplash);
+  window.addEventListener('pageshow', event => { if (event.persisted) resumeSplash(); });
 
   /* ================= 2. F2 · MECHA AI VISOR & FINGERPRINT SCAN MODAL ================= */
   let backdrop = null;
@@ -512,13 +524,13 @@
       const waitWorkspace = () => new Promise(resolve => {
         const ws = document.getElementById("workspace");
         const dash = document.getElementById("dashboard");
-        if (ws && !ws.hidden && (!dash || dash.hidden || document.querySelector(".da1573-verified, .ref-tabs, #dashboardBody .v2-kpis"))) {
+        if (ws && !ws.hidden && (!dash || dash.hidden || document.querySelector(".da1573-verified, .ref-tabs, #dashboardBody .v2-kpis, #dashboardBody .da-home-v1"))) {
           resolve();
           return;
         }
         const started = performance.now();
         const t = setInterval(() => {
-          const ready = ws && !ws.hidden && (!dash || dash.hidden || document.querySelector(".da1573-verified, .ref-tabs, #dashboardBody .v2-kpis"));
+          const ready = ws && !ws.hidden && (!dash || dash.hidden || document.querySelector(".da1573-verified, .ref-tabs, #dashboardBody .v2-kpis, #dashboardBody .da-home-v1"));
           if (ready || performance.now() - started > 1200) {
             clearInterval(t);
             resolve();

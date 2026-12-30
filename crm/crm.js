@@ -23,6 +23,7 @@ function cancelRouteEntry(){
 reducedRouteMotion.addEventListener('change',event=>{if(event.matches)cancelRouteEntry();});
 function scheduleRouteEntry(frame,back=false){
  routeLastFrame=frame;
+ if(typeof daShellMobile==='function'&&daShellMobile())return;
  const visit=routeVisit;
  queueMicrotask(()=>{
   if(visit!==routeVisit||navCurrent!==frame||!me||readNavigation?.signal.aborted||reducedRouteMotion.matches||(back&&frame.key==='dashboard'))return;

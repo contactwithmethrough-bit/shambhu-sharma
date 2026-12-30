@@ -6,6 +6,7 @@ function daShellSync(){
  const header=dockHeader, body=document.body;
  const searchLabel=dockSearchButton.querySelector('.r-label');
  if(active&&!home&&body.classList.contains('da-shell-home')){daShellDepart();daShellHeaderDepart();}
+ if(home||!active)daShellCancelDeparture();
  let pill=$('daShellPill');
  if(floating&&!pill){
    pill=el('div','','da-shell-pill');pill.id='daShellPill';header.append(pill);
@@ -27,6 +28,7 @@ function daShellSync(){
  body.classList.toggle('da-shell-desktop-workspace',desktopWorkspace);
  if(floating){dockAccount.hidden=false;daShellDockMode(pill,home);}
  if(!active){
+   daShellGrowth(false);
    if(searchLabel){searchLabel.hidden=true;searchLabel.textContent='Open global search';}
    document.querySelectorAll('[data-da-shell-title-copy]').forEach(n=>n.removeAttribute('data-da-shell-title-copy'));
    return;
@@ -47,6 +49,7 @@ function daShellSync(){
  intro.hidden=!home;
  if(home){intro.replaceChildren(el('span','Welcome, '+(me.name||'Digital Adbird')),el('strong',canOverview()?(rmOverview()?'Assigned projects overview':'Business overview'):'Your workspace'));}
  daShellEnsureWordmark();
+ daShellGrowth(home);
  daShellTitle();
 }
 // Rebuild a missing wordmark even if the WebView initially loads an older HTML shell.
@@ -56,16 +59,47 @@ function daShellEnsureWordmark(){
  if(!word){word=el('span','','da-shell-wordmark');word.append(document.createTextNode('Digital'),el('span','Ad'),document.createTextNode('Bird'));brand.append(word);}
  word.id='daShellWordmark';word.setAttribute('aria-hidden','true');
 }
+// Route changes must never snapshot text or duplicate interactive cards.
+let daShellCollapseTimer=0;
 function daShellDepart(){
- if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
- const source=$('dashboardBody')?.querySelector('.da-home-overview');
- if(!source||!source.getClientRects().length)return;
- const rect=source.getBoundingClientRect(),ghost=source.cloneNode(true);
- ghost.inert=true;ghost.setAttribute('aria-hidden','true');ghost.classList.add('da-home-depart');
- Object.assign(ghost.style,{top:rect.top+'px',left:rect.left+'px',width:rect.width+'px'});
- document.body.append(ghost);
- ghost.addEventListener('animationend',()=>ghost.remove(),{once:true});
- setTimeout(()=>ghost.remove(),400);
+ document.querySelectorAll('.da-home-depart,.da-shell-header-depart').forEach(node=>node.remove());
+}
+function daShellHeaderDepart(){
+ clearTimeout(daShellCollapseTimer);
+ if(document.hidden||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ // The live header height transitions; only its empty lower blue surface is painted.
+ document.body.classList.add('da-shell-collapsing');
+ daShellCollapseTimer=setTimeout(()=>document.body.classList.remove('da-shell-collapsing'),300);
+}
+function daShellCancelDeparture(){
+ clearTimeout(daShellCollapseTimer);
+ document.body.classList.remove('da-shell-collapsing');
+ daShellDepart();
+}
+// Decorative, intentionally not a live business metric. Play once per document.
+let daShellGrowthPlayed=false;
+function daShellGrowth(home){
+ let art=$('daShellGrowth');
+ if(!home){if(art){art.hidden=true;art.classList.remove('da-growth-enter');}return;}
+ if(!art){
+   art=el('div','','da-shell-growth');art.id='daShellGrowth';
+   art.setAttribute('aria-hidden','true');art.setAttribute('role','presentation');
+   const ns='http://www.w3.org/2000/svg';
+   const svg=(tag,attrs)=>{const node=document.createElementNS(ns,tag);for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);return node;};
+   const chart=svg('svg',{viewBox:'0 0 150 108',focusable:'false','aria-hidden':'true'});
+   const bars=svg('g',{class:'da-growth-bars'});
+   [21,33,30,48,64,77].forEach((height,i)=>bars.append(svg('rect',{x:34+i*19,y:100-height,width:13,height,rx:3})));
+   chart.append(bars,svg('path',{class:'da-growth-line',d:'M34 80 L54 66 L75 70 L95 50 L115 35 L137 12',fill:'none','pathLength':'100'}),svg('circle',{class:'da-growth-dot',cx:137,cy:12,r:3}));
+   art.append(chart);dockHeader.append(art);
+ }
+ art.hidden=false;
+ if(!daShellGrowthPlayed){
+   daShellGrowthPlayed=true;
+   if(!document.hidden&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+     art.classList.add('da-growth-enter');
+     setTimeout(()=>art.classList.remove('da-growth-enter'),1800);
+   }
+ }
 }
 // Reuse the original search field, its API, debounce and result event handlers.
 function daShellDockMode(pill,home){
@@ -111,18 +145,6 @@ function daShellHomeRail(pill){
    rail.append(b);
  }
 }
-function daShellHeaderDepart(){
- if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
- const brand=dockHeader.querySelector('.r-brand'),intro=$('daShellIntro');if(!brand||!intro)return;
- const rect=dockHeader.getBoundingClientRect();if(!rect.height)return;
- const ghost=el('div','','da-shell-header-depart');
- ghost.inert=true;ghost.setAttribute('aria-hidden','true');
- for(const source of [brand,intro]){
-   const clone=source.cloneNode(true);clone.removeAttribute('id');clone.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));ghost.append(clone);
- }
- Object.assign(ghost.style,{top:rect.top+'px',left:rect.left+'px',width:rect.width+'px',height:rect.height+'px'});
- document.body.append(ghost);ghost.addEventListener('animationend',()=>ghost.remove(),{once:true});setTimeout(()=>ghost.remove(),400);
-}
 // One search field; focus expands its pill. Detect both Android resize-content and
 // resize-visual keyboard modes, and restore after native keyboard dismissal.
 let daShellIdleHeight=0,daShellKeyboardSeen=false;
@@ -163,16 +185,94 @@ function daShellTitle(){
  const key=navCurrent?.key||'';
  const page=$('workspaceContent')?.querySelector(':scope > section:not([hidden])');
  const heading=page?.querySelector('h1,h2');
- const label=key==='workspace-home'?'Workspace':heading?.textContent?.trim()||'';
+ if(target.daTitleRoute!==key){
+   target.daTitleRoute=key;target.daOldHeading=target.daRenderedHeading;target.daOldText=target.daRenderedText;
+   target.textContent='';
+ }
+ const stale=key!=='workspace-home'&&(page?.id==='dashboard'||(pending&&heading&&heading===target.daOldHeading&&heading.textContent.trim()===target.daOldText));
+ const label=key==='workspace-home'?'Workspace':stale?'':heading?.textContent?.trim()||'';
  if(target.textContent!==label)target.textContent=label;
+ if(!stale&&heading){target.daRenderedHeading=heading;target.daRenderedText=heading.textContent.trim();target.daOldHeading=null;}
  // Keep the semantic page heading accessible; visually suppress only the
  // exact same plain H1 that is already presented in the compact header.
- const mirror=heading?.tagName==='H1'&&label.length<=48&&heading.textContent.trim()===label&&!heading.querySelector('button,a,input,select')?heading:null;
+ const mirror=!!label&&!stale&&heading?.tagName==='H1'&&label.length<=48&&heading.textContent.trim()===label&&!heading.querySelector('button,a,input,select')?heading:null;
  document.querySelectorAll('[data-da-shell-title-copy]').forEach(n=>{if(n!==mirror)n.removeAttribute('data-da-shell-title-copy');});
  if(mirror&&!mirror.hasAttribute('data-da-shell-title-copy'))mirror.setAttribute('data-da-shell-title-copy','');
 
 }
+// Native WebView/app lifecycle: never replay a write, clear login state or reload
+// a healthy page. Only remeasure/repaint and recover an objectively empty route.
+let daShellWasBackgrounded=false,daShellResumeAt=0,daShellResumeTimer=0,daShellResumePaintTimer=0;
+function daShellLiveViewport(){
+ const root=document.documentElement,body=document.body;
+ if(root.dataset.da1583Native!=='true')return;
+ const height=window.innerHeight||root.clientHeight;
+ if(Number.isFinite(height)&&height>=120)body.style.setProperty('--da-shell-live-height',Math.round(height)+'px');
+}
+function daShellForegroundRepair(){
+ if(document.hidden)return;
+ daShellCancelDeparture();
+ daShellLiveViewport();
+ if(!me||me.mustChangePassword||!daShellMobile())return;
+ const body=document.body,workspace=$('workspace');
+ // Leave any active login/biometric screen, dialogs and in-flight writes alone.
+ if(!workspace||!$('login')?.hidden)return;
+ body.classList.add('da-shell-resuming');
+ cancelRouteEntry();
+ document.querySelectorAll('.da-fx-page-enter').forEach(node=>node.classList.remove('da-fx-page-enter'));
+ const art=$('daShellGrowth');art?.classList.remove('da-growth-enter');
+ syncDock();
+ daShellKeyboardInset();
+ if(!pending&&!document.querySelector('dialog[open]')&&workspace.hidden)workspace.hidden=false;
+ // The existing read-only route restore is a last resort for an absent panel.
+ // It is never used when a visible form/panel or ongoing request exists.
+ if(!pending&&!workspace.hidden&&!document.querySelector('dialog[open]')&&navCurrent&&
+    sections.every(id=>$(id)?.hidden===true)&&typeof navCurrent.restore==='function'){
+   const frame=navCurrent;
+   void runRead(()=>frame===navCurrent?frame.restore():undefined);
+ }
+ // Flush the repaired geometry without hiding the content or scaling its text.
+ void workspace.offsetHeight;
+ clearTimeout(daShellResumePaintTimer);
+ daShellResumePaintTimer=setTimeout(()=>body.classList.remove('da-shell-resuming'),120);
+}
+function daShellBackground(){
+ daShellWasBackgrounded=true;
+ clearTimeout(daShellResumeTimer);
+ daShellCancelDeparture();
+}
+function daShellForeground(force=false){
+ if(document.hidden){daShellWasBackgrounded=true;return;}
+ if(!force&&!daShellWasBackgrounded)return;
+ daShellWasBackgrounded=false;
+ const now=Date.now();
+ if(now-daShellResumeAt<240)return;
+ daShellResumeAt=now;
+ daShellForegroundRepair();
+ clearTimeout(daShellResumeTimer);
+ // Some Android devices publish their final viewport only after the first paint.
+ daShellResumeTimer=setTimeout(()=>{if(!document.hidden){daShellLiveViewport();if(me&&daShellMobile())daShellKeyboardInset();}},350);
+}
+function daShellInstallResume(){
+ daShellLiveViewport();
+ document.addEventListener('visibilitychange',()=>document.hidden?daShellBackground():daShellForeground(true));
+ window.addEventListener('pagehide',daShellBackground);
+ window.addEventListener('pageshow',event=>daShellForeground(!!event.persisted));
+ window.addEventListener('focus',()=>daShellForeground());
+ document.addEventListener('pause',daShellBackground);
+ document.addEventListener('resume',()=>daShellForeground(true));
+ window.addEventListener('resize',daShellLiveViewport);
+ // Capacitor App is optional. If not present, standard browser events still work.
+ try{
+   const app=window.Capacitor?.Plugins?.App;
+   if(app&&typeof app.addListener==='function'){
+     const listener=app.addListener('appStateChange',state=>state?.isActive?daShellForeground(true):daShellBackground());
+     Promise.resolve(listener).catch(()=>{});
+   }
+ }catch(_){}
+}
 function daShellInstall(){
+ daShellInstallResume();
  const query=$('globalQuery');
  query.addEventListener('focus',()=>{if($('daShellPill')?.contains(query)&&!document.body.classList.contains('da-shell-home')&&dockHeader.dataset.searchOpen!=='true')dockSearch(true);});
  query.addEventListener('keydown',event=>{if(event.key==='Escape'&&document.body.classList.contains('da-shell-search-expanded'))dockSearch(false);});
