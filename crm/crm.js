@@ -35,6 +35,7 @@ function daR27Play(frame,force=false,records=[]){
  const rendered=records.some(r=>r.type==='childList'&&(r.target===next.root||next.root.contains(r.target))&&(r.addedNodes.length||r.removedNodes.length));
  if(!force&&!changed&&!rendered)return;
  daR27Disarm();routeLastFrame=frame;
+ if(typeof daR34Ready==='function'&&daR34Ready(entry))return;
  const home=frame.key==='dashboard';
  const target=home?(next.root.querySelector?.('.da-home-v1')||next.root):next.root;
  if(typeof target.animate!=='function')return;
@@ -51,7 +52,7 @@ function daR27Play(frame,force=false,records=[]){
 }
 function daR27Arm(frame,from,before,back){
  if(!before||!from||from===frame||!me||me.mustChangePassword||typeof daShellUnified!=='function'||!daShellUnified()||document.hidden)return;
- const entry={frame,before,back,fromHome:from.key==='dashboard',visit:routeVisit,observer:null};
+ const entry={frame,before,back,from,fromHome:from.key==='dashboard',visit:routeVisit,observer:null};
  daR27Pending=entry;
  entry.observer=new MutationObserver(records=>daR27Play(frame,false,records));
  entry.observer.observe($('workspaceContent'),{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});
@@ -743,6 +744,7 @@ function writeBrowserFrame(frame,position,push=false){
 function rememberFrame(frame,stack){navFrames.set(frame.id,{frame,stack:[...stack]});while(navFrames.size>40)navFrames.delete(navFrames.keys().next().value);}
 function syncNav(){syncMenu();syncAuditMode();v117Sync();const b=$('workspaceBack');b.hidden=!me||(!navStack.length&&!accountView&&!navCurrent?.v117Root);b.disabled=(pending&&!readNavigation)||b.hidden;$('royalContext').hidden=b.hidden;syncDock();}
 function resetNav(){
+ if(typeof daR34Interrupt==='function')daR34Interrupt();
  window.da77ThemePopup?.close(false);
  r7StopPoll();
  v117Intent=null;
@@ -1174,6 +1176,7 @@ function runRead(fn,source,browserRestore=false){
 }
 async function run(fn,source,controller=null,browserRestore=false){
  if(pending)return;
+ if(typeof daR34Interrupt==='function')daR34Interrupt();
  r7PausePoll();
  da89Save();
  const refresh=source?.dataset.refresh==='true'||/^(refresh|reload)\b/i.test(source?.textContent?.trim()||'');
@@ -1190,7 +1193,9 @@ async function run(fn,source,controller=null,browserRestore=false){
  if(source&&(controller||source.dataset.r3eRefresh==='true'))source.setAttribute('aria-busy','true');
  const busyTimer=setTimeout(()=>{if(pending&&!controller&&!r3fQuiet)indicator.hidden=false;},350);
  try{
-  if(refresh||!await da89MenuNavigation(source,fn))await fn();
+  const execute=async()=>{if(refresh||!await da89MenuNavigation(source,fn))await fn();};
+  if(controller&&!refresh&&typeof daR34Execute==='function'&&(source||browserRestore||fn===navBack))await daR34Execute(execute,source,departure,controller.signal);
+  else await execute();
   completed=true;
  }
  catch(e){if(!controller?.signal.aborted)msg(e.message||'Request failed');}

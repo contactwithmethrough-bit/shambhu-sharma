@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const js=fs.readFileSync('crm/crm-r34-route-motion.js','utf8'),css=fs.readFileSync('crm/crm-r34-route-motion.css','utf8'),crm=fs.readFileSync('crm/crm.js','utf8');
+const style=new Map(),html={dataset:{},style:{setProperty:(k,v)=>style.set(k,v),removeProperty:k=>style.delete(k)},clientWidth:390,clientHeight:844,removeAttribute(k){if(k==='data-da-r34-motion')delete this.dataset.daR34Motion;}};
+const route={id:1,key:'workspace-home'},settings={id:2,key:'workspace-module:Account & Settings'},detail={id:3,key:'workspace-profile'};
+let captured=[],cleanup=0,calls=0,timers=[];
+let vtFactory=cb=>{
+ let fin,ready,rej;
+ const finished=new Promise(r=>fin=r),prepared=new Promise((r,j)=>{ready=r;rej=j});
+ const vt={finished,ready:prepared,skipTransition(){cleanup++;rej(Error('skip'));fin();},complete(){fin()}};
+ captured.push(vt);
+ Promise.resolve().then(cb).then(ready,rej);
+ return vt;
+};
+const doc={documentElement:html,hidden:false,querySelector:()=>null,body:{classList:{contains:()=>false}},addEventListener(){},startViewTransition:cb=>vtFactory(cb)};
+const ctx=vm.createContext({document:doc,window:{addEventListener(){}},me:{},accountView:null,auditMode:false,navCurrent:route,daShellUnified:()=>true,reducedRouteMotion:{matches:false,addEventListener(){}},performance:{now:()=>100},setTimeout:f=>{timers.push(f);return timers.length},clearTimeout(){}});
+vm.runInContext(js+'\nglobalThis.execute=daR34Execute; globalThis.ready=daR34Ready;globalThis.interrupt=daR34Interrupt;globalThis.current=()=>daR34Active;',ctx);
+const btn={getBoundingClientRect:()=>({left:20,right:180,top:110,bottom:165,width:160,height:55}),closest:()=>null,dataset:{}};
+const flush=async()=>{for(let i=0;i<10;i++)await Promise.resolve()};
+async function go(from,to,back=false,source=btn){
+ ctx.navCurrent=from;
+ const ac=new AbortController();
+ const job=ctx.execute(()=>{calls++;ctx.navCurrent=to;assert(ctx.ready({from,frame:to,back}));},source,from,ac.signal);
+ await job;await flush();return captured.at(-1);
+}
+let a=await go(route,settings);assert.equal(html.dataset.daR34Motion,'open');assert.equal(settings.daR34Origin.parent,route.id);assert(style.has('--da-r34-origin'));a.complete();await flush();
+a=await go(settings,detail);assert.equal(html.dataset.daR34Motion,'push');a.complete();await flush();
+a=await go(detail,settings,true);assert.equal(html.dataset.daR34Motion,'pop');a.complete();await flush();
+a=await go(settings,route,true);assert.equal(html.dataset.daR34Motion,'close');a.complete();await flush();assert(!html.dataset.daR34Motion);
+ctx.reducedRouteMotion.matches=true;a=await go(route,settings);assert.equal(html.dataset.daR34Motion,'reduce');a.complete();await flush();ctx.reducedRouteMotion.matches=false;
+assert.equal(calls,5);
+let done;const ac=new AbortController();const job=ctx.execute(()=>{calls++;return new Promise(r=>done=r)},btn,route,ac.signal);await flush();
+timers.at(-1)();await flush();assert(!ctx.current());assert.equal(calls,6);done();await job;assert(cleanup>0);
+const normal=doc.startViewTransition;doc.startViewTransition=undefined;await ctx.execute(()=>{calls++},btn,route,new AbortController().signal);assert.equal(calls,7);doc.startViewTransition=normal;
+const control=new AbortController();const pending=ctx.execute(()=>{calls++},btn,route,control.signal);control.abort();await pending;await flush();assert.equal(calls,7,'Aborted before invocation never replays the read');
+assert(css.includes('translate3d(100%,0,0)')&&css.includes('translate3d(-28%,0,0)'));
+for(const duration of ['450ms','400ms','380ms','360ms','150ms'])assert(css.includes(duration));
+assert(crm.includes("daR34Ready(entry))return")&&crm.includes("await daR34Execute(execute,source,departure,controller.signal)"));
+console.log('PASS R34: exact direction, origin close, reduced motion, first render, bounded slow fallback, skip, abort, unsupported WebView, no duplicate execute.');
