@@ -1,5 +1,6 @@
 /* R34: browser-composited two-view motion. No clone, duplicate ID, read or write replay. */
 let daR34Active=null,daR34Pointer=null;
+const daR35Origins=new WeakMap();
 function daR34Rect(node){
  const r=node?.getBoundingClientRect?.(),w=document.documentElement.clientWidth,h=document.documentElement.clientHeight;
  if(!r||!w||!h||r.width<1||r.height<1||r.bottom<=0||r.right<=0||r.top>=h||r.left>=w)return null;
@@ -32,7 +33,7 @@ function daR34Ready(entry){
  if(origin)html.style.setProperty('--da-r34-origin',origin);
  // The same single semantic title is finalized before capturing the incoming view.
  if(typeof daShellTitle==='function')daShellTitle();
- t.rendered=true;clearTimeout(t.timer);t.release();
+ t.entry=entry;t.rendered=true;clearTimeout(t.timer);t.release();
  return true;
 }
 function daR34Execute(execute,source,from,signal){
@@ -45,14 +46,18 @@ function daR34Execute(execute,source,from,signal){
  let release,resolveResult,rejectResult,started=false;
  const gate=new Promise(r=>{release=r;});
  const result=new Promise((resolve,reject)=>{resolveResult=resolve;rejectResult=reject;});
+ if(origin)daR35Origins.set(signal,origin);
  const t={from,origin,actor:me,ctx:accountView,mode:auditMode,signal,release,vt:null,timer:0,rendered:false,cancelled:false};
  daR34Active=t;
  function launch(){
    if(started)return;started=true;
-   if(signal.aborted){resolveResult();return;}
+   if(signal.aborted||me!==t.actor||accountView!==t.ctx||auditMode!==t.mode){resolveResult();return;}
    // Invoke the original read/navigation exactly once; animation completion never gates data.
    Promise.resolve().then(execute).then(value=>{
-     if(!t.rendered&&daR34Active===t)daR34Interrupt();
+     if(!t.rendered&&daR34Active===t){
+       if(typeof daR27Pending!=='undefined'&&daR27Pending?.frame===navCurrent&&navCurrent!==from)daR27Play(navCurrent,true);
+       if(!t.rendered)daR34Interrupt();
+     }
      resolveResult(value);
    },error=>{
      if(daR34Active===t)daR34Interrupt();
@@ -69,7 +74,13 @@ function daR34Execute(execute,source,from,signal){
      launch();
      return gate;
    });
-   t.vt.ready.catch(()=>{if(daR34Active===t)daR34Interrupt();launch();});
+   t.vt.ready.catch(()=>{
+     if(daR34Active===t){
+       daR34Interrupt();
+       if(t.rendered&&t.entry?.frame===navCurrent&&!signal.aborted&&!document.hidden&&me===t.actor&&accountView===t.ctx&&auditMode===t.mode)daR35Fallback(t.entry);
+     }
+     launch();
+   });
    t.vt.finished.catch(()=>{}).finally(()=>{
      if(daR34Active===t){
        daR34Active=null;clearTimeout(t.timer);
@@ -84,7 +95,7 @@ function daR34Execute(execute,source,from,signal){
  }catch(_){if(daR34Active===t)daR34Interrupt();launch();}
  return result;
 }
-document.addEventListener('pointerdown',()=>{if(daR34Active)daR34Interrupt();},true);
+
 document.addEventListener('click',e=>{
  const target=e.target.closest?.('button,a,[role="button"]');
  if(!target||!e.isTrusted||target.disabled)return;
@@ -93,5 +104,32 @@ document.addEventListener('click',e=>{
 },true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){daR34Pointer=null;daR34Interrupt();}});
 window.addEventListener('pagehide',daR34Interrupt);
-window.addEventListener('resize',daR34Interrupt);
+window.addEventListener('orientationchange',daR34Interrupt);
 reducedRouteMotion.addEventListener('change',daR34Interrupt);
+
+// Animate the bounded viewport, independent of the number of rows on the destination.
+function daR35Fallback(entry){
+ const view=$('workspaceContent');
+ if(!view?.animate||!view.style||document.hidden||readNavigation?.signal.aborted)return false;
+ const {frame,from}=entry,back=entry.back||frame.key==='dashboard';
+ const origin=daR35Origins.get(readNavigation?.signal);
+ const open=!back&&origin&&(from?.key==='workspace-home'||from?.key==='dashboard');
+ if(open)frame.daR34Origin={parent:from.id,insets:origin};
+ const reduced=reducedRouteMotion.matches;
+ const frames=reduced?[{opacity:.75},{opacity:1}]:open?
+   [{clipPath:'inset('+origin+' round 56px)'},{clipPath:'inset(0% 0% 0% 0% round 0px)'}]:
+   [{translate:back?'-28% 0':'28% 0',opacity:.92},{translate:'0% 0',opacity:1}];
+ const duration=reduced?150:open?450:back?360:380;
+ const prior=view.style.willChange;
+ try{
+   const animation=view.animate(frames,{duration,easing:'cubic-bezier(0.22,1,0.36,1)',fill:'none'});
+   view.style.willChange=reduced?'opacity':open?'clip-path':'translate, opacity';
+   routeEntry=animation;
+   const done=()=>{if(view.daR35Owner!==animation)return;view.style.willChange=view.daR35Prior;delete view.daR35Owner;delete view.daR35Prior;if(routeEntry===animation)routeEntry=null;};
+   if(!view.daR35Owner)view.daR35Prior=prior;
+   view.daR35Owner=animation;animation.onfinish=done;animation.oncancel=done;
+   return true;
+ }catch(_){return false;}
+}
+
+function daR35Tap(frame){return !!frame&&daR34Pointer?.route===frame&&performance.now()-daR34Pointer.at<700;}

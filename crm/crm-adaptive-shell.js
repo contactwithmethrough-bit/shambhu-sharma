@@ -180,6 +180,7 @@ function daShellKeyboardInset(){
 function daShellTitle(){
  if(!document.body.classList.contains('da-shell-active'))return;
  const target=$('daShellTitle');if(!target||target.hidden){
+   if(target){target.daR35Mirror?.removeAttribute('data-da-shell-title-copy');target.daR35Mirror=null;return;}
    document.querySelectorAll('[data-da-shell-title-copy]').forEach(n=>n.removeAttribute('data-da-shell-title-copy'));return;
  }
  const key=navCurrent?.key||'';
@@ -196,7 +197,11 @@ function daShellTitle(){
  // Keep the semantic page heading accessible; visually suppress only the
  // exact same plain H1 that is already presented in the compact header.
  const mirror=!!label&&!stale&&heading?.tagName==='H1'&&label.length<=48&&heading.textContent.trim()===label&&!heading.querySelector('button,a,input,select')?heading:null;
- document.querySelectorAll('[data-da-shell-title-copy]').forEach(n=>{if(n!==mirror)n.removeAttribute('data-da-shell-title-copy');});
+ // Avoid a full-document scan on each content mutation, including table updates.
+ if(target.daR35Mirror!==mirror){
+   target.daR35Mirror?.removeAttribute('data-da-shell-title-copy');
+   target.daR35Mirror=mirror;
+ }
  if(mirror&&!mirror.hasAttribute('data-da-shell-title-copy'))mirror.setAttribute('data-da-shell-title-copy','');
 
 }

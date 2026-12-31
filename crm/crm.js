@@ -36,6 +36,7 @@ function daR27Play(frame,force=false,records=[]){
  if(!force&&!changed&&!rendered)return;
  daR27Disarm();routeLastFrame=frame;
  if(typeof daR34Ready==='function'&&daR34Ready(entry))return;
+ if(typeof daR35Fallback==='function'&&daR35Fallback(entry))return;
  const home=frame.key==='dashboard';
  const target=home?(next.root.querySelector?.('.da-home-v1')||next.root):next.root;
  if(typeof target.animate!=='function')return;
@@ -1176,7 +1177,7 @@ function runRead(fn,source,browserRestore=false){
 }
 async function run(fn,source,controller=null,browserRestore=false){
  if(pending)return;
- if(typeof daR34Interrupt==='function')daR34Interrupt();
+ if(controller&&typeof daR34Interrupt==='function')daR34Interrupt();
  r7PausePoll();
  da89Save();
  const refresh=source?.dataset.refresh==='true'||/^(refresh|reload)\b/i.test(source?.textContent?.trim()||'');
@@ -1194,7 +1195,7 @@ async function run(fn,source,controller=null,browserRestore=false){
  const busyTimer=setTimeout(()=>{if(pending&&!controller&&!r3fQuiet)indicator.hidden=false;},350);
  try{
   const execute=async()=>{if(refresh||!await da89MenuNavigation(source,fn))await fn();};
-  if(controller&&!refresh&&typeof daR34Execute==='function'&&(source||browserRestore||fn===navBack))await daR34Execute(execute,source,departure,controller.signal);
+  if(controller&&!refresh&&typeof daR34Execute==='function'&&(source||browserRestore||fn===navBack||typeof daR35Tap==='function'&&daR35Tap(departure)))await daR34Execute(execute,source,departure,controller.signal);
   else await execute();
   completed=true;
  }
