@@ -471,3 +471,11 @@ html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody,#dashbo
 html:root :is(#v117ModuleChrome,.v117-workspace-popup) [data-v116-tone="red"]{--v117-from:#B63753;--v117-to:#85143b;}
 
 /* R26: the real page and header supply system-bar backgrounds. No inset paint layers. */
+
+/* R40: one universal geometry; shorter authorized shortcut sets never leave blank slots. */
+html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity) .da-home-stats[data-count="1"]{grid-template-columns:repeat(1,minmax(0,1fr))!important;}
+html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity) .da-home-stats[data-count="1"]::before{width:calc((100% - 8px)/1);}
+html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity) .da-home-stats[data-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity) .da-home-stats[data-count="2"]::before{width:calc((100% - 8px)/2);}
+html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity) .da-home-tiles:has(>button:only-child){grid-template-columns:minmax(0,1fr)!important;}
+html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity) .da-home-stat-label{overflow-wrap:anywhere;white-space:normal!important;line-height:1.15!important;}

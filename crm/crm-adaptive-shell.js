@@ -132,6 +132,11 @@ function daShellHomeRail(pill){
  if(leads&&menuButton(leads.name))entries.push(['Leads','list',menuButton(leads.name)]);
  if(report&&!report.disabled)entries.push(['Reports','chart',report]);
  if(team&&menuButton(team.name))entries.push(['Team','users-round',menuButton(team.name)]);
+ if(scope&&entries.length<4&&typeof me!=='undefined'&&me&&!(privileged()&&!accountView&&editable())){
+  const candidates=daR40RolePlan(me.roles,actions).top;
+  for(const item of candidates){if(entries.length>=4)break;const source=actions.get(item.name);if(!source||source.disabled||entries.some(e=>e[2]===source||e[0]===item.label)||(['Customer Leads','My Leads'].includes(item.name)&&leads)||item.name==='Campaign Performance Reports'&&report)continue;entries.push([item.label,item.icon,source]);}
+ }
+
  const signature=entries.map(x=>x[0]).join('|');
  if(rail.dataset.signature===signature&&rail.daScope===scope){rail.dataset.selected='0';return;}
  rail.dataset.signature=signature;rail.daScope=scope;rail.dataset.selected='0';rail.style.setProperty('--da-nav-count',entries.length);pill.style.setProperty('--da-nav-count',entries.length);
@@ -413,6 +418,8 @@ async function daShellMetricInvoke(stats,index,fn,valid){
  if(stats.daTap===token&&valid())return fn();
 }
 async function daShellHomeDashboard(){
+ // Keep the original owner/admin dashboard verbatim; other contexts use authorized routes in the same geometry.
+ if(typeof v116Scope==='function'&&v116Scope()&&(!privileged()||accountView||!editable()))return daR40RoleHomeDashboard();
  stopDashboardPreview();stopDashboardTabs();
  const preview=new AbortController();dashboardPreview=preview;
  if(renderedDashboardFrame)renderedDashboardFrame.dashboardSnapshot=null;
@@ -482,5 +489,93 @@ async function daShellHomeDashboard(){
  snapshot.resume=signal=>{if(Date.now()-refreshedAt>=60000){void refreshProjects(signal);if(due)void deadline(signal);}};
  await refreshProjects(preview.signal);if(valid()){snapshot.summaryReady=true;r3fWarmMenuViews(20);}
 }
+
+// R40: only real, enabled Workspace read actions are eligible. No new permissions.
+function daR40RolePlan(roles,actions){
+ const catalog={
+  'Active Customers':['Customers','users-round','blue','View assigned customers'],
+  'Customers':['Customers','users-round','blue','View customers'],
+  'Campaign Management':['Campaigns','target','blue','Manage campaigns'],
+  'Primary projects':['Projects','layers','orange','View assigned projects'],
+  'Monthly Primary Projects':['Primary projects','layers','orange','View monthly projects'],
+  'Primary Project':['Primary projects','layers','orange','View assigned work'],
+  'Major Project':['Major projects','layers','purple','View assigned work'],
+  'Major Projects':['Major projects','layers','purple','View major projects'],
+  'Campaign Performance Reports':['Reports','chart-column','green','Weekly and monthly'],
+  'Metrics Overview':['Metrics','chart-column','green','Campaign performance'],
+  'Customer Leads':['Leads','table-2','blue','View customer leads'],
+  'My Leads':['My leads','table-2','blue','View your leads'],
+  'Customer Scoreboard':['Scoreboard','chart-column','green','Lead performance'],
+  'My Performance Scoreboard':['Scoreboard','chart-column','green','Lead performance'],
+  'Follow-up Monitoring':['Follow-ups','phone','orange','Review follow-ups'],
+  'My Follow-ups':['Follow-ups','phone','orange','Review follow-ups'],
+  'Daily Lead Entry':['Daily lead entry','clock','blue','Enter daily leads'],
+  'Developer Lead Entry Monitoring':['Daily lead entry','clock','blue','Monitor lead entry'],
+  'My Services':['My services','layers','blue','View your services'],
+  'Payment History':['Payments','wallet','green','View payment history'],
+  'Payment Analytics':['Payment analytics','wallet','green','Review balances'],
+  'Upcoming Payments':['Upcoming payments','wallet','red','Review due payments'],
+  'Project Monitoring':['Project deadlines','activity','orange','Due and delayed work'],
+  'My Performance':['Performance','chart-column','green','View your performance'],
+  'RM Performance':['RM performance','chart-column','green','Team performance'],
+  'Developer Performance':['Dev performance','chart-column','green','Team performance'],
+  'Customer Support':['Support','message-circle','purple','View support tickets'],
+  'Notifications':['Notifications','bell','blue','View notifications']
+ };
+ const role=roles.includes('SUPER_ADMIN')||roles.includes('ADMIN')?'admin':roles.includes('RM')?'rm':roles.includes('PRIMARY_DEV')&&roles.includes('MAJOR_DEV')?'both':roles.includes('PRIMARY_DEV')?'primary':roles.includes('MAJOR_DEV')?'major':'customer';
+ const preferences={
+  admin:['Active Customers','Campaign Management','Primary projects','Campaign Performance Reports','Payment History','Project Monitoring','Developer Lead Entry Monitoring','Upcoming Payments'],
+  rm:['Active Customers','Campaign Management','Monthly Primary Projects','Campaign Performance Reports','Customer Leads','Follow-up Monitoring','Payment History','Project Monitoring','Developer Lead Entry Monitoring','Upcoming Payments'],
+  both:['Primary Project','Major Project','Campaign Management','Campaign Performance Reports','Customer Leads','Daily Lead Entry','My Performance','Project Monitoring','Payment History'],
+  primary:['Primary Project','Campaign Management','Customer Leads','Campaign Performance Reports','Daily Lead Entry','Metrics Overview','My Performance','Follow-up Monitoring','Project Monitoring','Payment History'],
+  major:['Major Project','Project Monitoring','My Performance','Payment History','Customer Support','Notifications'],
+  customer:['My Services','My Leads','My Performance Scoreboard','Payment History','My Follow-ups','Customer Support','Project Monitoring','Notifications']
+ }[role];
+ const allowed=name=>{const a=actions?.get(name);return !!a&&!a.disabled&&typeof a.v117Invoke==='function'&&!!catalog[name];};
+ const choose=(names,n)=>[...new Set(names)].filter(allowed).slice(0,n).map(name=>({name,label:catalog[name][0],icon:catalog[name][1],tone:catalog[name][2],detail:catalog[name][3]}));
+ const top=choose([...preferences,...Object.keys(catalog)],4);
+ const quick=choose([...preferences.slice(4),...preferences,...Object.keys(catalog)],4);
+ const attention=choose(['Daily Lead Entry','Developer Lead Entry Monitoring','Project Monitoring','Upcoming Payments','My Follow-ups','Follow-up Monitoring','Customer Support','Notifications'],3);
+ return {top,primary:quick.slice(0,2),secondary:quick.slice(2,4),attention};
+}
+async function daR40RoleHomeDashboard(){
+ if(!v116Scope())return;
+ stopDashboardPreview();stopDashboardTabs();
+ const preview=new AbortController();dashboardPreview=preview;
+ if(renderedDashboardFrame)renderedDashboardFrame.dashboardSnapshot=null;
+ const frame=navCurrent,actor=me,ctx=accountView,mode=auditMode,scope=v116Workspace;
+ renderedDashboardFrame=frame;
+ const root=$('dashboardBody'),home=el('div','','da-home-v1');replaceTableContent(root,home);
+ const overview=el('section','','da-home-overview'),lower=el('div','','da-home-lower'),stats=el('div','','da-home-stats'),actions=el('div','','da-home-quick');
+ const primary=el('div','','da-home-tiles'),secondary=el('div','','da-home-compact-actions'),attention=el('section','','da-home-section da-home-attention-card'),list=el('div','','da-home-attention');
+ const plan=daR40RolePlan(actor.roles,scope.actions);
+ const valid=(signal=preview.signal)=>!signal.aborted&&me===actor&&accountView===ctx&&auditMode===mode&&navCurrent===frame&&home.isConnected&&v116Scope()&&v116Workspace===scope;
+ const invoke=item=>{if(!valid(dashboardPreview?.signal||preview.signal))return;const a=scope.actions.get(item.name);if(a&&!a.disabled&&typeof a.v117Invoke==='function')return a.v117Invoke();};
+ stats.dataset.selected='0';stats.dataset.count=String(plan.top.length);stats.setAttribute('role','group');stats.setAttribute('aria-label','Overview shortcuts');
+ for(const [index,item] of plan.top.entries()){
+  const b=readButton('',()=>daShellMetricInvoke(stats,index,()=>invoke(item),()=>valid(dashboardPreview?.signal||preview.signal)&&!readNavigation?.signal.aborted));b.className='da-home-stat';b.append(el('span',item.label,'da-home-stat-label'));stats.append(b);
+ }
+ if(plan.top.length)overview.append(stats);
+ actions.setAttribute('role','group');actions.setAttribute('aria-label','Quick actions');
+ const tile=(item)=>daShellAction(item.label,item.icon,item.tone,()=>invoke(item),item.detail);
+ for(const item of plan.primary)primary.append(tile(item));for(const item of plan.secondary)secondary.append(tile(item));
+ if(plan.primary.length)actions.append(primary);if(plan.secondary.length)actions.append(secondary);if(plan.primary.length||plan.secondary.length)overview.append(actions);
+ home.append(overview,lower);attention.setAttribute('aria-label','Daily priorities and attention');attention.append(list);
+ let due=null,overdue=null;
+ for(const item of plan.attention){
+  const daily=['Daily Lead Entry','Developer Lead Entry Monitoring'].includes(item.name);
+  const payment=item.name==='Upcoming Payments'&&canOverview()&&scope.actions.has('Payment Analytics')&&!scope.actions.get('Payment Analytics').disabled;
+  const b=daShellAction(payment?'Overdue payments':item.label,item.icon,item.tone,payment?()=>{const a=scope.actions.get('Payment Analytics');if(valid(dashboardPreview?.signal||preview.signal)&&a&&!a.disabled&&typeof a.v117Invoke==='function')return openPaymentOverview('overdue');}:()=>invoke(item),daily?'Deadline today':item.detail,daily||payment?'.':'');
+  if(daily)due=b;if(payment)overdue=b;list.append(b);
+ }
+ if(plan.attention.length)lower.append(attention);else lower.hidden=true;
+ const snapshot={content:home,revision:dashboardRevision,actor,ctx,mode,day:istDate(),summaryReady:true,deadlineReady:!due,resume:()=>{},_da77Theme:document.documentElement.dataset.da77Theme||''};frame.dashboardSnapshot=snapshot;
+ async function deadline(signal){if(!due)return;try{const {result:d}=await rawApi('daily_entry',{op:'read',data:{date:'',search:'',status:'all',developer_id:'',offset:0},...(ctx?{targetId:ctx.user.id}:{})},signal);if(!valid(signal))return;const value=d?.today_due_at||(d?.date===d?.today?d?.due_at:null),date=value?new Date(value):null;due.querySelector('.da-home-meta').textContent=date&&Number.isFinite(date.getTime())?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:true}).format(date).toUpperCase():'Not active';}catch(_){if(valid(signal))due.querySelector('.da-home-meta').textContent='Unavailable';}finally{if(valid(signal))snapshot.deadlineReady=true;}}
+ let refreshedAt=0;
+ async function refresh(signal){if(!overdue)return;try{const view=overviewView(),ticket={actor,ctx,mode,epoch:navEpoch,generation:da90Generation,day:istDate(),view},data=await readOverviewProjects(signal);if(!valid(signal))return;if(da89Scope(ticket))r3eOverviewRead={...ticket,result:data,expires:Date.now()+45000};overdue.querySelector('.da-home-meta').textContent=data.complete?money(periodTotals(data.rows).overdue/100):'-';refreshedAt=Date.now();}catch(_){if(valid(signal)&&!refreshedAt)overdue.querySelector('.da-home-meta').textContent='-';}}
+ snapshot.resumeDeadline=deadline;snapshot.resume=signal=>{if(Date.now()-refreshedAt>=60000){void refresh(signal);if(due)void deadline(signal);}};
+ if(due)void deadline(preview.signal);if(overdue)await refresh(preview.signal);if(valid())r3fWarmMenuViews(20);
+}
+
 daShellInstall();
 if(me)syncDock();

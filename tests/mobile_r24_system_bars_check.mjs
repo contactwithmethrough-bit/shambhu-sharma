@@ -7,5 +7,5 @@ assert(!/data-da1583-native="true"[^\n]+::before\{/.test(css));
 assert(!/data-da1583-native="true"[^\n]+::after\{/.test(css));
 assert(css.includes('--da-shell-dock-bottom:calc(14px + env(safe-area-inset-bottom,0px))'));
 assert(css.includes('--da-route-duration:480ms'));
-assert(html.match(/crm-adaptive-shell\.css\?v=[^"]+/)[0].endsWith('-r24-system-bars-r25-route-bars-r26-seamless-r28-seamless-motion-r30-opening-only'));
+assert(html.match(/crm-adaptive-shell\.css\?v=[^"]+/)[0].endsWith('-r24-system-bars-r25-route-bars-r26-seamless-r28-seamless-motion-r30-opening-only-r40-universal'));
 console.log('PASS R24: no separate inset paint layers, no duplicate space, retained dock and R23 header timing.');
