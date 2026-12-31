@@ -156,7 +156,7 @@ function daShellSearchState(open){
      daShellKeyboardSeen=false;
    }
    body.classList.remove('da-r33-dock-lowered');
-   body.classList.add('da-shell-search-expanded');query.placeholder='Search customer, developer, RM…';
+   body.classList.add('da-shell-search-expanded');query.placeholder=typeof r37ReportListKind==='function'&&r37ReportListKind()?'Search campaign, customer, business…':'Search customer, developer, RM…';
  }else{
    body.classList.remove('da-shell-search-expanded');daShellKeyboardSeen=false;
    if(floating){query.placeholder='Search';if(document.activeElement===query)query.blur();}

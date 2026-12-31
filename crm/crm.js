@@ -4794,8 +4794,8 @@ async function openProjectSubset(type){if(v116Scope()&&!v117Intent)return v117Op
 let searchTimer=null,searchGeneration=0,searchRequest=null;
 function clearGlobal(){clearTimeout(searchTimer);searchRequest?.abort();searchRequest=null;searchGeneration++;$('globalQuery').value='';$('globalResults').replaceChildren();$('globalResults').hidden=true;}
 function scopeViews(){if(privileged())return [['payment','Payment History']];const out=[];if(me.roles.includes('PRIMARY_DEV'))out.push(['primary','Primary Project']);if(me.roles.includes('MAJOR_DEV'))out.push(['major','Major Project']);if(me.roles.includes('RM'))out.push(['rm','Monthly Primary Projects']);return out;}
-async function globalSearch(q,token,actor,signal){const result=$('globalResults');const matches=[],errors=[];const add=(label,sub,fn)=>matches.push({label,sub,fn});const valid=()=>!signal.aborted&&me===actor&&token===searchGeneration;try{if(!valid())return;const review=$('coreBody').querySelector('.cpr-page');if(navCurrent?.key?.startsWith('cp-review:')&&review?.cpSearch&&review.cpSearch(q,result,valid))return;const views=scopeViews(),staff=privileged(),customer=me.roles.includes('CUSTOMER');const jobs=views.map(([view,label])=>({view,label,request:core('list',{view,search:q,offset:0},signal)}));if(staff)jobs.push({directory:true,request:core('directory',{},signal)});else if(customer)jobs.push({customer:true,request:leads('list',{search:q,offset:0},signal)});const responses=await Promise.allSettled(jobs.map(j=>j.request));if(!valid())return;const seen=new Set();for(let i=0;i<jobs.length;i++){const j=jobs[i],r=responses[i];if(r.status!=='fulfilled'){errors.push(r.reason?.message||'Unavailable');continue;}if(j.directory){for(const x of r.value.people||[])if([x.name,x.loginId,x.email,x.mobile,x.role].join(' ').toLowerCase().includes(q.toLowerCase()))add(x.name,x.role.replaceAll('_',' ')+' · '+(x.loginId||''),()=>openTeamWorkspace(x.id,x.role,x));}else if(j.customer){for(const row of r.value)add(row.customer,row.business+' · '+row.campaign,()=>{leadState={campaign:row,month:istDate().slice(0,7),search:'',offset:0};return drawLeadSheet();});}else{for(const p of r.value){const key=p.id+':'+j.view;if(seen.has(key))continue;seen.add(key);add(p.customer.display_name,(p.customer.business_name||p.project_code)+' · Customer',()=>openCustomerWorkspace(p.id,j.view,j.label));}}}if(!valid())return;result.replaceChildren();for(const x of matches.slice(0,20)){const b=el('button','','search-result');b.type='button';b.append(el('strong',x.label),el('small',x.sub,'muted'));b.addEventListener('click',()=>{if(pending)return;clearGlobal();run(x.fn);});result.append(b);}if(!matches.length)result.append(el('p',errors.length?'Search unavailable for one or more sources.':'No matching accessible records.','muted'));if(matches.length>=20)result.append(el('small','Showing first 20 matches. Refine your search.','muted'));if(errors.length&&matches.length)result.append(el('small','Some sources unavailable.','muted'));}catch(e){if(valid())result.replaceChildren(el('p','Search unavailable.','muted'));}}
-$('globalQuery').addEventListener('input',()=>{clearTimeout(searchTimer);searchRequest?.abort();const request=new AbortController();searchRequest=request;const token=++searchGeneration,q=$('globalQuery').value.trim(),actor=me;const result=$('globalResults');result.replaceChildren();result.hidden=q.length<2||!me||me.mustChangePassword;if(result.hidden)return;result.append(el('p','Searching…','muted'));searchTimer=setTimeout(()=>globalSearch(q,token,actor,request.signal),300);});
+async function globalSearch(q,token,actor,signal){const result=$('globalResults');const matches=[],errors=[];const add=(label,sub,fn)=>matches.push({label,sub,fn});const valid=()=>!signal.aborted&&me===actor&&token===searchGeneration;try{if(!valid())return;if(await r37SearchReports(q,result,valid,signal))return;if(!valid())return;const review=$('coreBody').querySelector('.cpr-page');if(navCurrent?.key?.startsWith('cp-review:')&&review?.cpSearch&&review.cpSearch(q,result,valid))return;const views=scopeViews(),staff=privileged(),customer=me.roles.includes('CUSTOMER');const jobs=views.map(([view,label])=>({view,label,request:core('list',{view,search:q,offset:0},signal)}));if(staff)jobs.push({directory:true,request:core('directory',{},signal)});else if(customer)jobs.push({customer:true,request:leads('list',{search:q,offset:0},signal)});const responses=await Promise.allSettled(jobs.map(j=>j.request));if(!valid())return;const seen=new Set();for(let i=0;i<jobs.length;i++){const j=jobs[i],r=responses[i];if(r.status!=='fulfilled'){errors.push(r.reason?.message||'Unavailable');continue;}if(j.directory){for(const x of r.value.people||[])if([x.name,x.loginId,x.email,x.mobile,x.role].join(' ').toLowerCase().includes(q.toLowerCase()))add(x.name,x.role.replaceAll('_',' ')+' · '+(x.loginId||''),()=>openTeamWorkspace(x.id,x.role,x));}else if(j.customer){for(const row of r.value)add(row.customer,row.business+' · '+row.campaign,()=>{leadState={campaign:row,month:istDate().slice(0,7),search:'',offset:0};return drawLeadSheet();});}else{for(const p of r.value){const key=p.id+':'+j.view;if(seen.has(key))continue;seen.add(key);add(p.customer.display_name,(p.customer.business_name||p.project_code)+' · Customer',()=>openCustomerWorkspace(p.id,j.view,j.label));}}}if(!valid())return;result.replaceChildren();for(const x of matches.slice(0,20)){const b=el('button','','search-result');b.type='button';b.append(el('strong',x.label),el('small',x.sub,'muted'));b.addEventListener('click',()=>{if(pending)return;clearGlobal();run(x.fn);});result.append(b);}if(!matches.length)result.append(el('p',errors.length?'Search unavailable for one or more sources.':'No matching accessible records.','muted'));if(matches.length>=20)result.append(el('small','Showing first 20 matches. Refine your search.','muted'));if(errors.length&&matches.length)result.append(el('small','Some sources unavailable.','muted'));}catch(e){if(valid())result.replaceChildren(el('p','Search unavailable.','muted'));}}
+$('globalQuery').addEventListener('input',()=>{clearTimeout(searchTimer);searchRequest?.abort();const request=new AbortController();searchRequest=request;const token=++searchGeneration,q=$('globalQuery').value.trim(),actor=me;const result=$('globalResults'),kind=r37ReportListKind();const reset=!!kind&&!q&&!!r37ReportListState(kind).search;result.replaceChildren();result.hidden=(!reset&&q.length<2)||!me||me.mustChangePassword;if(result.hidden)return;result.append(el('p','Searching…','muted'));searchTimer=setTimeout(()=>globalSearch(q,token,actor,request.signal),300);});
 $('globalQuery').addEventListener('keydown',e=>{if(e.key==='Escape'){clearGlobal();$('globalQuery').blur();}});document.addEventListener('click',e=>{if(!$('globalSearch').contains(e.target)&&!$('globalResults').hidden){clearGlobal();}});
 async function openCustomerWorkspace(id,view,label){
  const p=await r3fPrepare(sig=>r3fReadProject(view,id,sig));
@@ -5115,7 +5115,7 @@ function weeklyMetrics(raw){const div=(a,b,m=1,p=2)=>a==null||b==null||b===0?nul
 function weeklyCandidates(file,mapping,week,bound){weeklyValidateMap(mapping,file.headers);const at=(r,k)=>mapping[k]?String(r[file.headers.indexOf(mapping[k])]??'').trim():'';const matching=[];for(let idx=0;idx<file.rows.length;idx++){const r=file.rows[idx];const id=at(r,'external_id');if(!/^\d{1,40}$/.test(id))continue;if(bound&&id!==bound)continue;let start,end;try{start=weeklyDate(at(r,'start'));end=weeklyDate(at(r,'end'));}catch{continue;}if(start!==week.range_start||end!==week.range_end)continue;const currency=at(r,'currency').toUpperCase();if(currency&&currency!=='INR')throw Error('Matching CSV row is not INR. Currency conversion is not supported.');matching.push({idx,id,name:at(r,'campaign_name'),start,end,currency});}if(!matching.length)throw Error('No row matches the required campaign ID and exact date range. Export campaign-level metrics for '+week.range_start+' to '+week.range_end+'.');const counts=new Map();for(const r of matching)counts.set(r.id,(counts.get(r.id)||0)+1);return matching.filter(r=>counts.get(r.id)===1).length===matching.length?matching:(()=>{throw Error('Multiple matching rows for a campaign and date range. Export one campaign-level row; breakdowns cannot be summed safely.');})();}
 function weeklyCSVValues(file,mapping,chosen){const r=file.rows[chosen.idx],out={};for(const [key] of weeklyRaw)if(key!=='refeed'&&mapping[key])out[key]=weeklyNumber(r[file.headers.indexOf(mapping[key])],key);if(!Object.values(out).some(v=>v!=null))throw Error('Selected CSV row contains no usable numeric metrics.');weeklyMetrics(out);return out;}
 async function weeklyHeaderKey(headers){if(!crypto.subtle)throw Error('CSV import requires a secure HTTPS workspace.');return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(headers))))).map(x=>x.toString(16).padStart(2,'0')).join('');}
-const weeklyAPI=async(op,data={})=>{const ctx=accountView,actor=me,mode=auditMode;const {result}=await rawApi('weekly_reports',{op,data,...(ctx?{targetId:ctx.user.id}:{})});if(me!==actor||accountView!==ctx||auditMode!==mode)throw Error('Workspace changed; refresh.');return result;};
+const weeklyAPI=async(op,data={},signal)=>{const ctx=accountView,actor=me,mode=auditMode;const {result}=await rawApi('weekly_reports',{op,data,...(ctx?{targetId:ctx.user.id}:{})},signal);if(me!==actor||accountView!==ctx||auditMode!==mode)throw Error('Workspace changed; refresh.');return result;};
 
 // R36 - shared reporting presentation; no changes to report permissions or persistence.
 function r36Icon(key,tone='navy'){
@@ -5153,7 +5153,7 @@ function r36Start(root,kind,title,...nodes){
 }
 function r36ListItem(c,action,reportStatus=null){
  const item=el('article','','r36-record');item.append(r36CampaignIdentity(c));
- const footer=el('div','','r36-record-action');if(reportStatus)footer.append(reportStatus);footer.append(action);item.append(footer);return item;
+ const footer=el('div','','r36-record-action');if(reportStatus)footer.append(reportStatus);action.classList.add('r37-open-report');action.append(approvedIcon('chevron-right'));footer.append(action);item.append(footer);return item;
 }
 function r36Metrics(metrics,monthly=false){
  const m=metrics||{},out=el('div','','r36-analytics'),summary=el('div','','r36-card r36-overview');
@@ -5167,14 +5167,54 @@ function r36Metrics(metrics,monthly=false){
  }return out;
 }
 
+// R37 — report list search belongs to the existing universal dock, not a second form.
+function r37ReportListKind(key=navCurrent?.key){
+ return key==='weekly-reports'?'weekly':key==='monthly-reports'?'monthly':null;
+}
+function r37ReportListState(kind){return kind==='weekly'?weeklyListState:monthlyListState;}
+function r37SearchState(kind,q){return {...r37ReportListState(kind),search:String(q??'').trim(),offset:0};}
+function r37ReportResults(kind,state){
+ const host=el('div','','r37-report-results');
+ if(state.search){
+  const filter=el('div','','r37-active-filter'),clear=el('button','Clear','r37-clear-filter');clear.type='button';
+  filter.append(el('span','Results for “'+state.search+'”'),clear);
+  clear.addEventListener('click',e=>{e.stopPropagation();if(r37ReportListKind()!==kind||!host.isConnected)return;$('globalQuery').value='';$('globalQuery').dispatchEvent(new Event('input',{bubbles:true}));});
+  host.append(filter);
+ }
+ return host;
+}
+function r37WeeklyResults(state,rows){
+ const host=r37ReportResults('weekly',state),content=el('div','','r36-records');
+ if(!rows.length)content.append(el('p',state.search?'No matching campaigns.':'No accessible campaigns with recorded LIVE history.','muted'));
+ else for(const c of rows)content.append(r36ListItem(c,readButton('Open report',()=>openWeeklyMonth(c,currentMonth()))));
+ const pager=el('div','','actions');
+ if(state.offset)pager.append(readButton('Previous',()=>{weeklyListState={...state,offset:Math.max(0,state.offset-50)};return openWeeklyReports(false);}));
+ if(rows.length===50)pager.append(readButton('Next',()=>{weeklyListState={...state,offset:state.offset+50};return openWeeklyReports(false);}));
+ if(pager.childElementCount)content.append(pager);host.append(content);return host;
+}
+async function r37SearchReports(q,result,valid,signal){
+ const kind=r37ReportListKind();if(!kind)return false;
+ const frame=navCurrent,ctx=accountView,mode=auditMode,root=$('coreBody'),host=root.querySelector('.r37-report-results'),before=r37ReportListState(kind);
+ // Exact route ownership: never fall through to unrelated team/customer search.
+ const active=()=>valid()&&!pending&&navCurrent===frame&&accountView===ctx&&auditMode===mode&&root.dataset.r36Report===kind&&host?.isConnected&&root.querySelector('.r37-report-results')===host&&r37ReportListState(kind)===before;
+ if(!active()){if(valid()){result.replaceChildren();result.hidden=true;}return true;}
+ const state=r37SearchState(kind,q);
+ if(state.search===before.search&&before.offset===0){result.replaceChildren();result.hidden=true;return true;}
+ const data=kind==='weekly'?await weeklyAPI('list',state,signal):await monthlyAPI('list',state,signal);
+ if(!active()){if(valid()){result.replaceChildren();result.hidden=true;}return true;}
+ const next=kind==='weekly'?r37WeeklyResults(state,data):r37MonthlyResults(state,data);
+ // No route navigation, no duplicate requests, no overlay or data write.
+ if(kind==='weekly'){weeklyListState=state;frame.restore=()=>{weeklyListState=navCopy(state);return openWeeklyReports(false);};}
+ else{monthlyListState=state;frame.restore=()=>{monthlyListState=navCopy(state);return openMonthlyReports(false);};}
+ host.replaceWith(next);queueTablesIn(next);r3fReadyRead();
+ $('workspaceContent').scrollTop=0;result.replaceChildren();result.hidden=true;
+ return true;
+}
 let weeklyListState={search:'',offset:0};
 async function openWeeklyReports(reset=true){
  if(reset)weeklyListState={search:'',offset:0};const state=navCopy(weeklyListState),rows=await r3fPrepare(()=>weeklyAPI('list',state));
  navEnter('weekly-reports',()=>{weeklyListState=navCopy(state);return openWeeklyReports(false);},true);show('core');r3fReadyRead();const root=$('coreBody');r36Start(root,'weekly','Campaign Performance Reports');
- form(root,[['search','Search customer / business / campaign',state.search,{max:200}]],'Search',v=>{weeklyListState={search:v.search,offset:0};return openWeeklyReports(false);});ap2Search(root);
- const content=el('div','','r36-records');if(!rows.length)content.append(el('p','No accessible campaigns with recorded LIVE history.','muted'));
- else for(const c of rows)content.append(r36ListItem(c,readButton('Open report',()=>openWeeklyMonth(c,currentMonth()))));
- const pager=el('div','','actions');if(state.offset)pager.append(readButton('Previous',()=>{weeklyListState.offset-=50;return openWeeklyReports(false);}));if(rows.length===50)pager.append(readButton('Next',()=>{weeklyListState.offset+=50;return openWeeklyReports(false);}));content.append(pager);appendLoadedContent(root,content);
+ appendLoadedContent(root,r37WeeklyResults(state,rows));
 }
 const weeklyColumns=[['leads','Total Leads'],['cpl','CPL'],['impressions','Impressions'],['reach','Reach'],['cpm','CPM'],['cpc','CPC'],['ctr','CTR'],['frequency','Frequency'],['clicks','Clicks'],['refeed','Total Data Refeed'],['daily_budget','Daily Budget'],['budget','Weekly Total Budget'],['conversions','Total Conversions'],['spend','Amount Spent']];
 function weeklyDisplay(metrics,k){const v=metrics?.[k];if(v==null)return '—';if(['cpl','cpm','cpc','daily_budget','budget','spend'].includes(k))return money(v);if(k==='ctr')return Number(v).toFixed(2)+'%';if(k==='frequency')return Number(v).toFixed(2);return Number(v).toLocaleString('en-IN');}
@@ -5245,9 +5285,9 @@ async function openWeeklyEditor(c,month,d,w){const key='weekly-editor:'+c.campai
 }
 
 // Phase 1C.5.2 — monthly reports. Independent records; weekly workflow retained.
-const monthlyAPI=async(op,data={})=>{
+const monthlyAPI=async(op,data={},signal)=>{
  const ctx=accountView,actor=me,mode=auditMode;
- const {result}=await rawApi('monthly_reports',{op,data,...(ctx?{targetId:ctx.user.id}:{})});
+ const {result}=await rawApi('monthly_reports',{op,data,...(ctx?{targetId:ctx.user.id}:{})},signal);
  if(me!==actor||accountView!==ctx||auditMode!==mode)throw Error('Workspace changed; refresh.');
  return result;
 };
@@ -5276,14 +5316,14 @@ async function openMonthlyReports(reset=false){
  const due=el('div','','da52-deadline'),label=el('div','');
  label.append(el('strong','Monthly submission deadline'),el('p',monthlyLabel(s.month)+' reporting period'),el('small','11:59 PM IST'));
  due.append(label,el('b',monthlyDue(s.month)));view.append(due);
- const f=el('form','','da52-controls'),month=control('month','Reporting month',s.month,{type:'month',required:true}),status=control('status','Report status',s.status,{options:[['','All statuses'],...monthlyStatuses.map(([n])=>[n,n]),['Not applicable','Not applicable']]});
- const m=month.querySelector('input');m.min='2000-01';m.max=currentMonth();
- const search=control('search','Search customer / campaign',s.search,{max:200});search.classList.add('da52-search');search.querySelector('input').placeholder='Search customer / campaign';
- const apply=el('button','Search','primary');apply.type='submit';f.append(month,status,search,apply);view.append(f);
- const update=()=>{if(!f.reportValidity())return;monthlyListState={month:m.value,status:status.querySelector('select').value,search:search.querySelector('input').value.trim(),offset:0};return openMonthlyReports(false);};
- f.addEventListener('submit',e=>{e.preventDefault();runRead(update,apply);});
+ const f=el('div','','da52-controls r37-month-filters'),month=control('month','Reporting month',s.month,{type:'month',required:true}),status=control('status','Report status',s.status,{options:[['','All statuses'],...monthlyStatuses.map(([n])=>[n,n]),['Not applicable','Not applicable']]});
+ const m=month.querySelector('input');m.min='2000-01';m.max=currentMonth();f.append(month,status);view.append(f);
+ const update=()=>{if(!m.reportValidity())return;clearGlobal();monthlyListState={month:m.value,status:status.querySelector('select').value,search:monthlyListState.search,offset:0};return openMonthlyReports(false);};
  m.addEventListener('change',()=>{status.querySelector('select').value='';runRead(update,m);});status.querySelector('select').addEventListener('change',()=>runRead(update,status));
-
+ view.append(r37MonthlyResults(s,data));
+}
+function r37MonthlyResults(s,data){
+ const view=r37ReportResults('monthly',s);
  const kpis=el('div','','da52-stats');
  for(const [name,k,tone] of monthlyStatuses){
   const b=readButton('',()=>{monthlyListState={...s,status:s.status===name?'':name,offset:0};return openMonthlyReports(false);});
@@ -5304,6 +5344,7 @@ async function openMonthlyReports(reset=false){
  if(s.offset)pager.append(readButton('Previous',()=>{monthlyListState={...s,offset:Math.max(0,s.offset-50)};return openMonthlyReports(false);}));
  if(s.offset+50<data.total)pager.append(readButton('Next',()=>{monthlyListState={...s,offset:s.offset+50};return openMonthlyReports(false);}));
  if(pager.childElementCount)view.append(pager);
+ return view;
 }
 const monthlyFields=[['leads','Total Leads'],['spend','Actual Amount Spent (INR)'],['conversions','Total Conversions'],['budget','Total Budget (INR)'],['impressions','Impressions'],['reach','Reach'],['clicks','Clicks (all)'],['refeed','Total Data Refeed']];
 const monthlyCSVKeys=['impressions','reach','clicks','spend'];
