@@ -142,7 +142,7 @@
   function finishFlight(layer) {
     let cleared=false;
     const clear=()=>{if(cleared)return;cleared=true;layer.remove();if(splash===layer)splash=null;};
-    setTimeout(clear,500);
+    setTimeout(clear,720);
     try {
       const hero=document.querySelector(".da-shell-home #daShellHeader");
       const mark=layer.querySelector(".flight-mark");
@@ -150,7 +150,7 @@
       const name=layer.querySelector(".flight-name");
       if(document.hidden||window.matchMedia("(prefers-reduced-motion: reduce)").matches){clear();return;}
       const quickFade=()=>{
-        const fade=layer.animate([{opacity:1},{opacity:0}],{duration:160,fill:"forwards"});
+        const fade=layer.animate([{opacity:1},{opacity:0}],{duration:260,fill:"forwards"});
         fade.onfinish=clear;fade.oncancel=clear;
       };
       if(!hero||!mark||!sky||!name||
@@ -165,15 +165,15 @@
       }
       const headerHeight=Math.max(0,Math.min(height,bounds.bottom+edge));
       if(headerHeight<=0||headerHeight>=height){quickFade();return;}
-      const duration=360,delay=32;
+      const duration=560,delay=40;
       const cut=height-headerHeight;
       const clipAt=progress=>"inset(0px 0px "+(cut*progress)+"px 0px round 0px 0px "+(25*progress)+"px "+(25*progress)+"px)";
       const landed=clipAt(1);
       // R30: only the cold-opening sky owns the header reveal. Start blending
       // before it lands so the final greeting/logo are already becoming visible.
       // The real Home header never moves, and no duplicate text is animated.
-      mark.animate([{opacity:1},{opacity:0}],{duration:130,fill:"forwards"});
-      name.animate([{opacity:1},{opacity:0}],{duration:110,fill:"forwards"});
+      mark.animate([{opacity:1},{opacity:0}],{duration:240,fill:"forwards"});
+      name.animate([{opacity:1},{opacity:0}],{duration:200,fill:"forwards"});
       const reveal=sky.animate([
         {clipPath:clipAt(0),opacity:1,offset:0,easing:"ease-out"},
         {clipPath:clipAt(.72),opacity:1,offset:.34},
@@ -228,8 +228,8 @@
       splash.classList.add("da-splash-exit");
       setTimeout(() => {
         if (splash) { splash.remove(); splash = null; }
-      }, 230);
-    }, 48);
+      }, 400);
+    }, 140);
   }
 
   function isAppReady() {
@@ -251,7 +251,7 @@
     setTimeout(() => {
       splashMinElapsed = true;
       if (isAppReady()) dismissSplash();
-    }, splash.id==="daFlightIntro" ? 420 : 280);
+    }, splash.id==="daFlightIntro" ? 920 : 880);
 
     const poll = setInterval(() => {
       if (splashDismissed) { clearInterval(poll); return; }
@@ -264,7 +264,7 @@
     setTimeout(() => {
       clearInterval(poll);
       dismissSplash();
-    }, 2400);
+    }, 2800);
   }
 
   // An app backgrounded mid-splash can resume with a stale compositor layer.

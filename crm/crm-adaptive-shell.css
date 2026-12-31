@@ -418,9 +418,9 @@ html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-activ
 #daFlightIntro .flight-ad{color:#F000B4}
 #daShellGrowth{display:none!important}
 @media(prefers-reduced-motion:no-preference){
- #daFlightIntro .flight-d{animation:daConstructD 320ms cubic-bezier(.22,.72,.27,1) both}
- #daFlightIntro .flight-a{animation:daConstructA 235ms 85ms cubic-bezier(.22,.72,.27,1) both;transform-box:fill-box;transform-origin:center}
- #daFlightIntro .flight-name{animation:daConstructName 175ms 120ms ease-out both}
+ #daFlightIntro .flight-d{animation:daConstructD 560ms cubic-bezier(.22,.72,.27,1) both}
+ #daFlightIntro .flight-a{animation:daConstructA 440ms 160ms cubic-bezier(.22,.72,.27,1) both;transform-box:fill-box;transform-origin:center}
+ #daFlightIntro .flight-name{animation:daConstructName 380ms 280ms ease-out both}
 }
 @keyframes daConstructD{0%{clip-path:inset(0 100% 0 0);opacity:0}20%{opacity:1}100%{clip-path:inset(0 0 0 0);opacity:1}}
 @keyframes daConstructA{0%{clip-path:inset(100% 0 0 0);transform:translateY(7px);opacity:0}100%{clip-path:inset(0 0 0 0);transform:translateY(0);opacity:1}}
