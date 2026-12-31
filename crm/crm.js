@@ -5409,21 +5409,35 @@ function r42ReportFilters(kind,state){
  status.querySelector('select').addEventListener('change',()=>runRead(()=>update({status:status.querySelector('select').value}),status));card.append(status);
  card.append(el('p',kind==='weekly'?'Weekly reports close Sunday, 11:59 PM IST.':'Monthly deadline: '+monthlyDue(state.month)+' · 11:59 PM IST','muted'));return card;
 }
+function r42StatusRow(button,label,icon,tone,count,active){
+ button.setAttribute('aria-pressed',String(active));
+ const tail=el('span','','r42-status-tail');
+ tail.append(el('strong',String(count??'—'),'r36-number'),approvedIcon('chevron-right'));
+ button.replaceChildren(r36Row(icon,tone,label,null,tail));
+ return button;
+}
+function r42MonitorRow(row,platform,copy){
+ const brand=ap2Platform(platform,'brand');
+ brand.classList.add('r36-brand');
+ row.classList.add('r42-monitor-row');
+ row.replaceChildren(brand,copy,approvedIcon('chevron-right'));
+ return row;
+}
 function r42ReportStatus(kind,s,data){
  const section=el('div','','r42-status-section'),grid=el('div','','r36-card r36-status-list r42-report-status');
  const options=[['Submitted on time','on_time','circle-check','green'],['Submitted late','late','clock','gold'],['Overdue','overdue','triangle-alert','red'],['Pending','pending','hourglass','blue']];
  for(const [name,k,icon,tone] of options){
-  const b=readButton('',()=>r42ListUpdate(kind,{...s,status:s.status===name?'':name,offset:0}));b.setAttribute('aria-pressed',String(s.status===name));
-  const tail=el('span','','r42-status-tail');tail.append(el('strong',String(data.counts?.[k]??'—'),'r36-number'),approvedIcon('chevron-right'));b.append(r36Row(icon,tone,name,null,tail));grid.append(b);
+  const b=readButton('',()=>r42ListUpdate(kind,{...s,status:s.status===name?'':name,offset:0}));
+  grid.append(r42StatusRow(b,name,icon,tone,data.counts?.[k],s.status===name));
  }
  section.append(el('h2','Report Status'),grid);return section;
 }
 function r42MonitorItem(kind,c,state,action){
- const item=el('article','','r42-monitor-item'),brand=ap2Platform(c.platform,'brand'),details=r36Copy(c.campaign,(c.platform==='META'?'Meta Ads':'Google Ads')+' · '+textOrDash(c.customer));
+ const item=el('article','','r42-monitor-item'),details=r36Copy(c.campaign,(c.platform==='META'?'Meta Ads':'Google Ads')+' · '+textOrDash(c.customer));
  if(c.business&&c.business!==c.customer)details.append(el('small',c.business));
  const period=kind==='weekly'?'Week '+(r42WeekOptions(state.month).findIndex(x=>x[0]===c.week_start)+1)+' · '+c.range_start+' – '+c.range_end:monthlyLabel(state.month);
- details.append(el('small',period),monthlyStatusBadge(c.report_status));brand.classList.add('r36-brand');
- const label=action.textContent;navAnchor(action,'r43-report:'+kind+':'+c.campaign_id+':'+(c.week_start||state.month));action.classList.add('r42-monitor-row');action.replaceChildren(brand,details,approvedIcon('chevron-right'));action.setAttribute('aria-label',label+' · '+c.campaign+' · '+period+' · '+c.report_status);item.append(action);return item;
+ details.append(el('small',period),monthlyStatusBadge(c.report_status));
+ const label=action.textContent;navAnchor(action,'r43-report:'+kind+':'+c.campaign_id+':'+(c.week_start||state.month));r42MonitorRow(action,c.platform,details);action.setAttribute('aria-label',label+' · '+c.campaign+' · '+period+' · '+c.report_status);item.append(action);return item;
 }
 function r42MonitorResults(kind,state,data){
  const host=r37ReportResults(kind,state);host.append(r42ReportStatus(kind,state,data));
@@ -5888,24 +5902,55 @@ async function openFollowupMonitor(state={month:'',search:'',status:'all',offset
 
 // Phase 1C.4.3: shared role renderer; actual developer identity required to attest.
 function canDailyEntry(){return !!me&&me.roles.some(r=>['SUPER_ADMIN','ADMIN','PRIMARY_DEV','RM'].includes(r));}
+function reportDisclosure(icon,tone,label,sub){
+ const summary=el('summary');
+ summary.append(r36Row(icon,tone,label,sub,approvedIcon('chevron-right')));
+ return summary;
+}
 function dailyEntryMenu(){return me?.roles.includes('PRIMARY_DEV')&&!privileged()?'Daily Lead Entry':'Developer Lead Entry Monitoring';}
 async function openDailyEntry(state={date:'',search:'',status:'all',developer_id:'',offset:0}){
  if(!canDailyEntry())throw Error('Access denied');
  state={date:'',search:'',status:'all',developer_id:'',offset:0,...state};
  const snapshot=navCopy(state),ctx=accountView;const read={...state};const {result:d}=await r3fPrepare(()=>rawApi('daily_entry',{op:'read',data:read,...(ctx?{targetId:ctx.user.id}:{})}));navEnter('daily-entry',()=>openDailyEntry(snapshot));show('core');r3fReadyRead();const root=$('coreBody'),actor=me,mode=auditMode;
- replaceTableContent(root,el('h1',dailyEntryMenu()),el('p','Daily lead delivery · IST · Developer declarations, not independently verified ad-platform totals.','muted'));ap2Screen(root,9);const dailyContext=ap2('small','','Developer lead delivery · IST');const dailyHeader=ap2ReferenceHeader(root,'clipboard-list',{context:dailyContext,titleFirst:true});
+ replaceTableContent(root,el('h1',dailyEntryMenu()),el('p','Daily lead delivery · IST · Developer declarations, not independently verified ad-platform totals.','muted'));ap2Screen(root,9);const monitoring=dailyEntryMenu()==='Developer Lead Entry Monitoring';
+ const intro=root.querySelector(':scope > p');
+ if(monitoring){
+  intro.classList.add('entry-intro');
+  intro.textContent='Daily lead delivery (IST). Counts are developer declarations and are not independently verified against ad platforms.';
+ }
+ const disclosure=(label,icon)=>{
+  if(!monitoring)return el('summary',label);
+  const summary=el('summary','','entry-disclosure');
+  summary.append(ap2Icon(icon,'entry-icon'),el('span',label),ap2Icon('chevron-right','entry-chevron'));
+  return summary;
+ };
+ const dailyContext=monitoring?null:ap2('small','','Developer lead delivery · IST');const dailyHeader=ap2ReferenceHeader(root,'clipboard-list',{context:dailyContext,titleFirst:true});
 
  const statuses={all:'All eligible campaigns',pending:'Pending',overdue:'Overdue',completed_on_time:'Completed on time',completed_late:'Completed late',zero_on_time:'No leads · On time',zero_late:'No leads · Late',unassigned:'Unassigned'};
  const timeLabel=t=>t?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date(t)).toUpperCase()+' IST':'Not active';
- const head=el('div','','daily-deadline ap2-deadline');const copy=ap2('div','deadline-main');copy.append(el('small',d.date===d.today?"Today's Lead Entry Deadline":'Selected date deadline','muted'),el('strong',timeLabel(d.due_at),'daily-deadline-value'),el('small','Monitoring date: '+d.date,'muted'));head.append(uiIcon('◷','followup-context-icon'),copy);root.append(head);
+ const head=el('div','','daily-deadline ap2-deadline');const copy=ap2('div','deadline-main');copy.append(el('small',d.date===d.today?(monitoring?"Today’s deadline":"Today's Lead Entry Deadline"):'Selected date deadline','muted'),el('strong',timeLabel(d.due_at),'daily-deadline-value'),el('small','Monitoring date: '+d.date,'muted'));head.append(monitoring?ap2Icon('clock','entry-icon'):uiIcon('◷','followup-context-icon'),copy);root.append(head);
  if(d.date!==d.today)head.append(el('p',"Today's deadline: "+timeLabel(d.today_due_at),'muted'));
  if(d.next_deadline)head.append(el('p','Next deadline: '+d.next_deadline.deadline.slice(0,5)+' IST · Effective '+d.next_deadline.effective_on,'muted'));
- if(d.can_set_deadline&&editable()){const details=el('details','','record');details.append(el('summary','Change Deadline'),el('p','New time applies from tomorrow. Past deadlines are preserved.','muted'));form(details,[['deadline','New daily deadline (IST)',d.next_deadline?.deadline?.slice(0,5)||(d.today_due_at?new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(d.today_due_at)):'19:00'),{type:'time',required:true}]],'Save deadline',async v=>{if(!confirm('Apply this new deadline from tomorrow?'))return;await rawApi('daily_entry',{op:'deadline',data:v});await openDailyEntry(state);msg('Deadline scheduled for tomorrow.');});root.append(details);}
- if(d.deadline_history?.length){const hist=el('details','','record');hist.append(el('summary','Deadline change history'));table(hist,['Effective date','Time (IST)','Changed by','Recorded (IST)'],d.deadline_history.map(x=>[x.effective_on,x.deadline,x.changed_by||'Initial default',stamp(x.changed_at)]));root.append(hist);}
- const filter=el('div','','daily-filters ap2-filters');root.append(filter);form(filter,[['date','Monitoring date',d.date,{type:'date',required:true}],['search','Customer / campaign / developer',state.search,{max:200}],['status','Status',state.status,{options:Object.entries(statuses)}]],'Apply filters',v=>openDailyEntry({...state,...v,offset:0}),true);const dateInput=filter.querySelector('input[type=date]');if(dateInput){dateInput.max=d.today;dateInput.min=d.starts_on;}const rf=ap2Add(readButton('Refresh',()=>openDailyEntry({...state,date:d.date})),'refresh');rf.replaceChildren(ap2Icon('refresh-cw'));rf.setAttribute('aria-label','Refresh');if(dailyHeader)dailyHeader.append(rf);else root.insertBefore(rf,head);
- const grid=ap2('div','summary');for(const [key,tone,icon] of [['all','total','ui15-calendar'],['completed_on_time','done','✓'],['pending','pending','ui15-hourglass'],['overdue','overdue','!'],['completed_late','late','◷'],['zero_on_time','noleads','✓'],['zero_late','nolate','◷'],['unassigned','unassigned','ui15-lock']]){const card=ap2Add(readButton('',()=>openDailyEntry({...state,date:d.date,status:key,offset:0})),'kpi '+tone);card.append(ap2Icon(icon,'kpi-icon'),ap2('span','kpi-label',key==='all'?'Total campaigns':statuses[key]),ap2('strong','',String(key==='all'?d.summary.total:d.summary[key])));card.setAttribute('aria-pressed',String(state.status===key));grid.append(card);}root.append(grid);ui15Alert(root,d.summary.overdue,'daily campaign declarations overdue');
- if(!me.roles.includes('PRIMARY_DEV')||privileged()){const list=section(root,'Developer-wise performance');if(state.developer_id)list.append(readButton('Show all developers',()=>openDailyEntry({...state,developer_id:'',offset:0})));for(const x of d.developers){const c=ap2('article','developer'),head=ap2('header','dev-head'),name=ap2('div','dev-name');name.append(ap2('strong','',x.developer||'Unassigned'),ap2('small','',x.total+' campaigns'));head.append(ap2('span','avatar',ap2Initials(x.developer)),name);if(x.developer_id){const v=ap2Add(readButton('View Campaigns',()=>openDailyEntry({...state,date:d.date,developer_id:x.developer_id,offset:0})),'view-btn');v.append(ap2Icon('chevron-right'));head.append(v);}const stats=ap2('div','dev-stats');for(const [label,value] of [['On time',x.on_time],['Late',x.late],['Pending',x.pending],['Overdue',x.overdue]]){const n=ap2('div');n.append(ap2('strong','',String(value)),ap2('small','',label));stats.append(n);}c.append(head,stats);list.append(c);}}
- const list=section(root,'Daily campaign records — '+statuses[state.status]);if(d.date<d.starts_on)list.append(el('p','Monitoring starts '+d.starts_on+'. Earlier days are not scored.','muted'));else if(!d.rows.length)list.append(el('p','No matching eligible campaigns.','muted'));
+ if(d.can_set_deadline&&editable()){const details=el('details','','record');details.append(disclosure('Change Deadline','clock'),el('p','New time applies from tomorrow. Past deadlines are preserved.','muted'));form(details,[['deadline','New daily deadline (IST)',d.next_deadline?.deadline?.slice(0,5)||(d.today_due_at?new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(d.today_due_at)):'19:00'),{type:'time',required:true}]],'Save deadline',async v=>{if(!confirm('Apply this new deadline from tomorrow?'))return;await rawApi('daily_entry',{op:'deadline',data:v});await openDailyEntry(state);msg('Deadline scheduled for tomorrow.');});root.append(details);}
+ if(d.deadline_history?.length){const hist=el('details','','record');hist.append(disclosure('Deadline change history','clipboard-list'));table(hist,['Effective date','Time (IST)','Changed by','Recorded (IST)'],d.deadline_history.map(x=>[x.effective_on,x.deadline,x.changed_by||'Initial default',stamp(x.changed_at)]));root.append(hist);}
+ const filter=el('div','','daily-filters ap2-filters');root.append(filter);
+
+ form(filter,[['date','Monitoring date',d.date,{type:'date',required:true}],['search','Customer / campaign / developer',state.search,{max:200}],['status','Status',state.status,{options:Object.entries(statuses)}]],'Apply filters',v=>openDailyEntry({...state,...v,offset:0}),true);if(monitoring){
+  const searchInput=filter.querySelector('input[name="search"]');
+  if(searchInput)searchInput.placeholder='Search campaigns or people';
+ }
+ const dateInput=filter.querySelector('input[type=date]');if(dateInput){dateInput.max=d.today;dateInput.min=d.starts_on;}const rf=ap2Add(readButton('Refresh',()=>openDailyEntry({...state,date:d.date})),'refresh');rf.replaceChildren(ap2Icon('refresh-cw'));rf.setAttribute('aria-label','Refresh');if(dailyHeader)dailyHeader.append(rf);else root.insertBefore(rf,head);
+ const grid=ap2('div','summary');for(const [key,tone,icon] of [['all','total','ui15-calendar'],['completed_on_time','done','✓'],['pending','pending','ui15-hourglass'],['overdue','overdue','!'],['completed_late','late','◷'],['zero_on_time','noleads','✓'],['zero_late','nolate','◷'],['unassigned','unassigned','ui15-lock']]){const card=ap2Add(readButton('',()=>openDailyEntry({...state,date:d.date,status:key,offset:0})),'kpi '+tone);card.append(ap2Icon(icon,'kpi-icon'),ap2('span','kpi-label',key==='all'?'Total campaigns':statuses[key]),ap2('strong','',String(key==='all'?d.summary.total:d.summary[key])));card.setAttribute('aria-pressed',String(state.status===key));card.dataset.dailyStatus=key;grid.append(card);}root.append(grid);ui15Alert(root,d.summary.overdue,'daily campaign declarations overdue');
+ if(!me.roles.includes('PRIMARY_DEV')||privileged()){const list=section(root,'Developer-wise performance');
+ if(monitoring){list.classList.add('entry-developers');list.querySelector('h2')?.prepend(ap2Icon('users','entry-icon'));}
+ const developerCards=monitoring?el('div','','entry-developer-list'):list;if(state.developer_id)list.append(readButton('Show all developers',()=>openDailyEntry({...state,developer_id:'',offset:0})));for(const x of d.developers){const c=ap2('article','developer'),head=ap2('header','dev-head'),name=ap2('div','dev-name');name.append(ap2('strong','',x.developer||'Unassigned'),ap2('small','',x.total+(x.total===1?' campaign':' campaigns')));head.append(ap2('span','avatar',ap2Initials(x.developer)),name);if(x.developer_id){const v=ap2Add(readButton('View Campaigns',()=>openDailyEntry({...state,date:d.date,developer_id:x.developer_id,offset:0})),'view-btn');v.append(ap2Icon('chevron-right'));head.append(v);}const stats=ap2('div','dev-stats');for(const [label,value] of [['On time',x.on_time],['Late',x.late],['Pending',x.pending],['Overdue',x.overdue]]){const n=ap2('div');n.append(ap2('strong','',String(value)),ap2('small','',label));stats.append(n);}c.append(head,stats);developerCards.append(c);}if(monitoring)list.append(developerCards);}
+ const list=section(root,'Daily campaign records — '+statuses[state.status]);
+ if(monitoring){
+  list.classList.add('entry-campaigns');
+  const heading=list.querySelector('h2');
+  if(heading){heading.textContent='Daily campaign records';heading.prepend(ap2Icon('clipboard-list','entry-icon'));}
+  if(state.status!=='all')list.append(el('p',statuses[state.status],'muted entry-record-filter'));
+ }if(d.date<d.starts_on)list.append(el('p','Monitoring starts '+d.starts_on+'. Earlier days are not scored.','muted'));else if(!d.rows.length)list.append(el('p','No matching eligible campaigns.','muted'));
  const cardList=el('div','','da1573-monitor-list');list.append(cardList);
  for(const r of d.rows){const card=el('article','','record daily-entry-record'),top=el('div','','section-head'),name=el('div','');name.append(el('small',r.customer+' · '+r.business,'muted'),el('h2',r.campaign),el('p',r.platform+' · '+(r.developer||'Unassigned'),'muted'));card.dataset.ui15Tone=ui15TaskTones[r.task_state]||'';top.append(name,ui15Badge(statuses[r.task_state]||r.task_state,ui15TaskTones[r.task_state]));card.append(top);const fields=el('div','','info-grid');for(const [l,v] of [['Leads entered that day',r.entered_count],['Entered by assigned developer',r.developer_entered_count],['Known leads for date',r.known_count],['Deadline',stamp(r.due_at)],['Last confirmation',stamp(r.declared_at)],['Delay',Number(r.delay_seconds)>0?elapsedLabel(Number(r.delay_seconds)*1000):'—']])info(fields,l,String(v));card.append(fields);
  if(r.declaration_id&&['pending','overdue'].includes(r.task_state))card.append(el('p','New lead entry or count change after confirmation — confirm again.','lead-late'));
@@ -5914,6 +5959,106 @@ async function openDailyEntry(state={date:'',search:'',status:'all',developer_id
  da1573UI.compactDaily({card,head:top,identity:name,campaign:name.children[1],customer:name.children[0],platformDeveloper:name.children[2],status:top.children[1],taskState:r.task_state,fields,metrics:Array.from(fields.children).map((node,i)=>({node,label:node.children[0],value:node.children[1],shortLabel:['Entered','By developer','Known leads','Deadline','Last confirmation','Delay'][i]})),actions,openSheet:actions.firstElementChild});
  card.append(actions);if(r.history?.length){const hist=el('details','');hist.append(el('summary','Declaration history (latest 20)'));table(hist,['Recorded (IST)','Declaration','Known leads','Entries'],r.history.map(x=>[stamp(x.recorded_at),x.outcome==='zero'?'No leads generated':'Completed',x.known_count,x.entry_count]));card.append(hist);}ap2Add(card,'record');card.dataset.status=({completed_on_time:'done',completed_late:'late',zero_on_time:'noleads',zero_late:'nolate'})[r.task_state]||r.task_state;ap2Add(top,'rec-head');top.prepend(ap2Platform(r.platform));const statusNode=top.querySelector('.da1573-monitor-badge');if(statusNode){const signal=ap2('div','rec-signal');signal.append(statusNode,ap2('small','',r.platform==='META'?'Meta Ads':'Google Ads'));top.after(signal);}ap2Add(fields.querySelector('.da1573-monitor-counts'),'lead-metrics');ap2Add(fields.querySelector('.da1573-monitor-times'),'time-data');ap2Add(actions.firstElementChild,'sheet');cardList.append(card);}
  const pager=el('div','','actions');if(state.offset>0)pager.append(readButton('Previous',()=>openDailyEntry({...state,offset:Math.max(0,state.offset-50)})));if(state.offset+d.rows.length<d.total_matching)pager.append(readButton('Next',()=>openDailyEntry({...state,offset:state.offset+50})));list.append(pager,el('p','As of '+stamp(d.as_of)+' IST · Refresh to recompute. No automated calls, notifications or platform verification.','muted'));
+ if(monitoring){
+  const deadlineOptions=[...root.querySelectorAll(':scope > details.record')];
+  const team=root.querySelector('.entry-developers');
+  const alert=grid.nextElementSibling;
+  const heading=root.querySelector('h1');
+  const tools=el('div','','r36-card entry-report-tools');
+  const deadline=r36Row('clock','teal',d.date===d.today?"Today’s deadline":'Selected date deadline',
+   'Monitoring date · '+d.date,el('strong',timeLabel(d.due_at),'r36-number'));
+  tools.append(deadline);
+  for(const note of head.querySelectorAll(':scope > p'))tools.append(note);
+  const controls=el('details','','entry-report-fold');
+  const filterLabel=deadlineOptions.length?'Filters & deadline settings':'Filters';
+  const active=state.status!=='all'||state.search||state.developer_id;
+  controls.append(reportDisclosure('filter','navy',filterLabel,active?'Active':null),filter,...deadlineOptions);
+  filter.classList.add('r42-report-filters');
+  for(const option of deadlineOptions){
+   const previous=option.firstElementChild;
+   const label=previous.textContent;
+   previous.replaceWith(reportDisclosure(label==='Change Deadline'?'clock':'clipboard-list','teal',label));
+  }
+  tools.append(controls);
+
+  const results=el('div','','r37-report-results');
+  const section=el('section','','r42-status-section');
+  const mainStatuses=el('div','','r36-card r36-status-list r42-report-status');
+  const more=el('details','','entry-report-fold entry-report-more');
+  const otherStatuses=el('div','','r36-status-list r42-report-status');
+  const dailyReportStatuses=[
+   ['completed_on_time','circle-check','green'],['completed_late','clock','gold'],['overdue','triangle-alert','red'],['pending','hourglass','blue'],
+   ['zero_on_time','circle-check','teal'],['zero_late','clock','gold'],['unassigned','lock','navy']
+  ];
+  const buttons=new Map([...grid.children].map(b=>[b.dataset.dailyStatus,b]));
+  dailyReportStatuses.forEach(([key,icon,tone],position)=>{
+   const b=buttons.get(key);
+   (position<4?mainStatuses:otherStatuses).append(r42StatusRow(b,statuses[key],icon,tone,d.summary[key],state.status===key));
+   b.className='';
+  });
+  more.append(reportDisclosure('list','navy','Other statuses',null),otherStatuses);
+  more.open=Boolean(otherStatuses.querySelector('[aria-pressed=true]'));
+  mainStatuses.append(more);
+  const statusHeading=el('h2','Report Status'),statusBar=el('div','','r42-result-heading');
+  const total=buttons.get('all');
+  total.className='entry-report-total';
+  total.replaceChildren(el('span',d.summary.total+' total campaigns'));
+  total.setAttribute('aria-label',d.summary.total+' total campaigns · Show all statuses');
+  statusBar.append(statusHeading,total);
+  section.append(statusBar,mainStatuses);
+  results.append(section);
+  if(alert&&alert!==team&&alert!==list)results.append(alert);
+
+  if(team){
+   const group=el('details','','r36-card entry-report-fold entry-report-team');
+   group.append(reportDisclosure('users-round','gold','Developer performance'),team);
+   team.querySelector('h2').hidden=true;
+   group.open=Boolean(state.developer_id);
+   for(const card of team.querySelectorAll('.ap2-developer')){
+    const stats=[...card.querySelector('.ap2-dev-stats').children].map(n=>n.textContent.trim());
+    const oldName=card.querySelector('.ap2-dev-name');
+    const action=card.querySelector('.ap2-view-btn');
+    const row=action||el('div');
+    if(action)action.className='';
+    const tail=action?approvedIcon('chevron-right'):null;
+    const line=r36Row('users-round','gold',oldName.firstElementChild.textContent,oldName.lastElementChild.textContent,tail);
+    row.replaceChildren(line);
+    card.replaceChildren(row,el('small',stats.map(item=>item.replace(/^(\d+)/,'$1 ')).join(' · '),'muted entry-report-dev-counts'));
+    card.className='r42-monitor-item';
+   }
+   results.append(group);
+  }
+
+  const recordTitle=el('div','','r42-result-heading');
+  recordTitle.append(el('h2',state.status==='all'?'Campaigns':statuses[state.status]),rf);
+  rf.className='entry-report-refresh';
+  const records=el('div','','r36-card r42-monitor-list');
+  [...cardList.children].forEach((card,index)=>{
+   const r=d.rows[index], details=el('details','','r42-monitor-item entry-report-record');
+   const copy=r36Copy(r.campaign,[r.customer,r.business,r.developer||'Unassigned'].filter(Boolean).join(' · '));
+   const badge=monthlyStatusBadge(statuses[r.task_state]||r.task_state);
+   const tones={completed_on_time:'green',completed_late:'orange',overdue:'red',pending:'blue',zero_on_time:'green',zero_late:'orange'};
+   badge.className='da52-badge da52-'+(tones[r.task_state]||'grey');
+   copy.append(badge);
+   details.append(r42MonitorRow(el('summary'),r.platform,copy));
+   const body=el('div','','entry-report-record-body'),values=el('div','','r36-values');
+   for(const [label,value] of [
+    ['Entered',r.entered_count],['By developer',r.developer_entered_count],['Known leads',r.known_count],
+    ['Deadline',stamp(r.due_at)],['Last confirmation',stamp(r.declared_at)],['Delay',Number(r.delay_seconds)>0?elapsedLabel(Number(r.delay_seconds)*1000):'—']
+   ])values.append(r36Value(label,String(value)));
+   body.append(values,...card.querySelectorAll(':scope > :is(.actions,details,p)'));
+   details.append(body);
+   records.append(details);
+  });
+  results.append(recordTitle);
+  for(const note of list.querySelectorAll(':scope > p:not(:last-child)'))if(!note.classList.contains('entry-record-filter'))results.append(note);
+  if(records.childElementCount)results.append(records);
+  if(pager.childElementCount)results.append(pager);
+  results.append(list.lastElementChild,intro);
+  replaceTableContent(root,heading,tools,results);
+  root.dataset.r36Report='daily';
+ }
+
 }
 
 /* Digital Adbird CRM | Magnetic Liquid Glass | UI.14.1 slim trial
