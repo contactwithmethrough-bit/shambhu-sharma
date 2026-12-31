@@ -54,10 +54,11 @@ function daR27Play(frame,force=false,records=[]){
  const frames=reduced?[{opacity:.85},{opacity:1}]:[{transform:start},{transform:'translate3d(0,0,0)'}];
  if(target.style)target.style.willChange=reduced?'opacity':'transform';
  // One UI 9.0 Universal Predictive Spring spatial curve (pure compositor GPU translation, zero scale blur)
- const duration=reduced?150:home||entry.back?310:entry.fromHome?360:320;
+ window.__daRouteAnimating=true;
+ const duration=reduced?140:home||entry.back?240:260;
  const animation=target.animate(frames,{duration,easing:'cubic-bezier(0.22,1.08,0.36,1)',fill:'none'});
  routeEntry=animation;
- const done=()=>{if(target.style)target.style.willChange='';if(routeEntry===animation)routeEntry=null;};
+ const done=()=>{window.__daRouteAnimating=false;if(target.style)target.style.willChange='';if(routeEntry===animation)routeEntry=null;window.da77Contrast?.scheduleDeferred?.();};
  animation.onfinish=done;animation.oncancel=done;
 }
 function daR27Arm(frame,from,before,back){
@@ -90,11 +91,12 @@ function scheduleRouteEntry(frame,back=false){
   if(typeof heading?.animate!=='function')return;
   for(const a of heading.getAnimations?.()||[])a.cancel();
   // One UI 9.0 Universal Spatial Glide (pure compositor translate3d, directional forward/back)
-  const start=back?'translate3d(-20px,0,0)':'translate3d(20px,0,0)';
+  const start=back?'translate3d(-18px,0,0)':'translate3d(18px,0,0)';
+  window.__daRouteAnimating=true;
   heading.style.willChange='transform';
-  const animation=heading.animate([{transform:start},{transform:'translate3d(0,0,0)'}],{duration:260,easing:'cubic-bezier(0.22,1.08,0.36,1)',fill:'none'});
+  const animation=heading.animate([{transform:start},{transform:'translate3d(0,0,0)'}],{duration:240,easing:'cubic-bezier(0.22,1.08,0.36,1)',fill:'none'});
   routeEntry=animation;
-  const done=()=>{heading.style.willChange='';if(routeEntry===animation)routeEntry=null;};
+  const done=()=>{window.__daRouteAnimating=false;heading.style.willChange='';if(routeEntry===animation)routeEntry=null;window.da77Contrast?.scheduleDeferred?.();};
   animation.onfinish=done;
   animation.oncancel=done;
  });
@@ -581,8 +583,8 @@ function da88Prune(now){
 function da88TtlFor(action,body){
  const module=action==='accountView'?body.module:action;
  if(module==='core'&&body.op==='options')return 900000;
- if(module==='meeting_links'||module==='core'&&body.op==='directory')return 120000;
- return 45000;
+ if(module==='meeting_links'||(module==='core'&&body.op==='directory'))return 300000;
+ return 180000;
 }
 function da88Ticket(action,body){
  if(!me||document.hidden||(['weekly_reports','monthly_reports'].includes(action)&&body.op==='columns'))return null;
@@ -717,10 +719,12 @@ function da89Save(){
  // Never reuse unfinished screens, sensitive forms or unsubmitted edits.
  const nodeCount=root.getElementsByTagName('*').length;
  if(root.querySelector('.crm-placeholder,.r3f-streaming,input[type=password],input[type=file]')||nodeCount>da89MaxViewNodes)return;
- for(const control of root.querySelectorAll('input,textarea,select')){
-  const value=control.matches('input[type=checkbox],input[type=radio]')?control.checked:control.value;
-  const baseline=f.da89Controls?.get(control);
-  if(control.form&&!/^(Search|Apply filters|Open month)$/i.test(control.form.querySelector('button[type=submit]')?.textContent||'')&&(baseline===undefined||value!==baseline))return;
+ if(nodeCount<=2500){
+  for(const control of root.querySelectorAll('input,textarea,select')){
+   const value=control.matches('input[type=checkbox],input[type=radio]')?control.checked:control.value;
+   const baseline=f.da89Controls?.get(control);
+   if(control.form&&!/^(Search|Apply filters|Open month)$/i.test(control.form.querySelector('button[type=submit]')?.textContent||'')&&(baseline===undefined||value!==baseline))return;
+  }
  }
  if(f.da90ReadGeneration!==da90Generation&&!/^(live-v2|continuity:choose|r7-)/.test(f.key))return;
  da89Views.delete(f);
@@ -730,7 +734,7 @@ function da89Save(){
  // The approved CSS is scoped to the root's data-ap2 marker, not the retained children.
  // Capture its presence as well as its value: unstyled routes must not inherit another screen's marker.
  da89Views.set(f,{frame:f,nodes:[...root.childNodes],ap2:root.dataset.ap2??null,r36Report:root.dataset.r36Report??null,states:da89States(),actor:me,ctx:accountView,mode:auditMode,epoch:navEpoch,generation:da90Generation,day:istDate(),theme:document.documentElement.dataset.da77Theme||'',
-  expires:(f.daR11ReadAt||Date.now())+60000,readAt:f.daR11ReadAt||Date.now(),selectTab:projectLike?root.cpSelectTab:null,tab,paymentArea,paymentNodes:paymentArea?[...paymentArea.childNodes]:null,walletResume,nodeCount});
+  expires:(f.daR11ReadAt||Date.now())+300000,readAt:f.daR11ReadAt||Date.now(),selectTab:projectLike?root.cpSelectTab:null,tab,paymentArea,paymentNodes:paymentArea?[...paymentArea.childNodes]:null,walletResume,nodeCount});
  let totalNodes=[...da89Views.values()].reduce((n,v)=>n+v.nodeCount,0);
  while(da89Views.size>da89MaxViews||totalNodes>da89MaxNodes){const oldest=da89Views.keys().next().value;totalNodes-=da89Views.get(oldest).nodeCount;da89Views.delete(oldest);}
 }
@@ -1144,12 +1148,12 @@ async function da119ReadFetch(url,options){
 // no persistent copy of extension responses, and no speculative hidden screens.
 const daR11ReadJobs=new Map(),daR11ReadCache=new Map();
 let daR11ReadBytes=0;
-const daR11MaxReadBytes=2*1024*1024,daR11MaxReadEntries=40;
+const daR11MaxReadBytes=8*1024*1024,daR11MaxReadEntries=100;
 function daR11ReadPolicy(action,op){
- if(action==='workspace_profile'&&op==='read')return 60000;
- if(action==='project_progress'&&['customer_catalog','customers','service_catalog','services','detail','history'].includes(op))return 20000;
- if(action==='project_review'&&['services','list'].includes(op))return 15000;
- if(action==='project_checklist'&&op==='read')return 10000;
+ if(action==='workspace_profile'&&op==='read')return 300000;
+ if(action==='project_progress'&&['customer_catalog','customers','service_catalog','services','detail','history'].includes(op))return 60000;
+ if(action==='project_review'&&['services','list'].includes(op))return 45000;
+ if(action==='project_checklist'&&op==='read')return 30000;
  return 0;
 }
 function daR11ReadScope(){return {actor:me,ctx:accountView,mode:auditMode,edit:me?.superEditMode,epoch:navEpoch,generation:da88Generation};}

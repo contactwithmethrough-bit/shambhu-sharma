@@ -118,13 +118,30 @@
  function blend(a,b){return [0,1,2].map(i=>a[i]*a[3]+b[i]*(1-a[3])).concat(1)}
  function lum(c){return c.slice(0,3).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0)}
  function contrast(a,b){let x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
- let queued=false,rafId=0,chunkId=0,scanSeq=0,fullDirty=true,suspendDepth=0;const marked=new Map(),dirtyRoots=new Set();
- function runScheduled(){queued=false;rafId=0;scan();}
+ let queued=false,rafId=0,chunkId=0,scanSeq=0,fullDirty=true,suspendDepth=0,deferredTimer=0;const marked=new Map(),dirtyRoots=new Set();
+ function runScheduled(){
+   queued=false;rafId=0;
+   if(window.__daRouteAnimating||document.body?.classList.contains('da-nav-busy')){
+     clearTimeout(deferredTimer);
+     deferredTimer=setTimeout(()=>schedule(fullDirty),260);
+     return;
+   }
+   scan();
+ }
  function schedule(forceFull=false){
    if(forceFull){fullDirty=true;dirtyRoots.clear();}
    if(chunkId){cancelAnimationFrame(chunkId);chunkId=0;}
    scanSeq++;
-   if(forceFull){if(rafId){cancelAnimationFrame(rafId);rafId=0;}if(!queued){queued=true;queueMicrotask(runScheduled);}return;}
+   if(window.__daRouteAnimating||document.body?.classList.contains('da-nav-busy')){
+     clearTimeout(deferredTimer);
+     deferredTimer=setTimeout(()=>schedule(forceFull),260);
+     return;
+   }
+   if(forceFull){
+     if(rafId){cancelAnimationFrame(rafId);rafId=0;}
+     if(!queued){queued=true;rafId=requestAnimationFrame(runScheduled);}
+     return;
+   }
    if(queued||rafId)return;
    rafId=requestAnimationFrame(runScheduled);
  }
@@ -198,14 +215,15 @@
      }
      checkNode(n);
    }
-   const syncLimit=Math.min(45,queue.length);
-   for(;idx<syncLimit;idx++)processNode(queue[idx]);
-   for(const [n,ink] of nextFixes){n.dataset.da77Contrast=ink;marked.set(n,ink);}
-   nextFixes.clear();
+   const syncLimit=0;
    if(idx>=queue.length)return;
    function stepChunk(){
      chunkId=0;
      if(mySeq!==scanSeq||suspendDepth>0)return;
+     if(window.__daRouteAnimating||document.body?.classList.contains('da-nav-busy')){
+       chunkId=requestAnimationFrame(stepChunk);
+       return;
+     }
      const t0=performance.now();
      while(idx<queue.length){
        const n=queue[idx++];
@@ -248,7 +266,8 @@
  new MutationObserver(()=>schedule(true)).observe(root,{attributes:true,attributeFilter:['data-da77-theme']});
  window.da77Contrast=Object.freeze({
    withSuspended(fn){suspendDepth++;try{return fn();}finally{bodyObserver.takeRecords();suspendDepth--;}} ,
-   scheduleFull(){schedule(true);}
+   scheduleFull(){schedule(true);},
+   scheduleDeferred(){clearTimeout(deferredTimer);deferredTimer=setTimeout(()=>{if(!window.__daRouteAnimating)schedule(false);},40);}
  });
  schedule(true);
  }

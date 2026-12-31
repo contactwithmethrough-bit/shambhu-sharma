@@ -44,65 +44,16 @@ function daR34Ready(entry){
  return true;
 }
 function daR34Execute(execute,source,from,signal){
- if(!from||!me||me.mustChangePassword||!daShellUnified()||document.hidden||signal.aborted||typeof document.startViewTransition!=='function'||document.querySelector('dialog[open],#daFlightIntro,#daLaunchSplash,#daFaceScanBackdrop.open')||document.body.classList.contains('da-bio-unlocking'))return execute();
- if(source?.closest?.('form')||source?.dataset?.refresh==='true')return execute();
- // Actual visible tap wins over a hidden menu proxy. Only retain coordinates, never nodes.
- const click=daR34Pointer;
- daR34Pointer=null;
- const recent=click&&click.route===from&&performance.now()-click.at<700;
- const trigger={insets:recent?click.insets:daR34Rect(source),shortcut:recent?click.shortcut:!!source?.matches?.(daShortcutTrigger)};
- if(trigger.insets)daR35Origins.set(signal,trigger);
- let release,resolveResult,rejectResult,started=false;
- const gate=new Promise(r=>{release=r;});
- const result=new Promise((resolve,reject)=>{resolveResult=resolve;rejectResult=reject;});
- const launchOrigins=[...navStack,from].map(frame=>frame.daR34Origin).filter(Boolean);
- const t={from,trigger,launchOrigins,actor:me,ctx:accountView,mode:auditMode,signal,release,vt:null,timer:0,rendered:false,cancelled:false};
- daR34Active=t;
- function launch(){
-   if(started)return;started=true;
-   if(signal.aborted||me!==t.actor||accountView!==t.ctx||auditMode!==t.mode){resolveResult();return;}
-   // Invoke the original read/navigation exactly once; animation completion never gates data.
-   Promise.resolve().then(execute).then(value=>{
-     if(!t.rendered&&daR34Active===t){
-       if(typeof daR27Pending!=='undefined'&&daR27Pending?.frame===navCurrent&&navCurrent!==from)daR27Play(navCurrent,true);
-       if(!t.rendered)daR34Interrupt();
-     }
-     resolveResult(value);
-   },error=>{
-     if(daR34Active===t)daR34Interrupt();
-     rejectResult(error);
-   });
+ // Non-blocking route execution: never freeze the screen with ViewTransition bitmap snapshots
+ // or snap-interrupt after 200ms. Incoming panel glides cleanly via daR27Play/scheduleRouteEntry
+ // once the DOM is ready.
+ if(from&&!signal.aborted&&!document.hidden){
+  const click=daR34Pointer;daR34Pointer=null;
+  const recent=click&&click.route===from&&performance.now()-click.at<700;
+  const insets=recent?click.insets:daR34Rect(source);
+  if(insets)daR35Origins.set(signal,{insets,shortcut:recent?click.shortcut:!!source?.matches?.(daShortcutTrigger)});
  }
- try{
-   document.documentElement.dataset.daR34Motion='pending';
-   if(typeof getComputedStyle==='function'){
-     const bg=getComputedStyle(document.body).getPropertyValue('--da-shell-bg').trim();
-     if(bg)document.documentElement.style.setProperty('--da-r34-bg',bg);
-   }
-   t.vt=document.startViewTransition(()=>{
-     launch();
-     return gate;
-   });
-   t.vt.ready.catch(()=>{
-     if(daR34Active===t){
-       daR34Interrupt();
-       if(t.rendered&&t.entry?.frame===navCurrent&&!signal.aborted&&!document.hidden&&me===t.actor&&accountView===t.ctx&&auditMode===t.mode)daR35Fallback(t.entry);
-     }
-     launch();
-   });
-   t.vt.finished.catch(()=>{}).finally(()=>{
-     if(daR34Active===t){
-       daR34Active=null;clearTimeout(t.timer);
-       document.documentElement.removeAttribute('data-da-r34-motion');
-       document.documentElement.style.removeProperty('--da-r34-origin');
- document.documentElement.style.removeProperty('--da-r34-bg');
-     }
-   });
-   // Allow normal first paint while reads run; release the snapshot early if a read is still pending.
-   t.timer=setTimeout(()=>{if(daR34Active===t&&!t.rendered){daR34Interrupt();launch();}},200);
-   signal.addEventListener('abort',()=>{if(daR34Active===t)daR34Interrupt();launch();},{once:true});
- }catch(_){if(daR34Active===t)daR34Interrupt();launch();}
- return result;
+ return execute();
 }
 
 document.addEventListener('click',e=>{
@@ -128,14 +79,14 @@ function daR35Fallback(entry){
  const returnToOrigin=back&&priorOrigin&&priorOrigin.parent===frame.id;
  if(open)frame.daR34Origin={parent:from.id,insets:origin};
  const reduced=reducedRouteMotion.matches;
- const frames=reduced?[{opacity:.84},{opacity:1}]:
-   [{transform:back?'translate3d(-18px,0,0)':'translate3d(20px,0,0)',opacity:.92},{transform:'translate3d(0,0,0)',opacity:1}];
- const duration=reduced?120:260;
+ const frames=reduced?[{opacity:.88},{opacity:1}]:
+   [{transform:back?'translate3d(-16px,0,0)':'translate3d(18px,0,0)'},{transform:'translate3d(0,0,0)'}];
+ const duration=reduced?120:240;
  const prior=view.style.willChange;
  try{
    const easing=reduced?'ease':'cubic-bezier(0.22,1.08,0.36,1)';
    const animation=view.animate(frames,{duration,easing,fill:'none'});
-   view.style.willChange=reduced?'opacity':'transform, opacity';
+   view.style.willChange=reduced?'opacity':'transform';
    routeEntry=animation;
    const done=()=>{if(view.daR35Owner!==animation)return;view.style.willChange=view.daR35Prior;delete view.daR35Owner;delete view.daR35Prior;if(routeEntry===animation)routeEntry=null;};
    if(!view.daR35Owner)view.daR35Prior=prior;
