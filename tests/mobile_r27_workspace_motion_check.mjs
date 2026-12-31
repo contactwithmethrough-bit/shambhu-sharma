@@ -12,7 +12,7 @@ const a={key:'workspace-home'},b={key:'workspace-module:Leads Management'},c={ke
 function arm(from,to,back=false){ctx.routeEntry?.cancel();ctx.disarm();ctx.routeVisit++;ctx.navCurrent=to;ctx.arm(to,from,ctx.snap(),back)}
 function flush(){while(microtasks.length)microtasks.shift()()}
 arm(a,b);flush();assert.equal(calls.length,0,'Do not animate stale Workspace while destination is loading');
-node.childNodes=[{}];observers.at(-1).fn([]);assert.equal(calls.length,1);assert.equal(calls[0].frames[0].transform,'translate3d(24px,0,0)');assert.equal(calls[0].options.duration,480);assert.equal(calls[0].options.fill,'none');
+node.childNodes=[{}];observers.at(-1).fn([]);assert.equal(calls.length,1);assert.equal(calls[0].frames[0].transform,'translate3d(24px,0,0)');assert.equal(calls[0].options.duration,380);assert.equal(calls[0].options.fill,'none');
 ctx.play(b,true);assert.equal(calls.length,1,'Only one animation even when async completion also schedules');assert(!observers.at(-1).active);
 arm(b,c);assert(calls[0].cancelled);node.childNodes=[{}];flush();assert.equal(calls.length,2);
 arm(c,b,true);node.childNodes=[{}];flush();assert.equal(calls.length,3);assert.equal(calls[2].frames[0].transform,'translate3d(-24px,0,0)');
@@ -20,11 +20,11 @@ arm(b,c);const stale=observers.at(-1);arm(c,a);node.childNodes=[{}];stale.fn([])
 homeMode=true;currentPanel=homePanel;arm(home,a);homeMode=false;currentPanel=panel;node.childNodes=[{}];flush();assert.equal(calls.length,5,'Home departure slides destination only');assert.equal(calls.at(-1).frames[0].transform,'translate3d(24px,0,0)');
 arm(a,home,true);homeMode=true;currentPanel=homePanel;homePanel.childNodes=[{}];flush();assert.equal(calls.length,6);assert.equal(calls.at(-1).frames[0].transform,'translate3d(-24px,0,0)');
 homeMode=false;currentPanel=panel;
-ctx.reducedRouteMotion.matches=true;arm(a,b);node.childNodes=[{}];flush();assert.equal(calls.length,6);
-ctx.reducedRouteMotion.matches=false;arm(a,b);ctx.readNavigation={signal:{aborted:true}};node.childNodes=[{}];flush();assert.equal(calls.length,6);assert(!observers.at(-1).active);
-ctx.readNavigation=null;arm(a,b);ctx.document.hidden=true;flush();assert(!observers.at(-1).active);assert.equal(calls.length,6);
+ctx.reducedRouteMotion.matches=true;arm(a,b);node.childNodes=[{}];flush();assert.equal(calls.length,7);assert.equal(calls.at(-1).options.duration,150);assert.equal(calls.at(-1).frames[0].opacity,.82);
+ctx.reducedRouteMotion.matches=false;arm(a,b);ctx.readNavigation={signal:{aborted:true}};node.childNodes=[{}];flush();assert.equal(calls.length,7);assert(!observers.at(-1).active);
+ctx.readNavigation=null;arm(a,b);ctx.document.hidden=true;flush();assert(!observers.at(-1).active);assert.equal(calls.length,7);
 assert(js.includes('daR27Arm(navCurrent,daR27From,daR27Before,reverse)'));
 assert(js.includes('navCurrent.position<=daR27From.position'));
 assert(js.includes('if(daR27Pending?.frame===navCurrent)return;'));
-assert(!snippet.includes('fetch(')&&!snippet.includes('cloneNode(')&&!snippet.includes('scale(')&&!snippet.includes('opacity:'));
+assert(!snippet.includes('fetch(')&&!snippet.includes('cloneNode(')&&!snippet.includes('scale('));
 console.log('PASS R27 route lifecycle: forward/reverse, delayed render, duplicate completion, interruption, stale callback, Home directional content, reduced motion, abort and hide.');

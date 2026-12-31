@@ -14,7 +14,7 @@ const ctx=vm.createContext({$:()=>workspace,routeVisit:1,routeEntry:null,routeLa
 vm.runInContext(js.slice(js.indexOf('let daR27Pending='),js.indexOf('const reducedRouteMotion=matchMedia'))+'\nglobalThis.arm=daR27Arm;globalThis.snap=daR27Snapshot;globalThis.play=daR27Play;',ctx);
 // Direct Home (not Back flag) must use exactly the same reverse content transition.
 ctx.arm(home,inner,ctx.snap(),false);panel.childNodes=[{}];jobs.shift()();
-assert.equal(calls.length,1);assert.equal(calls[0].frames[0].transform,'translate3d(-24px,0,0)');assert.equal(calls[0].options.duration,480);
+assert.equal(calls.length,1);assert.equal(calls[0].frames[0].transform,'translate3d(-24px,0,0)');assert.equal(calls[0].options.duration,360);
 ctx.play(home,true);assert.equal(calls.length,1,'No duplicate animation on a second sync');
 ctx.arm(home,home,ctx.snap(),false);assert.equal(jobs.length,0,'Same-page navigation does not replay');
 assert.equal(calls.length,1);

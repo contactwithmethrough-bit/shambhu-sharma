@@ -41,6 +41,7 @@ function daShellSync(){
    daShellGrowth(false);
    if(searchLabel){searchLabel.hidden=true;searchLabel.textContent='Open global search';}
    document.querySelectorAll('[data-da-shell-title-copy]').forEach(n=>n.removeAttribute('data-da-shell-title-copy'));
+   if(typeof daR33Sync==='function')daR33Sync();
    return;
  }
  // Disable the older absolute/transparent header owner. The legacy enhancer
@@ -61,6 +62,7 @@ function daShellSync(){
  daShellEnsureWordmark();
  daShellGrowth(home);
  daShellTitle();
+ if(typeof daR33Sync==='function')daR33Sync();
 }
 // Rebuild a missing wordmark even if the WebView initially loads an older HTML shell.
 function daShellEnsureWordmark(){
@@ -153,6 +155,7 @@ function daShellSearchState(open){
      daShellIdleHeight=Math.max(daShellIdleHeight,daShellViewportHeight());
      daShellKeyboardSeen=false;
    }
+   body.classList.remove('da-r33-dock-lowered');
    body.classList.add('da-shell-search-expanded');query.placeholder='Search customer, developer, RM…';
  }else{
    body.classList.remove('da-shell-search-expanded');daShellKeyboardSeen=false;
@@ -325,7 +328,7 @@ function daShellInstall(){
  window.visualViewport?.addEventListener('scroll',daQueueViewport);
 
  let titleFrame=0;
- const observer=new MutationObserver(()=>{if(titleFrame)return;titleFrame=requestAnimationFrame(()=>{titleFrame=0;daShellTitle();});});
+ const observer=new MutationObserver(()=>{if(titleFrame)return;titleFrame=requestAnimationFrame(()=>{titleFrame=0;daShellTitle();if(typeof daR33Sync==='function')daR33Sync();});});
  for(const id of ['coreBody','users','change','reset']){const node=$(id);if(node)observer.observe(node,{childList:true,subtree:true,characterData:true});}
  for(const id of ['core','dashboard','users','change','reset']){const node=$(id);if(node)observer.observe(node,{attributes:true,attributeFilter:['hidden']});}
  matchMedia('(max-width:899px), (pointer:coarse)').addEventListener('change',()=>syncDock());

@@ -27,7 +27,7 @@ function daR27Snapshot(){
 function daR27Play(frame,force=false,records=[]){
  const entry=daR27Pending;
  if(!entry||entry.frame!==frame)return;
- if(entry.visit!==routeVisit||navCurrent!==frame||!me||document.hidden||readNavigation?.signal.aborted||reducedRouteMotion.matches||!document.body.classList.contains(frame.key==='dashboard'?'da-shell-home':'da-shell-inner')){daR27Disarm();return;}
+ if(entry.visit!==routeVisit||navCurrent!==frame||!me||document.hidden||readNavigation?.signal.aborted||!document.body.classList.contains(frame.key==='dashboard'?'da-shell-home':'da-shell-inner')){daR27Disarm();return;}
  const next=daR27Snapshot();
  if(!next.panel||!next.root)return;
  const before=entry.before;
@@ -40,14 +40,18 @@ function daR27Play(frame,force=false,records=[]){
  if(typeof target.animate!=='function')return;
  // R30: the same horizontal destination motion in both directions, including Home.
  const start='translate3d('+((home||entry.back)?-24:24)+'px,0,0)';
- const animation=target.animate([{transform:start},{transform:'translate3d(0,0,0)'}],{duration:480,easing:'cubic-bezier(.22,.65,.25,1)',fill:'none'});
+ const reduced=reducedRouteMotion.matches;
+ const frames=reduced?[{opacity:.82},{opacity:1}]:[{transform:start},{transform:'translate3d(0,0,0)'}];
+ if(target.style)target.style.willChange=reduced?'opacity':'transform';
+ const duration=reduced?150:home||entry.back?360:entry.fromHome?450:380;
+ const animation=target.animate(frames,{duration,easing:'cubic-bezier(0.22,1,0.36,1)',fill:'none'});
  routeEntry=animation;
- const done=()=>{if(routeEntry===animation)routeEntry=null;};
+ const done=()=>{if(target.style)target.style.willChange='';if(routeEntry===animation)routeEntry=null;};
  animation.onfinish=done;animation.oncancel=done;
 }
 function daR27Arm(frame,from,before,back){
- if(!before||!from||from===frame||!me||me.mustChangePassword||typeof daShellUnified!=='function'||!daShellUnified()||reducedRouteMotion.matches||document.hidden)return;
- const entry={frame,before,back,visit:routeVisit,observer:null};
+ if(!before||!from||from===frame||!me||me.mustChangePassword||typeof daShellUnified!=='function'||!daShellUnified()||document.hidden)return;
+ const entry={frame,before,back,fromHome:from.key==='dashboard',visit:routeVisit,observer:null};
  daR27Pending=entry;
  entry.observer=new MutationObserver(records=>daR27Play(frame,false,records));
  entry.observer.observe($('workspaceContent'),{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});
