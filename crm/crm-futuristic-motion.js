@@ -247,8 +247,8 @@
       }
       last = now;
       if (++count < 6) { requestAnimationFrame(sample); return; }
-      // Snappy GPU-aligned expand curve: 185ms on 90/120Hz, 215ms on 60Hz
-      const ms = minDelta <= 12 ? "185ms" : "215ms";
+      // One UI 9.0 spring spatial glide: 220ms on 90/120Hz, 255ms on 60Hz
+      const ms = minDelta <= 12 ? "220ms" : "255ms";
       document.documentElement.style.setProperty("--da-fx-expand-ms", ms);
     }
     requestAnimationFrame(sample);

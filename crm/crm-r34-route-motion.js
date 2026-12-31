@@ -4,10 +4,8 @@ const daR35Origins=new WeakMap();
 const daShortcutTrigger='.da-ws-row,.da-home-action,.da-home-stat,.da-shell-nav-item';
 
 function daWorkspaceReveal(entry,trigger){
- if(!trigger?.insets||entry.back||reducedRouteMotion.matches)return false;
- const {frame,from}=entry;
- if(frame.key==='workspace-home')return from?.key!=='workspace-home';
- return !!(trigger.shortcut&&from&&frame.key!==from.key&&frame.key!=='dashboard');
+ // Use smooth full-screen spatial slide without collapsing into or flashing a card reflection box.
+ return false;
 }
 function daR34Rect(node){
  const r=node?.getBoundingClientRect?.(),w=document.documentElement.clientWidth,h=document.documentElement.clientHeight;
@@ -31,17 +29,15 @@ function daR34Ready(entry){
  let origin=t.trigger.insets;
  let kind='push';
  if(back){
-   const launch=t.launchOrigins.findLast(record=>record.parent===frame.id);
-   kind=launch||frame.key==='dashboard'?'close':'pop';
-   origin=launch?.insets;
+   kind='pop';
+   origin=null;
  }else if(daWorkspaceReveal(entry,t.trigger)){
-   kind='open';
-   frame.daR34Origin={parent:from.id,insets:origin};
+   kind='push';
  }
  if(reducedRouteMotion.matches)kind='reduce';
  const html=document.documentElement;
  html.dataset.daR34Motion=kind;
- if(origin)html.style.setProperty('--da-r34-origin',origin);
+ html.style.removeProperty('--da-r34-origin');
  // The same single semantic title is finalized before capturing the incoming view.
  if(typeof daShellTitle==='function')daShellTitle();
  t.entry=entry;t.rendered=true;clearTimeout(t.timer);t.release();
@@ -132,15 +128,14 @@ function daR35Fallback(entry){
  const returnToOrigin=back&&priorOrigin&&priorOrigin.parent===frame.id;
  if(open)frame.daR34Origin={parent:from.id,insets:origin};
  const reduced=reducedRouteMotion.matches;
- const frames=reduced?[{opacity:.75},{opacity:1}]:open?
-   [{clipPath:'inset('+origin+' round 32px)',opacity:.86},{clipPath:'inset(0% 0% 0% 0% round 0px)',opacity:1}]:
-   [{translate:back?'-3% 0':'12% 0',opacity:.86},{translate:'0% 0',opacity:1}];
- const duration=reduced?110:open||returnToOrigin?220:260;
+ const frames=reduced?[{opacity:.84},{opacity:1}]:
+   [{transform:back?'translate3d(-18px,0,0)':'translate3d(20px,0,0)',opacity:.92},{transform:'translate3d(0,0,0)',opacity:1}];
+ const duration=reduced?120:260;
  const prior=view.style.willChange;
  try{
-   const easing=reduced?'ease':'cubic-bezier(.25,.15,.75,.85)';
+   const easing=reduced?'ease':'cubic-bezier(0.22,1.08,0.36,1)';
    const animation=view.animate(frames,{duration,easing,fill:'none'});
-   view.style.willChange=reduced?'opacity':open?'clip-path, opacity':'translate, opacity';
+   view.style.willChange=reduced?'opacity':'transform, opacity';
    routeEntry=animation;
    const done=()=>{if(view.daR35Owner!==animation)return;view.style.willChange=view.daR35Prior;delete view.daR35Owner;delete view.daR35Prior;if(routeEntry===animation)routeEntry=null;};
    if(!view.daR35Owner)view.daR35Prior=prior;

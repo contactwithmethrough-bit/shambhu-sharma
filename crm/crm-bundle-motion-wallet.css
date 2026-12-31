@@ -3,13 +3,18 @@ html:root body.da1573 #workspaceContent :is(.ap2-hero, .ap2-glass-icon, .ap2-nav
 -webkit-backdrop-filter: none !important;
 backdrop-filter: none !important;
 }
+:root {
+--da-oneui9-spring: cubic-bezier(0.22, 1.08, 0.36, 1);
+--da-oneui9-ease: cubic-bezier(0.2, 0.9, 0.3, 1);
+}
 html:root body :is(button, [role="button"], summary, .da1573-verified, .da1573-deadline, .da1573-kpi, .campaign-status-card, .da1594-monitor-card, .da1596-extra, .sw-list-row, .r3e-payment-card, .v2-card) {
 touch-action: manipulation;
 -webkit-tap-highlight-color: transparent !important;
+transition: transform 200ms var(--da-oneui9-spring);
 }
 html:root body :is(button, [role="button"], summary, .da1573-verified, .da1573-deadline, .da1573-kpi, .campaign-status-card, .da1594-monitor-card, .da1596-extra, .sw-list-row, .r3e-payment-card, .v2-card):active:not(:disabled):not([aria-disabled="true"]) {
-transform: scale3d(0.978, 0.978, 1) !important;
-transition: transform 60ms ease-out !important;
+transform: scale3d(0.974, 0.974, 1) !important;
+transition: transform 70ms ease-out !important;
 }
 button.da-fx-saving {
 position: relative;
@@ -35,7 +40,17 @@ backdrop-filter: blur(6px) saturate(125%) !important;
 html:root body dialog[open],
 html:root body #workspaceContent #coreBody .sw-workspace .cp-dialog[open]:not(.sw-closing) {
 transform-origin: center center !important;
-animation: daSharedSurfaceIn 160ms cubic-bezier(.18,.72,.28,1) both !important;
+animation: daFxP2Pop 230ms var(--da-oneui9-spring) both !important;
+}
+@keyframes daFxP2Pop {
+from {
+opacity: 0.4;
+transform: translate3d(0, 18px, 0) scale3d(0.955, 0.955, 1);
+}
+to {
+opacity: 1;
+transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+}
 }
 #daWorkspaceGlassHead {
 display: none;
@@ -66,15 +81,15 @@ background: rgba(242, 244, 248, 0.88) !important;
 -webkit-backdrop-filter: blur(10px) saturate(140%) !important;
 backdrop-filter: blur(10px) saturate(140%) !important;
 transform-origin: 50% 18% !important;
-animation: daFxOneUiWsOpen 220ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+animation: daFxOneUiWsOpen 280ms var(--da-oneui9-spring) both !important;
 }
 html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu {
 background: rgba(10, 15, 29, 0.78) !important;
 }
 @keyframes daFxOneUiWsOpen {
 from {
-opacity: 0.3;
-transform: scale3d(0.95, 0.95, 1) translate3d(0, 14px, 0);
+opacity: 0.35;
+transform: scale3d(0.955, 0.955, 1) translate3d(0, 18px, 0);
 }
 to {
 opacity: 1;
@@ -615,7 +630,7 @@ background: rgba(244, 247, 251, 0.78) !important;
 -webkit-backdrop-filter: blur(10px) saturate(140%) !important;
 backdrop-filter: blur(10px) saturate(140%) !important;
 transform-origin: 88% 4.5% !important;
-animation: daSharedSurfaceIn 160ms cubic-bezier(.18,.72,.28,1) both !important;
+animation: daFxOneUiMenuOpen 220ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
 }
 html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body:where(.r539-desktop).da1573 header.da1571-royal #dockAccountActions:not([hidden]) {
 background: rgba(10, 15, 29, 0.68) !important;
@@ -723,14 +738,14 @@ display: inline !important;
 white-space: normal !important;
 }
 :root {
---da-fx-expand-ms: 175ms;
+--da-fx-expand-ms: 235ms;
 }
 .da-fx-page-enter {
-animation: daFxIos26Expand var(--da-fx-expand-ms) cubic-bezier(0.22, 1, 0.36, 1) both !important;
+animation: daFxIos26Expand var(--da-fx-expand-ms) var(--da-oneui9-spring) both !important;
 }
 @keyframes daFxIos26Expand {
 from {
-transform: translate3d(0, 7px, 0);
+transform: translate3d(16px, 0, 0);
 }
 to {
 transform: translate3d(0, 0, 0);
@@ -738,32 +753,32 @@ transform: translate3d(0, 0, 0);
 }
 html:root body.da1573 #workspaceContent #dashboard .d-campaign-preview #da1576-campaign-performance:not([hidden]) {
 transform-origin: top center;
-animation: daFxDrawerUnfold 180ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+animation: daFxDrawerUnfold 240ms var(--da-oneui9-spring) both !important;
 }
 @keyframes daFxDrawerUnfold {
 from {
-opacity: 0.78;
-transform: translate3d(0, -6px, 0) scale3d(0.99, 0.99, 1);
+opacity: 0.85;
+transform: translate3d(0, -10px, 0);
 }
 to {
 opacity: 1;
-transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+transform: translate3d(0, 0, 0);
 }
 }
 html:root body.da1573 #workspaceContent #dashboard .d-campaign-preview #da1576-campaign-performance:not([hidden]) .pf-campaign-row {
-animation: daFxCardRise 190ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+animation: daFxCardRise 240ms var(--da-oneui9-spring) both !important;
 }
 html:root body #workspaceContent details[open] > :not(summary) {
-animation: daFxCardRise 175ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+animation: daFxCardRise 210ms var(--da-oneui9-spring) both !important;
 }
 @keyframes daFxCardRise {
 from {
-opacity: 0.75;
-transform: translate3d(0, 8px, 0) scale3d(0.988, 0.988, 1);
+opacity: 0.86;
+transform: translate3d(0, 12px, 0);
 }
 to {
 opacity: 1;
-transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+transform: translate3d(0, 0, 0);
 }
 }
 html:root body.da1573 #workspaceContent .da1573-deadline .da-fx-clock-wrap {
