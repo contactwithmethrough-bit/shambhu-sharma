@@ -54,7 +54,7 @@ const n=vm.createContext({
  window:{},daR27RestoreFrom:null,daR27Snapshot:()=>({}),daR27Arm(){},cancelRouteEntry(){},destroyTablePans(){},resetScrollFeedback(){},stopScrollRestore:null,saveWorkspacePosition(){},syncNav(){},
  browserFrame:()=>n.browser||null,
  writeBrowserFrame:(frame,position,push=false)=>{frame.position=position;n.browser={id:frame.id,position,epoch:1};historyCalls.push({position,push});},
- rememberFrame(){},console
+ rememberFrame(){},da89Views:new Map(),console
 });
 vm.runInContext(js.slice(navStart,navEnd),n);
 n.navEnter('dashboard',()=>{});
@@ -74,6 +74,10 @@ assert.notEqual(root.id,tab.id);assert.notEqual(tab.id,detail.id);assert.equal(n
 assert.equal(detail.position,tab.position+1);
 n.navRestoring=true;n.navRestoreFrame=tab;n.navCurrent=null;n.navEnter(tab.key,tab.restore);
 assert.equal(n.navCurrent,tab);assert.equal(n.navCurrent.wsLocal.tab,'customer');
+n.navRestoring=false;n.navRestoreFrame=null;n.navEnter('weekly-reports',()=>{});
+const reports=n.navCurrent,historyCount=historyCalls.length,parentCount=n.navStack.length;
+for(let i=0;i<12;i++){n.navEnter(i%2?'weekly-reports':'monthly-reports',()=>{});assert.equal(n.navCurrent,reports);assert.equal(n.navStack.length,parentCount);assert.equal(historyCalls.length,historyCount);}
+n.navEnter('monthly-reports',()=>{});n.navEnter('monthly-editor:1',()=>{});assert.equal(n.navStack.at(-1),reports);assert.equal(reports.key,'monthly-reports');
 assert.ok(js.includes('const parent=navStack.at(-1)'));
 assert.equal(html.split('id="v117ModuleChrome"').length-1,1);
 assert.equal(html.split('crm-workspace-v117.css?v=117').length-1,1);

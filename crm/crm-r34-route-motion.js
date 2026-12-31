@@ -20,9 +20,9 @@ function daR34Ready(entry){
  const t=daR34Active;
  if(!t||t.cancelled||t.rendered||t.signal.aborted||t.from!==entry.from||t.actor!==me||t.ctx!==accountView||t.mode!==auditMode||document.hidden)return false;
  const frame=entry.frame,from=entry.from,back=entry.back||frame.key==='dashboard';
- const topLevel=from.key==='dashboard'||from.key==='workspace-home';
- let kind=back?'pop':topLevel&&t.origin?'open':'push',origin=t.origin;
- if(back&&from.daR34Origin&&from.daR34Origin.parent===frame.id){
+ const openingWorkspace=frame.key==='workspace-home'&&from.key!=='workspace-home';
+ let kind=back?'pop':openingWorkspace&&t.origin?'open':'push',origin=t.origin;
+ if(back&&frame.key!=='dashboard'&&from.key==='workspace-home'&&from.daR34Origin&&from.daR34Origin.parent===frame.id){
    kind='close';origin=from.daR34Origin.insets;
  }
  if(!back&&kind==='open')frame.daR34Origin={parent:from.id,insets:origin};
@@ -113,7 +113,7 @@ function daR35Fallback(entry){
  if(!view?.animate||!view.style||document.hidden||readNavigation?.signal.aborted)return false;
  const {frame,from}=entry,back=entry.back||frame.key==='dashboard';
  const origin=daR35Origins.get(readNavigation?.signal);
- const open=!back&&origin&&(from?.key==='workspace-home'||from?.key==='dashboard');
+ const open=!back&&origin&&frame.key==='workspace-home'&&from?.key!=='workspace-home';
  if(open)frame.daR34Origin={parent:from.id,insets:origin};
  const reduced=reducedRouteMotion.matches;
  const frames=reduced?[{opacity:.75},{opacity:1}]:open?

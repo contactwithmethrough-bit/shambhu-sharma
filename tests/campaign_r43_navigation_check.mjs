@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const js=fs.readFileSync('crm/crm.js','utf8'),css=fs.readFileSync('crm/crm-r33-inner.css','utf8'),motion=fs.readFileSync('crm/crm-r34-route-motion.css','utf8');
+const tool={daR43Close:()=>true},ctx=vm.createContext({navCurrent:{key:'weekly-editor:1'},$:()=>({querySelector:()=>tool})});
+vm.runInContext(js.slice(js.indexOf('function r43CloseReportTool('),js.indexOf('function r39ReportTools('))+';globalThis.close=r43CloseReportTool;',ctx);
+assert(ctx.close());ctx.navCurrent.key='monthly-editor:1';assert(ctx.close());ctx.navCurrent.key='dashboard';assert(!ctx.close());
+assert(css.includes('grid-area:1 / 1 / 3 / 2!important'));assert(css.includes('da-r43-header-away'));assert(motion.includes('view-transition-name:da-r43-dock'));
+assert(js.includes('r43RestoreReportTab()'));assert(js.includes("navAnchor(action,'r43-report:"));
+console.log('PASS R43: scoped report tool Back, anchored reports, full viewport scroll and isolated dock.');

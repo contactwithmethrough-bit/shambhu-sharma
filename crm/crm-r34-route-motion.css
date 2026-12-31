@@ -15,8 +15,8 @@ html[data-da-r34-motion="open"]::view-transition-new(root) {z-index:2;animation-
 html[data-da-r34-motion="close"]::view-transition-old(root) {z-index:2;animation-name:daR34Close;animation-duration:400ms;will-change:clip-path,opacity;}
 html[data-da-r34-motion="close"]::view-transition-new(root) {z-index:1;animation-name:daR34DepthIn;animation-duration:400ms;}
 html[data-da-r34-motion="push"]::view-transition-old(root) {z-index:1;animation-name:daR34ParentOut;animation-duration:380ms;}
-html[data-da-r34-motion="push"]::view-transition-new(root) {z-index:2;animation-name:daR34Push;animation-duration:380ms;box-shadow:-8px 0 24px rgba(0,0,0,.08);}
-html[data-da-r34-motion="pop"]::view-transition-old(root) {z-index:2;animation-name:daR34Pop;animation-duration:360ms;box-shadow:-8px 0 24px rgba(0,0,0,.08);}
+html[data-da-r34-motion="push"]::view-transition-new(root) {z-index:2;animation-name:daR34Push;animation-duration:380ms;box-shadow:none;}
+html[data-da-r34-motion="pop"]::view-transition-old(root) {z-index:2;animation-name:daR34Pop;animation-duration:360ms;box-shadow:none;}
 html[data-da-r34-motion="pop"]::view-transition-new(root) {z-index:1;animation-name:daR34ParentIn;animation-duration:360ms;}
 html[data-da-r34-motion="reduce"]::view-transition-old(root) {z-index:1;animation-name:daR34FadeOut;animation-duration:150ms;}
 html[data-da-r34-motion="reduce"]::view-transition-new(root) {z-index:2;animation-name:daR34FadeIn;animation-duration:150ms;}
@@ -47,3 +47,10 @@ html:root body.da-shell-active :is(.da-ws-row,.da-ws-profile,.da-home-action,.da
 @media(prefers-reduced-motion:reduce) {
  html:root body.da-shell-active :is(.da-ws-row,.da-ws-profile,.da-home-action,.da-home-stat,.da-shell-nav-item,button[data-nav-anchor]):active:not(:disabled) {transform:none!important;transition:none!important;}
 }
+
+/* R43: the persistent rounded dock is a single surface, not part of sliding root snapshots. */
+html[data-da-r34-motion] #daShellPill:not([hidden]){view-transition-name:da-r43-dock;}
+html[data-da-r34-motion]::view-transition-group(da-r43-dock){animation:none;z-index:10;}
+html[data-da-r34-motion]::view-transition-old(da-r43-dock){animation:none;opacity:0;box-shadow:none;}
+html[data-da-r34-motion]::view-transition-new(da-r43-dock){animation:none;opacity:1;box-shadow:none;}
+html:root body.da-shell-active header#daShellHeader #daShellPill#daShellPill :is(.da-shell-nav-item,#dockAccount):active{transform:none!important;box-shadow:none!important;}

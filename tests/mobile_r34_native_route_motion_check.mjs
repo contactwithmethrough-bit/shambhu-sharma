@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 const js=fs.readFileSync('crm/crm-r34-route-motion.js','utf8'),css=fs.readFileSync('crm/crm-r34-route-motion.css','utf8'),crm=fs.readFileSync('crm/crm.js','utf8');
 const style=new Map(),html={dataset:{},style:{setProperty:(k,v)=>style.set(k,v),removeProperty:k=>style.delete(k)},clientWidth:390,clientHeight:844,removeAttribute(k){if(k==='data-da-r34-motion')delete this.dataset.daR34Motion;}};
-const route={id:1,key:'workspace-home'},settings={id:2,key:'workspace-module:Account & Settings'},detail={id:3,key:'workspace-profile'};
+const route={id:1,key:'workspace-home'},home={id:0,key:'dashboard'},settings={id:2,key:'workspace-module:Account & Settings'},detail={id:3,key:'workspace-profile'};
 let captured=[],cleanup=0,calls=0,timers=[];
 let vtFactory=cb=>{
  let fin,ready,rej;
@@ -24,16 +24,18 @@ async function go(from,to,back=false,source=btn){
  const job=ctx.execute(()=>{calls++;ctx.navCurrent=to;assert(ctx.ready({from,frame:to,back}));},source,from,ac.signal);
  await job;await flush();return captured.at(-1);
 }
-let a=await go(route,settings);assert.equal(html.dataset.daR34Motion,'open');assert.equal(settings.daR34Origin.parent,route.id);assert(style.has('--da-r34-origin'));a.complete();await flush();
+let a=await go(home,route);assert.equal(html.dataset.daR34Motion,'open');assert.equal(route.daR34Origin.parent,home.id);assert(style.has('--da-r34-origin'));a.complete();await flush();
+a=await go(route,settings);assert.equal(html.dataset.daR34Motion,'push');assert(!settings.daR34Origin);a.complete();await flush();
 a=await go(settings,detail);assert.equal(html.dataset.daR34Motion,'push');a.complete();await flush();
 a=await go(detail,settings,true);assert.equal(html.dataset.daR34Motion,'pop');a.complete();await flush();
-a=await go(settings,route,true);assert.equal(html.dataset.daR34Motion,'close');a.complete();await flush();assert(!html.dataset.daR34Motion);
+a=await go(settings,route,true);assert.equal(html.dataset.daR34Motion,'pop');a.complete();await flush();
+a=await go(route,home,true);assert.equal(html.dataset.daR34Motion,'pop');a.complete();await flush();assert(!html.dataset.daR34Motion);
 ctx.reducedRouteMotion.matches=true;a=await go(route,settings);assert.equal(html.dataset.daR34Motion,'reduce');a.complete();await flush();ctx.reducedRouteMotion.matches=false;
-assert.equal(calls,5);
+assert.equal(calls,7);
 let done;const ac=new AbortController();const job=ctx.execute(()=>{calls++;return new Promise(r=>done=r)},btn,route,ac.signal);await flush();
-timers.at(-1)();await flush();assert(!ctx.current());assert.equal(calls,6);done();await job;assert(cleanup>0);
-const normal=doc.startViewTransition;doc.startViewTransition=undefined;await ctx.execute(()=>{calls++},btn,route,new AbortController().signal);assert.equal(calls,7);doc.startViewTransition=normal;
-const control=new AbortController();const pending=ctx.execute(()=>{calls++},btn,route,control.signal);control.abort();await pending;await flush();assert.equal(calls,7,'Aborted before invocation never replays the read');
+timers.at(-1)();await flush();assert(!ctx.current());assert.equal(calls,8);done();await job;assert(cleanup>0);
+const normal=doc.startViewTransition;doc.startViewTransition=undefined;await ctx.execute(()=>{calls++},btn,route,new AbortController().signal);assert.equal(calls,9);doc.startViewTransition=normal;
+const control=new AbortController();const pending=ctx.execute(()=>{calls++},btn,route,control.signal);control.abort();await pending;await flush();assert.equal(calls,9,'Aborted before invocation never replays the read');
 assert(css.includes('translate3d(100%,0,0)')&&css.includes('translate3d(-28%,0,0)'));
 for(const duration of ['450ms','400ms','380ms','360ms','150ms'])assert(css.includes(duration));
 assert(crm.includes("daR34Ready(entry))return")&&crm.includes("await daR34Execute(execute,source,departure,controller.signal)"));

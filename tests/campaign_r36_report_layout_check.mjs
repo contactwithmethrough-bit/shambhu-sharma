@@ -38,7 +38,7 @@ const id=run("r36CampaignIdentity({campaign:'Long campaign name',platform:'META'
 assert.equal(id.children.length,3);assert.ok(id.textContent.includes('Customer Name Aarav Sharma'));assert.ok(id.textContent.includes('Business Name Test Business'));
 assert.ok(id.children[0].children[0].klass.includes('r36-brand'));assert.ok(id.textContent.includes('LIVE'));
 const tabs=run("r36Tabs('weekly')");assert.equal(tabs.children[0].disabled,true);tabs.children[1].fn();assert.deepEqual(route,['monthly']);
-const root=new Node('div');ctx.root=root;run("r36Start(root,'weekly','Weekly Report')");assert.equal(root.dataset.r36Report,'weekly');
+const root=new Node('div');ctx.root=root;run("r36Start(root,'weekly','Weekly Report')");assert.equal(root.dataset.r36Report,'weekly');assert.equal(root.children.length,1);run("r36Start(root,'weekly','Campaign Performance Reports')");assert.equal(root.children.length,2);
 for(const k of ['users-round','user-round','building-2','target','wallet','calendar-days','chart-column','database','clock','hourglass','circle-check','triangle-alert']) assert.ok(icons.includes('"'+k+'"')||icons.includes(k+':'),k);
 assert.ok(css.includes('--r36-size:34px'));assert.ok(css.includes('padding-inline:calc(var(--r36-inset) - 1px)'));
 assert.ok(css.includes('[data-r36-report]'));assert.ok(html.includes('crm-r36-report-layout.css'));assert.ok(src.includes('delete root.dataset.r36Report'));
