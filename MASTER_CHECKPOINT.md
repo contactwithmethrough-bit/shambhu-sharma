@@ -343,3 +343,9 @@ Owner approved a slightly slower premium Signature Reveal. Verified R20 remote m
 - Base b5d3439. Ignore incidental pointer presses and viewport resizes. Interrupt on actual read navigation, orientation, background or session change. Catch the final synchronous first paint and visible tap proxies. Recover rejected browser capture with a scoped viewport animation.
 - After 350ms or on unsupported engines use a single viewport layer (origin clip when available or directional 28% slide). No waiting for animation completion. Avoid document-wide title scans on row updates. Original roles, cache, API and native launch retained.
 - Physical Android, authenticated role matrix and concurrent-user load testing pending. No capacity or FPS guarantee.
+
+## R36 - Unified campaign performance reporting
+- Base 10fe13d3363256842c745ea2a9331fe0779b4b33 (R35). Weekly and monthly share compact campaign identity, existing brand icons, consistent aligned icon/text columns, neutral surfaces, report-type selector, date/status rows and section-wise analytics.
+- The four priority metrics remain immediately visible; audience, delivery, traffic, efficiency, budget and lead data use aligned rows. Budget utilization is display-only and shown only for valid spend and positive budget. Missing values remain distinct from zero; monthly metrics use saved monthly reports and are not aggregated from weeks.
+- Existing report list filters, pagination, week status counts, Cards/Compact list/Sheet actions, submission permissions, CSV/manual input, notes, source provenance, revision history, deadline and back routes are retained. Report-specific styles are cleared on route replacement. No API, native shell, database or payment changes.
+- 55 existing regression suites and R36 helper/contract checks passed in isolated R35 checkout. Authenticated real-device and desktop layout, permissions and actual report submission remain to be verified before deployment.

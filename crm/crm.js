@@ -118,7 +118,7 @@ function destroyTablePans(root){
  if(!pendingTablePans.size){cancelAnimationFrame(tablePanFrame);tablePanFrame=0;}
 }
 function replaceTableContent(root,...nodes){
- if(root.id==='coreBody'){swStopPaymentReads?.();root.cpSelectTab=null;delete root.dataset.ap2;delete root.dataset.r5Busy;delete root.dataset.walletV9Loading;}
+ if(root.id==='coreBody'){swStopPaymentReads?.();root.cpSelectTab=null;delete root.dataset.ap2;delete root.dataset.r36Report;delete root.dataset.r5Busy;delete root.dataset.walletV9Loading;}
  destroyTablePans(root);
  root.replaceChildren(...nodes);
 }
@@ -1788,7 +1788,7 @@ function ap2ToneFrom(tr){const tone=tr.dataset.ui15Tone;return tone==='red'?'red
 function ap2TableView(parent,wrap,heads){
  const lead=parent.classList.contains('lead-results'),weekly=parent.classList.contains('weekly-report-grid'),metrics=heads.length===2&&heads[0]==='Metric'&&heads[1]==='Value',reports=heads[0]==='Customer Name'&&heads.includes('Reports')&&heads.includes('Campaign Name');
  if(!lead&&!weekly&&!metrics&&!reports)return false;
- if(!['10','11'].includes($('coreBody').dataset.ap2))return false;
+ if(!['10','11'].includes($('coreBody').dataset.ap2)&&!$('coreBody').dataset.r36Report)return false;
  const type=lead?'lead':weekly?'weekly':metrics?'metric':'report',tableNode=wrap.querySelector('table'),rows=[...tableNode.tBodies[0].rows];
  // Keep the actual table and move (never duplicate) interactive controls into card mode.
  const host=ap2('div',metrics?'metricgrid':weekly||reports?'weeklist':'leads');
@@ -1811,6 +1811,20 @@ function ap2TableView(parent,wrap,heads){
     const main=ap2('div','leadmain'),copy=ap2('div','leadname');copy.append(ap2('strong','',name),ap2('span','',phone));main.append(ap2('span','avatar',ap2Initials(name)),copy);const act=cell(tr,'Open');take(act,main);
     const foot=ap2('div','leadfoot');foot.append(badge(tr,'Customer response'),ap2('small','',val(tr,'Lead date')));card.append(main,foot);
     if(mode==='cards'){const ex=ap2('div','extra');ex.append(ap2TextPair('Email',val(tr,'Email')),ap2TextPair('City',val(tr,'City')));card.append(ex);}
+   }else if(weekly&&$('coreBody').dataset.r36Report){
+    card=el('article','','r36-week');
+    const head=r36Row('calendar-days','teal',val(tr,'Weeks'),val(tr,'Date Range'),badge(tr,'Status'));
+    card.append(head);
+    // Keep the original View/Edit/Submit handler and all table columns in sheet mode.
+    if(mode==='cards'&&(val(tr,'Total Leads')!=='—'||val(tr,'Amount Spent')!=='—'||val(tr,'Total Conversions')!=='—')){
+     const mini=el('div','','r36-week-mini');for(const k of ['Total Leads','Amount Spent','Total Conversions'])mini.append(r36Value(k,val(tr,k)));card.append(mini);
+    }
+    if(heads.filter(k=>!['Weeks','Date Range','Status','Action'].includes(k)).some(k=>val(tr,k)!=='—')){
+     const details=el('details','','r36-fold'),list=el('div','','r36-values');details.append(el('summary','Metrics'));
+     for(const k of heads.filter(k=>!['Weeks','Date Range','Status','Action'].includes(k)))list.append(r36Value(k,val(tr,k)));
+     details.append(list);card.append(details);
+    }
+    const actions=el('div','','r36-week-action');take(cell(tr,'Action'),actions);if(actions.querySelector('button'))card.append(actions);
    }else if(weekly){
     const tone=ap2ToneFrom(tr)==='amber'?'gold':ap2ToneFrom(tr),title=ap2('div');title.append(ap2('strong','',val(tr,'Weeks')),ap2('small','',val(tr,'Date Range')));
     card=ap2('article',(mode==='cards'?'week':'compactrow')+' tint tone '+tone);const head=ap2('div','weekhead');head.append(title,badge(tr,'Status'));card.append(head);
@@ -1832,7 +1846,7 @@ function ap2TableView(parent,wrap,heads){
  const options=metrics?[['cards','Cards'],['compact','Compact list']]:[['cards','Cards'],['compact','Compact list'],['sheet','Sheet']];
  function choose(mode){approvedViews[type]=mode;for(const b of bar.children)b.setAttribute('aria-pressed',String(b.dataset.mode===mode));render(mode);}
  for(const [mode,label] of options){const b=ap2('button','',label);b.type='button';b.dataset.mode=mode;approvedAddIcon(b,mode==='cards'?'layout-grid':mode==='compact'?'list':'table-2');b.onclick=()=>choose(mode);bar.append(b);}
- if(!reports)parent.insertBefore(bar,wrap);parent.insertBefore(host,wrap);choose(reports?'cards':approvedViews[type]||(metrics?'cards':matchMedia('(max-width:800px)').matches?(lead?'compact':'cards'):'sheet'));
+ if(!reports)parent.insertBefore(bar,wrap);parent.insertBefore(host,wrap);choose(reports?'cards':approvedViews[type]||($('coreBody').dataset.r36Report?'compact':metrics?'cards':matchMedia('(max-width:800px)').matches?(lead?'compact':'cards'):'sheet'));
  return true;
 }
 
@@ -5102,24 +5116,79 @@ function weeklyCandidates(file,mapping,week,bound){weeklyValidateMap(mapping,fil
 function weeklyCSVValues(file,mapping,chosen){const r=file.rows[chosen.idx],out={};for(const [key] of weeklyRaw)if(key!=='refeed'&&mapping[key])out[key]=weeklyNumber(r[file.headers.indexOf(mapping[key])],key);if(!Object.values(out).some(v=>v!=null))throw Error('Selected CSV row contains no usable numeric metrics.');weeklyMetrics(out);return out;}
 async function weeklyHeaderKey(headers){if(!crypto.subtle)throw Error('CSV import requires a secure HTTPS workspace.');return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(headers))))).map(x=>x.toString(16).padStart(2,'0')).join('');}
 const weeklyAPI=async(op,data={})=>{const ctx=accountView,actor=me,mode=auditMode;const {result}=await rawApi('weekly_reports',{op,data,...(ctx?{targetId:ctx.user.id}:{})});if(me!==actor||accountView!==ctx||auditMode!==mode)throw Error('Workspace changed; refresh.');return result;};
+
+// R36 - shared reporting presentation; no changes to report permissions or persistence.
+function r36Icon(key,tone='navy'){
+ const n=el('span','','r36-icon');n.dataset.tone=tone;n.append(approvedIcon(key));return n;
+}
+function r36Copy(label,value,identity=false){
+ const n=el('div','','r36-copy');
+ if(identity)n.append(el('small',label),el('strong',textOrDash(value)));
+ else{n.append(el('strong',textOrDash(label)));if(value)n.append(el('small',value));}
+ return n;
+}
+function r36Row(key,tone,label,sub,tail=null,identity=false){
+ const n=el('div','','r36-row');n.append(r36Icon(key,tone),r36Copy(label,sub,identity));if(tail)n.append(tail);return n;
+}
+function r36Value(label,value){
+ const n=el('div','','r36-value');n.append(el('span',label),el('strong',textOrDash(value)));return n;
+}
+function r36CampaignIdentity(c){
+ const out=el('div','','r36-campaign-identity'),head=el('div','','r36-card r36-row r36-campaign-head'),brand=ap2Platform(c.platform,'brand');
+ brand.classList.add('r36-brand');
+ const state=String(c.status||c.campaign_status||'').toUpperCase();
+ head.append(brand,r36Copy(c.campaign,(c.platform==='META'?'Meta Ads':'Google Ads')+' · '+textOrDash(c.objective)));
+ if(state)head.append(ui15CampaignBadge(state));
+ out.append(head,r36Row('user-round','gold','Customer Name',c.customer,null,true),r36Row('building-2','navy','Business Name',c.business,null,true));return out;
+}
+function r36Period(label,sub,status){return r36Row('calendar-days','teal',label,sub,status);}
+function r36Tabs(active){
+ const n=el('div','','r36-tabs');n.setAttribute('role','group');n.setAttribute('aria-label','Report type');
+ for(const [id,label,open] of [['weekly','Weekly Reports',()=>openWeeklyReports(false)],['monthly','Monthly Reports',()=>openMonthlyReports(false)]]){
+  const b=readButton(label,open);b.setAttribute('aria-pressed',String(active===id));b.disabled=active===id;n.append(b);
+ }return n;
+}
+function r36Start(root,kind,title,...nodes){
+ replaceTableContent(root,el('h1',title),r36Tabs(kind),...nodes);root.dataset.r36Report=kind;
+}
+function r36ListItem(c,action,reportStatus=null){
+ const item=el('article','','r36-record');item.append(r36CampaignIdentity(c));
+ const footer=el('div','','r36-record-action');if(reportStatus)footer.append(reportStatus);footer.append(action);item.append(footer);return item;
+}
+function r36Metrics(metrics,monthly=false){
+ const m=metrics||{},out=el('div','','r36-analytics'),summary=el('div','','r36-card r36-overview');
+ const top=[['leads','Total Leads','users-round','teal'],['conversions','Total Conversions','target','green'],['spend','Amount Spent','wallet','gold'],['cpl','Cost Per Lead','chart-column','navy']];
+ out.append(el('h2','Performance Overview'));
+ for(const [k,label,icon,tone] of top){const value=el('strong',weeklyDisplay(m,k),'r36-number');summary.append(r36Row(icon,tone,label,null,value));}out.append(summary);
+ const groups=[['Audience & Delivery','users-round','teal',[['impressions','Impressions'],['reach','Reach'],['frequency','Frequency']]],['Traffic & Efficiency','chart-column','blue',[['clicks','Clicks'],['ctr','CTR'],['cpc','CPC'],['cpm','CPM']]],['Budget & Spend','wallet','green',[...(!monthly?[['daily_budget','Daily Budget']]:[]),['budget',monthly?'Total Budget':'Weekly Total Budget'],['spend','Amount Spent']]],['Lead Data','database','purple',[['refeed','Total Data Refeed']]]];
+ for(const [title,icon,tone,fields] of groups){const block=el('section','','r36-group');block.append(r36Row(icon,tone,title,null));const list=el('div','','r36-values');for(const [k,label] of fields)list.append(r36Value(label,weeklyDisplay(m,k)));
+  if(title==='Budget & Spend'&&m.budget!=null&&m.spend!=null&&m.budget!==''&&m.spend!==''&&Number.isFinite(Number(m.budget))&&Number.isFinite(Number(m.spend))&&Number(m.budget)>0&&Number(m.spend)>=0){const percent=Number(m.spend)/Number(m.budget)*100;if(Number.isFinite(percent)){list.append(r36Value('Budget Utilization',percent.toLocaleString('en-IN',{maximumFractionDigits:1})+'%'));const progress=el('progress','','r36-progress');progress.max=100;progress.value=Math.min(100,percent);progress.setAttribute('aria-label','Budget utilization');list.append(progress);}}
+  block.append(list);out.append(block);
+ }return out;
+}
+
 let weeklyListState={search:'',offset:0};
-async function openWeeklyReports(reset=true){if(reset)weeklyListState={search:'',offset:0};const s=navCopy(weeklyListState),rows=await r3fPrepare(()=>weeklyAPI('list',s));navEnter('weekly-reports',()=>{weeklyListState=navCopy(s);return openWeeklyReports(false);},true);show('core');r3fReadyRead();const root=$('coreBody');replaceTableContent(root,el('p','CAMPAIGN REPORTING · PHASE 1C.5.1','eyebrow'),el('h1','Campaign Performance Reports'),monthlyTabs('weekly'),el('p','Internal weekly reports · Monday–Sunday · India time. Legacy reports remain separate.','muted'));ap2Screen(root,11);form(root,[['search','Search customer / business / campaign',s.search,{max:200}]],'Search',v=>{weeklyListState={search:v.search,offset:0};return openWeeklyReports(false);});ap2Search(root);const content=el('div','');if(!rows.length)content.append(el('p','No accessible campaigns with recorded LIVE history.','muted'));else table(content,['Customer Name','Business Name','Campaign Name','Platform','Objective','Status','Reports'],rows.map(c=>[daPearlFrost.identity('customer',c.customer),daPearlFrost.identity('business',c.business),daPearlFrost.identity('campaign',c.campaign),c.platform==='META'?'Meta Ads':'Google Ads',c.objective,ui15CampaignBadge(c.status),readButton('Open report',()=>openWeeklyMonth(c,currentMonth()))]));const p=el('div','','actions');if(s.offset)p.append(readButton('Previous',()=>{weeklyListState.offset-=50;return openWeeklyReports(false);}));if(rows.length===50)p.append(readButton('Next',()=>{weeklyListState.offset+=50;return openWeeklyReports(false);}));content.append(p);appendLoadedContent(root,content);}
+async function openWeeklyReports(reset=true){
+ if(reset)weeklyListState={search:'',offset:0};const state=navCopy(weeklyListState),rows=await r3fPrepare(()=>weeklyAPI('list',state));
+ navEnter('weekly-reports',()=>{weeklyListState=navCopy(state);return openWeeklyReports(false);},true);show('core');r3fReadyRead();const root=$('coreBody');r36Start(root,'weekly','Campaign Performance Reports');
+ form(root,[['search','Search customer / business / campaign',state.search,{max:200}]],'Search',v=>{weeklyListState={search:v.search,offset:0};return openWeeklyReports(false);});ap2Search(root);
+ const content=el('div','','r36-records');if(!rows.length)content.append(el('p','No accessible campaigns with recorded LIVE history.','muted'));
+ else for(const c of rows)content.append(r36ListItem(c,readButton('Open report',()=>openWeeklyMonth(c,currentMonth()))));
+ const pager=el('div','','actions');if(state.offset)pager.append(readButton('Previous',()=>{weeklyListState.offset-=50;return openWeeklyReports(false);}));if(rows.length===50)pager.append(readButton('Next',()=>{weeklyListState.offset+=50;return openWeeklyReports(false);}));content.append(pager);appendLoadedContent(root,content);
+}
 const weeklyColumns=[['leads','Total Leads'],['cpl','CPL'],['impressions','Impressions'],['reach','Reach'],['cpm','CPM'],['cpc','CPC'],['ctr','CTR'],['frequency','Frequency'],['clicks','Clicks'],['refeed','Total Data Refeed'],['daily_budget','Daily Budget'],['budget','Weekly Total Budget'],['conversions','Total Conversions'],['spend','Amount Spent']];
 function weeklyDisplay(metrics,k){const v=metrics?.[k];if(v==null)return '—';if(['cpl','cpm','cpc','daily_budget','budget','spend'].includes(k))return money(v);if(k==='ctr')return Number(v).toFixed(2)+'%';if(k==='frequency')return Number(v).toFixed(2);return Number(v).toLocaleString('en-IN');}
 async function openWeeklyMonth(c,month){
  const key='weekly-report:'+c.campaign_id+':'+month,d=await r3fPrepare(()=>weeklyAPI('detail',{campaign_id:c.campaign_id,month}));
  navEnter(key,()=>openWeeklyMonth(c,month));show('core');r3fReadyRead();
- const root=$('coreBody'),meta=el('div','','pf-summary-meta pf-report-meta');
- meta.append(el('span',(c.platform==='META'?'Meta Ads':'Google Ads')+' · '+c.objective),ui15CampaignBadge(c.status));
- replaceTableContent(root,el('p','WEEKLY PERFORMANCE REPORT','eyebrow'),ap2ReportHero(c),meta,button('Back to campaign reports',()=>openWeeklyReports(false)));ap2Screen(root,11);
+ const root=$('coreBody');r36Start(root,'weekly','Weekly Reports',r36CampaignIdentity(c),button('Back to campaign reports',()=>openWeeklyReports(false)));
  form(root,[['month','Reporting month',month,{type:'month',required:true}]],'Open month',v=>openWeeklyMonth(c,v.month),true);
 
- const content=el('div',''),grid=el('div','','stat-grid weekly-report-kpis');
+ const content=el('div','','r36-week-content'),grid=el('div','','r36-card r36-status-list weekly-report-kpis');
  const applicable=d.rows.filter(r=>r.eligible||r.report);
  const submitted=applicable.filter(r=>r.report);
  const overdue=applicable.filter(r=>r.status==='Overdue').length;
- info(grid,'Applicable weeks',applicable.length);
- grid.querySelector('.info')?.classList.add('weekly-applicable-weeks');
+ grid.append(r36Value('Applicable weeks',applicable.length));
  const unknownTiming=submitted.some(r=>!['Submitted on time','Submitted late'].includes(r.status));
  const groups=[
   ['green','Submitted',r=>Boolean(r.report),false],
@@ -5140,7 +5209,7 @@ async function openWeeklyMonth(c,month){
   const count=applicable.filter(matches).length;
   const card=ui15Tone(el('button','','ui15-week-card'),tone);
   card.type='button';card.disabled=count===0;card.setAttribute('aria-pressed','false');
-  card.append(uiIcon(ui15ToneIcons[tone],'ui15-status-icon'),el('strong',incomplete?(count?'≥ '+count:'—'):String(count)),el('span',label));
+  card.append(r36Row(({green:'circle-check',orange:'clock',red:'triangle-alert',blue:'hourglass'})[tone],({green:'green',orange:'gold',red:'red',blue:'blue'})[tone],label,null,el('strong',incomplete?(count?'≥ '+count:'—'):String(count),'r36-number')));
   if(incomplete)card.title='Submission timing is unavailable for some reports';
   cards.push(card);grid.append(card);
   card.addEventListener('click',()=>{
@@ -5150,7 +5219,7 @@ async function openWeeklyMonth(c,month){
   });
  }
  const guidance=el('p','Weeks intersecting the selected month may appear in adjacent months but are saved once under their Monday date. Submit from Sunday onward. A Sunday export can be partial-day; revise if needed.','muted');
- content.prepend(grid,guidance);
+ const rules=el('details','','r36-fold');rules.append(el('summary','Reporting rules'),guidance);content.prepend(el('h2','Reporting Progress'),grid,rules);
  ui15Alert(content,overdue,'weekly reports overdue',sec);
  content.append(el('p','Total Conversions is entered and confirmed by the developer for each week. Use Follow-up Monitoring or confirm the total with the customer. CSV import never fills this field, and it is not calculated from CRM lead statuses or attributed to Meta/Google. Saved totals are visible to authorized RM, Admin and Super Admin users.','muted'));
  appendLoadedContent(root,content);
@@ -5164,8 +5233,8 @@ function weeklySetInputs(inputs,values){
  }
  return imported;
 }
-async function openWeeklyEditor(c,month,d,w){const key='weekly-editor:'+c.campaign_id+':'+w.week_start;const restore=async()=>{const fresh=await r3fPrepare(()=>weeklyAPI('detail',{campaign_id:c.campaign_id,month}));const current=fresh.rows.find(r=>r.week_start===w.week_start);if(!current||(!current.report&&!current.can_submit))return openWeeklyMonth(c,month);return openWeeklyEditor(c,month,fresh,current);};navEnter(key,restore);show('core');const root=$('coreBody'),row=w.report,meta=el('div','','pf-summary-meta pf-report-meta');meta.append(el('span',w.range_start+' — '+w.range_end),ui15Badge(w.status,ui15WeeklyTone(w.status)));replaceTableContent(root,el('p','WEEKLY PERFORMANCE REPORT','eyebrow'),ap2ReportHero(c),meta,button('Back to weekly metrics',()=>openWeeklyMonth(c,month)));ap2Screen(root,11);const can=!!(roleExecPrimary()&&w.can_submit)&&editable()&&!accountView;let source=row?.source?.kind==='meta_csv'?{...row.source,original:Object.fromEntries(weeklyRaw.filter(([k])=>Object.hasOwn(row.source.original||{},k)).map(([k])=>[k,row.source.original[k]]))}:{kind:'manual'};
- const summary=section(root,'Submission details');summary.classList.add('approved-submission-details');summary.append(el('p',row?'First submitted: '+stamp(row.first_submitted_at)+' · Last updated: '+stamp(row.updated_at)+' · Version '+row.version:'Not submitted','muted'),el('p',source.kind==='meta_csv'?'Source: developer-confirmed Meta CSV · ID '+source.external_id:'Source: manual entry','muted'));const customerSourceLabel=({ADBRID_CRM:'Digital Adbird CRM',CUSTOMER_PERSONAL_CRM:"Customer's Personal CRM",GOOGLE_SHEET:'Google Sheet'})[row?.source?.customer_update_source];if(customerSourceLabel)summary.append(el('p','Customer conversion update source this week: '+customerSourceLabel,'muted'));if(!can){if(row){table(summary,['Metric','Value'],weeklyColumns.map(([k,label])=>[label,weeklyDisplay(row.metrics,k)]));summary.append(el('p',row.notes||'No observations','report-text'));}}else{const sourceStatus=el('p',source.kind==='meta_csv'?'Meta CSV source retained':'Manual entry','muted');const sec=section(root,'Weekly metrics entry');approvedFold(summary,'Submission details / version');sec.append(sourceStatus);const inputs={},f=el('form','','form-grid weekly-entry-form');const csvFeedback=el('p','','weekly-csv-feedback');csvFeedback.setAttribute('role','status');csvFeedback.setAttribute('aria-live','polite');csvFeedback.hidden=true;let csvHighlightTimer;const clearCSVFeedback=()=>{clearTimeout(csvHighlightTimer);csvFeedback.hidden=true;csvFeedback.textContent='';for(const field of Object.values(inputs))field.classList.remove('weekly-csv-highlight');};
+async function openWeeklyEditor(c,month,d,w){const key='weekly-editor:'+c.campaign_id+':'+w.week_start;const restore=async()=>{const fresh=await r3fPrepare(()=>weeklyAPI('detail',{campaign_id:c.campaign_id,month}));const current=fresh.rows.find(r=>r.week_start===w.week_start);if(!current||(!current.report&&!current.can_submit))return openWeeklyMonth(c,month);return openWeeklyEditor(c,month,fresh,current);};navEnter(key,restore);show('core');const root=$('coreBody'),row=w.report;r36Start(root,'weekly','Weekly Report',r36CampaignIdentity(c),r36Period('Reporting week',w.range_start+' — '+w.range_end,ui15Badge(w.status,ui15WeeklyTone(w.status))),button('Back to weekly metrics',()=>openWeeklyMonth(c,month)));const can=!!(roleExecPrimary()&&w.can_submit)&&editable()&&!accountView;let source=row?.source?.kind==='meta_csv'?{...row.source,original:Object.fromEntries(weeklyRaw.filter(([k])=>Object.hasOwn(row.source.original||{},k)).map(([k])=>[k,row.source.original[k]]))}:{kind:'manual'};
+ const summary=section(root,'Submission details');summary.classList.add('approved-submission-details');summary.append(el('p',row?'First submitted: '+stamp(row.first_submitted_at)+' · Last updated: '+stamp(row.updated_at)+' · Version '+row.version:'Not submitted','muted'),el('p',source.kind==='meta_csv'?'Source: developer-confirmed Meta CSV · ID '+source.external_id:'Source: manual entry','muted'));const customerSourceLabel=({ADBRID_CRM:'Digital Adbird CRM',CUSTOMER_PERSONAL_CRM:"Customer's Personal CRM",GOOGLE_SHEET:'Google Sheet'})[row?.source?.customer_update_source];if(customerSourceLabel)summary.append(el('p','Customer conversion update source this week: '+customerSourceLabel,'muted'));if(!can){if(row){root.insertBefore(r36Metrics(row.metrics),summary);summary.append(el('p',row.notes||'No observations','report-text'));}approvedFold(summary,'Submission details / observations');}else{const sourceStatus=el('p',source.kind==='meta_csv'?'Meta CSV source retained':'Manual entry','muted');const sec=section(root,'Weekly metrics entry');approvedFold(summary,'Submission details / version');sec.append(sourceStatus);const inputs={},f=el('form','','form-grid weekly-entry-form');const csvFeedback=el('p','','weekly-csv-feedback');csvFeedback.setAttribute('role','status');csvFeedback.setAttribute('aria-live','polite');csvFeedback.hidden=true;let csvHighlightTimer;const clearCSVFeedback=()=>{clearTimeout(csvHighlightTimer);csvFeedback.hidden=true;csvFeedback.textContent='';for(const field of Object.values(inputs))field.classList.remove('weekly-csv-highlight');};
  const dailyBudgetField=control('daily_budget','Daily Budget (INR)',row?.metrics?.daily_budget??'',{type:'number',min:'0',step:'.01',required:true});
  const dailyBudgetInput=dailyBudgetField.querySelector('input');dailyBudgetInput.max='1000000000000';
  for(const [k,label] of weeklyRaw){if(k==='budget')f.append(dailyBudgetField);const field=control(k,label,row?.metrics?.[k]??'',{type:'number',step:['budget','spend'].includes(k)?'.01':'1'});inputs[k]=field.querySelector('input');inputs[k].max='1000000000000';f.append(field);}const previouslyConfirmed=row?.metrics?.conversion_basis==='Developer confirmed weekly total'?row.metrics.conversions:'',conversionField=control('confirmed_conversions','Total Conversions (developer confirmed)',previouslyConfirmed??'',{type:'number',min:'0',step:'1',required:true});const conversionInput=conversionField.querySelector('input');conversionInput.max='1000000000000';const customerSourceField=control('customer_update_source','Customer conversion update source this week',row?.source?.customer_update_source||'',{options:[['','Select update source'],['ADBRID_CRM','Digital Adbird CRM'],['CUSTOMER_PERSONAL_CRM',"Customer's Personal CRM"],['GOOGLE_SHEET','Google Sheet']]});const customerSourceInput=customerSourceField.querySelector('select');f.append(conversionField,el('p','Required for every weekly report. Check Follow-up Monitoring or confirm the total with the customer. This stays separate from CSV metrics. Zero is a valid confirmed total.','muted'),customerSourceField,el('p','If the customer could not update this week, add the context in developer observations.','muted'));const derived=el('div','','stat-grid weekly-derived pf-display-grid');const note=control('notes','Developer observations',row?.notes||'',{multiline:true,max:1500});const rawValues=()=>Object.fromEntries(weeklyRaw.map(([k])=>[k,weeklyNumber(inputs[k].value,k)]));const redraw=()=>{replaceTableContent(derived,el('h3','Performance metrics'));try{const m=weeklyMetrics(rawValues());m.daily_budget=weeklyNumber(dailyBudgetInput.value,'daily_budget');m.conversions=weeklyNumber(conversionInput.value,'Total Conversions');const order=['leads','spend','conversions','cpl','impressions','reach','clicks','ctr','cpc','cpm','frequency','daily_budget','budget','refeed'];table(derived,['Metric','Value'],order.map(k=>[weeklyColumns.find(x=>x[0]===k)[1],weeklyDisplay(m,k)]));}catch(e){derived.append(el('p',e.message,'muted'));}};f.addEventListener('input',redraw);redraw();const controls=el('div','','actions');controls.append(button('Use manual entry',()=>{source={kind:'manual'};clearCSVFeedback();sec.querySelectorAll('.weekly-csv-applied').forEach(b=>{b.classList.remove('weekly-csv-applied');b.textContent='Apply CSV values to report';});sourceStatus.textContent='Manual entry (previous source remains in revision history).';}));sec.append(controls);
@@ -5203,7 +5272,7 @@ async function openMonthlyReports(reset=false){
  const s=navCopy(monthlyListState),key='monthly-reports',data=await r3fPrepare(()=>monthlyAPI('list',s));
  navEnter(key,()=>{monthlyListState=navCopy(s);return openMonthlyReports(false);});show('core');r3fReadyRead();
  const root=$('coreBody'),view=el('div','','da52-view');
- replaceTableContent(root,el('h1','Campaign Performance Reports'),monthlyTabs('monthly'),view);ap2Screen(root,11);
+ r36Start(root,'monthly','Campaign Performance Reports',view);
  const due=el('div','','da52-deadline'),label=el('div','');
  label.append(el('strong','Monthly submission deadline'),el('p',monthlyLabel(s.month)+' reporting period'),el('small','11:59 PM IST'));
  due.append(label,el('b',monthlyDue(s.month)));view.append(due);
@@ -5223,13 +5292,11 @@ async function openMonthlyReports(reset=false){
  }
  view.append(kpis);
  if(data.reminder)view.append(el('p','Monthly report reminder · '+monthlyLabel(s.month)+' report is overdue.','da52-reminder'));
- const grid=el('div','','da52-records');
+ const grid=el('div','','r36-records');
  for(const c of data.rows||[]){
-  const card=el('article','','da52-card ap2-panel'),line=el('div','','da52-row');
-  line.append(el('span',(c.platform==='META'?'Meta Ads':'Google Ads')+' · '+String(c.campaign_status||'').replaceAll('_',' ')),monthlyStatusBadge(c.report_status));
   const presentlyOpen=s.month<currentMonth(),can=data.can_write&&roleExecPrimary()&&!accountView&&editable()&&presentlyOpen&&c.report_status!=='Not applicable';
   const b=readButton(can?(c.version?'Open / revise monthly report':'Submit monthly report'):'View monthly report',()=>openMonthlyEditor(c,s.month));b.className='da52-cta primary';
-  card.append(ap2ReportHero(c),line,b);grid.append(card);
+  grid.append(r36ListItem(c,b,monthlyStatusBadge(c.report_status)));
  }
  if(!data.rows?.length)grid.append(el('p','No matching campaigns.','muted'));
  view.append(grid);
@@ -5281,21 +5348,19 @@ function monthlyImport(view,c,month,d,inputs,onApply){
 async function openMonthlyEditor(c,month){
  const key='monthly-editor:'+c.campaign_id+':'+month,d=await r3fPrepare(()=>monthlyAPI('detail',{campaign_id:c.campaign_id,month}));
  navEnter(key,()=>openMonthlyEditor(c,month));show('core');r3fReadyRead();
- const root=$('coreBody'),view=el('div','','da52-view'),head=el('div','','da52-card');
- head.append(ap2ReportHero(c));
- replaceTableContent(root,button('Back to campaign reports',()=>openMonthlyReports(false)),el('h1',monthlyLabel(month)),view);ap2Screen(root,11);
- view.append(head);
+ const root=$('coreBody'),view=el('div','','da52-view');
+ r36Start(root,'monthly','Monthly Report',r36CampaignIdentity(c),view);
+ view.append(button('Back to campaign reports',()=>openMonthlyReports(false)));
 
- const row=d.report,can=d.can_submit&&editable()&&!accountView,meta=el('div','','da52-row');meta.append(el('span',c.platform==='META'?'Meta Ads':'Google Ads'),monthlyStatusBadge(d.status));
- head.append(meta,el('p',d.range_start+' — '+d.range_end+' · Due '+monthlyDue(month)+' at 11:59 PM IST','muted'));
+ const row=d.report,can=d.can_submit&&editable()&&!accountView;
+ root.insertBefore(r36Period(monthlyLabel(month),d.range_start+' — '+d.range_end,monthlyStatusBadge(d.status)),view);
+ view.append(el('p','Due '+monthlyDue(month)+' at 11:59 PM IST','muted'));
  if(month===currentMonth()&&!row)view.append(el('p','Submission opens after the month ends.','da52-reminder'));
- if(row)view.append(el('p','First submitted: '+stamp(row.first_submitted_at)+' · Last updated: '+stamp(row.updated_at)+' · Version '+row.version,'muted'));
+ const submissionInfo=row?el('p','First submitted: '+stamp(row.first_submitted_at)+' · Last updated: '+stamp(row.updated_at)+' · Version '+row.version,'muted'):null;if(can&&submissionInfo)view.append(submissionInfo);
  if(!can){
   if(!row)view.append(el('p','No report submitted yet.','muted'));
   else{
-   const read=el('div','','da52-surface'),grid=el('div','','da52-formgrid');
-   table(grid,['Metric','Value'],monthlyHistoryFields.map(([k,l])=>[l,weeklyDisplay(row.metrics,k)]));grid.classList.add('approved-monthly-metrics');
-   read.append(el('h2','Monthly report details'),grid,el('p',row.notes||'No observations','report-text'),el('p','Source: '+(row.source?.kind==='meta_csv'?'Meta CSV':'Manual')+' · '+(row.source?.customer_update_source||'Not specified'),'muted'));view.append(read);
+   const read=el('details','','r36-fold');read.append(el('summary','Submission details / observations'),submissionInfo,el('p',row.notes||'No observations','report-text'),el('p','Source: '+(row.source?.kind==='meta_csv'?'Meta CSV':'Manual')+' · '+(row.source?.customer_update_source||'Not specified'),'muted'));view.append(r36Metrics(row.metrics,true),read);
   }
  }else{
   let source=row?.source?.kind==='meta_csv'?{...row.source,original:Object.fromEntries(monthlyCSVKeys.filter(k=>Object.hasOwn(row.source.original||{},k)).map(k=>[k,row.source.original[k]]))}:{kind:'manual'};
