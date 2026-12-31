@@ -1,0 +1,56 @@
+/* Neutral Dark uses the existing CRM shell and components. Category and status
+   colors keep their own tokens. Light and Co Theme keep their existing rules. */
+html:root[data-da77-theme="dark"] {
+  --da-dark-canvas: #030303;
+  --da-dark-panel: #171719;
+  --da-dark-control: #202022;
+  --da-dark-divider: #353537;
+  --da-dark-ink: #f5f5f7;
+  --da-dark-muted: #acacb2;
+  --da74-bg: var(--da-dark-canvas);
+  --da74-panel: var(--da-dark-panel);
+  --da74-soft: var(--da-dark-control);
+  --da74-field: var(--da-dark-control);
+  --da74-edge: var(--da-dark-divider);
+  --da74-text: var(--da-dark-ink);
+  --da74-muted: var(--da-dark-muted);
+  --da74-primary: var(--da-dark-ink);
+  --da74-on-primary: var(--da-dark-panel);
+  --da75-carbon: var(--da-dark-control);
+  --da75-glass: var(--da-dark-panel);
+  --da75-glass-neutral-end: var(--da-dark-panel);
+  --da75-outline: var(--da-dark-divider);
+  --da75-dock: var(--da-dark-control);
+  --da75-dock-ink: var(--da-dark-ink);
+  --da75-dock-active: #343437;
+  --da76-ink: var(--da-dark-ink);
+  --da77-ink: var(--da-dark-ink);
+  --da77-menu-bg: var(--da-dark-panel);
+  --da77-menu-active: #303032;
+}
+
+html:root[data-da77-theme="dark"] body.da1572.da1573.workspace-active:is(.da-shell-active,.da-shell-desktop-workspace,.r539-desktop):is(.da-shell-active,.da-shell-desktop-workspace,.r539-desktop,#daShellSpecificity) {
+  --da-shell-bg: var(--da-dark-canvas);
+  --da-shell-surface: var(--da-dark-control);
+  --da-shell-ink: var(--da-dark-ink);
+  --da-shell-muted: var(--da-dark-muted);
+  --da-shell-line: var(--da-dark-divider);
+  --da-home-rail: var(--da-dark-divider);
+}
+
+html:root[data-da77-theme="dark"] #workspaceContent#workspaceContent #coreBody#coreBody .da-ws-page {
+  --ws-surface: var(--da-dark-panel);
+  --ws-text: var(--da-dark-ink);
+  --ws-muted: var(--da-dark-muted);
+  --ws-line: var(--da-dark-divider);
+  --ws-depth: none;
+}
+
+html:root[data-da77-theme="dark"] #daR27ThemeDialog {
+  --r27-surface: var(--da-dark-panel);
+  --r27-selected: #303032;
+}
+
+html:root[data-da77-theme="dark"] body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity) :is(.da-home-overview,.da-home-attention) {
+  background: var(--da-dark-panel)!important;
+}

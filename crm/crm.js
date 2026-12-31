@@ -797,7 +797,7 @@ function navEnter(key,restore,_legacy=false,forcePage=false){
   tabs[navCurrent.key]={scroll:navCurrent.scroll||0,anchor:navCurrent.anchor||null};
   da89Views.delete(navCurrent);cancelRouteEntry();destroyTablePans();resetScrollFeedback();stopScrollRestore?.();
   Object.assign(navCurrent,{key,restore,scroll:tabs[key]?.scroll||0,anchor:tabs[key]?.anchor||null,da89Ready:false,daR43RestoreTab:true});
-  delete navCurrent.daR34Origin;content.scrollTop=0;syncNav();return;
+  content.scrollTop=0;syncNav();return;
  }
  const daR27From=navRestoring?daR27RestoreFrom:navCurrent;
  const daR27Before=daR27From&&typeof daShellUnified==='function'&&daShellUnified()?daR27Snapshot():null;
