@@ -24,8 +24,8 @@ html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-inner:is(
  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-inner:is(.da-shell-active,#daShellSpecificity) #daR33LargeTitle {display:grid;place-items:center;min-height:150px;padding:18px 12px 28px;text-align:center;font-size:clamp(26px,8.6vw,36px);font-weight:750;line-height:1.16;color:var(--da-shell-ink);-webkit-text-fill-color:var(--da-shell-ink);overflow-wrap:anywhere;box-sizing:border-box;animation:daR33TitleIn 300ms cubic-bezier(.22,1,.36,1) both;}
 }
 @keyframes daR33TitleIn {from{opacity:0;transform:translate3d(0,-16px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
-html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-inner:is(.da-shell-active,#daShellSpecificity) :is(.da-ws-row,.da-ws-profile) {transition:transform 100ms cubic-bezier(.22,1,.36,1);-webkit-tap-highlight-color:rgba(0,0,0,.05);}
-html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-inner:is(.da-shell-active,#daShellSpecificity) :is(.da-ws-row,.da-ws-profile):active {transform:scale(.96);}
+html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-inner:is(.da-shell-active,#daShellSpecificity) :is(.da-ws-row,.da-ws-profile) {transition:transform 100ms cubic-bezier(.22,1,.36,1);-webkit-tap-highlight-color:transparent;}
+html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-inner:is(.da-shell-active,#daShellSpecificity) :is(.da-ws-row,.da-ws-profile):active {transform:none;}
 @media(prefers-reduced-motion:reduce){
  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-inner:is(.da-shell-active,#daShellSpecificity) header#daShellHeader #daShellPill#daShellPill,html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-inner:is(.da-shell-active,#daShellSpecificity) :is(.da-ws-row,.da-ws-profile) {transition:none!important;}
  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-inner:is(.da-shell-active,#daShellSpecificity) :is(.da-ws-row,.da-ws-profile):active {transform:none!important;}

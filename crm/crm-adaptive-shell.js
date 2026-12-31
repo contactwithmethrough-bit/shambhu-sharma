@@ -29,7 +29,7 @@ function daShellSync(){
  body.classList.toggle('da-shell-wide',desktop);
  if(wasActive!==active||wasHome!==home){
    const theme=document.documentElement?.dataset?.da77Theme;
-   const color=home?'#141b40':active?(theme==='dark'||theme==='co'?'#171b23':'#f5f5f3'):theme==='co'?'#0f1d42':theme==='dark'?'#000000':'#fafafa';
+   const color=home?'#141b40':theme==='dark'?'#030303':active?(theme==='co'?'#171b23':'#f5f5f3'):theme==='co'?'#0f1d42':'#fafafa';
    document.querySelectorAll?.('meta[name="theme-color"]').forEach(m=>m.setAttribute('content',color));
  }
  body.classList.toggle('da-shell-home',home);
@@ -121,6 +121,7 @@ function daShellDockMode(pill,home){
 function daShellHomeRail(pill){
  let rail=$('daShellNavRail');
  if(!rail){rail=el('div','','da-shell-nav-rail');rail.id='daShellNavRail';pill.insertBefore(rail,dockAccount);}
+ if(rail.hidden)rail.dataset.selected='0';
  rail.hidden=false;
  const scope=v116Scope()?v116Workspace:null;
  const groups=scope?.groups||[], actions=scope?.actions;
@@ -138,13 +139,18 @@ function daShellHomeRail(pill){
  }
 
  const signature=entries.map(x=>x[0]).join('|');
- if(rail.dataset.signature===signature&&rail.daScope===scope){rail.dataset.selected='0';return;}
+ if(rail.dataset.signature===signature&&rail.daScope===scope)return;
  rail.dataset.signature=signature;rail.daScope=scope;rail.dataset.selected='0';rail.style.setProperty('--da-nav-count',entries.length);pill.style.setProperty('--da-nav-count',entries.length);
  rail.replaceChildren();
  for(const [i,[label,icon,source]] of entries.entries()){
    const b=el('button','','da-shell-nav-item');b.type='button';
    b.append(daShellNavBadge(icon),el('span',label));
-   b.addEventListener('click',()=>{if(!source)return;void daShellMetricInvoke(rail,i,()=>source.click(),()=>document.body.classList.contains('da-shell-home')&&navCurrent?.key==='dashboard'&&v116Scope()&&v116Workspace===scope&&!source.disabled&&!pending&&!document.querySelector('dialog[open]'));});
+   b.addEventListener('click',()=>{
+     if(!source||source.disabled||pending||document.querySelector('dialog[open]'))return;
+     if(!document.body.classList.contains('da-shell-home')||navCurrent?.key!=='dashboard'||!v116Scope()||v116Workspace!==scope)return;
+     rail.dataset.selected=String(i);
+     source.click();
+   });
    rail.append(b);
  }
 }

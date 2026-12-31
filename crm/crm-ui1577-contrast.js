@@ -6,7 +6,7 @@
  const saved=read();if(valid(saved))root.dataset.da77Theme=saved;
  function syncStatusBarMeta(t){
   try{
-   const color=document.body?.classList.contains('da-shell-home')?'#141b40':document.body?.classList.contains('da-shell-active')?(t==='dark'||t==='co'?'#171b23':'#f5f5f3'):t==='co'?'#0f1d42':t==='dark'?'#000000':'#fafafa';
+   const color=document.body?.classList.contains('da-shell-home')?'#141b40':t==='dark'?'#030303':document.body?.classList.contains('da-shell-active')?(t==='co'?'#171b23':'#f5f5f3'):t==='co'?'#0f1d42':'#fafafa';
    document.querySelectorAll('meta[name="theme-color"]').forEach(m=>{m.setAttribute('content',color);m.removeAttribute('media');});
    if(!document.querySelector('meta[name="theme-color"]')){
     const m=document.createElement('meta');m.setAttribute('name','theme-color');m.setAttribute('content',color);document.head?.append(m);
