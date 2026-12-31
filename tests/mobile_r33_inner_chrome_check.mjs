@@ -11,7 +11,7 @@ ctx.sync();scroller.scrollTop=35;ctx.scroll();assert(classes.has('da-r33-dock-lo
 scroller.scrollTop=15;ctx.scroll();assert(!classes.has('da-r33-dock-lowered'));
 scroller.scrollTop=50;ctx.scroll();classes.add('da-shell-search-expanded');ctx.scroll();assert(!classes.has('da-r33-dock-lowered'));
 classes.delete('da-shell-search-expanded');scroller.scrollTop=0;ctx.scroll();ctx.reveal();assert.equal(large.textContent,'Workspace');assert(classes.has('da-r33-large-visible'));
-scroller.scrollTop=145;ctx.scroll();assert(!classes.has('da-r33-large-visible'));
+scroller.scrollTop=150;ctx.scroll();assert(!classes.has('da-r33-large-visible'));
 scroller.scrollTop=250;ctx.scroll();assert(classes.has('da-r43-header-away'));scroller.scrollTop=35;ctx.scroll();assert(!classes.has('da-r43-header-away'));
 ctx.navCurrent={key:'customer-list'};ctx.sync();assert.equal(large,null);assert(!classes.has('da-r33-dock-lowered'));
 assert(css.includes('65vw')&&css.includes('height:54px')&&css.includes('translate3d(-50%,12px,0)'));

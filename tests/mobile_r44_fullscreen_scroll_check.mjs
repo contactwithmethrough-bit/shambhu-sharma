@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const js=fs.readFileSync('crm/crm-r33-inner.js','utf8'),css=fs.readFileSync('crm/crm-r33-inner.css','utf8'),html=fs.readFileSync('crm/index.html','utf8');
+const cls=new Set(['da-shell-inner']),style=new Map(),handlers={},hHandlers={};
+function target(handlers,extra={}){return {addEventListener:(k,f)=>handlers[k]=f,style:{setProperty:(k,v)=>style.set(k,v)},...extra}}
+let large=null;const scroller=target(handlers,{scrollTop:0,scrollHeight:1600,clientHeight:800,prepend(n){large=n;}}),header=target(hHandlers,{querySelector:()=>({offsetHeight:64})}),title={textContent:'Campaign Performance Reports'};
+const body={classList:{contains:k=>cls.has(k),toggle:(k,v)=>v?cls.add(k):cls.delete(k),add:k=>cls.add(k),remove:k=>cls.delete(k)}};
+const ctx=vm.createContext({$:id=>({workspaceContent:scroller,daShellHeader:header,daShellTitle:title,daR33LargeTitle:large})[id],document:{body,querySelector:()=>null,addEventListener(){}},me:{},navCurrent:{key:'weekly-reports'},el:(tag,t)=>({textContent:t,offsetHeight:180,setAttribute(){},remove(){large=null;}})});
+vm.runInContext(js+';globalThis.sync=daR33Sync;globalThis.scroll=daR33Scroll;globalThis.progress=daR44Progress;',ctx);
+assert.equal(ctx.progress(0,0,64),0);assert.equal(ctx.progress(40,0,64),0.5);assert.equal(ctx.progress(64,0,64),1);
+const row={closest:selector=>selector.includes('button')?row:null};
+handlers.touchstart({touches:[{clientX:50,clientY:90}],target:row});
+handlers.touchmove({touches:[{clientX:52,clientY:138}]});
+assert.equal(large.textContent,title.textContent);assert.equal(style.get('--da-r44-compact'),'0');
+let stopped=false;handlers.touchend({changedTouches:[{clientX:52,clientY:150}],cancelable:true,preventDefault(){stopped=true;}});assert(stopped);
+scroller.scrollTop=180;ctx.scroll();assert.equal(style.get('--da-r44-compact'),'1');assert.equal(style.get('--da-r44-away'),'0');
+scroller.scrollTop=220;ctx.scroll();assert.equal(style.get('--da-r44-away'),'0.5');
+scroller.scrollTop=244;ctx.scroll();assert(cls.has('da-r43-header-away'));assert.equal(style.get('--da-r44-away'),'1');
+scroller.scrollTop=180;ctx.scroll();assert(!cls.has('da-r43-header-away'));assert.equal(style.get('--da-r44-away'),'0');
+scroller.scrollTop=0;ctx.scroll();assert(cls.has('da-r33-large-visible'));
+ctx.navCurrent={key:'monthly-reports'};ctx.sync();assert.equal(large,null);assert(!cls.has('da-r33-large-visible'));
+cls.delete('da-shell-inner');ctx.sync();assert.equal(style.get('--da-r44-away'),'0');
+assert(css.includes('grid-template-rows:minmax(0,1fr)!important'));assert(css.includes('position:absolute!important;inset:0!important;grid-area:1 / 1 / 2 / 2!important'));
+assert(css.includes('opacity:calc(1 - var(--da-r44-away))'));assert(css.includes('overflow-y:auto!important;overflow-x:hidden!important'));
+assert(html.includes('crm-r33-inner.js?v=1-r43-r44'));assert(html.includes('crm-r33-inner.css?v=1-r43-r44'));
+console.log('PASS R44: option-row pull gesture, continuous expanded/compact/deep scroll and reverse, route reset, full-height overlay contract.');
