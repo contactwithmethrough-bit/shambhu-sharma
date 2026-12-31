@@ -118,7 +118,7 @@ function destroyTablePans(root){
  if(!pendingTablePans.size){cancelAnimationFrame(tablePanFrame);tablePanFrame=0;}
 }
 function replaceTableContent(root,...nodes){
- if(root.id==='coreBody'){swStopPaymentReads?.();root.cpSelectTab=null;delete root.dataset.ap2;delete root.dataset.r36Report;delete root.dataset.r5Busy;delete root.dataset.walletV9Loading;}
+ if(root.id==='coreBody'){if(typeof r38CloseSource==='function')r38CloseSource();swStopPaymentReads?.();root.cpSelectTab=null;delete root.dataset.ap2;delete root.dataset.r36Report;delete root.dataset.r5Busy;delete root.dataset.walletV9Loading;}
  destroyTablePans(root);
  root.replaceChildren(...nodes);
 }
@@ -599,7 +599,7 @@ function da89Save(){
  const tab=projectLike?root.querySelector('.cp-pane:not([hidden])')?.dataset.cpPane:null;
  // The approved CSS is scoped to the root's data-ap2 marker, not the retained children.
  // Capture its presence as well as its value: unstyled routes must not inherit another screen's marker.
- da89Views.set(f,{frame:f,nodes:[...root.childNodes],ap2:root.dataset.ap2??null,states:da89States(),actor:me,ctx:accountView,mode:auditMode,epoch:navEpoch,generation:da90Generation,day:istDate(),theme:document.documentElement.dataset.da77Theme||'',
+ da89Views.set(f,{frame:f,nodes:[...root.childNodes],ap2:root.dataset.ap2??null,r36Report:root.dataset.r36Report??null,states:da89States(),actor:me,ctx:accountView,mode:auditMode,epoch:navEpoch,generation:da90Generation,day:istDate(),theme:document.documentElement.dataset.da77Theme||'',
   expires:(f.daR11ReadAt||Date.now())+60000,readAt:f.daR11ReadAt||Date.now(),selectTab:projectLike?root.cpSelectTab:null,tab,paymentArea,paymentNodes:paymentArea?[...paymentArea.childNodes]:null,walletResume,nodeCount});
  let totalNodes=[...da89Views.values()].reduce((n,v)=>n+v.nodeCount,0);
  while(da89Views.size>da89MaxViews||totalNodes>da89MaxNodes){const oldest=da89Views.keys().next().value;totalNodes-=da89Views.get(oldest).nodeCount;da89Views.delete(oldest);}
@@ -617,6 +617,9 @@ function da89RestoreCore(frame,entry,enter=false){
   // view's marker synchronously, even when all of its nodes are already mounted.
   if(entry.ap2==null)delete root.dataset.ap2;
   else root.dataset.ap2=entry.ap2;
+  // Report styles and their search context are owned by this cached route.
+  if(entry.r36Report==null)delete root.dataset.r36Report;
+  else root.dataset.r36Report=entry.r36Report;
   root.cpSelectTab=entry.selectTab||null;
   if(entry.tab&&typeof entry.selectTab==='function')entry.selectTab(entry.tab,false);
   if(entry.paymentArea&&entry.paymentNodes)entry.paymentArea.replaceChildren(...entry.paymentNodes);
@@ -842,6 +845,7 @@ async function restoreNavFrame(prev,parents){
  }finally{daR27RestoreFrom=null;navRestoring=false;navRestoreFrame=null;syncNav();}
 }
 async function navBack(){
+ if(typeof r38CloseSource==='function'&&r38CloseSource())return;
  if(!me)return;
  if(window.da77ThemePopup?.close())return;
  const walletDialog=document.querySelector('dialog.wallet-v5-tools-dialog[open]');if(walletDialog){walletDismissTools(walletDialog);return;}
@@ -1845,6 +1849,7 @@ function ap2TableView(parent,wrap,heads){
  }
  const options=metrics?[['cards','Cards'],['compact','Compact list']]:[['cards','Cards'],['compact','Compact list'],['sheet','Sheet']];
  function choose(mode){approvedViews[type]=mode;for(const b of bar.children)b.setAttribute('aria-pressed',String(b.dataset.mode===mode));render(mode);}
+ if(!lead&&$('coreBody').dataset.r36Report){parent.insertBefore(host,wrap);render(reports?'cards':'compact');return true;}
  for(const [mode,label] of options){const b=ap2('button','',label);b.type='button';b.dataset.mode=mode;approvedAddIcon(b,mode==='cards'?'layout-grid':mode==='compact'?'list':'table-2');b.onclick=()=>choose(mode);bar.append(b);}
  if(!reports)parent.insertBefore(bar,wrap);parent.insertBefore(host,wrap);choose(reports?'cards':approvedViews[type]||($('coreBody').dataset.r36Report?'compact':metrics?'cards':matchMedia('(max-width:800px)').matches?(lead?'compact':'cards'):'sheet'));
  return true;
@@ -5141,7 +5146,7 @@ function r36CampaignIdentity(c){
  if(state)head.append(ui15CampaignBadge(state));
  out.append(head,r36Row('user-round','gold','Customer Name',c.customer,null,true),r36Row('building-2','navy','Business Name',c.business,null,true));return out;
 }
-function r36Period(label,sub,status){return r36Row('calendar-days','teal',label,sub,status);}
+function r36Period(label,sub,status){const n=r36Row('calendar-days','teal',label,sub,status);n.classList.add('r38-period');return n;}
 function r36Tabs(active){
  const n=el('div','','r36-tabs');n.setAttribute('role','group');n.setAttribute('aria-label','Report type');
  for(const [id,label,open] of [['weekly','Weekly Reports',()=>openWeeklyReports(false)],['monthly','Monthly Reports',()=>openMonthlyReports(false)]]){
@@ -5221,14 +5226,15 @@ function weeklyDisplay(metrics,k){const v=metrics?.[k];if(v==null)return '—';i
 async function openWeeklyMonth(c,month){
  const key='weekly-report:'+c.campaign_id+':'+month,d=await r3fPrepare(()=>weeklyAPI('detail',{campaign_id:c.campaign_id,month}));
  navEnter(key,()=>openWeeklyMonth(c,month));show('core');r3fReadyRead();
- const root=$('coreBody');r36Start(root,'weekly','Weekly Reports',r36CampaignIdentity(c),button('Back to campaign reports',()=>openWeeklyReports(false)));
- form(root,[['month','Reporting month',month,{type:'month',required:true}]],'Open month',v=>openWeeklyMonth(c,v.month),true);
+ const root=$('coreBody');r36Start(root,'weekly','Weekly Reports',r36CampaignIdentity(c));
+ const monthBar=el('div','','r38-month-selector r36-card'),field=control('month','Reporting month',month,{type:'month',required:true}),monthInput=field.querySelector('input');
+ monthInput.addEventListener('change',()=>{if(!monthInput.reportValidity()||monthInput.value===month)return;const next=monthInput.value;monthInput.value=month;runRead(()=>openWeeklyMonth(c,next),monthInput);});monthBar.append(r36Icon('calendar-days','teal'),field);root.append(monthBar);
 
  const content=el('div','','r36-week-content'),grid=el('div','','r36-card r36-status-list weekly-report-kpis');
  const applicable=d.rows.filter(r=>r.eligible||r.report);
  const submitted=applicable.filter(r=>r.report);
  const overdue=applicable.filter(r=>r.status==='Overdue').length;
- grid.append(r36Value('Applicable weeks',applicable.length));
+ grid.append(r36Row('calendar-days','navy','Applicable weeks',null,el('strong',String(applicable.length),'r36-number')));
  const unknownTiming=submitted.some(r=>!['Submitted on time','Submitted late'].includes(r.status));
  const groups=[
   ['green','Submitted',r=>Boolean(r.report),false],
@@ -5238,12 +5244,9 @@ async function openWeeklyMonth(c,month){
  ];
  const sec=section(content,'Weekly Campaign Metrics');sec.classList.add('weekly-report-grid');
  if(!d.rows.length)sec.append(el('p','No applicable campaign history in this month.','muted'));
- else table(sec,['Weeks','Date Range',...weeklyColumns.map(x=>x[1]),'Status','Action'],d.rows.map((r,i)=>{
-  const row=r.report,actions=el('div','','actions');
-  if(row||(roleExecPrimary()&&r.can_submit))actions.append(readButton((roleExecPrimary()&&r.can_submit)?(row?'Edit':'Submit'):'View',()=>openWeeklyEditor(c,month,d,r)));
-  return ['Week '+(i+1),r.range_start+' — '+r.range_end,...weeklyColumns.map(([k])=>weeklyDisplay(row?.metrics,k)),ui15Badge(r.status,ui15WeeklyTone(r.status)),actions];
- }));
- const rows=[...sec.querySelectorAll('tbody tr')],cards=[];
+ const list=el('div','','r38-week-list'),rows=d.rows.map((r,i)=>r38WeekCard(c,month,d,r,i));
+ if(rows.length){list.append(...rows);sec.append(list);}
+ const cards=[];
  let selected=null;
  for(const [tone,label,matches,incomplete] of groups){
   const count=applicable.filter(matches).length;
@@ -5264,6 +5267,48 @@ async function openWeeklyMonth(c,month){
  content.append(el('p','Total Conversions is entered and confirmed by the developer for each week. Use Follow-up Monitoring or confirm the total with the customer. CSV import never fills this field, and it is not calculated from CRM lead statuses or attributed to Meta/Google. Saved totals are visible to authorized RM, Admin and Super Admin users.','muted'));
  appendLoadedContent(root,content);
 }
+// R38: report-only card and source selector. Native select remains the canonical value.
+function r38WeekCard(c,month,d,r,i){
+ const row=r.report,card=el('article','','r36-week');
+ card.append(r36Row('calendar-days','teal','Week '+(i+1),r.range_start+' — '+r.range_end,ui15Badge(r.status,ui15WeeklyTone(r.status))));
+ if(row&&weeklyColumns.some(([k])=>weeklyDisplay(row.metrics,k)!=='—')){
+  const details=el('details','','r36-fold'),values=el('div','','r36-values');details.append(el('summary','Metrics'));
+  for(const [k,label] of weeklyColumns)values.append(r36Value(label,weeklyDisplay(row.metrics,k)));
+  details.append(values);card.append(details);
+ }
+ if(row||(roleExecPrimary()&&r.can_submit)){
+  const actions=el('div','','r36-week-action'),action=readButton((roleExecPrimary()&&r.can_submit)?(row?'Edit':'Submit'):'View report',()=>openWeeklyEditor(c,month,d,r));
+  action.classList.add('r38-primary');action.append(approvedIcon('chevron-right'));actions.append(action);card.append(actions);
+ }
+ return card;
+}
+function r38CloseSource(){
+ const dialog=document.querySelector('dialog.r38-source-dialog[open]');if(!dialog)return false;dialog.close();return true;
+}
+function r38SourcePicker(field){
+ const select=field.querySelector('select');
+ if(!select||typeof HTMLDialogElement==='undefined'||typeof HTMLDialogElement.prototype.showModal!=='function')return;
+ const trigger=el('button','','r38-source-trigger'),copy=el('span','');trigger.type='button';
+ trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-expanded','false');
+ const sync=()=>{copy.textContent=select.selectedOptions[0]?.textContent||'Select update source';trigger.disabled=select.disabled;};
+ trigger.append(copy,approvedIcon('chevron-down'));sync();select.hidden=true;select.addEventListener('change',sync);field.append(trigger);
+ trigger.addEventListener('click',e=>{
+  e.preventDefault();e.stopPropagation();if(select.disabled||!field.isConnected||r38CloseSource())return;
+  const dialog=el('dialog','','r38-source-dialog'),panel=el('div','','r38-picker-panel'),title=el('h2','Select update source'),choices=el('div','','r38-picker-choices'),actions=el('div','','r38-picker-actions');
+  dialog.setAttribute('aria-label','Select update source');let draft=select.value;
+  for(const option of select.options){
+   const item=el('label','','r38-picker-option'),radio=el('input','');radio.type='radio';radio.name='r38-source-choice';radio.value=option.value;radio.checked=option.value===draft;radio.disabled=option.disabled;
+   radio.addEventListener('change',()=>{if(radio.checked)draft=radio.value;});item.append(el('span',option.textContent),radio);choices.append(item);
+  }
+  const cancel=el('button','Cancel'),apply=el('button','Apply','r38-picker-apply');cancel.type=apply.type='button';
+  cancel.addEventListener('click',()=>dialog.close());
+  apply.addEventListener('click',()=>{if(field.isConnected&&!select.disabled){select.value=draft;select.dispatchEvent(new Event('input',{bubbles:true}));select.dispatchEvent(new Event('change',{bubbles:true}));}dialog.close();});
+  actions.append(cancel,apply);panel.append(title,choices,actions);dialog.append(panel);document.body.append(dialog);
+  dialog.addEventListener('click',ev=>{if(ev.target===dialog)dialog.close();});
+  dialog.addEventListener('close',()=>{dialog.remove();trigger.setAttribute('aria-expanded','false');if(trigger.isConnected)trigger.focus({preventScroll:true});},{once:true});
+  try{dialog.showModal();trigger.setAttribute('aria-expanded','true');}catch{dialog.remove();select.hidden=false;trigger.hidden=true;}
+ });
+}
 function weeklySetInputs(inputs,values){
  const imported=[];
  for(const [key] of weeklyRaw){
@@ -5273,11 +5318,11 @@ function weeklySetInputs(inputs,values){
  }
  return imported;
 }
-async function openWeeklyEditor(c,month,d,w){const key='weekly-editor:'+c.campaign_id+':'+w.week_start;const restore=async()=>{const fresh=await r3fPrepare(()=>weeklyAPI('detail',{campaign_id:c.campaign_id,month}));const current=fresh.rows.find(r=>r.week_start===w.week_start);if(!current||(!current.report&&!current.can_submit))return openWeeklyMonth(c,month);return openWeeklyEditor(c,month,fresh,current);};navEnter(key,restore);show('core');const root=$('coreBody'),row=w.report;r36Start(root,'weekly','Weekly Report',r36CampaignIdentity(c),r36Period('Reporting week',w.range_start+' — '+w.range_end,ui15Badge(w.status,ui15WeeklyTone(w.status))),button('Back to weekly metrics',()=>openWeeklyMonth(c,month)));const can=!!(roleExecPrimary()&&w.can_submit)&&editable()&&!accountView;let source=row?.source?.kind==='meta_csv'?{...row.source,original:Object.fromEntries(weeklyRaw.filter(([k])=>Object.hasOwn(row.source.original||{},k)).map(([k])=>[k,row.source.original[k]]))}:{kind:'manual'};
+async function openWeeklyEditor(c,month,d,w){const key='weekly-editor:'+c.campaign_id+':'+w.week_start;const restore=async()=>{const fresh=await r3fPrepare(()=>weeklyAPI('detail',{campaign_id:c.campaign_id,month}));const current=fresh.rows.find(r=>r.week_start===w.week_start);if(!current||(!current.report&&!current.can_submit))return openWeeklyMonth(c,month);return openWeeklyEditor(c,month,fresh,current);};navEnter(key,restore);show('core');const root=$('coreBody'),row=w.report;r36Start(root,'weekly','Weekly Report',r36CampaignIdentity(c),r36Period('Reporting week',w.range_start+' — '+w.range_end,ui15Badge(w.status,ui15WeeklyTone(w.status))));const can=!!(roleExecPrimary()&&w.can_submit)&&editable()&&!accountView;let source=row?.source?.kind==='meta_csv'?{...row.source,original:Object.fromEntries(weeklyRaw.filter(([k])=>Object.hasOwn(row.source.original||{},k)).map(([k])=>[k,row.source.original[k]]))}:{kind:'manual'};
  const summary=section(root,'Submission details');summary.classList.add('approved-submission-details');summary.append(el('p',row?'First submitted: '+stamp(row.first_submitted_at)+' · Last updated: '+stamp(row.updated_at)+' · Version '+row.version:'Not submitted','muted'),el('p',source.kind==='meta_csv'?'Source: developer-confirmed Meta CSV · ID '+source.external_id:'Source: manual entry','muted'));const customerSourceLabel=({ADBRID_CRM:'Digital Adbird CRM',CUSTOMER_PERSONAL_CRM:"Customer's Personal CRM",GOOGLE_SHEET:'Google Sheet'})[row?.source?.customer_update_source];if(customerSourceLabel)summary.append(el('p','Customer conversion update source this week: '+customerSourceLabel,'muted'));if(!can){if(row){root.insertBefore(r36Metrics(row.metrics),summary);summary.append(el('p',row.notes||'No observations','report-text'));}approvedFold(summary,'Submission details / observations');}else{const sourceStatus=el('p',source.kind==='meta_csv'?'Meta CSV source retained':'Manual entry','muted');const sec=section(root,'Weekly metrics entry');approvedFold(summary,'Submission details / version');sec.append(sourceStatus);const inputs={},f=el('form','','form-grid weekly-entry-form');const csvFeedback=el('p','','weekly-csv-feedback');csvFeedback.setAttribute('role','status');csvFeedback.setAttribute('aria-live','polite');csvFeedback.hidden=true;let csvHighlightTimer;const clearCSVFeedback=()=>{clearTimeout(csvHighlightTimer);csvFeedback.hidden=true;csvFeedback.textContent='';for(const field of Object.values(inputs))field.classList.remove('weekly-csv-highlight');};
  const dailyBudgetField=control('daily_budget','Daily Budget (INR)',row?.metrics?.daily_budget??'',{type:'number',min:'0',step:'.01',required:true});
  const dailyBudgetInput=dailyBudgetField.querySelector('input');dailyBudgetInput.max='1000000000000';
- for(const [k,label] of weeklyRaw){if(k==='budget')f.append(dailyBudgetField);const field=control(k,label,row?.metrics?.[k]??'',{type:'number',step:['budget','spend'].includes(k)?'.01':'1'});inputs[k]=field.querySelector('input');inputs[k].max='1000000000000';f.append(field);}const previouslyConfirmed=row?.metrics?.conversion_basis==='Developer confirmed weekly total'?row.metrics.conversions:'',conversionField=control('confirmed_conversions','Total Conversions (developer confirmed)',previouslyConfirmed??'',{type:'number',min:'0',step:'1',required:true});const conversionInput=conversionField.querySelector('input');conversionInput.max='1000000000000';const customerSourceField=control('customer_update_source','Customer conversion update source this week',row?.source?.customer_update_source||'',{options:[['','Select update source'],['ADBRID_CRM','Digital Adbird CRM'],['CUSTOMER_PERSONAL_CRM',"Customer's Personal CRM"],['GOOGLE_SHEET','Google Sheet']]});const customerSourceInput=customerSourceField.querySelector('select');f.append(conversionField,el('p','Required for every weekly report. Check Follow-up Monitoring or confirm the total with the customer. This stays separate from CSV metrics. Zero is a valid confirmed total.','muted'),customerSourceField,el('p','If the customer could not update this week, add the context in developer observations.','muted'));const derived=el('div','','stat-grid weekly-derived pf-display-grid');const note=control('notes','Developer observations',row?.notes||'',{multiline:true,max:1500});const rawValues=()=>Object.fromEntries(weeklyRaw.map(([k])=>[k,weeklyNumber(inputs[k].value,k)]));const redraw=()=>{replaceTableContent(derived,el('h3','Performance metrics'));try{const m=weeklyMetrics(rawValues());m.daily_budget=weeklyNumber(dailyBudgetInput.value,'daily_budget');m.conversions=weeklyNumber(conversionInput.value,'Total Conversions');const order=['leads','spend','conversions','cpl','impressions','reach','clicks','ctr','cpc','cpm','frequency','daily_budget','budget','refeed'];table(derived,['Metric','Value'],order.map(k=>[weeklyColumns.find(x=>x[0]===k)[1],weeklyDisplay(m,k)]));}catch(e){derived.append(el('p',e.message,'muted'));}};f.addEventListener('input',redraw);redraw();const controls=el('div','','actions');controls.append(button('Use manual entry',()=>{source={kind:'manual'};clearCSVFeedback();sec.querySelectorAll('.weekly-csv-applied').forEach(b=>{b.classList.remove('weekly-csv-applied');b.textContent='Apply CSV values to report';});sourceStatus.textContent='Manual entry (previous source remains in revision history).';}));sec.append(controls);
+ for(const [k,label] of weeklyRaw){if(k==='budget')f.append(dailyBudgetField);const field=control(k,label,row?.metrics?.[k]??'',{type:'number',step:['budget','spend'].includes(k)?'.01':'1'});inputs[k]=field.querySelector('input');inputs[k].max='1000000000000';f.append(field);}const previouslyConfirmed=row?.metrics?.conversion_basis==='Developer confirmed weekly total'?row.metrics.conversions:'',conversionField=control('confirmed_conversions','Total Conversions (developer confirmed)',previouslyConfirmed??'',{type:'number',min:'0',step:'1',required:true});const conversionInput=conversionField.querySelector('input');conversionInput.max='1000000000000';const customerSourceField=control('customer_update_source','Customer conversion update source this week',row?.source?.customer_update_source||'',{options:[['','Select update source'],['ADBRID_CRM','Digital Adbird CRM'],['CUSTOMER_PERSONAL_CRM',"Customer's Personal CRM"],['GOOGLE_SHEET','Google Sheet']]});const customerSourceInput=customerSourceField.querySelector('select');r38SourcePicker(customerSourceField);f.append(conversionField,el('p','Required for every weekly report. Check Follow-up Monitoring or confirm the total with the customer. This stays separate from CSV metrics. Zero is a valid confirmed total.','muted'),customerSourceField,el('p','If the customer could not update this week, add the context in developer observations.','muted'));const derived=el('div','','stat-grid weekly-derived pf-display-grid');const note=control('notes','Developer observations',row?.notes||'',{multiline:true,max:1500});const rawValues=()=>Object.fromEntries(weeklyRaw.map(([k])=>[k,weeklyNumber(inputs[k].value,k)]));const redraw=()=>{replaceTableContent(derived,el('h3','Performance metrics'));try{const m=weeklyMetrics(rawValues());m.daily_budget=weeklyNumber(dailyBudgetInput.value,'daily_budget');m.conversions=weeklyNumber(conversionInput.value,'Total Conversions');const order=['leads','spend','conversions','cpl','impressions','reach','clicks','ctr','cpc','cpm','frequency','daily_budget','budget','refeed'];table(derived,['Metric','Value'],order.map(k=>[weeklyColumns.find(x=>x[0]===k)[1],weeklyDisplay(m,k)]));}catch(e){derived.append(el('p',e.message,'muted'));}};f.addEventListener('input',redraw);redraw();const controls=el('div','','actions');controls.append(button('Use manual entry',()=>{source={kind:'manual'};clearCSVFeedback();sec.querySelectorAll('.weekly-csv-applied').forEach(b=>{b.classList.remove('weekly-csv-applied');b.textContent='Apply CSV values to report';});sourceStatus.textContent='Manual entry (previous source remains in revision history).';}));sec.append(controls);
  if(c.platform==='META'){const imp=section(sec,'Smart Meta Metrics CSV Import');imp.append(el('p','Export one INR campaign-level row for '+w.range_start+' to '+w.range_end+'. Map Amount spent to Actual Amount Spent. If spend is missing, verify it in Meta Ads Manager and enter it manually. Results and cost per result require a confirmed metric match.','muted'));const file=el('input','');file.type='file';file.accept='.csv,.tsv,text/csv,text/tab-separated-values';file.setAttribute('aria-label','Original Meta metrics CSV');const mapArea=el('div','','weekly-map'),preview=el('div','','weekly-import-preview');imp.append(file,mapArea,preview);let fileData=null,headerKey=null,loadGeneration=0;file.addEventListener('change',()=>{const token=++loadGeneration;run(async()=>{mapArea.replaceChildren();replaceTableContent(preview);const picked=file.files?.[0];if(!picked)return;if(picked.size>131072)throw Error('CSV maximum 128 KiB.');const parsed=weeklyReadCSV(await picked.text()),hash=await weeklyHeaderKey(parsed.headers);const saved=await weeklyAPI('mapping',{campaign_id:c.campaign_id,header_key:hash});if(token!==loadGeneration||navCurrent?.key!==key)return;fileData=parsed;headerKey=hash;const defaults=saved.mapping||weeklyAutoMap(parsed.headers),selects={};const mappingGrid=el('div','','form-grid');for(const [k,label] of weeklyMappingFields){const field=control(k,label,defaults[k]||'',{options:[['','Ignore / unavailable'],...parsed.headers.map(h=>[h,h])]});selects[k]=field.querySelector('select');selects[k].addEventListener('change',()=>replaceTableContent(preview));mappingGrid.append(field);}mapArea.append(el('p',saved.mapping?'Saved column mapping restored.':'Suggested mapping — review before import.','muted'),mappingGrid,button('Preview matched CSV rows',()=>{replaceTableContent(preview);const mapping=Object.fromEntries(Object.entries(selects).filter(([,x])=>x.value).map(([k,x])=>[k,x.value]));const matches=weeklyCandidates(fileData,mapping,w,saved.external_id||null);const choice=control('row','Matching campaign row',String(matches[0].idx),{options:matches.map(x=>[String(x.idx),(x.name||'Campaign')+' · ID '+x.id+' · '+x.start+' — '+x.end])});const select=choice.querySelector('select'),box=el('div','','weekly-csv-values');const paint=()=>{box.replaceChildren();try{const chosen=matches.find(x=>String(x.idx)===select.value),values=weeklyCSVValues(fileData,mapping,chosen);table(box,['Metric','Imported value'],Object.entries(weeklyMetrics(values)).map(([k,v])=>[weeklyRaw.find(x=>x[0]===k)?.[1]||k.toUpperCase(),weeklyDisplay({[k]:v},k)]));}catch(e){box.append(el('p',e.message,'muted'));}};select.addEventListener('change',paint);const check=el('input','');check.type='checkbox';const label=el('label','');label.className='weekly-confirm';label.append(check,document.createTextNode(' I confirm the selected external campaign ID, INR account currency, metric meanings and exact dates. Saving the first CSV report binds this ID to the CRM campaign.'));const apply=button('Apply CSV values to report',()=>{if(!check.checked)throw Error('Confirm the campaign ID, date range, INR and mapping first.');const chosen=matches.find(x=>String(x.idx)===select.value);if(!chosen)throw Error('Select a valid row.');const vals=weeklyCSVValues(fileData,mapping,chosen);const imported=weeklySetInputs(inputs,vals);source={kind:'meta_csv',external_id:chosen.id,header_key:headerKey,mapping,start:w.range_start,end:w.range_end,currency:'INR',confirmed:true,original:vals};sourceStatus.textContent='CSV values loaded · ID '+chosen.id+' · review and submit. Corrections are allowed.';redraw();apply.textContent='✓ CSV Applied';apply.classList.add('weekly-csv-applied');csvFeedback.hidden=false;csvFeedback.textContent='✓ CSV values successfully applied. '+(vals.spend==null?'CSV spend is unavailable. Check Actual Amount Spent below. ':'Review the fields below. ')+'Report not saved yet.';for(const field of imported){field.classList.remove('weekly-csv-highlight');void field.offsetWidth;field.classList.add('weekly-csv-highlight');}clearTimeout(csvHighlightTimer);csvHighlightTimer=setTimeout(()=>{for(const field of imported)field.classList.remove('weekly-csv-highlight');},2300);csvFeedback.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});msg('CSV preview applied; report is not saved yet.');});const resetApply=()=>{apply.textContent='Apply CSV values to report';apply.classList.remove('weekly-csv-applied');};select.addEventListener('change',()=>{resetApply();check.checked=false;});check.addEventListener('change',()=>{if(!check.checked)resetApply();});preview.append(choice,box,label,apply);paint();}));});});}
  else sec.append(el('p','Google Ads: manual entry available. CSV mapping will be enabled after the actual Google export format is verified.','muted'));
  const submit=el('button',row?'Save report revision':'Confirm & Submit Weekly Report','primary');submit.type='submit';f.append(note,submit);sec.append(csvFeedback,f,derived,el('p','Total Conversions is a separate developer-confirmed weekly total; it is never imported from CSV or calculated from lead statuses. Blank values in other metrics mean unavailable; zero means recorded zero. Spend is separate from budget. Calculated ratios use raw counts (all clicks).','muted'));approvedWeeklyForm(f,sec,derived);f.addEventListener('submit',e=>{e.preventDefault();run(async()=>{const metrics=rawValues();weeklyMetrics(metrics);if(!Object.values(metrics).some(v=>v!=null))throw Error('Enter at least one numeric metric.');const confirmedConversions=weeklyNumber(conversionInput.value,'Total Conversions');if(confirmedConversions===null)throw Error('Enter the developer-confirmed Total Conversions.');const dailyBudget=weeklyNumber(dailyBudgetInput.value,'daily_budget');if(dailyBudget===null)throw Error('Enter the Daily Budget for this week.');if(!confirm('Submit this weekly report for '+c.campaign+' ('+w.range_start+' to '+w.range_end+')? Verify values and dates.'))return;await weeklyAPI('save',{campaign_id:c.campaign_id,week_start:w.week_start,range_start:w.range_start,range_end:w.range_end,version:row?.version||0,metrics,daily_budget:dailyBudget,confirmed_conversions:confirmedConversions,customer_update_source:customerSourceInput.value,source,notes:note.querySelector('textarea').value});await openWeeklyMonth(c,month);msg('Weekly report saved.');});});}
@@ -5391,13 +5436,13 @@ async function openMonthlyEditor(c,month){
  navEnter(key,()=>openMonthlyEditor(c,month));show('core');r3fReadyRead();
  const root=$('coreBody'),view=el('div','','da52-view');
  r36Start(root,'monthly','Monthly Report',r36CampaignIdentity(c),view);
- view.append(button('Back to campaign reports',()=>openMonthlyReports(false)));
+
 
  const row=d.report,can=d.can_submit&&editable()&&!accountView;
  root.insertBefore(r36Period(monthlyLabel(month),d.range_start+' — '+d.range_end,monthlyStatusBadge(d.status)),view);
- view.append(el('p','Due '+monthlyDue(month)+' at 11:59 PM IST','muted'));
+ const dates=el('div','','r38-submission-meta r36-card');dates.append(r36Value('Due date',monthlyDue(month)+' · 11:59 PM IST'));view.append(dates);
  if(month===currentMonth()&&!row)view.append(el('p','Submission opens after the month ends.','da52-reminder'));
- const submissionInfo=row?el('p','First submitted: '+stamp(row.first_submitted_at)+' · Last updated: '+stamp(row.updated_at)+' · Version '+row.version,'muted'):null;if(can&&submissionInfo)view.append(submissionInfo);
+ const submissionInfo=row?el('div','','r38-submission-meta'):null;if(submissionInfo){submissionInfo.append(r36Value('First submitted',stamp(row.first_submitted_at)),r36Value('Last updated',stamp(row.updated_at)),r36Value('Version',row.version));if(can)dates.append(submissionInfo);}
  if(!can){
   if(!row)view.append(el('p','No report submitted yet.','muted'));
   else{
@@ -5410,14 +5455,14 @@ async function openMonthlyEditor(c,month){
   for(const [k,l] of monthlyFields){const req=['budget','leads','conversions'].includes(k),field=control(k,l+(req?' *':''),row?.metrics?.[k]??'',{type:'number',step:['budget','spend'].includes(k)?'.01':'1',required:req});inputs[k]=field.querySelector('input');inputs[k].max='1000000000000';grid.append(field);}
   const raw=()=>Object.fromEntries(monthlyFields.filter(([k])=>k!=='conversions').map(([k])=>[k,weeklyNumber(inputs[k].value,k)]));
   const derived=el('div','','da52-derived');
-  const redraw=()=>{try{const m=weeklyMetrics(raw());derived.textContent=['cpl','cpm','cpc','ctr','frequency'].map(k=>k.toUpperCase()+': '+weeklyDisplay(m,k)).join(' · ');}catch(e){derived.textContent=e.message;}};
+  const redraw=()=>{try{const m=weeklyMetrics(raw()),metrics=el('div','','r38-derived-grid');for(const k of ['cpl','cpm','cpc','ctr','frequency'])metrics.append(r36Value(k.toUpperCase(),weeklyDisplay(m,k)));derived.replaceChildren(el('h3','Performance metrics'),metrics);}catch(e){derived.textContent=e.message;}};
   f.addEventListener('input',redraw);sec.append(grid,el('p','Total Budget, Leads and Conversions must be manually confirmed. Weekly totals are not aggregated.','muted'),derived,sourceLabel);f.append(sec);redraw();
   if(c.platform==='META'){
    monthlyImport(f,c,month,d,inputs,v=>{source=v;sourceLabel.textContent='Meta CSV loaded · ID '+v.external_id;redraw();});
    f.append(button('Use manual entry',()=>{source={kind:'manual'};sourceLabel.textContent='Manual entry';}));
   }else f.append(el('p','Google Ads: manual entry. CSV support after Google export validation.','muted'));
   const notes=control('notes','Developer observations',row?.notes||'',{multiline:true,max:1500}),customerSource=control('customer_update_source','Customer update source',row?.source?.customer_update_source||'',{options:[['','Select update source'],['ADBRID_CRM','Digital Adbird CRM'],['CUSTOMER_PERSONAL_CRM',"Customer's Personal CRM"],['GOOGLE_SHEET','Google Sheet']]});
-  const extra=el('div','','da52-surface');extra.append(customerSource,notes);f.append(extra);
+  r38SourcePicker(customerSource);const extra=el('div','','da52-surface');extra.append(customerSource,notes);f.append(extra);
   const submit=el('button',row?'Save report revision':'Confirm & Submit Monthly Report','da52-cta primary');submit.type='submit';f.append(submit);view.append(f);
   f.addEventListener('submit',e=>{e.preventDefault();run(async()=>{
    const metrics=raw();weeklyMetrics(metrics);const conversions=weeklyNumber(inputs.conversions.value,'conversions');
@@ -5441,6 +5486,7 @@ async function openMonthlyEditor(c,month){
 
 // Android shell delegates Back to the existing CRM navigation stack.
 window.daAndroidBack=()=>{
+ if(typeof r38CloseSource==='function'&&r38CloseSource())return true;
  const walletDialog=document.querySelector('dialog.wallet-v5-tools-dialog[open]');if(walletDialog){walletDismissTools(walletDialog);return true;}
  if(pending)return true;
  if(document.body.classList.contains('mobile-menu-open')){closeMobileMenu();return true;}
