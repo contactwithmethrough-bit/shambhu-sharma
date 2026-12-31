@@ -62,7 +62,7 @@ html body:is(.da1573,#da1576-specificity) #workspaceContent #dashboard .da1576-p
 html body:is(.da1573,#da1576-specificity) #workspaceContent #dashboard :is(.d-campaign-record,.da1573-campaign-item,.da1575-campaign-record) {
  border:1px solid var(--da75-outline)!important;border-left:1px solid var(--da75-outline)!important;
  border-inline-start:1px solid var(--da75-outline)!important;
- box-shadow:0 5px 18px #00000016,inset 0 1px 0 #ffffff24!important;
+ box-shadow:none!important;
  backdrop-filter:none;-webkit-backdrop-filter:none;
 }
 html body:is(.da1573,#da1576-specificity) #workspaceContent #dashboard :is(.d-campaign-record,.da1573-campaign-item,.da1575-campaign-record)::before {display:none!important}
@@ -118,7 +118,7 @@ html body:is(.da1573,#da1576-specificity) #workspaceContent #dashboard .d-campai
  box-sizing:border-box!important;width:100%!important;padding:12px!important;border:1px solid var(--da75-outline)!important;
  border-inline-start:1px solid var(--da75-outline)!important;border-radius:19px!important;
  background:linear-gradient(145deg,var(--da75-glass),light-dark(#fff9,#171b23ba))!important;
- box-shadow:0 5px 18px #00000016,inset 0 1px 0 #ffffff24!important;
+ box-shadow:none!important;
  backdrop-filter:none;-webkit-backdrop-filter:none;color:var(--da76-ink)!important;
 }
 html body:is(.da1573,#da1576-specificity) #workspaceContent #dashboard .d-campaign-preview .pf-campaign-row::before {

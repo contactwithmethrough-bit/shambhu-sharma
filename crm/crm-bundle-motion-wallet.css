@@ -157,7 +157,7 @@ display: inline-flex !important;
 align-items: center !important;
 justify-content: center !important;
 cursor: pointer;
-box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08) !important;
+box-shadow: none !important;
 }
 html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daWorkspaceGlassHead .da-gm-title { color: #f8fafc; }
 html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daWorkspaceGlassHead .da-gm-sub { color: rgba(226, 232, 240, 0.68); }
@@ -173,7 +173,7 @@ padding: 14px 16px !important;
 border-radius: 26px;
 background: rgba(255, 255, 255, 0.82);
 border: 1px solid rgba(15, 23, 42, 0.08);
-box-shadow: 0 6px 18px -12px rgba(15, 23, 42, 0.12);
+box-shadow: none !important;
 align-items: center !important;
 }
 html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daGlassMenuHead {
@@ -193,7 +193,7 @@ align-items: center;
 justify-content: center;
 flex-shrink: 0;
 margin-right: 4px;
-box-shadow: 0 6px 16px -6px rgba(79, 70, 229, 0.55);
+box-shadow: none !important;
 }
 html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-open #menu > button:not([hidden]),
 html:root body:where(.r539-desktop).da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button:not([hidden]):not(#daGlassMenuClose) {
@@ -269,7 +269,7 @@ color: #111827;
 font-size: 13.5px;
 font-weight: 500;
 outline: none;
-box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+box-shadow: none !important;
 }
 #daWorkspaceSearch:focus {
 border-color: #6366f1;
@@ -436,7 +436,7 @@ background-image: none !important;
 color: #334155 !important;
 -webkit-text-fill-color: #334155 !important;
 border: 1px solid #e2e8f0 !important;
-box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05) !important;
+box-shadow: none !important;
 }
 html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-r3-filters.ap2-filters > button[data-filter] {
 background: rgba(255, 255, 255, 0.08) !important;
@@ -482,7 +482,7 @@ background-image: none !important;
 border: 1px solid #e2e8f0 !important;
 border-left: 4px solid #64748b !important;
 border-radius: 16px !important;
-box-shadow: 0 4px 14px -10px rgba(15, 23, 42, 0.12) !important;
+box-shadow: none !important;
 }
 html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-list.ap2-cards > :is(article, button, .sw-list-row) {
 background: #131a29 !important;
@@ -537,7 +537,7 @@ flex-direction: row !important;
 align-items: center !important;
 justify-content: center !important;
 gap: 6px !important;
-box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05) !important;
+box-shadow: none !important;
 }
 html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .ap2-navigation .ap2-nav-item,
 html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .r4c3-tabs > .r4c3-tab {
@@ -600,7 +600,7 @@ display: inline-flex !important;
 align-items: center !important;
 justify-content: center !important;
 flex-shrink: 0 !important;
-box-shadow: 0 3px 8px -2px rgba(15, 23, 42, 0.22);
+box-shadow: none !important;
 }
 html:root body:where(.r539-desktop) [data-da-tone="green"]  > svg:first-of-type,
 html:root body:where(.r539-desktop) [data-da-tone="green"]  > span:first-child:not(.r-label) { background: linear-gradient(145deg, #34d399, #16a34a) !important; }
@@ -702,7 +702,7 @@ display: inline-flex !important;
 align-items: center !important;
 justify-content: center !important;
 cursor: pointer;
-box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08) !important;
+box-shadow: none !important;
 }
 html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daGlassMenuHead .da-gm-title {
 color: #f8fafc;
@@ -729,14 +729,14 @@ font-weight: 700 !important;
 justify-content: flex-start !important;
 align-items: center !important;
 gap: 12px !important;
-box-shadow: 0 6px 18px -12px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+box-shadow: none !important;
 flex-shrink: 0;
 }
 html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body:where(.r539-desktop).da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button:not([hidden]):not(#daGlassMenuClose) {
 background: rgba(255, 255, 255, 0.09) !important;
 border-color: rgba(255, 255, 255, 0.15) !important;
 color: #f8fafc !important;
-box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+box-shadow: none !important;
 }
 html:root body:where(.r539-desktop).da1573 header.da1571-royal #dockAccountActions:not([hidden]) > #logout:not([hidden]) {
 margin-top: 8px !important;
@@ -898,7 +898,7 @@ border-radius: 22px;
 background: rgba(255, 255, 255, 0.99);
 color: #0f172a;
 border: 1px solid rgba(16, 185, 129, 0.28);
-box-shadow: 0 20px 48px -14px rgba(15, 23, 42, 0.3);
+box-shadow: none !important;
 transform: scale3d(0.92, 0.92, 1);
 transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -1048,7 +1048,7 @@ background: linear-gradient(135deg, #2563eb 0%, #4f46e5 55%, #c026d3 100%);
 display: flex;
 align-items: center;
 justify-content: center;
-box-shadow: 0 18px 38px -12px rgba(79, 70, 229, 0.45), inset 0 1px 0 rgba(255,255,255,0.34);
+box-shadow: none;
 animation: daSplashLogoIn 640ms cubic-bezier(0.22, 1.24, 0.46, 1) both;
 }
 #daLaunchSplash .da-splash-tile svg {
@@ -1160,8 +1160,8 @@ width: 236px;
 padding: 26px 20px 20px;
 border-radius: 30px;
 background: #0c0f14;
-border: 1px solid rgba(255, 255, 255, 0.10);
-box-shadow: 0 28px 64px -10px rgba(0, 0, 0, 0.72);
+border: 1px solid rgba(255, 255, 255, 0.16);
+box-shadow: none;
 display: flex;
 flex-direction: column;
 align-items: center;
@@ -1386,7 +1386,7 @@ border-radius: 12px !important;
 border: 1px solid rgba(15, 23, 42, 0.16) !important;
 background: #f8fafc !important;
 color: #0f172a !important;
-box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06) !important;
+box-shadow: none !important;
 font-size: 13px !important;
 font-weight: 700 !important;
 cursor: pointer;
@@ -1477,7 +1477,7 @@ border-radius: 22px;
 border: 1px solid rgba(15, 23, 42, 0.12);
 background: #ffffff;
 color: #0f172a;
-box-shadow: 0 28px 60px -16px rgba(15, 23, 42, 0.35);
+box-shadow: none;
 }
 html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daBiometricDialog {
 background: #111827;
@@ -1686,8 +1686,8 @@ font-size: 14px !important;
 font-weight: 800 !important;
 letter-spacing: 0.02em !important;
 text-align: left !important;
-box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
-transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), margin 200ms ease, box-shadow 200ms ease !important;
+box-shadow: none !important;
+transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), margin 200ms ease !important;
 z-index: 1;
 }
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-r3-filters.ap2-filters > button[data-filter] + button[data-filter] {
@@ -1698,7 +1698,7 @@ z-index: 12 !important;
 margin-top: 2px !important;
 margin-bottom: 16px !important;
 transform: scale3d(1.015, 1.015, 1) !important;
-box-shadow: 0 14px 28px -10px rgba(15, 23, 42, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.34) !important;
+box-shadow: none !important;
 outline: 2px solid rgba(255, 255, 255, 0.72) !important;
 }
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-r3-filters.ap2-filters > button[data-filter] > svg {
@@ -1723,14 +1723,16 @@ html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-r3-filters.ap2-filters > button[data-filter="noservices"]  { background: linear-gradient(135deg, #475569, #1e293b) !important; }
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-list.ap2-cards {
 background: #ffffff !important;
+border: 1px solid #e2e8f0 !important;
 border-radius: 26px 26px 0 0 !important;
 padding: 12px 14px 20px !important;
-box-shadow: 0 -8px 26px -14px rgba(15, 23, 42, 0.16) !important;
+box-shadow: none !important;
 gap: 10px !important;
 }
 html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-list.ap2-cards {
 background: #101624 !important;
-box-shadow: 0 -8px 28px -12px rgba(0, 0, 0, 0.6) !important;
+border-color: rgba(255, 255, 255, 0.12) !important;
+box-shadow: none !important;
 }
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-list.ap2-cards > :is(article, button, .sw-list-row) {
 background: #ffffff !important;
@@ -1738,7 +1740,7 @@ background-image: none !important;
 border: 1px solid #e2e8f0 !important;
 border-left: 4px solid #64748b !important;
 border-radius: 16px !important;
-box-shadow: 0 3px 12px -10px rgba(15, 23, 42, 0.12) !important;
+box-shadow: none !important;
 }
 html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-list.ap2-cards > :is(article, button, .sw-list-row) {
 background: #172033 !important;
@@ -1753,7 +1755,7 @@ html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-list.ap2-cards > .ap2-noservices  { border-left-color: #64748b !important; }
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .ap2-hero {
 border-radius: 22px !important;
-box-shadow: 0 14px 28px -14px rgba(15, 23, 42, 0.45) !important;
+box-shadow: none !important;
 }
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .ap2-hero[data-da-hero-tone="overdue"] {
 background: linear-gradient(135deg, #be123c, #881337) !important;
@@ -1813,7 +1815,7 @@ flex-direction: row !important;
 align-items: center !important;
 justify-content: center !important;
 gap: 6px !important;
-box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05) !important;
+box-shadow: none !important;
 }
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .ap2-navigation .ap2-nav-item > svg {
 display: none !important;
@@ -1849,7 +1851,7 @@ border: 1px solid #e2e8f0 !important;
 border-left: 4px solid #059669 !important;
 border-radius: 18px !important;
 padding: 14px !important;
-box-shadow: 0 4px 14px -10px rgba(15, 23, 42, 0.14) !important;
+box-shadow: none !important;
 }
 html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .r547-project-summary {
 background: #131a29 !important;
@@ -1933,12 +1935,12 @@ display:flex!important; flex-direction:column!important; align-items:stretch!imp
 box-sizing:border-box!important; position:relative!important; width:100%!important; max-width:none!important; min-width:0!important;
 min-height:64px!important; height:76px!important; max-height:none!important; padding:14px 16px!important; margin:0!important;
 border:0!important; outline:0!important; border-radius:22px!important; color:#fff!important; -webkit-text-fill-color:#fff!important;
-transform:none!important; box-shadow:0 -3px 15px rgba(15,23,42,.12)!important; overflow:hidden!important; z-index:1;
-transition:height 300ms cubic-bezier(.22,1,.36,1), margin 300ms cubic-bezier(.22,1,.36,1), box-shadow 300ms ease!important;
+transform:none!important; box-shadow:none!important; overflow:hidden!important; z-index:1;
+transition:height 300ms cubic-bezier(.22,1,.36,1), margin 300ms cubic-bezier(.22,1,.36,1)!important;
 }
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .wallet-deck.sw-r3-filters.ap2-filters > button.wallet-pass + button.wallet-pass {margin-top:-16px!important;}
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .wallet-deck.sw-r3-filters.ap2-filters > button.wallet-pass[aria-pressed="true"] {
-height:112px!important; margin-bottom:18px!important; z-index:2; transform:none!important; box-shadow:0 9px 20px rgba(15,23,42,.18)!important;
+height:112px!important; margin-bottom:18px!important; z-index:2; transform:none!important; box-shadow:none!important;
 }
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .wallet-deck > button.wallet-pass:focus-visible {outline:3px solid #8ab9ff!important;outline-offset:2px!important;}
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .wallet-deck > button.wallet-pass[data-filter="overdue"],
@@ -1956,7 +1958,7 @@ html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data
 #coreBody .wallet-pass[aria-pressed=true] .wallet-amount {opacity:1;visibility:visible;transform:none;}
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .wallet-deck > button.wallet-extra-filter[data-filter] {display:inline-flex!important;width:auto!important;min-height:38px!important;height:auto!important;margin:4px 0 0!important;border-radius:12px!important;transform:none!important;box-shadow:none!important;padding:8px 12px!important;font-size:12px!important;}
 #coreBody .wallet-deck .wallet-extra-wrap {display:flex;gap:6px;flex-wrap:wrap;padding-top:8px}
-html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .wallet-list.sw-list.ap2-cards {display:block!important;background:var(--wallet-surface)!important;border-radius:22px!important;min-height:140px!important;padding:4px 14px 14px!important;box-shadow:0 5px 22px rgba(15,23,42,.07)!important;}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .wallet-list.sw-list.ap2-cards {display:block!important;background:var(--wallet-surface)!important;border:1px solid var(--wallet-border)!important;border-radius:22px!important;min-height:140px!important;padding:4px 14px 14px!important;box-shadow:none!important;}
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .wallet-list.sw-list.ap2-cards > article.sw-list-row {display:block!important;margin:0!important;padding:14px 0!important;background:transparent!important;border:0!important;border-bottom:1px solid var(--wallet-border)!important;border-radius:0!important;box-shadow:none!important;}
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .wallet-list.sw-list.ap2-cards > article[hidden] {display:none!important;}
 #coreBody .wallet-list .sw-list-payment,#coreBody .wallet-list .ap2-identity>.ap2-avatar {display:none!important;}
@@ -2003,5 +2005,5 @@ html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .wal
 #coreBody .wallet-tools {position:relative;z-index:20;}
 #coreBody .wallet-tools summary {cursor:pointer;border-radius:999px;padding:10px 13px;border:1px solid var(--wallet-border);background:var(--wallet-surface);color:var(--wallet-ink);font-weight:750;list-style:none;white-space:nowrap;}
 #coreBody .wallet-tools summary::after {content:' ⌄';}
-#coreBody .wallet-tools-items {position:absolute;right:0;top:calc(100% + 5px);min-width:164px;display:grid;gap:6px;padding:8px;border:1px solid var(--wallet-border);border-radius:15px;background:var(--wallet-surface);box-shadow:0 10px 24px #10182830;}
+#coreBody .wallet-tools-items {position:absolute;right:0;top:calc(100% + 5px);min-width:164px;display:grid;gap:6px;padding:8px;border:1px solid var(--wallet-border);border-radius:15px;background:var(--wallet-surface);box-shadow:none;}
 #coreBody .r535-payment-head .r535-new {border-radius:999px!important;background:var(--wallet-action)!important;color:white!important;-webkit-text-fill-color:white!important;font-weight:800!important;width:auto!important;min-height:40px!important;white-space:nowrap!important;padding:8px 13px!important;}

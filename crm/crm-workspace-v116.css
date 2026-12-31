@@ -36,11 +36,12 @@ html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody,#dashbo
   font:inherit!important;font-size:14px!important;font-weight:750!important;line-height:1.25!important;text-align:left!important;
   white-space:normal!important;overflow:visible!important;opacity:1!important;
   transform:none!important;filter:none!important;box-shadow:none!important;
-  transition:box-shadow 180ms ease!important;
+  transition:none!important;
 }
 html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody,#dashboardBody#dashboardBody) .v116-deck > .v116-card:is(:hover,:active,:focus-visible) {
   opacity:1!important;filter:none!important;transform:none!important;
-  box-shadow:0 0 0 1px rgba(255,255,255,.3) inset!important;
+  outline:1px solid rgba(255,255,255,.32)!important;outline-offset:-1px!important;
+  box-shadow:none!important;
 }
 html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody,#dashboardBody#dashboardBody) .v116-deck > .v116-card:focus-visible {
   outline:2px solid #aaccff!important;outline-offset:-4px!important;

@@ -10,7 +10,7 @@ html:root {
  --da-ink-muted: var(--da74-muted, #525660);
  --da-edge: var(--da74-edge, #e3e6ed);
  --da-focus: var(--da74-focus, #245fca);
- --da-elev-card: var(--da74-shadow, 0 3px 10px #17243b12);
+ --da-elev-card: none;
 }
 html:root[data-da77-theme="light"] {
  --da-surface: #ffffff;
@@ -138,6 +138,6 @@ html:root body.da1573 :is(.search-results, #sessionStartup, #login) {
   .cp-card, .r7-premium-card, .r5-receipt-card, .wallet-v3-list > *,
   .v2-card, .record, .info, .receipt
  ) {
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06) !important;
+  box-shadow: none !important;
  }
 }

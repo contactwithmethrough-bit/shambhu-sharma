@@ -179,7 +179,7 @@ html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-o
   align-items: center !important;
   justify-content: center !important;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08) !important;
+  box-shadow: none !important;
 }
 html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daWorkspaceGlassHead .da-gm-title { color: #f8fafc; }
 html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daWorkspaceGlassHead .da-gm-sub { color: rgba(226, 232, 240, 0.68); }
@@ -197,7 +197,7 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daWorkspaceGlass
   border-radius: 26px;
   background: rgba(255, 255, 255, 0.82);
   border: 1px solid rgba(15, 23, 42, 0.08);
-  box-shadow: 0 6px 18px -12px rgba(15, 23, 42, 0.12);
+  box-shadow: none !important;
   align-items: center !important;
 }
 html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daGlassMenuHead {
@@ -217,7 +217,7 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daGlassMenuHead 
   justify-content: center;
   flex-shrink: 0;
   margin-right: 4px;
-  box-shadow: 0 6px 16px -6px rgba(79, 70, 229, 0.55);
+  box-shadow: none !important;
 }
 
 /* ---------- One UI Grouped Cards (Solo / First / Mid / Last) ---------- */
@@ -299,7 +299,7 @@ html:root body:where(.r539-desktop).da1572.da1573.workspace-active.mobile-menu-o
   font-size: 13.5px;
   font-weight: 500;
   outline: none;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: none !important;
 }
 #daWorkspaceSearch:focus {
   border-color: #6366f1;
@@ -472,7 +472,7 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daWorkspaceSearc
     color: #334155 !important;
     -webkit-text-fill-color: #334155 !important;
     border: 1px solid #e2e8f0 !important;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05) !important;
+    box-shadow: none !important;
   }
   html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-r3-filters.ap2-filters > button[data-filter] {
     background: rgba(255, 255, 255, 0.08) !important;
@@ -521,7 +521,7 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daWorkspaceSearc
     border: 1px solid #e2e8f0 !important;
     border-left: 4px solid #64748b !important;
     border-radius: 16px !important;
-    box-shadow: 0 4px 14px -10px rgba(15, 23, 42, 0.12) !important;
+    box-shadow: none !important;
   }
   html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .sw-list.ap2-cards > :is(article, button, .sw-list-row) {
     background: #131a29 !important;
@@ -578,7 +578,7 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daWorkspaceSearc
     align-items: center !important;
     justify-content: center !important;
     gap: 6px !important;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05) !important;
+    box-shadow: none !important;
   }
   html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-ap2="1"] .ap2-navigation .ap2-nav-item,
   html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .r4c3-tabs > .r4c3-tab {
@@ -647,7 +647,7 @@ html:root body:where(.r539-desktop).da1573 header.da1571-royal #dockAccountActio
   align-items: center !important;
   justify-content: center !important;
   flex-shrink: 0 !important;
-  box-shadow: 0 3px 8px -2px rgba(15, 23, 42, 0.22);
+  box-shadow: none !important;
 }
 html:root body:where(.r539-desktop) [data-da-tone="green"]  > svg:first-of-type,
 html:root body:where(.r539-desktop) [data-da-tone="green"]  > span:first-child:not(.r-label) { background: linear-gradient(145deg, #34d399, #16a34a) !important; }
@@ -753,7 +753,7 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body:where(.r539-
   align-items: center !important;
   justify-content: center !important;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08) !important;
+  box-shadow: none !important;
 }
 html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daGlassMenuHead .da-gm-title {
   color: #f8fafc;
@@ -782,14 +782,14 @@ html:root body:where(.r539-desktop).da1573 header.da1571-royal #dockAccountActio
   justify-content: flex-start !important;
   align-items: center !important;
   gap: 12px !important;
-  box-shadow: 0 6px 18px -12px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+  box-shadow: none !important;
   flex-shrink: 0;
 }
 html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) body:where(.r539-desktop).da1573 header.da1571-royal #dockAccountActions:not([hidden]) > button:not([hidden]):not(#daGlassMenuClose) {
   background: rgba(255, 255, 255, 0.09) !important;
   border-color: rgba(255, 255, 255, 0.15) !important;
   color: #f8fafc !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  box-shadow: none !important;
 }
 html:root body:where(.r539-desktop).da1573 header.da1571-royal #dockAccountActions:not([hidden]) > #logout:not([hidden]) {
   margin-top: 8px !important;
@@ -959,7 +959,7 @@ html:root body.da1573 #workspaceContent .da1573-deadline .da-fx-live-dot {
   background: rgba(255, 255, 255, 0.99);
   color: #0f172a;
   border: 1px solid rgba(16, 185, 129, 0.28);
-  box-shadow: 0 20px 48px -14px rgba(15, 23, 42, 0.3);
+  box-shadow: none !important;
   transform: scale3d(0.92, 0.92, 1);
   transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }

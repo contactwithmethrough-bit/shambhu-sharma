@@ -10,7 +10,7 @@
   box-sizing:border-box;min-width:0;max-width:100%;border-radius:12px;
   background:linear-gradient(150deg,rgba(var(--pf-rgb),.24),rgba(var(--pf-rgb),.08)),#101a3d45!important;
   border:1px solid var(--pf-edge)!important;color:#fff!important;
-  box-shadow:inset 0 1px 0 #ffffff52!important;
+  box-shadow:none!important;
   -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
 }
 /* Stable icon rail + equal right spacer: icon never moves horizontally with name length.
@@ -125,7 +125,7 @@
 .mlg-enabled .pf-kpi:not(.ui15-tone):not(:is(.pf-customer,.pf-campaign,.pf-primary,.pf-major)) {
   background:linear-gradient(145deg,#5064a880,#29305f85);
   border-color:#a2b6ef73;
-  box-shadow:inset 0 1px #ffffff25;
+  box-shadow:none;
 }
 .mlg-enabled .pf-kpi.ui15-card :is(.v2-label,.v2-value,.v2-sub) {max-width:100%;text-align:center;overflow-wrap:anywhere}
 .mlg-enabled .pf-kpi.ui15-card .v2-value {font-size:clamp(21px,3vw,32px);line-height:1.12}
@@ -152,10 +152,10 @@
   .mlg-enabled .ref-preview-content tbody {gap:12px}
   .mlg-enabled #workspaceContent .ref-preview-content tbody > tr.pf-campaign-row {
     background:linear-gradient(145deg,#344881a8,#252b5ccd);border-radius:15px;
-    gap:12px;box-shadow:inset 0 1px #ffffff26;
+    gap:12px;box-shadow:none;
   }
   .mlg-enabled #workspaceContent .ref-preview-content tbody > tr.pf-campaign-row[data-ui15-tone] {
-    box-shadow:inset 3px 0 var(--ui15-edge),inset 0 1px #ffffff26;
+    border-inline-start:3px solid var(--ui15-edge);box-shadow:none;
   }
   .mlg-enabled .ref-preview-content .pf-campaign-row :is(.pf-identity,.ui15-badge) {max-width:100%}
 }

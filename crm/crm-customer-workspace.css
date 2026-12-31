@@ -34,7 +34,7 @@ html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-d
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .ap2-nav-item[data-sw-tab=customer][aria-current=page]{background:var(--cp527-gold)!important;color:var(--cp527-gold-ink)!important;border-color:var(--cp527-gold-edge)!important;-webkit-text-fill-color:currentColor!important;}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger{display:grid!important;gap:10px!important;background:transparent!important;padding:0!important;min-width:0!important;box-shadow:none!important;border:0!important;width:100%!important;}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger .r4u-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important;min-width:0!important;}
-html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger :is(.cw29-ledger-card,.cw29-receipts){display:grid!important;gap:10px!important;padding:12px!important;border:1px solid var(--cw-edge)!important;border-radius:14px!important;background:var(--cw-bg)!important;color:var(--cw-ink)!important;min-width:0!important;margin:0!important;box-shadow:0 3px 9px #14263b12!important;}
+html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger :is(.cw29-ledger-card,.cw29-receipts){display:grid!important;gap:10px!important;padding:12px!important;border:1px solid var(--cw-edge)!important;border-radius:14px!important;background:var(--cw-bg)!important;color:var(--cw-ink)!important;min-width:0!important;margin:0!important;box-shadow:none!important;}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger [data-r5-tone=gold]{--cw-bg:var(--cp527-gold)!important;--cw-ink:var(--cp527-gold-ink)!important;--cw-edge:var(--cp527-gold-edge)!important;}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger [data-r5-tone=blue]{--cw-bg:var(--cp527-blue)!important;--cw-ink:var(--cp527-blue-ink)!important;--cw-edge:var(--cp527-blue-edge)!important;}
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .cw29-ledger#overviewLedger [data-r5-tone=purple]{--cw-bg:var(--cp527-violet)!important;--cw-ink:var(--cp527-violet-ink)!important;--cw-edge:var(--cp527-violet-edge)!important;}
@@ -88,7 +88,7 @@ html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .r525-c
   border: 1px solid var(--r525-edge, var(--da74-edge)) !important;
   background: linear-gradient(145deg, var(--r525-a, var(--da74-panel)), var(--r525-b, var(--da74-soft))) !important;
   color: var(--r525-ink, var(--da74-text)) !important;
-  box-shadow: var(--da74-shadow), inset 0 1px 0 #ffffff30 !important;
+  box-shadow: none !important;
 }
 html:root body.da1573 #workspaceContent #coreBody#coreBody[data-ap2="1"] .r525-cust-card[data-r525-tone="gold"] {
   --r525-a: var(--da74-gold-a);

@@ -1,11 +1,11 @@
 /* Master option selectors only. No hero, payment status, overview or metric styles. */
 html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"]) {
  --cu-surface:#fdfdfe;--cu-ink:#172033;--cu-edge:#e1e5eb;--cu-divider:#e3e6eb;
- --cu-depth:rgba(15,23,42,.11);--cu-selected:#3475df;
+ --cu-depth:transparent;--cu-selected:#3475df;
 }
 html:root:is([data-da77-theme="dark"],[data-da77-theme="co"]) body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"]) {
  --cu-surface:var(--w3-surface,#172033);--cu-ink:var(--w3-ink,#f8fafc);--cu-edge:#344052;--cu-divider:#344052;
- --cu-depth:rgba(0,0,0,.26);--cu-selected:#82b2ff;
+ --cu-depth:transparent;--cu-selected:#82b2ff;
 }
 html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"])>.wallet-ws-pass {
  --cu-icon:#273d76;
@@ -17,17 +17,17 @@ html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBod
 }
 html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"])>.wallet-ws-pass[data-wallet-group="start"] {
  border-radius:19px 19px 0 0!important;border-bottom-color:transparent!important;
- box-shadow:0 -2px 6px -2px var(--cu-depth)!important;
+ box-shadow:none!important;
 }
 html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"])>.wallet-ws-pass[data-wallet-group="middle"] {
  border-radius:0!important;border-block-color:transparent!important;
 }
 html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"])>.wallet-ws-pass[data-wallet-group="end"] {
  border-radius:0 0 19px 19px!important;border-top-color:transparent!important;
- box-shadow:0 5px 10px -5px var(--cu-depth)!important;
+ box-shadow:none!important;
 }
 html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"])>.wallet-ws-pass[data-wallet-group="single"] {
- border-radius:19px!important;box-shadow:0 3px 8px -3px var(--cu-depth)!important;
+ border-radius:19px!important;box-shadow:none!important;
 }
 html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"])>.wallet-ws-pass[data-wallet-gap="true"] {margin-top:6px!important;}
 html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"])>.wallet-ws-pass:is([data-wallet-group="middle"],[data-wallet-group="end"])::before {
@@ -54,7 +54,7 @@ html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBod
 }
 html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"])>.wallet-ws-pass[aria-pressed="true"] {
  border-color:var(--cu-selected)!important;border-radius:19px!important;
- box-shadow:0 0 0 1px var(--cu-selected) inset,0 4px 9px -3px var(--cu-depth)!important;
+ box-shadow:none!important;outline:1px solid var(--cu-selected)!important;outline-offset:-2px!important;
  margin-bottom:0!important;
 }
 html:root body #workspaceContent#workspaceContent :is(#coreBody#coreBody#coreBody#coreBody#coreBody#coreBody,#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome#v117ModuleChrome) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"])>.wallet-ws-pass[aria-pressed="true"]::after {

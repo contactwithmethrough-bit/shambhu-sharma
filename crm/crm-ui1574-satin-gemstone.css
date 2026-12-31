@@ -23,7 +23,7 @@ html:root {
  --da74-mint-ink:light-dark(#184f46,#effffd);--da74-mint-value:light-dark(#123c35,#ffffff);
  --da74-rose-a:light-dark(#e9b6d4,#9b4d85);--da74-rose-b:light-dark(#d4a0c6,#78346a);
  --da74-rose-ink:light-dark(#572d52,#fff1fb);--da74-rose-value:light-dark(#3f1f3b,#ffffff);
- --da74-shadow:0 3px 10px light-dark(#17243b12,#0003);
+ --da74-shadow:0 0 transparent;
  --bg:var(--da74-bg)!important;--panel:var(--da74-panel)!important;--border:var(--da74-edge)!important;
  --text:var(--da74-text)!important;--muted:var(--da74-muted)!important;
  --gold:light-dark(#725014,#ffe1a8)!important;
@@ -94,7 +94,7 @@ html body header.da1571-royal .r-search .search-shell:focus-within{outline:2px s
 html body header.da1571-royal .r-search input::placeholder{color:var(--da74-muted)!important}
 html body.da1573 :is(.panel:not(#dashboard),.record,.info,.receipt,.search-results,#message:not(:empty)) {
  background:var(--da74-panel)!important;color:var(--da74-text)!important;
- border-color:var(--da74-edge)!important;box-shadow:var(--da74-shadow);
+ border-color:var(--da74-edge)!important;box-shadow:none;
 }
 html body.da1573 :is(#workspaceContent,main,#workspace,#dashboardBody) {color:var(--da74-text)}
 html body.da1573 :is(h1,h2,h3,.section-title,.v2-dashboard-heading) {color:inherit!important}
@@ -130,7 +130,7 @@ html body.da1573 #workspaceContent .da1573-overview-pair {
 }
 html body.da1573 #workspaceContent .da1573-overview-pair > :is(.da1573-verified,.da1573-deadline) {
  border:0!important;border-radius:20px!important;min-height:183px!important;
- box-shadow:var(--da74-shadow),inset 0 1px 0 #ffffff40!important;
+ box-shadow:none!important;
  padding:13px 8px!important;gap:8px!important;color:white!important;
 }
 html body.da1573 #workspaceContent .da1573-overview-pair > .da1573-verified {
@@ -154,7 +154,7 @@ html body.da1573 #workspaceContent .da1573-overview-kpis {
 }
 html body.da1573 #workspaceContent .da1573-overview-kpis > .da1573-kpi {
  min-height:98px!important;min-width:0!important;max-width:100%;margin:0!important;padding:12px 6px!important;
- border:0!important;border-radius:19px!important;box-shadow:var(--da74-shadow),inset 0 1px 0 #ffffff30!important;
+ border:0!important;border-radius:19px!important;box-shadow:none!important;
  background:linear-gradient(145deg,var(--da74-ka,var(--da74-panel)),var(--da74-kb,var(--da74-soft)))!important;
  color:var(--da74-ki,var(--da74-text))!important;
 }

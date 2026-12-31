@@ -151,7 +151,7 @@ html:root[data-da77-theme="light"] .r4c3-section {
   background: var(--r4c3-glass);
   min-width: 0;
   box-sizing: border-box;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  box-shadow: none;
 }
 .r4c3-card h3,
 .r4c3-card h4 {

@@ -15,7 +15,7 @@ html body.da1572.da1573.workspace-active.mobile-menu-open #menu {
  height:auto!important;min-height:0!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
  display:grid!important;gap:2px!important;padding:8px 6px!important;margin:0!important;z-index:90!important;
  background:var(--da77-menu-bg)!important;color:var(--da77-ink)!important;border:1px solid var(--da74-edge)!important;
- border-radius:16px!important;box-shadow:0 12px 30px #0004!important;overflow:auto!important;overscroll-behavior:contain;
+ border-radius:16px!important;box-shadow:none!important;overflow:auto!important;overscroll-behavior:contain;
  transform-origin:bottom right;animation:da77-popup-in 230ms ease-out both;
 }
 html body.da1572.da1573.workspace-active.mobile-menu-open #menu::before {
@@ -34,7 +34,7 @@ html body.da1572.da1573.workspace-active.mobile-menu-open #menu .nav-icon {width
 html body.da1573 header.da1571-royal #dockAccountActions:not([hidden]) {
  position:absolute!important;right:max(12px,env(safe-area-inset-right,0px))!important;top:var(--da77-more-top,65px)!important;
  margin:0!important;width:min(205px,calc(100vw - 24px))!important;z-index:92!important;background:var(--da77-menu-bg)!important;
- color:var(--da77-ink)!important;border:1px solid var(--da74-edge)!important;border-radius:16px!important;box-shadow:0 9px 26px #0004!important;
+ color:var(--da77-ink)!important;border:1px solid var(--da74-edge)!important;border-radius:16px!important;box-shadow:none!important;
  animation:da77-popup-in 230ms ease-out both;
 }
 html body.da1573 header #dockAccountActions :is(button,.r-label,.r-icon,svg) {color:var(--da77-ink)!important;-webkit-text-fill-color:currentColor!important}

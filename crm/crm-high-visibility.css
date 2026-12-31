@@ -7,7 +7,7 @@ html.mlg-enabled.hv-enabled {
  --text:#fff; --muted:#e1e9fc; --border:#91a5c9;
  --white-frost:linear-gradient(145deg,#263854e8,#13203bf2);
  --white-frost-hover:linear-gradient(145deg,#304563,#1c2c49);
- --white-frost-edge:#91a5c9; --white-frost-shadow:inset 0 1px 0 #ffffff32;
+ --white-frost-edge:#91a5c9; --white-frost-shadow:none;
  --mlg-surface:var(--white-frost); --mlg-edge:var(--white-frost-edge);
 }
 /* Pre-softened, dark navy/violet gradients approximate the approved 45px/45% look.
@@ -26,7 +26,7 @@ html.mlg-enabled.hv-enabled body {background:radial-gradient(ellipse at 95% 5%,#
 .hv-enabled.mlg-enabled .pf-customer {--pf-label:#ffe1a8;--pf-edge:#e9cc99}
 .hv-enabled.mlg-enabled .pf-campaign {--pf-label:#e8dcff;--pf-edge:#d1baff}
 .hv-enabled.mlg-enabled .pf-identity,
-.hv-enabled.mlg-enabled :is(#dashboard,#workspaceContent) .pf-kpi:is(.pf-customer,.pf-campaign,.pf-primary,.pf-major):not(.ui15-tone) {background:linear-gradient(145deg,rgba(var(--pf-rgb),.26),rgba(var(--pf-rgb),.09)),#14203c!important;border:1px solid var(--pf-edge)!important;color:#fff!important;box-shadow:inset 0 1px 0 #ffffff50!important}
+.hv-enabled.mlg-enabled :is(#dashboard,#workspaceContent) .pf-kpi:is(.pf-customer,.pf-campaign,.pf-primary,.pf-major):not(.ui15-tone) {background:linear-gradient(145deg,rgba(var(--pf-rgb),.26),rgba(var(--pf-rgb),.09)),#14203c!important;border:1px solid var(--pf-edge)!important;color:#fff!important;box-shadow:none!important}
 .hv-enabled.mlg-enabled .pf-identity {display:grid!important;grid-template-columns:20px minmax(0,1fr) 20px;align-items:center;gap:7px;padding:10px 9px;min-width:0;max-width:100%;width:100%;text-align:center!important;border-radius:10px;box-sizing:border-box}
 .hv-enabled.mlg-enabled .pf-identity-icon {display:grid;place-items:center;grid-column:1;grid-row:1;width:20px;height:20px;flex:none;color:var(--pf-label)!important}
 .hv-enabled.mlg-enabled .pf-identity-icon svg {display:block;width:20px;height:20px;flex:none;stroke:currentColor}

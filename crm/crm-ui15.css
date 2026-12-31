@@ -64,7 +64,7 @@
 .mlg-enabled .ui15-card:not(.ui15-tone) {
   background: linear-gradient(145deg, #233c7deb, #222452df);
   border: 1px solid #899ded70;
-  box-shadow: inset 0 1px #ffffff18;
+  box-shadow: none;
 }
 .mlg-enabled .ui15-card:not(.ui15-tone):not(:disabled):hover {
   border-color: #b5c6ff;

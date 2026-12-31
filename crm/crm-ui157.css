@@ -8,7 +8,7 @@
 .da157 .d-violet{--edge:#c5b4f3;--ink:#eee3ff;--surface:#4c3d64;--base:#302e48;--tint:#cdbcff25}
 .da157 .d-sapphire{--edge:#9dc6fa;--ink:#e0efff;--surface:#305279;--base:#20354e;--tint:#85baff25}
 .da157 .d-neutral{--edge:#a5b3c8;--ink:#f8fafc;--surface:#35465c;--base:#23334a;--tint:#a5b3c81a}
-.da157 :where(.d-card,.d-panel,.d-id,.d-strip,.d-details){border:1px solid var(--edge,var(--d-edge));border-radius:var(--d-radius);background:linear-gradient(145deg,var(--surface,#30455e),var(--base,#1b2c43));box-shadow:inset 0 1px 0 #ffffff2c}
+.da157 :where(.d-card,.d-panel,.d-id,.d-strip,.d-details){border:1px solid var(--edge,var(--d-edge));border-radius:var(--d-radius);background:linear-gradient(145deg,var(--surface,#30455e),var(--base,#1b2c43));box-shadow:none}
 .da157 .d-records{display:grid;gap:var(--d-gap);margin-block:12px}
 .da157 .d-card,.da157 .d-panel{padding:12px}
 .da157 .d-panel+.d-panel{margin-top:12px}
@@ -229,7 +229,7 @@ html.mlg-enabled.hv-enabled body header.da157-dock .d-dock-controls>button,
 .da157-dock .d-dock-account summary:focus-visible{outline:2px solid #e0ecff;outline-offset:-2px}
 .da157-dock #dockAccountActions{position:absolute;inset-inline-end:0;top:calc(100% + 6px);min-width:120px;padding:5px;background:#312745;border:1px solid #d3c1ff;border-radius:9px;z-index:45}
 .da157-dock #logout{width:100%;min-height:44px;white-space:nowrap}
-html.mlg-enabled.hv-enabled body header.da157-dock #auditModeToggle[aria-pressed=true]{background:#6043a3;box-shadow:inset 0 0 0 2px #bba2ff}
+html.mlg-enabled.hv-enabled body header.da157-dock #auditModeToggle[aria-pressed=true]{background:#6043a3;outline:2px solid #bba2ff;outline-offset:-2px;box-shadow:none}
 @media(max-width:800px){
  html.mlg-enabled.hv-enabled body header.da157-dock{flex-wrap:wrap;padding:7px 8px}
  html.mlg-enabled.hv-enabled body header.da157-dock .d-search{order:3;flex:1 0 100%}

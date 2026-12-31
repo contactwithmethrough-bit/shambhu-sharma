@@ -21,7 +21,7 @@ html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .da5
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .da52-tabs>button{min-width:0;margin:0;padding:11px 4px;border:0!important;border-radius:13px;background:transparent!important;color:var(--m-text)!important;font-weight:700;opacity:1;font-size:clamp(12px,3vw,15px)}
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .da52-tabs>button[aria-pressed="true"]{background:var(--m-tab)!important;color:var(--m-tab-text)!important;opacity:1!important}
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .da52-view{display:grid;gap:12px;min-width:0}
-html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .da52-view :is(.da52-card,.da52-surface,.da52-deadline){min-width:0;border:1px solid var(--m-edge);border-radius:17px;padding:14px;background:var(--m-panel)!important;color:var(--m-text)!important;box-shadow:inset 0 1px 0 #ffffff13}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .da52-view :is(.da52-card,.da52-surface,.da52-deadline){min-width:0;border:1px solid var(--m-edge);border-radius:17px;padding:14px;background:var(--m-panel)!important;color:var(--m-text)!important;box-shadow:none}
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .da52-view .da52-deadline{display:flex;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(155deg,#ffffff18,transparent),linear-gradient(145deg,var(--m-deadline-a),var(--m-deadline-b))!important}
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .da52-view .da52-deadline :is(strong,p,small){color:var(--m-text)!important}
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .da52-view .da52-deadline p{margin:5px 0;font-size:clamp(12px,3vw,15px)}
@@ -84,7 +84,7 @@ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;g
 width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;
 border:1px solid var(--w-edge)!important;border-radius:17px!important;padding:10px!important;
 background:var(--w-panel)!important;color:var(--w-text)!important;
-box-shadow:inset 0 1px 0 #ffffff12!important;
+box-shadow:none!important;
 }
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody:has(> .da52-tabs > button:first-child[aria-pressed="true"]) > div > .table-scroll > table > tbody > tr > td {
 display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;

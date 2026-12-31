@@ -62,7 +62,7 @@ body.da-shell-active :is(button,a[href],summary,[role="button"],[role="tab"]) {
  -webkit-tap-highlight-color:transparent;
 }
 body.da-shell-active :is(button,a[href],summary,[role="button"],[role="tab"]):active:not(:disabled):not([aria-disabled="true"]) {
- opacity:.86;
+ opacity:1!important;
  box-shadow:none!important;
 }
 @media (prefers-reduced-motion:no-preference) {
@@ -79,3 +79,111 @@ body.da-shell-active :is(button,a[href],summary,[role="button"],[role="tab"]):ac
 #daLaunchSplash {transition-duration:220ms;}
 #daLaunchSplash .da-splash-stage {transition-duration:220ms,180ms;}
 #daLaunchSplash.da-splash-exit .da-splash-stage {transform:scale3d(1.045,1.045,1);}
+
+/* Universal shadowless surfaces & zero click/hover/press shadows across Mobile, Desktop, Light, Dark & Co themes */
+:is(html,#daS0#daS0#daS0#daS0#daS0#daS0),
+:is(html,#daS0#daS0#daS0#daS0#daS0#daS0) :is(#coreBody,#dashboard,dialog.r4c3-dialog,.da-ws-page,[data-ap2]) {
+ --da74-shadow:0 0 transparent;
+ --da-elev-card:none;
+ --mlg-shadow:none;
+ --white-frost-shadow:none;
+ --optical-pill-shadow:none;
+ --cu-depth:transparent;
+ --ws-depth:none;
+ --ap-shadow:#0000;
+ --pv3-shadow:none;
+ --shadow:#0000;
+}
+
+:is(html,#daS0#daS0#daS0#daS0#daS0#daS0) body :is(
+ header,header .brand,header .compact-brand,#daShellHeader,#daShellPill,#daShellNavRail,.da-shell-nav-item,
+ #dockAccount,#dockAccount > summary,#dockAccountActions,#dockAccountActions > button,.r-dock,.r-dock > button,
+ #globalSearch,.search-shell,.search-results,#daWorkspaceSearch,#menu,#menu > button,#r539-sidebar,.r544-pill,
+ .sw-sidebar,.sw-nav-button,.sw-pill,.panel,#dashboard,.v2-hero,.v2-card,.v2-icon,.v2-quick,.v2-quick-item,
+ .v2-campaign,.v2-record-payment,.mlg-deadline,.record,.info,.receipt,.ref-campaigns,.ref-trend,.ref-tabs,
+ .mlg-pill,.ref-segment,.ref-segment button,.campaign-metrics,.campaign-metric,.campaign-metric-icon,.campaign-count,
+ .campaign-status-card,.campaign-card,.campaign-tabs > button,.followup-context-card,.daily-deadline,.daily-entry-record,
+ .da-home-overview,.da-home-stats,.da-home-stats::before,.da-home-stat,.da-home-quick,.da-home-action,
+ .da-home-attention,.da-home-attention-row,.da-ws-page,.da-ws-profile,.da-ws-group,.da-ws-row,.da-ws-avatar,
+ #daWorkspaceGlassClose,#daGlassMenuHead,.da-gm-avatar,#daGlassMenuClose,#daFxCheckBurst .da-fx-burst-card,
+ #da90-refresh-indicator,.da1573-surface,.da1573-verified,.da1573-deadline,.da1573-kpi,.da1573-monitor-card,
+ .da1573-campaign-item,.da52-card,.da52-surface,.da52-deadline,.da52-stat,.da52-badge,.da52-name,.da52-campaign-name,
+ .da1571-exact .d-card,.da1571-exact .d-panel,.da1571-exact .d-id,.da1571-exact .d-tabs > button,
+ .da157 :is(.d-card,.d-panel,.d-id,.d-strip,.d-details),.pf-identity,.pf-kpi,.ui15-card,.ui15-tone,.pf-campaign-row,
+ .r531-chip,.r532-payment-header,.r533-analytics,.r533-analytics-entry,.r534-kpi-hero,.r534-scope,.r534-leader-link,
+ .r534-champion,.r535-action,.r537-panel,.r538-card,.r525-cust-card,.dp-group,.cp-card,.cp-dialog,.cp-menu-options,
+ .d-group,.r5-assign-card,.r5-work-card,.r5-track-card,.r5-track-row,.r5-note-box,.r5-notes-card,.r5-receipt-card,
+ .sw-current-payment,.sw-list-row,.sw-hero,.sw-list,.sw-r3-filters > button,.r4c3-card,.r4c3-note,.r4c3-btn,
+ .pv2-action,.dp-kpi,.r530-metric,.r530-icon,.r530-tracking-service,.r5-cat-section,.r5-cat-box,.r5-major-box,
+ .r5-creatives-box,.r5-svc-item,.r5-cycle-row,.r4u-bulk-bar,.r5-card-more,.r5-card-more-body,.r9-account-card,
+ .r10-card,.r10-step,.r36-card,.r36-record,.r36-tabs > button,.r38-source-dialog,.r39-tool,
+ .approved-adaptive tbody > tr,.approved-developer-card,.d-campaign-record,.d-directory,.approved-campaign-detail,
+ .wallet-v3-deck,.wallet-pass,.wallet-pass::after,.wallet-ws-pass,.wallet-v3-sheet,.wallet-ws-sheet,.wallet-v3-tools,
+ .wallet-v3-tool-items,.wallet-v3-tool,.wallet-extra-filter,.wallet-v3-row,.wallet-list,.wallet-tools-items,
+ .wallet-v5-tools-dialog,.v116-card,.v116-card::after,.v117-shared-hero,.v117-stat,.v117-tabs,#v117WorkspacePopup,
+ .premium-workspace-list,.premium-workspace-row,.premium-workspace-icon,.cw29-ledger-card,.cw29-receipts,
+ .cw29-contact-rows,.cw29-contact-row,.cw29-symbol,.cw29-setting,.cw29-edit-button,.cw29-edit > summary,
+ .r547-receipt-summary,.r547-project-summary,.r547-service-card,.da-splash-tile,.da-bio-btn,#daFaceScanModal,
+ #daBiometricDialog,#da1575-phase-dialog,#daR27ThemeDialog,#message:not(:empty),.account-view-bar,.audit-mode-bar,.crm-placeholder
+) {
+ box-shadow:none!important;
+ text-shadow:none!important;
+}
+
+:is(html,#daS0#daS0#daS0#daS0#daS0#daS0) body :is(
+ [data-ap2] .ap2-hero,[data-ap2] .ap2-avatar,[data-ap2] .ap2-glass-icon,[data-ap2] .ap2-status,[data-ap2] .ap2-action,
+ [data-ap2] .ap2-navigation,[data-ap2] .ap2-nav-item,[data-ap2] .ap2-controls,[data-ap2] .ap2-search,[data-ap2] .ap2-search:focus-within,
+ [data-ap2] .ap2-filters,[data-ap2] .ap2-filter,[data-ap2] .ap2-filter .ap2-dot,[data-ap2] .ap2-customer,[data-ap2] .ap2-signal,
+ [data-ap2] .ap2-metric,[data-ap2] .ap2-top,[data-ap2] .ap2-topicon,[data-ap2] .ap2-tool,[data-ap2] .ap2-head,[data-ap2] .ap2-headicon,
+ [data-ap2] .ap2-nav,[data-ap2] .ap2-nav button,[data-ap2] .ap2-brand,[data-ap2] .ap2-record,[data-ap2] .ap2-companyicon,
+ [data-ap2] .ap2-open,[data-ap2] .ap2-back,[data-ap2] .ap2-business,[data-ap2] .ap2-campaign,[data-ap2] .ap2-platform-icon,
+ [data-ap2] .ap2-timeline-button,[data-ap2] .ap2-project,[data-ap2] .ap2-bizicon,[data-ap2] .ap2-service,[data-ap2] .ap2-member,
+ [data-ap2] .ap2-adpanel,[data-ap2] .ap2-deadline,[data-ap2] .ap2-clock,[data-ap2] .ap2-kpi,[data-ap2] .ap2-developer,
+ [data-ap2] .ap2-view-btn,[data-ap2] .ap2-dev-stats > div,[data-ap2] .ap2-rec-signal,[data-ap2] .ap2-lead-metrics > div,
+ [data-ap2] .ap2-sheet,[data-ap2] .ap2-logo,[data-ap2] .ap2-stats button,[data-ap2] .ap2-modes button,[data-ap2] .ap2-lead,
+ [data-ap2] .ap2-call,[data-ap2] .ap2-panel,[data-ap2] .ap2-tint,
+ [data-ap2-modal] .ap2-topmark,[data-ap2-modal] .ap2-group,[data-ap2-modal] .ap2-ghead,[data-ap2-modal] .ap2-service,
+ [data-ap2-modal] .ap2-panel,[data-ap2-modal] .ap2-panelhead,[data-ap2-modal] .ap2-save,[data-ap2-modal] .ap2-allocation-item
+) {
+ box-shadow:none!important;
+ text-shadow:none!important;
+}
+
+:is(html,#daS0#daS0#daS0#daS0#daS0#daS0) body dialog.r4c3-dialog[data-ap2-modal] :is(.ap2-service:has(input[type="checkbox"]:checked),.ap2-allocation-item) {
+ border-inline-start:3px solid var(--brand)!important;
+}
+
+:is(html,#daS0#daS0#daS0#daS0#daS0#daS0) body :is(
+ button,a[href],summary,[role="button"],[role="tab"],input,select,textarea,details,
+ [data-action],[data-nav-anchor],[data-filter],[data-ws-route],
+ .v2-card,.da-ws-row,.da-ws-profile,.da-home-action,.da-home-stat,.wallet-pass,.v116-card,
+ .ap2-nav-item,.ap2-filter,.ap2-action,.r36-record,.r36-card
+) {
+ -webkit-tap-highlight-color:transparent!important;
+}
+
+:is(html,#daS0#daS0#daS0#daS0#daS0#daS0) body :is(
+ button,a[href],summary,[role="button"],[role="tab"],[data-action],[data-nav-anchor],[data-filter],[data-ws-route],
+ .v2-card,.da-ws-row,.da-ws-profile,.da-home-action,.da-home-stat,.wallet-pass,.v116-card,
+ .ap2-nav-item,.ap2-filter,.ap2-action,.r36-record,.r36-card
+):is(:hover,:active,[aria-pressed="true"],[aria-current="page"],[aria-selected="true"],[aria-expanded="true"],.ap2-selected) {
+ box-shadow:none!important;
+ text-shadow:none!important;
+}
+
+:is(html,#daS0#daS0#daS0#daS0#daS0#daS0) body :is(
+ button,a[href],summary,[role="button"],[role="tab"],[data-action],[data-nav-anchor],[data-filter],[data-ws-route],
+ .v2-card,.da-ws-row,.da-ws-profile,.da-home-action,.da-home-stat,.wallet-pass,.v116-card,
+ .ap2-nav-item,.ap2-filter,.ap2-action,.r36-record,.r36-card
+):active:not(:disabled):not([aria-disabled="true"]) {
+ opacity:1!important;
+ filter:none!important;
+ box-shadow:none!important;
+}
+
+:is(html,#daS0#daS0#daS0#daS0#daS0#daS0) body :is(
+ button,a[href],summary,[role="button"],[role="tab"],input,select,textarea,details,[tabindex]
+):focus:not(:focus-visible) {
+ outline:none!important;
+ box-shadow:none!important;
+}

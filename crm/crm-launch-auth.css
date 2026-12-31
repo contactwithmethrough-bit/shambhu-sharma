@@ -46,7 +46,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 18px 38px -12px rgba(79, 70, 229, 0.45), inset 0 1px 0 rgba(255,255,255,0.34);
+  box-shadow: none;
   animation: daSplashLogoIn 640ms cubic-bezier(0.22, 1.24, 0.46, 1) both;
 }
 #daLaunchSplash .da-splash-tile svg {
@@ -164,8 +164,8 @@ html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daLaunchSplash .
   padding: 26px 20px 20px;
   border-radius: 30px;
   background: #0c0f14;
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  box-shadow: 0 28px 64px -10px rgba(0, 0, 0, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: none;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -402,7 +402,7 @@ html body #daBiometricDialog .da-bio-btn {
   border: 1px solid rgba(15, 23, 42, 0.16) !important;
   background: #f8fafc !important;
   color: #0f172a !important;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06) !important;
+  box-shadow: none !important;
   font-size: 13px !important;
   font-weight: 700 !important;
   cursor: pointer;
@@ -496,7 +496,7 @@ html body:is(.da1573, #da1577-specificity) header.da1571-royal #dockAccountActio
   border: 1px solid rgba(15, 23, 42, 0.12);
   background: #ffffff;
   color: #0f172a;
-  box-shadow: 0 28px 60px -16px rgba(15, 23, 42, 0.35);
+  box-shadow: none;
 }
 html:root:is([data-da77-theme="co"], [data-da77-theme="dark"]) #daBiometricDialog {
   background: #111827;

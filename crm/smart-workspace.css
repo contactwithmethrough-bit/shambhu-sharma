@@ -193,7 +193,7 @@ html #coreBody {
   --pv3-ink: #121a2a;
   --pv3-muted: #4b576d;
   --pv3-edge: #d0d8e6;
-  --pv3-shadow: 0 2px 10px rgba(18, 26, 42, 0.08);
+  --pv3-shadow: none;
   --pv3-focus: #2557d6;
   --pv3-backdrop: rgba(10, 16, 30, 0.56);
 
@@ -277,7 +277,7 @@ html #coreBody {
     --pv3-ink: #f4f7fc;
     --pv3-muted: #b6c2d6;
     --pv3-edge: #2f3a4f;
-    --pv3-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    --pv3-shadow: none;
     --pv3-focus: #8fb4ff;
     --pv3-backdrop: rgba(2, 4, 10, 0.72);
 
@@ -351,7 +351,7 @@ html[data-da77-theme="dark"] #coreBody {
   --pv3-ink: #f4f7fc;
   --pv3-muted: #b6c2d6;
   --pv3-edge: #2f3a4f;
-  --pv3-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  --pv3-shadow: none;
   --pv3-focus: #8fb4ff;
   --pv3-backdrop: rgba(2, 4, 10, 0.72);
 
@@ -425,7 +425,7 @@ html[data-da77-theme="co"] #coreBody {
   --pv3-ink: #f7f8ff;
   --pv3-muted: #c6d0ea;
   --pv3-edge: rgba(132, 158, 224, 0.34);
-  --pv3-shadow: 0 6px 22px rgba(5, 10, 28, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --pv3-shadow: none;
   --pv3-focus: #a8b9ff;
   --pv3-backdrop: rgba(8, 12, 28, 0.72);
 

@@ -9,7 +9,7 @@
  padding:0!important;box-sizing:border-box!important;overflow:auto!important;
  background:var(--r27-surface)!important;color:var(--r27-ink)!important;
  border:1px solid var(--r27-line)!important;border-radius:24px!important;
- box-shadow:0 18px 60px #0003!important;transform:none!important;
+ box-shadow:none!important;transform:none!important;
 }
 html[data-da77-theme="dark"] #daR27ThemeDialog,html[data-da77-theme="co"] #daR27ThemeDialog{
  --r27-selected:#303e60;--r27-surface:var(--da-shell-surface,#232a35);--r27-ink:var(--da-shell-ink,#f5f7fa);

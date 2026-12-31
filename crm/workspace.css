@@ -76,7 +76,7 @@ html body #workspaceContent #coreBody .cp-workspace .cp-dialog {
  height:fit-content!important;max-height:calc(100dvh - var(--cp-safe-top) - var(--cp-safe-bottom))!important;
  padding:0!important;overflow:hidden!important;overscroll-behavior:contain;
  background:var(--cp-panel)!important;color:var(--cp-ink)!important;-webkit-text-fill-color:currentColor;
- border:1px solid var(--cp-edge)!important;border-radius:16px!important;box-shadow:0 12px 42px #0005!important;
+ border:1px solid var(--cp-edge)!important;border-radius:16px!important;box-shadow:none!important;
 }
 html body #workspaceContent #coreBody .cp-workspace .cp-dialog[open]{display:flex!important;flex-direction:column}
 html body #workspaceContent #coreBody .cp-workspace .cp-dialog:not([open]),html body #workspaceContent #coreBody .cp-workspace .cp-dialog [hidden]{display:none!important}
@@ -93,7 +93,7 @@ html body #workspaceContent #coreBody .cp-workspace .cp-more[aria-expanded=true]
 html body #workspaceContent #coreBody .cp-workspace .cp-menu-options{
  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding:6px;
  background:var(--cp-menu-bg)!important;border:1px solid var(--cp-edge);border-radius:12px;max-height:min(340px,45dvh);overflow:auto;overscroll-behavior:contain;
- position:relative;z-index:20;align-self:flex-end;margin:6px 8px;flex:0 0 auto;width:min(284px,calc(100% - 16px));box-shadow:0 12px 30px #0004;
+ position:relative;z-index:20;align-self:flex-end;margin:6px 8px;flex:0 0 auto;width:min(284px,calc(100% - 16px));box-shadow:none;
 }
 html body #workspaceContent #coreBody .cp-workspace [data-cp-menu-only=true] .cp-menu-options{position:static;align-self:stretch;margin:0;width:auto;max-height:none;min-height:0;flex:1 1 auto;box-shadow:none;border:0}
 html body #workspaceContent #coreBody .cp-workspace .cp-menu-option{

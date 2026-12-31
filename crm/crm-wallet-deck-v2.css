@@ -9,12 +9,12 @@ html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .wal
  box-sizing:border-box!important; position:relative!important; width:100%!important; max-width:none!important; min-width:0!important;
  min-height:64px!important; height:76px!important; max-height:none!important; padding:14px 16px!important; margin:0!important;
  border:0!important; outline:0!important; border-radius:22px!important; color:#fff!important; -webkit-text-fill-color:#fff!important;
- transform:none!important; box-shadow:0 -3px 15px rgba(15,23,42,.12)!important; overflow:hidden!important; z-index:1;
- transition:height 300ms cubic-bezier(.22,1,.36,1), margin 300ms cubic-bezier(.22,1,.36,1), box-shadow 300ms ease!important;
+ transform:none!important; box-shadow:none!important; overflow:hidden!important; z-index:1;
+ transition:height 300ms cubic-bezier(.22,1,.36,1), margin 300ms cubic-bezier(.22,1,.36,1)!important;
 }
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .wallet-deck.sw-r3-filters.ap2-filters > button.wallet-pass + button.wallet-pass {margin-top:-16px!important;}
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .wallet-deck.sw-r3-filters.ap2-filters > button.wallet-pass[aria-pressed="true"] {
- height:112px!important; margin-bottom:18px!important; z-index:2; transform:none!important; box-shadow:0 9px 20px rgba(15,23,42,.18)!important;
+ height:112px!important; margin-bottom:18px!important; z-index:2; transform:none!important; box-shadow:none!important;
 }
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .wallet-deck > button.wallet-pass:focus-visible {outline:3px solid #8ab9ff!important;outline-offset:2px!important;}
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .wallet-deck > button.wallet-pass[data-filter="overdue"],
@@ -33,7 +33,7 @@ html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .wallet-deck > button.wallet-extra-filter[data-filter] {display:inline-flex!important;width:auto!important;min-height:38px!important;height:auto!important;margin:4px 0 0!important;border-radius:12px!important;transform:none!important;box-shadow:none!important;padding:8px 12px!important;font-size:12px!important;}
 /* Secondary controls are separate from the three-card overlapping deck. */
 #coreBody .wallet-deck .wallet-extra-wrap {display:flex;gap:6px;flex-wrap:wrap;padding-top:8px}
-html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .wallet-list.sw-list.ap2-cards {display:block!important;background:var(--wallet-surface)!important;border-radius:22px!important;min-height:140px!important;padding:4px 14px 14px!important;box-shadow:0 5px 22px rgba(15,23,42,.07)!important;}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .wallet-list.sw-list.ap2-cards {display:block!important;background:var(--wallet-surface)!important;border:1px solid var(--wallet-border)!important;border-radius:22px!important;min-height:140px!important;padding:4px 14px 14px!important;box-shadow:none!important;}
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .wallet-list.sw-list.ap2-cards > article.sw-list-row {display:block!important;margin:0!important;padding:14px 0!important;background:transparent!important;border:0!important;border-bottom:1px solid var(--wallet-border)!important;border-radius:0!important;box-shadow:none!important;}
 html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .wallet-list.sw-list.ap2-cards > article[hidden] {display:none!important;}
 #coreBody .wallet-list .sw-list-payment,#coreBody .wallet-list .ap2-identity>.ap2-avatar {display:none!important;}
@@ -80,5 +80,5 @@ html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .wal
 #coreBody .wallet-tools {position:relative;z-index:20;}
 #coreBody .wallet-tools summary {cursor:pointer;border-radius:999px;padding:10px 13px;border:1px solid var(--wallet-border);background:var(--wallet-surface);color:var(--wallet-ink);font-weight:750;list-style:none;white-space:nowrap;}
 #coreBody .wallet-tools summary::after {content:' ⌄';}
-#coreBody .wallet-tools-items {position:absolute;right:0;top:calc(100% + 5px);min-width:164px;display:grid;gap:6px;padding:8px;border:1px solid var(--wallet-border);border-radius:15px;background:var(--wallet-surface);box-shadow:0 10px 24px #10182830;}
+#coreBody .wallet-tools-items {position:absolute;right:0;top:calc(100% + 5px);min-width:164px;display:grid;gap:6px;padding:8px;border:1px solid var(--wallet-border);border-radius:15px;background:var(--wallet-surface);box-shadow:none;}
 #coreBody .r535-payment-head .r535-new {border-radius:999px!important;background:var(--wallet-action)!important;color:white!important;-webkit-text-fill-color:white!important;font-weight:800!important;width:auto!important;min-height:40px!important;white-space:nowrap!important;padding:8px 13px!important;}

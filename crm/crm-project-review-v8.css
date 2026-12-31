@@ -4,7 +4,7 @@
 .r8-page .da-ws-row{min-width:0;}
 .r8-page .da-ws-row .da-ws-label{min-width:0;white-space:normal;overflow-wrap:anywhere;}
 .r9-page .r9-account-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px;min-width:0;}
-.r9-page .r9-account-card{display:grid;align-content:start;gap:10px;min-width:0;padding:16px;border:1px solid var(--ws-line,#d9dce2);border-radius:20px;background:var(--ws-surface,#fff);color:inherit;box-shadow:var(--ws-depth,0 3px 12px #0000000a);overflow-wrap:anywhere;}
+.r9-page .r9-account-card{display:grid;align-content:start;gap:10px;min-width:0;padding:16px;border:1px solid var(--ws-line,#d9dce2);border-radius:20px;background:var(--ws-surface,#fff);color:inherit;box-shadow:var(--ws-depth,none);overflow-wrap:anywhere;}
 .r9-page .r9-account-card h2,.r9-page .r9-account-card h3,.r9-page .r9-account-card p{margin:0;}
 .r9-page .r9-field{display:grid;gap:3px;min-width:0;}
 .r9-page .r9-field strong{font-size:1rem;overflow-wrap:anywhere;white-space:normal;}
