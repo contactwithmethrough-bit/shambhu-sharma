@@ -364,3 +364,9 @@ Owner approved a slightly slower premium Signature Reveal. Verified R20 remote m
 ## R38.1 - Floating search scroll correction
 - Android screenshot exposed R38's shortened report scroll viewport, cutting cards at an artificial horizontal boundary above the floating Search dock. Keep the report scroller at the shell's full height; reserve dock, safe-area and existing keyboard inset through scroll-content bottom padding and focus scroll padding only. Search remains fixed; ordinary content can scroll behind it, and at the end the final card/action can clear it. Scoped to active report content; all R38 cards and data flows retained.
 - CSS cache tag bumped. 59 release regression suites passed (static / simulated DOM); actual Android rendering of this correction remains to be checked. No JS application logic, API, SQL, database, Android, commit or push change.
+
+### R39 — Developer report entry and custom numeric columns (2026-12-31)
+- Base R38.1 (b49df58e451e4cf764fb3264bcf7114f90607387). Retain floating search scroll clearance, role checks, native Android and all unrelated UI.
+- Weekly/monthly entry: consistent responsive manual, Smart Meta CSV (Meta only), and Manage report columns; overdue eligible periods remain selectable and display a late-submission CTA. Server remains authoritative for permission, opening and deadline.
+- Add up to 20 custom numeric fields per campaign and report type; values per reporting period, separate revisions, zero distinct from blank. No standard-column changes or CSV mapping of custom fields. Additive SQL must be applied before deployment, after backup and staging verification.
+- 59 prior suites plus R39 contract test. No live database, Android or real browser tested. Weekly existing RPC implementation was not available in checked-in migration source; verify overdue writes with a real assigned developer in staging before deployment.
