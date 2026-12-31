@@ -5,21 +5,21 @@ html[data-da-r34-motion]::view-transition-image-pair(root) {isolation:isolate;}
 html[data-da-r34-motion]::view-transition-old(root),
 html[data-da-r34-motion]::view-transition-new(root) {
  mix-blend-mode:normal;
- animation-timing-function:cubic-bezier(0.22,1.08,0.36,1);
+ animation-timing-function:cubic-bezier(0.22,1,0.36,1);
  animation-fill-mode:both;
  transform-origin:center;
- will-change:transform,opacity;
+ will-change:transform;
 }
 html:is([data-da-r34-motion="open"],[data-da-r34-motion="close"])::view-transition-old(root),
 html:is([data-da-r34-motion="open"],[data-da-r34-motion="close"])::view-transition-new(root) {
- animation-duration:260ms;
+ animation-duration:280ms;
 }
 html[data-da-r34-motion="open"]::view-transition-old(root) {z-index:1;animation-name:daR34ParentOut;}
 html[data-da-r34-motion="open"]::view-transition-new(root) {z-index:2;animation-name:daR34Push;box-shadow:none;}
 html[data-da-r34-motion="close"]::view-transition-old(root) {z-index:2;animation-name:daR34Pop;box-shadow:none;}
 html[data-da-r34-motion="close"]::view-transition-new(root) {z-index:1;animation-name:daR34ParentIn;}
-html[data-da-r34-motion="push"]::view-transition-old(root) {z-index:1;animation-name:daR34ParentOut;animation-duration:260ms;}
-html[data-da-r34-motion="push"]::view-transition-new(root) {z-index:2;animation-name:daR34Push;animation-duration:260ms;box-shadow:none;}
+html[data-da-r34-motion="push"]::view-transition-old(root) {z-index:1;animation-name:daR34ParentOut;animation-duration:280ms;}
+html[data-da-r34-motion="push"]::view-transition-new(root) {z-index:2;animation-name:daR34Push;animation-duration:280ms;box-shadow:none;}
 html[data-da-r34-motion="pop"]::view-transition-old(root) {z-index:2;animation-name:daR34Pop;animation-duration:260ms;box-shadow:none;}
 html[data-da-r34-motion="pop"]::view-transition-new(root) {z-index:1;animation-name:daR34ParentIn;animation-duration:260ms;}
 html[data-da-r34-motion="reduce"]::view-transition-old(root) {z-index:1;animation-name:daR34FadeOut;animation-duration:110ms;}

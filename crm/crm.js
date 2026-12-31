@@ -48,15 +48,23 @@ function daR27Play(frame,force=false,records=[]){
  const home=frame.key==='dashboard';
  const target=home?(next.root.querySelector?.('.da-home-v1')||next.root):next.root;
  if(typeof target.animate!=='function')return;
- // R30: the same horizontal destination motion in both directions, including Home.
- const start='translate3d('+((home||entry.back)?-24:24)+'px,0,0)';
+ // iOS 27 Universal Contextual Motion: matches route hierarchy (Home settle, Workspace sheet rise, Deep detail push/pop, Sibling tab glide).
+ const key=frame.key||'',isSheet=key==='workspace-home';
+ const isDeep=/^(project:|campaign:|customer-|team-v2:|customers-account:|lead-sheet:|lead:|r7-ticket:|r6-payment:|payment-sub:)/.test(key);
+ const start=home?'translate3d(0,'+(entry.back?'8px':'12px')+',0)':isSheet?(entry.back?'translate3d(0,-12px,0)':'translate3d(0,22px,0)'):entry.back?(isDeep?'translate3d(-28px,0,0)':'translate3d(-22px,0,0)'):(isDeep?'translate3d(34px,0,0)':'translate3d(26px,0,0)');
  const reduced=reducedRouteMotion.matches;
  const frames=reduced?[{opacity:.85},{opacity:1}]:[{transform:start},{transform:'translate3d(0,0,0)'}];
  if(target.style)target.style.willChange=reduced?'opacity':'transform';
- // One UI 9.0 Universal Predictive Spring spatial curve (pure compositor GPU translation, zero scale blur)
  window.__daRouteAnimating=true;
- const duration=reduced?140:home||entry.back?240:260;
- const animation=target.animate(frames,{duration,easing:'cubic-bezier(0.22,1.08,0.36,1)',fill:'none'});
+ const duration=reduced?140:home?280:isSheet?290:entry.back?265:290;
+ const animation=target.animate(frames,{duration,easing:'cubic-bezier(0.22,1,0.36,1)',fill:'none'});
+ if(!reduced&&typeof $('daShellTitle')?.animate==='function'){
+  const shellTitle=$('daShellTitle');
+  if(!shellTitle.hidden){
+   const tStart=isSheet?'translate3d(0,8px,0)':entry.back?'translate3d(-12px,0,0)':'translate3d(14px,0,0)';
+   shellTitle.animate([{transform:tStart},{transform:'translate3d(0,0,0)'}],{duration:240,easing:'cubic-bezier(0.22,1,0.36,1)',fill:'none'});
+  }
+ }
  routeEntry=animation;
  const done=()=>{window.__daRouteAnimating=false;if(target.style)target.style.willChange='';if(routeEntry===animation)routeEntry=null;window.da77Contrast?.scheduleDeferred?.();};
  animation.onfinish=done;animation.oncancel=done;
@@ -90,11 +98,17 @@ function scheduleRouteEntry(frame,back=false){
   const heading=panel?.querySelector(':scope > div')||panel;
   if(typeof heading?.animate!=='function')return;
   for(const a of heading.getAnimations?.()||[])a.cancel();
-  // One UI 9.0 Universal Spatial Glide (pure compositor translate3d, directional forward/back)
-  const start=back?'translate3d(-18px,0,0)':'translate3d(18px,0,0)';
+  // iOS 27 Universal Contextual Motion on desktop/classic pane entry
+  const key=frame.key||'',isSheet=key==='workspace-home';
+  const start=isSheet?'translate3d(0,18px,0)':back?'translate3d(-24px,0,0)':'translate3d(28px,0,0)';
   window.__daRouteAnimating=true;
   heading.style.willChange='transform';
-  const animation=heading.animate([{transform:start},{transform:'translate3d(0,0,0)'}],{duration:240,easing:'cubic-bezier(0.22,1.08,0.36,1)',fill:'none'});
+  const animation=heading.animate([{transform:start},{transform:'translate3d(0,0,0)'}],{duration:275,easing:'cubic-bezier(0.22,1,0.36,1)',fill:'none'});
+  const shellTitle=$('daShellTitle');
+  if(shellTitle&&!shellTitle.hidden&&typeof shellTitle.animate==='function'){
+   const tStart=isSheet?'translate3d(0,8px,0)':back?'translate3d(-12px,0,0)':'translate3d(14px,0,0)';
+   shellTitle.animate([{transform:tStart},{transform:'translate3d(0,0,0)'}],{duration:240,easing:'cubic-bezier(0.22,1,0.36,1)',fill:'none'});
+  }
   routeEntry=animation;
   const done=()=>{window.__daRouteAnimating=false;heading.style.willChange='';if(routeEntry===animation)routeEntry=null;window.da77Contrast?.scheduleDeferred?.();};
   animation.onfinish=done;
@@ -2938,9 +2952,9 @@ function r3fAnimatePane(pane,reverse=false){
  for(const a of pane.getAnimations?.()||[])a.cancel();
  if(!pane.isConnected||pane.hidden)return;
  const start=reverse?'translate3d(-18px,0,0)':'translate3d(18px,0,0)';
- // One UI 9.0 Universal Spatial Glide (compositor translate3d + directional spring, zero scale rasterization).
+ // iOS 27 Co-Planar Tab/Pane Glide (compositor translate3d only, zero scale rasterization).
  pane.style.willChange='transform';
- const anim=pane.animate([{transform:start},{transform:'translate3d(0,0,0)'}],{duration:260,easing:'cubic-bezier(0.22,1.08,0.36,1)',fill:'none'});
+ const anim=pane.animate([{transform:start},{transform:'translate3d(0,0,0)'}],{duration:225,easing:'cubic-bezier(0.22,1,0.36,1)',fill:'none'});
  const done=()=>{pane.style.willChange='';};
  anim.onfinish=done;
  anim.oncancel=done;

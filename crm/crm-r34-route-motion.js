@@ -80,11 +80,11 @@ function daR35Fallback(entry){
  if(open)frame.daR34Origin={parent:from.id,insets:origin};
  const reduced=reducedRouteMotion.matches;
  const frames=reduced?[{opacity:.88},{opacity:1}]:
-   [{transform:back?'translate3d(-16px,0,0)':'translate3d(18px,0,0)'},{transform:'translate3d(0,0,0)'}];
- const duration=reduced?120:240;
+   [{transform:frame?.key==='workspace-home'?'translate3d(0,22px,0)':back?'translate3d(-26px,0,0)':'translate3d(30px,0,0)'},{transform:'translate3d(0,0,0)'}];
+ const duration=reduced?120:280;
  const prior=view.style.willChange;
  try{
-   const easing=reduced?'ease':'cubic-bezier(0.22,1.08,0.36,1)';
+   const easing=reduced?'ease':'cubic-bezier(0.22,1,0.36,1)';
    const animation=view.animate(frames,{duration,easing,fill:'none'});
    view.style.willChange=reduced?'opacity':'transform';
    routeEntry=animation;
