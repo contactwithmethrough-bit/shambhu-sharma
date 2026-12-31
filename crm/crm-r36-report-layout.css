@@ -275,3 +275,19 @@ html:root body.da1573 dialog.r40-source-dialog .r38-picker-option{display:grid!i
 html:root body.da1573 dialog.r40-source-dialog .r38-picker-option span{color:var(--r38-ink)!important;-webkit-text-fill-color:currentColor!important;}
 html:root body.da1573 dialog.r40-source-dialog .r38-picker-option input{width:20px!important;height:20px!important;min-height:20px!important;max-width:20px!important;padding:0!important;}
 html:root body.da1573 dialog.r40-source-dialog .r38-picker-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;}
+
+/* R42 - one vertical report list and status geometry for weekly and monthly. */
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-r36-report] .r42-report-filters{display:flex!important;flex-direction:column!important;gap:8px!important;padding:12px!important;}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-r36-report] .r42-report-filters label{width:100%!important;min-width:0!important;margin:0!important;display:flex!important;flex-direction:column!important;gap:5px!important;}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-r36-report] .r42-report-filters :is(input,select){width:100%!important;min-width:0!important;min-height:44px!important;box-sizing:border-box!important;color:var(--r36-ink)!important;background:var(--r36-surface)!important;}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-r36-report] .r42-month-row{display:grid;grid-template-columns:var(--r36-size) minmax(0,1fr);align-items:center;gap:12px;}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-r36-report] .r42-report-status{display:flex!important;flex-direction:column!important;gap:0!important;}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-r36-report] .r42-status-tail{display:flex;align-items:center;gap:10px;color:var(--r36-ink);}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-r36-report] .r42-status-tail svg{width:17px;height:17px;}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-r36-report] .r42-result-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-r36-report] .r42-monitor-list{display:flex!important;flex-direction:column!important;gap:0!important;overflow:hidden;}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-r36-report] .r42-monitor-item+.r42-monitor-item{border-top:1px solid var(--r36-line);}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-r36-report] .r42-monitor-row{display:grid!important;grid-template-columns:var(--r36-size) minmax(0,1fr) 20px!important;align-items:center!important;text-align:left!important;gap:12px!important;width:100%!important;min-height:64px!important;padding:12px!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;color:var(--r36-ink)!important;}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-r36-report] .r42-monitor-row .r36-copy{min-width:0;overflow-wrap:anywhere;align-items:flex-start;}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-r36-report] .r42-monitor-row .da52-badge{align-self:flex-start;max-width:100%;white-space:normal!important;}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-r36-report] .r42-monitor-row>svg{width:18px;height:18px;}

@@ -23,7 +23,7 @@ const context=vm.createContext({
 vm.runInContext(block+'\nr37WeeklyResults=()=>makeHost();',Object.assign(context,{makeHost:host}));
 const signal=new AbortController().signal,valid=()=>!signal.aborted;
 assert.equal(await context.r37SearchReports('  Aarav  ',result,valid,signal),true);
-assert.equal(calls[0].kind,'weekly');assert.equal(calls[0].op,'list');assert.equal(calls[0].state.search,'Aarav');
+assert.equal(calls[0].kind,'weekly');assert.equal(calls[0].op,'monitor');assert.equal(calls[0].state.search,'Aarav');
 assert.equal(calls[0].state.offset,0);assert.equal(calls[0].signal,signal);
 assert.equal(context.weeklyListState.search,'Aarav');assert.equal(scroll.scrollTop,0);assert.equal(result.hidden,true);
 assert.equal(await context.r37SearchReports('Aarav',result,valid,signal),true);assert.equal(calls.length,1);
@@ -48,7 +48,7 @@ const weekly=src.slice(src.indexOf('async function openWeeklyReports('),src.inde
 const monthly=src.slice(src.indexOf('async function openMonthlyReports('),src.indexOf('const monthlyFields='));
 assert.ok(!weekly.includes('ap2Search')&&!weekly.includes('form(root'));
 assert.ok(!monthly.includes("control('search'")&&!monthly.includes("Search customer / campaign"));
-assert.ok(monthly.includes("control('month'")&&monthly.includes("control('status'")&&monthly.includes('data.can_write'));
+assert.ok(monthly.includes("r42ReportFilters('monthly',s)")&&block.includes("control('month'")&&block.includes("control('status'"));
 assert.ok(src.indexOf('if(await r37SearchReports(q,result,valid,signal))')<src.indexOf('const views=scopeViews()',src.indexOf('async function globalSearch')));
 assert.match(src,/action\.classList\.add\('r37-open-report'\);action\.append\(approvedIcon\('chevron-right'\)\)/);
 assert.match(css,/\.r37-report-results \.r36-record\{/);assert.match(css,/color:white!important;-webkit-text-fill-color:white!important/);

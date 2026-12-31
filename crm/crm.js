@@ -5189,15 +5189,53 @@ function r37ReportResults(kind,state){
  }
  return host;
 }
-function r37WeeklyResults(state,rows){
- const host=r37ReportResults('weekly',state),content=el('div','','r36-records');
- if(!rows.length)content.append(el('p',state.search?'No matching campaigns.':'No accessible campaigns with recorded LIVE history.','muted'));
- else for(const c of rows)content.append(r36ListItem(c,readButton('Open report',()=>openWeeklyMonth(c,currentMonth()))));
- const pager=el('div','','actions');
- if(state.offset)pager.append(readButton('Previous',()=>{weeklyListState={...state,offset:Math.max(0,state.offset-50)};return openWeeklyReports(false);}));
- if(rows.length===50)pager.append(readButton('Next',()=>{weeklyListState={...state,offset:state.offset+50};return openWeeklyReports(false);}));
- if(pager.childElementCount)content.append(pager);host.append(content);return host;
+// R42 both lists share one vertical status group, filter card and campaign rows.
+function r42WeekOptions(month){
+ const d=new Date(month+'-01T12:00:00Z');d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));const out=[];
+ const end=new Date(month+'-01T12:00:00Z');end.setUTCMonth(end.getUTCMonth()+1);
+ while(d<end){const start=d.toISOString().slice(0,10),last=new Date(d);last.setUTCDate(last.getUTCDate()+6);out.push([start,'Week '+(out.length+1)+' · '+start+' – '+last.toISOString().slice(0,10)]);d.setUTCDate(d.getUTCDate()+7);}return out;
 }
+function r42ListUpdate(kind,state){if(kind==='weekly'){weeklyListState=state;return openWeeklyReports(false);}monthlyListState=state;return openMonthlyReports(false);}
+function r42ReportFilters(kind,state){
+ const card=el('div','','r36-card r42-report-filters'),month=control('month','Reporting month',state.month,{type:'month',required:true}),m=month.querySelector('input');m.min='2000-01';m.max=currentMonth();
+ const monthRow=el('div','','r42-month-row');monthRow.append(r36Icon('calendar-days','teal'),month);card.append(monthRow);
+ const status=control('status','Report status',state.status,{options:[['','All statuses'],...monthlyStatuses.map(([n])=>[n,n]),['Not applicable','Not applicable']]});
+ const update=(change)=>{if(!m.reportValidity())return;const next={...r37ReportListState(kind),...change,offset:0};return r42ListUpdate(kind,next);};
+ m.addEventListener('change',()=>runRead(()=>update({month:m.value,status:'',...(kind==='weekly'?{week_start:''}:{})}),m));
+ if(kind==='weekly'){const week=control('week_start','Reporting week',state.week_start||'',{options:[['','All weeks'],...r42WeekOptions(state.month)]}),w=week.querySelector('select');w.addEventListener('change',()=>runRead(()=>update({week_start:w.value}),w));card.append(week);}
+ status.querySelector('select').addEventListener('change',()=>runRead(()=>update({status:status.querySelector('select').value}),status));card.append(status);
+ card.append(el('p',kind==='weekly'?'Weekly reports close Sunday, 11:59 PM IST.':'Monthly deadline: '+monthlyDue(state.month)+' · 11:59 PM IST','muted'));return card;
+}
+function r42ReportStatus(kind,s,data){
+ const section=el('div','','r42-status-section'),grid=el('div','','r36-card r36-status-list r42-report-status');
+ const options=[['Submitted on time','on_time','circle-check','green'],['Submitted late','late','clock','gold'],['Overdue','overdue','triangle-alert','red'],['Pending','pending','hourglass','blue']];
+ for(const [name,k,icon,tone] of options){
+  const b=readButton('',()=>r42ListUpdate(kind,{...s,status:s.status===name?'':name,offset:0}));b.setAttribute('aria-pressed',String(s.status===name));
+  const tail=el('span','','r42-status-tail');tail.append(el('strong',String(data.counts?.[k]??'—'),'r36-number'),approvedIcon('chevron-right'));b.append(r36Row(icon,tone,name,null,tail));grid.append(b);
+ }
+ section.append(el('h2','Report Status'),grid);return section;
+}
+function r42MonitorItem(kind,c,state,action){
+ const item=el('article','','r42-monitor-item'),brand=ap2Platform(c.platform,'brand'),details=r36Copy(c.campaign,(c.platform==='META'?'Meta Ads':'Google Ads')+' · '+textOrDash(c.customer));
+ if(c.business&&c.business!==c.customer)details.append(el('small',c.business));
+ const period=kind==='weekly'?'Week '+(r42WeekOptions(state.month).findIndex(x=>x[0]===c.week_start)+1)+' · '+c.range_start+' – '+c.range_end:monthlyLabel(state.month);
+ details.append(el('small',period),monthlyStatusBadge(c.report_status));brand.classList.add('r36-brand');
+ const label=action.textContent;action.classList.add('r42-monitor-row');action.replaceChildren(brand,details,approvedIcon('chevron-right'));action.setAttribute('aria-label',label+' · '+c.campaign+' · '+period+' · '+c.report_status);item.append(action);return item;
+}
+function r42MonitorResults(kind,state,data){
+ const host=r37ReportResults(kind,state);host.append(r42ReportStatus(kind,state,data));
+ const header=el('div','','r42-result-heading');header.append(el('h2',state.status||'Campaigns'));if(state.status)header.append(readButton('Clear filter',()=>r42ListUpdate(kind,{...state,status:'',offset:0})));host.append(header);
+ const content=el('div','','r36-card r42-monitor-list');
+ for(const c of data.rows||[]){
+  const open=kind==='weekly'?async()=>{const d=await r3fPrepare(()=>weeklyAPI('detail',{campaign_id:c.campaign_id,month:state.month}));const w=d.rows.find(r=>r.week_start===c.week_start);if(!w||(!w.report&&!w.can_submit))return openWeeklyMonth(c,state.month);return openWeeklyEditor(c,state.month,d,w);}:()=>openMonthlyEditor(c,state.month);
+  const can=kind==='monthly'&&data.can_write&&roleExecPrimary()&&!accountView&&editable()&&state.month<currentMonth()&&c.report_status!=='Not applicable';
+  const label=can?(c.version?'Open / revise monthly report':c.report_status==='Overdue'?'Submit late report':'Submit monthly report'):'Open report';
+  content.append(r42MonitorItem(kind,c,state,readButton(label,open)));
+ }
+ if(!data.rows?.length)content.append(el('p','No matching reports.','muted'));host.append(content);
+ const pager=el('div','','actions');if(state.offset)pager.append(readButton('Previous',()=>r42ListUpdate(kind,{...state,offset:Math.max(0,state.offset-50)})));if(state.offset+50<data.total)pager.append(readButton('Next',()=>r42ListUpdate(kind,{...state,offset:state.offset+50})));if(pager.childElementCount)host.append(pager);return host;
+}
+function r37WeeklyResults(state,data){return r42MonitorResults('weekly',state,data);}
 async function r37SearchReports(q,result,valid,signal){
  const kind=r37ReportListKind();if(!kind)return false;
  const frame=navCurrent,ctx=accountView,mode=auditMode,root=$('coreBody'),host=root.querySelector('.r37-report-results'),before=r37ReportListState(kind);
@@ -5206,7 +5244,7 @@ async function r37SearchReports(q,result,valid,signal){
  if(!active()){if(valid()){result.replaceChildren();result.hidden=true;}return true;}
  const state=r37SearchState(kind,q);
  if(state.search===before.search&&before.offset===0){result.replaceChildren();result.hidden=true;return true;}
- const data=kind==='weekly'?await weeklyAPI('list',state,signal):await monthlyAPI('list',state,signal);
+ const data=kind==='weekly'?await weeklyAPI('monitor',state,signal):await monthlyAPI('list',state,signal);
  if(!active()){if(valid()){result.replaceChildren();result.hidden=true;}return true;}
  const next=kind==='weekly'?r37WeeklyResults(state,data):r37MonthlyResults(state,data);
  // No route navigation, no duplicate requests, no overlay or data write.
@@ -5216,11 +5254,11 @@ async function r37SearchReports(q,result,valid,signal){
  $('workspaceContent').scrollTop=0;result.replaceChildren();result.hidden=true;
  return true;
 }
-let weeklyListState={search:'',offset:0};
+let weeklyListState={month:'',week_start:'',status:'',search:'',offset:0};
 async function openWeeklyReports(reset=true){
- if(reset)weeklyListState={search:'',offset:0};const state=navCopy(weeklyListState),rows=await r3fPrepare(()=>weeklyAPI('list',state));
- navEnter('weekly-reports',()=>{weeklyListState=navCopy(state);return openWeeklyReports(false);},true);show('core');r3fReadyRead();const root=$('coreBody');r36Start(root,'weekly','Campaign Performance Reports');
- appendLoadedContent(root,r37WeeklyResults(state,rows));
+ if(reset||!weeklyListState.month)weeklyListState={month:currentMonth(),week_start:'',status:'',search:'',offset:0};const state=navCopy(weeklyListState),data=await r3fPrepare(()=>weeklyAPI('monitor',state));
+ navEnter('weekly-reports',()=>{weeklyListState=navCopy(state);return openWeeklyReports(false);},true);show('core');r3fReadyRead();const root=$('coreBody');r36Start(root,'weekly','Campaign Performance Reports',r42ReportFilters('weekly',state));
+ appendLoadedContent(root,r37WeeklyResults(state,data));
 }
 const weeklyColumns=[['leads','Total Leads'],['cpl','CPL'],['impressions','Impressions'],['reach','Reach'],['cpm','CPM'],['cpc','CPC'],['ctr','CTR'],['frequency','Frequency'],['clicks','Clicks'],['refeed','Total Data Refeed'],['daily_budget','Daily Budget'],['budget','Weekly Total Budget'],['conversions','Total Conversions'],['spend','Amount Spent']];
 function weeklyDisplay(metrics,k){const v=metrics?.[k];if(v==null)return '—';if(['cpl','cpm','cpc','daily_budget','budget','spend'].includes(k))return money(v);if(k==='ctr')return Number(v).toFixed(2)+'%';if(k==='frequency')return Number(v).toFixed(2);return Number(v).toLocaleString('en-IN');}
@@ -5435,42 +5473,10 @@ function monthlyStatusBadge(status){
 async function openMonthlyReports(reset=false){
  if(reset||!monthlyListState.month)monthlyListState={month:monthlyPrevious(),status:'',search:'',offset:0};
  const s=navCopy(monthlyListState),key='monthly-reports',data=await r3fPrepare(()=>monthlyAPI('list',s));
- navEnter(key,()=>{monthlyListState=navCopy(s);return openMonthlyReports(false);});show('core');r3fReadyRead();
- const root=$('coreBody'),view=el('div','','da52-view');
- r36Start(root,'monthly','Campaign Performance Reports',view);
- const due=el('div','','da52-deadline'),label=el('div','');
- label.append(el('strong','Monthly submission deadline'),el('p',monthlyLabel(s.month)+' reporting period'),el('small','11:59 PM IST'));
- due.append(label,el('b',monthlyDue(s.month)));view.append(due);
- const f=el('div','','da52-controls r37-month-filters'),month=control('month','Reporting month',s.month,{type:'month',required:true}),status=control('status','Report status',s.status,{options:[['','All statuses'],...monthlyStatuses.map(([n])=>[n,n]),['Not applicable','Not applicable']]});
- const m=month.querySelector('input');m.min='2000-01';m.max=currentMonth();f.append(month,status);view.append(f);
- const update=()=>{if(!m.reportValidity())return;clearGlobal();monthlyListState={month:m.value,status:status.querySelector('select').value,search:monthlyListState.search,offset:0};return openMonthlyReports(false);};
- m.addEventListener('change',()=>{status.querySelector('select').value='';runRead(update,m);});status.querySelector('select').addEventListener('change',()=>runRead(update,status));
- view.append(r37MonthlyResults(s,data));
+ navEnter(key,()=>{monthlyListState=navCopy(s);return openMonthlyReports(false);});show('core');r3fReadyRead();const root=$('coreBody');
+ r36Start(root,'monthly','Campaign Performance Reports',r42ReportFilters('monthly',s));appendLoadedContent(root,r37MonthlyResults(s,data));
 }
-function r37MonthlyResults(s,data){
- const view=r37ReportResults('monthly',s);
- const kpis=el('div','','da52-stats');
- for(const [name,k,tone] of monthlyStatuses){
-  const b=readButton('',()=>{monthlyListState={...s,status:s.status===name?'':name,offset:0};return openMonthlyReports(false);});
-  b.className='da52-stat da52-'+tone;b.setAttribute('aria-pressed',String(s.status===name));
-  b.append(el('span',name),el('b',String(data.counts?.[k]??0)));kpis.append(b);
- }
- view.append(kpis);
- if(data.reminder)view.append(el('p','Monthly report reminder · '+monthlyLabel(s.month)+' report is overdue.','da52-reminder'));
- const grid=el('div','','r36-records');
- for(const c of data.rows||[]){
-  const presentlyOpen=s.month<currentMonth(),can=data.can_write&&roleExecPrimary()&&!accountView&&editable()&&presentlyOpen&&c.report_status!=='Not applicable';
-  const b=readButton(can?(c.version?'Open / revise monthly report':c.report_status==='Overdue'?'Submit late report':'Submit monthly report'):'View monthly report',()=>openMonthlyEditor(c,s.month));b.className='da52-cta primary';
-  grid.append(r36ListItem(c,b,monthlyStatusBadge(c.report_status)));
- }
- if(!data.rows?.length)grid.append(el('p','No matching campaigns.','muted'));
- view.append(grid);
- const pager=el('div','','da52-pager actions');
- if(s.offset)pager.append(readButton('Previous',()=>{monthlyListState={...s,offset:Math.max(0,s.offset-50)};return openMonthlyReports(false);}));
- if(s.offset+50<data.total)pager.append(readButton('Next',()=>{monthlyListState={...s,offset:s.offset+50};return openMonthlyReports(false);}));
- if(pager.childElementCount)view.append(pager);
- return view;
-}
+function r37MonthlyResults(s,data){return r42MonitorResults('monthly',s,data);}
 const monthlyFields=[['leads','Total Leads'],['spend','Actual Amount Spent (INR)'],['conversions','Total Conversions'],['budget','Total Budget (INR)'],['impressions','Impressions'],['reach','Reach'],['clicks','Clicks (all)'],['refeed','Total Data Refeed']];
 const monthlyCSVKeys=['impressions','reach','clicks','spend'];
 const monthlyObjectKeys=['external_id','campaign_name','start','end','currency',...monthlyCSVKeys];

@@ -206,6 +206,7 @@ function client(c,fetcher) {
    if(data.message==='INVALID_START_DATE')throw fail(400,'First LIVE date cannot be in the future or before 2000');
    if(data.message==='HISTORICAL_START_REQUIRES_CONFIRMATION')throw fail(400,'Confirm verified uninterrupted past LIVE history');
    if((path.endsWith('/da_crm_leads')||path.endsWith('/da_crm_smart_import')||path.endsWith('/da_crm_account_view'))&&['22023','22P02','22003','22007','22008','23502','23514'].includes(data.code))throw fail(400,({INVALID_PORTAL_LOGIN:'Choose an existing active Customer login; no staff accounts allowed',UNLINK_FIRST:'Unlink the existing customer login first',INVALID_FIELD_LABEL:'Enter a unique custom heading; standard headings are reserved',INVALID_CUSTOM_VALUES:'Custom fields changed; refresh the campaign and check the values',INVALID_LEAD_DETAILS:'Enter a phone or email and valid lead date/details',INVALID_GENERATED_TIME:'Source generation time cannot be after CRM entry',FIELD_LIMIT:'Maximum 40 custom columns per campaign',INVALID_ROWS:'Import 1–200 valid rows per batch',INVALID_MAPPING:'Check mapped columns and refresh if a custom column changed',INVALID_SOURCE_ID:'Invalid external lead ID or conflicting request; preview again',BACKFILL_REQUIRES_FIELDS:'Map an external lead ID and at least one visible custom column',BACKFILL_REQUIRES_UNIQUE_IDS:'Each row must have a unique external lead ID to update missing fields',INVALID_FOLLOWUP:'Select a valid calling status'})[data.message]||'Invalid lead details or option; check values');
+   if(path.endsWith('/da_crm_r42_weekly_monitor')&&['PGRST202','42883','42P01'].includes(data.code))throw fail(503,'Weekly monitoring requires the R42 database update.');
    if(path.endsWith('/da_crm_r39_report_entry')&&['PGRST202','42883','42P01'].includes(data.code))throw fail(503,'R39 report columns require the database migration first.');
    if(path.endsWith('/da_crm_r39_report_entry')&&['22023','22P02','22003','22007','22008','23502','23514'].includes(data.code))throw fail(400,({INVALID_FIELD_LABEL:'Enter a unique custom metric label, not a standard metric.',FIELD_LIMIT:'Maximum 20 custom columns per campaign/report type.',INVALID_CUSTOM_VALUES:'Check custom report values and refresh if columns changed.',NOT_ELIGIBLE:'This reporting period is not eligible.'})[data.message]||'Check report values, date range and CSV mapping.');
    if(path.endsWith('/da_crm_monthly_reports')&&['22023','22P02','22003','22007','22008','23502','23514'].includes(data.code))throw fail(400,({CAMPAIGN_ID_MISMATCH:'CSV campaign ID does not match the bound campaign',INVALID_SOURCE:'Check CSV date range, mapping and INR confirmation',REQUIRED_MANUAL_TOTALS:'Enter Total Budget and Total Leads',INVALID_CONVERSIONS:'Enter whole-number Total Conversions',REPORT_DATE_MISMATCH:'Reporting dates changed; reopen the report',NOT_ELIGIBLE:'Campaign is not eligible in this month'})[data.message]||'Check required monthly report fields and dates');
@@ -602,7 +603,7 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
    }
    // Phase 1C.5.1: additive, independently authorized report RPC.
    if(b.action==='weekly_reports'){
-    if(!['list','detail','history','mapping','save','columns','column_add'].includes(b.op)||!b.data||typeof b.data!=='object'||Array.isArray(b.data)||(b.targetId!==undefined&&!uuid(b.targetId)))return reply(400,{error:'Invalid weekly report request'});
+    if(!['list','monitor','detail','history','mapping','save','columns','column_add'].includes(b.op)||!b.data||typeof b.data!=='object'||Array.isArray(b.data)||(b.targetId!==undefined&&!uuid(b.targetId)))return reply(400,{error:'Invalid weekly report request'});
     if(b.op==='save'&&(!Number.isSafeInteger(b.data.confirmed_conversions)||b.data.confirmed_conversions<0||b.data.confirmed_conversions>1e12))return reply(400,{error:'Enter total conversions as a whole number from 0 to 1,000,000,000,000.'});
     if(b.op==='save'&&b.data.daily_budget!==undefined){
      const budget=b.data.daily_budget;
@@ -614,6 +615,10 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     if(['save','mapping','column_add'].includes(b.op)&&me.auditMode===true)return reply(403,{error:'Audit Mode is read-only'});
     if(['save','mapping','column_add'].includes(b.op)&&!me.roles.some(r=>['SUPER_ADMIN','ADMIN','PRIMARY_DEV'].includes(r)))return reply(403,{error:'Only assigned Primary Developer or Admin may edit reports'});
     if(['columns','column_add'].includes(b.op)||(b.op==='save'&&Object.hasOwn(b.data,'custom_values')))return reply(200,{result:await db.rpc('r39_report_entry',{p_hash,p_target:b.targetId??null,p_kind:'weekly',p_action:b.op,p_data:b.data})});
+     if(b.op==='monitor'){
+      const d=b.data;if(typeof d.month!=='string'||!/^\d{4}-(0[1-9]|1[0-2])$/.test(d.month)||!Number.isInteger(d.offset)||d.offset<0||d.offset>1000000||typeof d.search!=='string'||d.search.length>200||!['','Submitted on time','Submitted late','Overdue','Pending','Not applicable'].includes(d.status)||typeof d.week_start!=='string'||(d.week_start&&!/^\d{4}-\d{2}-\d{2}$/.test(d.week_start)))return reply(400,{error:'Invalid weekly report filter'});
+      return reply(200,{result:await db.rpc('r42_weekly_monitor',{p_hash,p_target:b.targetId??null,p_data:d})});
+     }
     return reply(200,{result:await db.rpc('weekly_reports',{p_hash,p_target:b.targetId??null,p_action:b.op,p_data:b.data})});
    }
    // Phase 1C.5.2: independent monthly reports with the same session and account-view checks.
