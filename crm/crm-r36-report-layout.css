@@ -201,11 +201,13 @@ html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data
  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-r36-report] :is(.da52-stats,.r38-derived-grid){grid-template-columns:minmax(0,1fr)!important;}
  html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-r36-report] .r36-value{grid-template-columns:minmax(0,1fr) minmax(0,46%)!important;}
 }
-/* Keep the scroll viewport above the fixed dock, not merely the final card.
-   The existing visual-viewport keyboard inset follows the floating dock. */
+/* R38.1: the search dock floats above the FULL scroll viewport.
+   Reserve space at the end of the scroll content only; never shrink the scroller.
+   Include the existing keyboard inset so the final control can clear the dock. */
 html:root body.da1572.da1573.workspace-active.da-shell-active:is(.da-shell-active,#daShellSpecificity) #workspaceContent#workspaceContent:has(> #core:not([hidden]) > #coreBody[data-r36-report]){
- height:max(0px,calc(100% - var(--da-shell-dock-bottom) - 64px - 18px - var(--da-shell-keyboard,0px)))!important;align-self:start!important;
- padding-bottom:18px!important;scroll-padding-bottom:18px!important;
+ --r38-report-clearance:calc(var(--da-shell-dock-bottom,14px) + 64px + 18px + var(--da-shell-keyboard,0px));
+ height:100%!important;min-height:0!important;
+ padding-bottom:var(--r38-report-clearance)!important;scroll-padding-bottom:var(--r38-report-clearance)!important;
 }
 html:root body.da1572.da1573.workspace-active.da-shell-active #workspaceContent #coreBody[data-r36-report]>h1[data-da-shell-title-copy]{
  position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;
