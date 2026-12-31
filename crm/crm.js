@@ -4,7 +4,15 @@ let me=null, target=null, pending=false, accountView=null, auditMode=false;
 let r3dUserTab='customers';
 let monthlyListState={month:'',status:'',search:'',offset:0};
 const sections=['dashboard','change','users','reset','core'];
-const msg=text=>{$('message').textContent=text||''};
+// R42.1: keep the existing live region outside the overlapping header/content plane when a workspace message is visible.
+const messageHome=$('message').parentNode;
+const msg=text=>{
+ const node=$('message'),value=text||'';
+ if(value&&document.body.classList.contains('workspace-active')){
+  if(node.parentNode!==document.body)document.body.append(node);
+ }else if(node.parentNode!==messageHome)messageHome.prepend(node);
+ node.textContent=value;
+};
 // UI.14.9.2 — browser Back/Forward bridge. The history state contains opaque local IDs only.
 // Screen restoration uses the existing read-only navigation callbacks, never saved writes.
 let navCurrent=null, navStack=[], navRestoring=false, navReturning=false, navRestoreFrame=null;
@@ -141,7 +149,7 @@ const dashboardReads={
  core:['options','list','detail','summary','directory','payment_log'],
  campaigns:['list','summary','detail','history'],reports:['list','detail'],
  leads:['list','detail','history','portal_links'],smart_import:['mapping'],
- weekly_reports:['list','detail','history','mapping','columns'],
+ weekly_reports:['list','monitor','detail','history','mapping','columns'],
  monthly_reports:['list','detail','history','mapping','columns'],
  scoreboard:['read'],followup_monitor:['read'],daily_entry:['read'],
  payment_planner:['read'],payment_correction:['history'],r3d_customer:['source_read','deleted_list'],customer_workspace:['list','read','read_project','my'],r4_foundation:['audit_summary','check_service_access'],r4_payments:['accounts_list','service_detail','package_detail','receipt_detail','customer_ledger','list_overdue','audit_log','correction_history'],r4_payment_views:['overview_summary','customers_billing_list','receipts_list','list_upcoming_renewals','promises_list','service_reminder_read','developer_services_list'],r5:['customer_workspace','developer_payment_history','notifications_list','developer_dashboard','rm_dashboard','accounts_public','proof_signed_url']
@@ -373,7 +381,7 @@ const da88ReadOps={
  campaigns:['list','summary','detail','history'],
  reports:['list','detail'],
  leads:['list','detail','history','portal_links'],
- weekly_reports:['list','detail','history','mapping','columns'],
+ weekly_reports:['list','monitor','detail','history','mapping','columns'],
  monthly_reports:['list','detail','history','mapping','columns'],
  scoreboard:['read'],followup_monitor:['read'],daily_entry:['read'],payment_planner:['read'],payment_correction:['history'],r3d_customer:['source_read','deleted_list'],customer_workspace:['list','read','read_project','my'],
  r4_foundation:['audit_summary','check_service_access'],
@@ -1234,7 +1242,7 @@ async function run(fn,source,controller=null,browserRestore=false){
   syncNav();drainBrowserNavigation();
  }
 }
-function signedOut(){wsResetProfile();daSwrClearAll();cpReviewCache=null;const slot=$('dockNotifications');if(slot){slot.hidden=true;slot.replaceChildren();}v116Workspace=null;readNavigation?.abort();accountView=null;auditMode=false;syncAccountBanner();clearGlobal();$('globalSearch').hidden=true;$('menuToggle').hidden=true;$('menuToggle').setAttribute('aria-expanded','true');document.body.classList.remove('menu-collapsed','mobile-menu-open');syncMenuToggle();me=null;target=null;document.body.classList.remove('workspace-active');resetNav();$('login').hidden=false;$('workspace').hidden=true;$('logout').hidden=true;$('userList').replaceChildren();replaceTableContent($('coreBody'));replaceTableContent($('dashboardBody'));$('menu').replaceChildren();$('welcome').textContent='';$('roleText').textContent='';$('changeForm').reset();$('resetForm').reset();$('createForm').reset();$('loginForm').reset();}
+function signedOut(){wsResetProfile();daSwrClearAll();cpReviewCache=null;const slot=$('dockNotifications');if(slot){slot.hidden=true;slot.replaceChildren();}v116Workspace=null;readNavigation?.abort();accountView=null;auditMode=false;syncAccountBanner();clearGlobal();$('globalSearch').hidden=true;$('menuToggle').hidden=true;$('menuToggle').setAttribute('aria-expanded','true');document.body.classList.remove('menu-collapsed','mobile-menu-open');syncMenuToggle();me=null;target=null;document.body.classList.remove('workspace-active');msg('');resetNav();$('login').hidden=false;$('workspace').hidden=true;$('logout').hidden=true;$('userList').replaceChildren();replaceTableContent($('coreBody'));replaceTableContent($('dashboardBody'));$('menu').replaceChildren();$('welcome').textContent='';$('roleText').textContent='';$('changeForm').reset();$('resetForm').reset();$('createForm').reset();$('loginForm').reset();}
 const privileged=()=>me.roles.includes('SUPER_ADMIN')||me.roles.includes('ADMIN');
 // UI.4: existing standalone RM role. Never switch an RM to the admin payment view.
 const rmOverview=()=>!!me&&!privileged()&&me.roles.length===1&&me.roles[0]==='RM';

@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const src=fs.readFileSync('crm/crm.js','utf8');
+const slice=(a,b)=>{const i=src.indexOf(a);assert.ok(i>=0,a);const j=src.indexOf(b,i);assert.ok(j>i,b);return src.slice(i,j);};
+const actor={id:'admin',roles:['SUPER_ADMIN']},calls=[],invalidations=[];
+const response={r:{ok:true,status:200},data:{result:{rows:[],counts:{overdue:3}}}};
+const ctx=vm.createContext({me:actor,accountView:null,auditMode:false,readNavigation:new AbortController(),document:{hidden:false},da88Generation:1,navEpoch:1,daSwrWarming:null,daSwrScopeKey:()=> 'scope',da88TtlFor:()=>45000,da89ReadTicket:()=>null,da88Get:()=>null,r3fMenuInFlight:new Map(),da89Record:()=>{},da88Put:(ticket,data)=>{assert.ok(ticket);assert.equal(data,response.data);},da88Clear:()=>invalidations.push('clear'),da89Clear:()=>{throw Error('unexpected write invalidation');},daR11ReadFetch:async(url,opt)=>{calls.push({body:JSON.parse(opt.body),signal:opt.signal});return response;},daR11WriteFetch:async()=>{throw Error('unexpected write fetch');}});
+vm.runInContext(slice('const dashboardReads=','// UI.15.8.8')+slice('const da88ReadOps=','function da88Delete(')+slice('function da88Ticket(','function da88Valid(')+slice('async function rawApi(','// Account-view is a UI identity only.')+slice('const weeklyAPI=','// R36 - shared reporting presentation'),ctx);
+for(const roles of [['SUPER_ADMIN'],['ADMIN'],['RM'],['PRIMARY_DEV'],['PRIMARY_DEV','MAJOR_DEV']]){
+ actor.roles=roles;ctx.accountView=null;
+ const data=await vm.runInContext("weeklyAPI('monitor',{month:'2026-12',week_start:'',status:'',search:'',offset:0})",ctx);assert.equal(data.counts.overdue,3);
+ assert.equal(calls.at(-1).body.op,'monitor');assert.equal(calls.at(-1).signal,ctx.readNavigation.signal);
+}
+ctx.accountView={user:{id:'assigned-rm'}};
+await vm.runInContext("weeklyAPI('monitor',{month:'2026-12',week_start:'',status:'Overdue',search:'',offset:0})",ctx);
+assert.equal(calls.at(-1).body.targetId,'assigned-rm');
+assert.equal(calls.length,6);assert.equal(invalidations.length,0);
+assert.equal(vm.runInContext("keepDashboardSnapshot('monthly_reports',{op:'list'})",ctx),true);
+assert.equal(vm.runInContext("keepDashboardSnapshot('weekly_reports',{op:'save'})",ctx),false);
+assert.equal(vm.runInContext("da88Ticket('weekly_reports',{op:'save'})",ctx),null);
+await assert.rejects(vm.runInContext("weeklyAPI('save',{})",ctx),/requires a separate edit/);assert.equal(calls.length,6);
+const node={textContent:'',parentNode:null};const home={prepend:n=>{n.parentNode=home;}};node.parentNode=home;
+let workspace=true;const body={classList:{contains:k=>k==='workspace-active'&&workspace},append:n=>{n.parentNode=body;}};
+const msgCtx=vm.createContext({$:id=>{assert.equal(id,'message');return node;},document:{body}});
+vm.runInContext(slice('const messageHome=','// UI.14.9.2'),msgCtx);
+vm.runInContext("msg('Request failed')",msgCtx);assert.equal(node.parentNode,body);assert.equal(node.textContent,'Request failed');
+vm.runInContext("msg('')",msgCtx);assert.equal(node.parentNode,home);assert.equal(node.textContent,'');
+workspace=false;vm.runInContext("msg('Login failed')",msgCtx);assert.equal(node.parentNode,home);assert.equal(node.textContent,'Login failed');
+const css=fs.readFileSync('crm/crm-r36-report-layout.css','utf8');assert.match(css,/workspace-active>#message:not\(:empty\)\{\s*position:fixed!important/);assert.match(css,/z-index:1500!important/);assert.match(css,/var\(--da-shell-surface,var\(--panel\)\)/);
+console.log('PASS R42.1: actual rawApi + weeklyAPI path with simulated transport for role/account reads, no write invalidation, protected write guard and one visible message lifecycle.');
