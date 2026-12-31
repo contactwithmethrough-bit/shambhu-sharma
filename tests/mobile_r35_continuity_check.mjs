@@ -9,10 +9,12 @@ const ctx=vm.createContext({document:{hidden:false,addEventListener:on},window:{
 vm.runInContext(src+';globalThis.play=daR35Fallback;globalThis.origins=daR35Origins;',ctx);
 assert(!events.pointerdown&&!events.resize);
 const entry={from:{key:'dashboard',id:2},frame:{key:'workspace-home'}};
-ctx.origins.set(ctx.readNavigation.signal,'10% 15% 50% 15%');
-assert(ctx.play(entry));assert.equal(ctx.routeEntry.options.duration,450);
+ctx.origins.set(ctx.readNavigation.signal,{insets:'10% 15% 50% 15%',shortcut:false});
+assert(ctx.play(entry));assert.equal(ctx.routeEntry.options.duration,260);
 assert(ctx.routeEntry.frames[0].clipPath.includes('56px'));
 const child={from:entry.frame,frame:{key:'workspace-module:Account & Settings'}};ctx.play(child);assert.equal(ctx.routeEntry.options.duration,380);assert(!ctx.routeEntry.frames[0].clipPath);
+ctx.origins.set(ctx.readNavigation.signal,{insets:'12% 14% 45% 10%',shortcut:true});
+assert(ctx.play(child));assert.equal(ctx.routeEntry.options.duration,260);assert.match(ctx.routeEntry.frames[0].clipPath,/12% 14% 45% 10%/);
 entry.back=true;ctx.play(entry);animations[0].oncancel();assert.equal(ctx.routeEntry.options.duration,360);
 assert.equal(ctx.routeEntry.frames[0].translate,'-28% 0');
 ctx.routeEntry.onfinish();assert.equal(view.style.willChange,'auto');

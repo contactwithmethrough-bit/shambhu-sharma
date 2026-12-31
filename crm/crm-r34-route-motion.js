@@ -1,6 +1,14 @@
 /* R34: browser-composited two-view motion. No clone, duplicate ID, read or write replay. */
 let daR34Active=null,daR34Pointer=null;
 const daR35Origins=new WeakMap();
+const daShortcutTrigger='.da-ws-row,.da-home-action,.da-home-stat,.da-shell-nav-item';
+
+function daWorkspaceReveal(entry,trigger){
+ if(!trigger?.insets||entry.back||reducedRouteMotion.matches)return false;
+ const {frame,from}=entry;
+ if(frame.key==='workspace-home')return from?.key!=='workspace-home';
+ return !!(trigger.shortcut&&from&&frame.key!==from.key&&frame.key!=='dashboard');
+}
 function daR34Rect(node){
  const r=node?.getBoundingClientRect?.(),w=document.documentElement.clientWidth,h=document.documentElement.clientHeight;
  if(!r||!w||!h||r.width<1||r.height<1||r.bottom<=0||r.right<=0||r.top>=h||r.left>=w)return null;
@@ -20,13 +28,16 @@ function daR34Ready(entry){
  const t=daR34Active;
  if(!t||t.cancelled||t.rendered||t.signal.aborted||t.from!==entry.from||t.actor!==me||t.ctx!==accountView||t.mode!==auditMode||document.hidden)return false;
  const frame=entry.frame,from=entry.from,back=entry.back||frame.key==='dashboard';
- const openingWorkspace=frame.key==='workspace-home'&&from.key!=='workspace-home';
- let kind=back?'pop':openingWorkspace&&t.origin?'open':'push',origin=t.origin;
- if(back&&frame.key!=='dashboard'&&from.key==='workspace-home'&&from.daR34Origin&&from.daR34Origin.parent===frame.id){
-   kind='close';origin=from.daR34Origin.insets;
+ let origin=t.trigger.insets;
+ let kind='push';
+ if(back){
+   const launch=t.launchOrigins.findLast(record=>record.parent===frame.id);
+   kind=launch||frame.key==='dashboard'?'close':'pop';
+   origin=launch?.insets;
+ }else if(daWorkspaceReveal(entry,t.trigger)){
+   kind='open';
+   frame.daR34Origin={parent:from.id,insets:origin};
  }
- if(!back&&kind==='open')frame.daR34Origin={parent:from.id,insets:origin};
- else if(!back)delete frame.daR34Origin;
  if(reducedRouteMotion.matches)kind='reduce';
  const html=document.documentElement;
  html.dataset.daR34Motion=kind;
@@ -42,12 +53,14 @@ function daR34Execute(execute,source,from,signal){
  // Actual visible tap wins over a hidden menu proxy. Only retain coordinates, never nodes.
  const click=daR34Pointer;
  daR34Pointer=null;
- const origin=click&&click.route===from&&performance.now()-click.at<700?click.insets:daR34Rect(source);
+ const recent=click&&click.route===from&&performance.now()-click.at<700;
+ const trigger={insets:recent?click.insets:daR34Rect(source),shortcut:recent?click.shortcut:!!source?.matches?.(daShortcutTrigger)};
+ if(trigger.insets)daR35Origins.set(signal,trigger);
  let release,resolveResult,rejectResult,started=false;
  const gate=new Promise(r=>{release=r;});
  const result=new Promise((resolve,reject)=>{resolveResult=resolve;rejectResult=reject;});
- if(origin)daR35Origins.set(signal,origin);
- const t={from,origin,actor:me,ctx:accountView,mode:auditMode,signal,release,vt:null,timer:0,rendered:false,cancelled:false};
+ const launchOrigins=[...navStack,from].map(frame=>frame.daR34Origin).filter(Boolean);
+ const t={from,trigger,launchOrigins,actor:me,ctx:accountView,mode:auditMode,signal,release,vt:null,timer:0,rendered:false,cancelled:false};
  daR34Active=t;
  function launch(){
    if(started)return;started=true;
@@ -100,7 +113,7 @@ document.addEventListener('click',e=>{
  const target=e.target.closest?.('button,a,[role="button"]');
  if(!target||!e.isTrusted||target.disabled)return;
  const insets=daR34Rect(target);
- if(insets)daR34Pointer={at:performance.now(),route:navCurrent,insets};
+ if(insets)daR34Pointer={at:performance.now(),route:navCurrent,insets,shortcut:target.matches(daShortcutTrigger)};
 },true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){daR34Pointer=null;daR34Interrupt();}});
 window.addEventListener('pagehide',daR34Interrupt);
@@ -112,17 +125,19 @@ function daR35Fallback(entry){
  const view=$('workspaceContent');
  if(!view?.animate||!view.style||document.hidden||readNavigation?.signal.aborted)return false;
  const {frame,from}=entry,back=entry.back||frame.key==='dashboard';
- const origin=daR35Origins.get(readNavigation?.signal);
- const open=!back&&origin&&frame.key==='workspace-home'&&from?.key!=='workspace-home';
+ const trigger=daR35Origins.get(readNavigation?.signal);
+ const origin=trigger?.insets;
+ const open=!back&&daWorkspaceReveal(entry,trigger);
  if(open)frame.daR34Origin={parent:from.id,insets:origin};
  const reduced=reducedRouteMotion.matches;
  const frames=reduced?[{opacity:.75},{opacity:1}]:open?
    [{clipPath:'inset('+origin+' round 56px)'},{clipPath:'inset(0% 0% 0% 0% round 0px)'}]:
    [{translate:back?'-28% 0':'28% 0',opacity:.92},{translate:'0% 0',opacity:1}];
- const duration=reduced?150:open?450:back?360:380;
+ const duration=reduced?150:open?260:back?360:380;
  const prior=view.style.willChange;
  try{
-   const animation=view.animate(frames,{duration,easing:'cubic-bezier(0.22,1,0.36,1)',fill:'none'});
+   const easing=open&&!reduced?'cubic-bezier(0.3,0.15,0.7,0.85)':'cubic-bezier(0.22,1,0.36,1)';
+   const animation=view.animate(frames,{duration,easing,fill:'none'});
    view.style.willChange=reduced?'opacity':open?'clip-path':'translate, opacity';
    routeEntry=animation;
    const done=()=>{if(view.daR35Owner!==animation)return;view.style.willChange=view.daR35Prior;delete view.daR35Owner;delete view.daR35Prior;if(routeEntry===animation)routeEntry=null;};

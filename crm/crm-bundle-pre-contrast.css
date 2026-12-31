@@ -108,7 +108,7 @@ html body:is(.da1573,#da1575-specificity) #workspaceContent :is(.da1573-campaign
 background:transparent!important;border:0!important;box-shadow:none!important;
 }
 html body:is(.da1573,#da1575-specificity) #workspaceContent :is(.d-campaign-record,.da1573-campaign-item,.da1575-campaign-record) {
-background:linear-gradient(145deg,var(--da75-glass),light-dark(#fff9,#171b23ba))!important;
+background:linear-gradient(145deg,var(--da75-glass),var(--da75-glass-neutral-end,light-dark(#fff9,#171b23ba)))!important;
 border:1px solid var(--da75-outline)!important;border-inline-start-width:1px!important;
 border-radius:15px!important;box-shadow:0 5px 18px #00000016,inset 0 1px 0 #ffffff24!important;
 backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
@@ -380,7 +380,7 @@ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;g
 gap:0!important;position:relative!important;isolation:isolate!important;min-width:0!important;
 box-sizing:border-box!important;width:100%!important;padding:12px!important;border:1px solid var(--da75-outline)!important;
 border-inline-start:1px solid var(--da75-outline)!important;border-radius:19px!important;
-background:linear-gradient(145deg,var(--da75-glass),light-dark(#fff9,#171b23ba))!important;
+background:linear-gradient(145deg,var(--da75-glass),var(--da75-glass-neutral-end,light-dark(#fff9,#171b23ba)))!important;
 box-shadow:0 5px 18px #00000016,inset 0 1px 0 #ffffff24!important;
 backdrop-filter:none;-webkit-backdrop-filter:none;color:var(--da76-ink)!important;
 }

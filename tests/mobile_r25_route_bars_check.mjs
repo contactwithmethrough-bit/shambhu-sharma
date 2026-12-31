@@ -26,7 +26,9 @@ classes.delete('da-shell-home');observer();assert.equal(JSON.parse(calls.at(-1))
 classes.add('da-shell-home');observer();assert.equal(JSON.parse(calls.at(-1)).mode,'home');assert.equal(meta,'#141b40');
 classes.delete('da-shell-home');observer();assert.equal(JSON.parse(calls.at(-1)).mode,'inner');
 const before=calls.length;observer();assert.equal(calls.length,before);
-root.dataset.da77Theme='dark';observer();assert.equal(JSON.parse(calls.at(-1)).dark,true);assert.equal(meta,'#171b23');
+root.dataset.da77Theme='dark';observer();assert.equal(JSON.parse(calls.at(-1)).dark,true);assert.equal(meta,'#030303');
+root.dataset.da77Theme='co';observer();assert.equal(meta,'#171b23');
+root.dataset.da77Theme='dark';observer();assert.equal(meta,'#030303');
 events.resume();assert.equal(calls.length,before+2);
 const browser={window:{},document:{documentElement:{dataset:{}}},navigator:{userAgent:'Chrome'}};
 vm.runInNewContext(js,browser);assert.deepEqual(browser.document.documentElement.dataset,{});

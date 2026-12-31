@@ -12,5 +12,5 @@ assert(!css.includes('@keyframes daR28HeaderDown')&&!css.includes('@keyframes da
 assert(css.includes('@keyframes daConstructD'));
 assert(js.includes("b.classList.contains('da-shell-home')?'home':'inner'"));
 assert(js.includes("['dark','co'].includes(root.dataset.da77Theme)"));
-assert(html.match(/crm-adaptive-shell\.css\?v=[^"]+/)[0].endsWith('-r26-seamless-r28-seamless-motion-r30-opening-only-r40-universal'));
+assert(html.match(/crm-adaptive-shell\.css\?v=[^"]+/)[0].split('&amp;')[0].endsWith('-r26-seamless-r28-seamless-motion-r30-opening-only-r40-universal'));
 console.log('PASS R26: original Home gradient and page surface, no separately painted inset layers, original safe-area layout, route dissolve, theme and opening behavior retained.');
