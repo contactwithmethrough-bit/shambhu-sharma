@@ -102,8 +102,8 @@ function daR34Execute(execute,source,from,signal){
  document.documentElement.style.removeProperty('--da-r34-bg');
      }
    });
-   // Allow normal first paint while reads run; never hold a slow response beyond 350ms.
-   t.timer=setTimeout(()=>{if(daR34Active===t&&!t.rendered){daR34Interrupt();launch();}},350);
+   // Allow normal first paint while reads run; release the snapshot early if a read is still pending.
+   t.timer=setTimeout(()=>{if(daR34Active===t&&!t.rendered){daR34Interrupt();launch();}},200);
    signal.addEventListener('abort',()=>{if(daR34Active===t)daR34Interrupt();launch();},{once:true});
  }catch(_){if(daR34Active===t)daR34Interrupt();launch();}
  return result;
@@ -128,17 +128,19 @@ function daR35Fallback(entry){
  const trigger=daR35Origins.get(readNavigation?.signal);
  const origin=trigger?.insets;
  const open=!back&&daWorkspaceReveal(entry,trigger);
+ const priorOrigin=from?.daR34Origin;
+ const returnToOrigin=back&&priorOrigin&&priorOrigin.parent===frame.id;
  if(open)frame.daR34Origin={parent:from.id,insets:origin};
  const reduced=reducedRouteMotion.matches;
  const frames=reduced?[{opacity:.75},{opacity:1}]:open?
-   [{clipPath:'inset('+origin+' round 56px)'},{clipPath:'inset(0% 0% 0% 0% round 0px)'}]:
-   [{translate:back?'-28% 0':'28% 0',opacity:.92},{translate:'0% 0',opacity:1}];
- const duration=reduced?150:open?260:back?360:380;
+   [{clipPath:'inset('+origin+' round 32px)',opacity:.86},{clipPath:'inset(0% 0% 0% 0% round 0px)',opacity:1}]:
+   [{translate:back?'-3% 0':'12% 0',opacity:.86},{translate:'0% 0',opacity:1}];
+ const duration=reduced?110:open||returnToOrigin?220:260;
  const prior=view.style.willChange;
  try{
-   const easing=open&&!reduced?'cubic-bezier(0.3,0.15,0.7,0.85)':'cubic-bezier(0.22,1,0.36,1)';
+   const easing=reduced?'ease':'cubic-bezier(.25,.15,.75,.85)';
    const animation=view.animate(frames,{duration,easing,fill:'none'});
-   view.style.willChange=reduced?'opacity':open?'clip-path':'translate, opacity';
+   view.style.willChange=reduced?'opacity':open?'clip-path, opacity':'translate, opacity';
    routeEntry=animation;
    const done=()=>{if(view.daR35Owner!==animation)return;view.style.willChange=view.daR35Prior;delete view.daR35Owner;delete view.daR35Prior;if(routeEntry===animation)routeEntry=null;};
    if(!view.daR35Owner)view.daR35Prior=prior;

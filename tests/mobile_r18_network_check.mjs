@@ -12,8 +12,8 @@ assert.equal(intro.children[0].attrs.class,'flight-d');assert.equal(intro.childr
 assert(!js.includes('daBuildSignatureWatermark'));
 assert(!js.includes('daBuildNetwork')&&!launch.includes('daBuildNetwork')&&!css.includes('da-net-node')&&!css.includes('daNetConnect'));
 assert(!/animation:[^;{}]*daSignature[^;{}]*infinite/.test(css));
-assert(launch.includes('splash.id==="daFlightIntro" ? 750 : 680'));
-assert(launch.includes('setTimeout(clear,1100)'));
+assert(launch.includes('splash.id==="daFlightIntro" ? 420 : 280'));
+assert(launch.includes('setTimeout(clear,500)'));
 assert(launch.includes("document.hidden && splash?.id==='daFlightIntro'"));
 assert.equal(read('index.html').split('r18-network').length-1,3);
 console.log('PASS R18/R20: no network or watermark, original two-path construct, exact launch mark, finite motion and cleanup, retained versions.');

@@ -16,7 +16,7 @@ html[data-da77-theme="dark"] #daR27ThemeDialog,html[data-da77-theme="co"] #daR27
  --r27-line:var(--da-shell-line,#414c5a);--r27-bg:var(--da-shell-bg,#171b23);
 }
 #daR27ThemeDialog:not([open]){display:none!important}
-#daR27ThemeDialog[open]{display:block!important;animation:daR27ThemeEnter 280ms cubic-bezier(.22,.65,.25,1)!important}
+#daR27ThemeDialog[open]{display:block!important}
 #daR27ThemeDialog::backdrop{background:rgba(12,18,33,.32)}
 #daR27ThemeDialog .da-r27-theme-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 18px 15px}
 #daR27ThemeDialog .da-r27-theme-head h2{margin:0!important;padding:0!important;font-size:23px!important;font-weight:750!important;line-height:1.14!important;color:var(--r27-ink)!important;-webkit-text-fill-color:currentColor!important}
@@ -36,5 +36,4 @@ html[data-da77-theme="dark"] #daR27ThemeDialog,html[data-da77-theme="co"] #daR27
 #daR27ThemeDialog svg path{fill:none!important;stroke:currentColor!important}
 #daR27ThemeDialog .da-r27-theme-check{margin-left:auto;min-width:21px;font-size:21px;font-weight:700;line-height:1}
 #daR27ThemeDialog button:focus-visible{outline:2px solid #7297d7!important;outline-offset:-2px!important}
-@keyframes daR27ThemeEnter{from{translate:0 14px}to{translate:0 0}}
 @media(prefers-reduced-motion:reduce){#daR27ThemeDialog[open]{animation:none!important}}

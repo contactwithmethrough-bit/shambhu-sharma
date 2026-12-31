@@ -1,43 +1,42 @@
-/* Preserve the original reveal while the outgoing workspace canvas stays full-width. */
+/* Keep the outgoing workspace full-width during the shortcut reveal. */
 html[data-da-r34-motion]::view-transition {pointer-events:none;}
 html[data-da-r34-motion]::view-transition-group(root) {animation:none;}
 html[data-da-r34-motion]::view-transition-image-pair(root) {isolation:isolate;}
 html[data-da-r34-motion]::view-transition-old(root),
 html[data-da-r34-motion]::view-transition-new(root) {
  mix-blend-mode:normal;
- animation-timing-function:cubic-bezier(0.22,1,0.36,1);
+ animation-timing-function:cubic-bezier(.25,.15,.75,.85);
  animation-fill-mode:both;
  transform-origin:center;
  will-change:transform,opacity;
 }
 html:is([data-da-r34-motion="open"],[data-da-r34-motion="close"])::view-transition-old(root),
 html:is([data-da-r34-motion="open"],[data-da-r34-motion="close"])::view-transition-new(root) {
- animation-duration:260ms;
- animation-timing-function:cubic-bezier(0.3,0.15,0.7,0.85);
+ animation-duration:220ms;
 }
 html[data-da-r34-motion="open"]::view-transition-old(root) {z-index:1;animation-name:daR34Stationary;}
 html[data-da-r34-motion="open"]::view-transition-new(root) {z-index:2;animation-name:daR34Open;will-change:clip-path,opacity;}
-html[data-da-r34-motion="close"]::view-transition-old(root) {z-index:2;animation-name:daR34Open;animation-timing-function:cubic-bezier(0.3,0.15,0.7,0.85);animation-direction:reverse;animation-duration:260ms;will-change:clip-path,opacity;}
+html[data-da-r34-motion="close"]::view-transition-old(root) {z-index:2;animation-name:daR34Open;animation-direction:reverse;will-change:clip-path,opacity;}
 html[data-da-r34-motion="close"]::view-transition-new(root) {z-index:1;animation-name:daR34Stationary;}
-html[data-da-r34-motion="push"]::view-transition-old(root) {z-index:1;animation-name:daR34ParentOut;animation-duration:380ms;}
-html[data-da-r34-motion="push"]::view-transition-new(root) {z-index:2;animation-name:daR34Push;animation-duration:380ms;box-shadow:none;}
-html[data-da-r34-motion="pop"]::view-transition-old(root) {z-index:2;animation-name:daR34Pop;animation-duration:360ms;box-shadow:none;}
-html[data-da-r34-motion="pop"]::view-transition-new(root) {z-index:1;animation-name:daR34ParentIn;animation-duration:360ms;}
-html[data-da-r34-motion="reduce"]::view-transition-old(root) {z-index:1;animation-name:daR34FadeOut;animation-duration:150ms;}
-html[data-da-r34-motion="reduce"]::view-transition-new(root) {z-index:2;animation-name:daR34FadeIn;animation-duration:150ms;}
-@keyframes daR34Open {from{clip-path:inset(var(--da-r34-origin, 45% 45% 45% 45%) round 56px);opacity:1}to{clip-path:inset(0% 0% 0% 0% round 0px);opacity:1}}
+html[data-da-r34-motion="push"]::view-transition-old(root) {z-index:1;animation-name:daR34ParentOut;animation-duration:260ms;}
+html[data-da-r34-motion="push"]::view-transition-new(root) {z-index:2;animation-name:daR34Push;animation-duration:260ms;box-shadow:none;}
+html[data-da-r34-motion="pop"]::view-transition-old(root) {z-index:2;animation-name:daR34Pop;animation-duration:260ms;box-shadow:none;}
+html[data-da-r34-motion="pop"]::view-transition-new(root) {z-index:1;animation-name:daR34ParentIn;animation-duration:260ms;}
+html[data-da-r34-motion="reduce"]::view-transition-old(root) {z-index:1;animation-name:daR34FadeOut;animation-duration:110ms;}
+html[data-da-r34-motion="reduce"]::view-transition-new(root) {z-index:2;animation-name:daR34FadeIn;animation-duration:110ms;}
+@keyframes daR34Open {from{clip-path:inset(var(--da-r34-origin, 45% 45% 45% 45%) round 32px);opacity:.86}to{clip-path:inset(0% 0% 0% 0% round 0px);opacity:1}}
 @keyframes daR34Stationary {from,to{transform:none;filter:none;opacity:1}}
-@keyframes daR34Push {from{transform:translate3d(100%,0,0)}to{transform:translate3d(0,0,0)}}
-@keyframes daR34Pop {from{transform:translate3d(0,0,0)}to{transform:translate3d(100%,0,0)}}
-@keyframes daR34ParentOut {from{transform:translate3d(0,0,0);}to{transform:translate3d(-28%,0,0)}}
-@keyframes daR34ParentIn {from{transform:translate3d(-28%,0,0)}to{transform:translate3d(0,0,0);}}
+@keyframes daR34Push {from{transform:translate3d(12%,0,0);opacity:0}to{transform:translate3d(0,0,0);opacity:1}}
+@keyframes daR34Pop {from{transform:translate3d(0,0,0);opacity:1}to{transform:translate3d(12%,0,0);opacity:0}}
+@keyframes daR34ParentOut {from{transform:translate3d(0,0,0);}to{transform:translate3d(-3%,0,0)}}
+@keyframes daR34ParentIn {from{transform:translate3d(-3%,0,0)}to{transform:translate3d(0,0,0);}}
 @keyframes daR34FadeOut {from{opacity:1}to{opacity:0}}
 @keyframes daR34FadeIn {from{opacity:0}to{opacity:1}}
 /* Keep the real page paint below any inset during the origin expansion. */
 html[data-da-r34-motion]::view-transition {background:var(--da-r34-bg,transparent);}
 @media(prefers-reduced-motion:reduce) {
- html[data-da-r34-motion]::view-transition-old(root) {animation:daR34FadeOut 150ms ease both!important;}
- html[data-da-r34-motion]::view-transition-new(root) {animation:daR34FadeIn 150ms ease both!important;}
+ html[data-da-r34-motion]::view-transition-old(root) {animation:daR34FadeOut 110ms ease both!important;}
+ html[data-da-r34-motion]::view-transition-new(root) {animation:daR34FadeIn 110ms ease both!important;}
 }
 /* Press feedback only on the actual navigation affordances; do not restyle dock indicators. */
 html:root body.da-shell-active :is(.da-ws-row,.da-ws-profile,.da-home-action,.da-home-stat,.da-shell-nav-item,button[data-nav-anchor],#dockAccount):not(:disabled) {
@@ -57,3 +56,26 @@ html[data-da-r34-motion]::view-transition-group(da-r43-dock){animation:none;z-in
 html[data-da-r34-motion]::view-transition-old(da-r43-dock){animation:none;opacity:0;box-shadow:none;}
 html[data-da-r34-motion]::view-transition-new(da-r43-dock){animation:none;opacity:1;box-shadow:none;}
 html:root body.da-shell-active header#daShellHeader #daShellPill#daShellPill :is(.da-shell-nav-item,#dockAccount):active{transform:none!important;box-shadow:none!important;}
+
+/* Shared press feedback keeps the dock selection fixed and the keyboard focus visible. */
+body.da-shell-active :is(button,a[href],summary,[role="button"],[role="tab"]) {
+ -webkit-tap-highlight-color:transparent;
+}
+body.da-shell-active :is(button,a[href],summary,[role="button"],[role="tab"]):active:not(:disabled):not([aria-disabled="true"]) {
+ opacity:.86;
+ box-shadow:none!important;
+}
+@media (prefers-reduced-motion:no-preference) {
+ body.da-shell-active #globalResults:not([hidden]) {
+  animation:daSharedSurfaceIn 160ms cubic-bezier(.18,.72,.28,1) both;
+ }
+}
+@keyframes daSharedSurfaceIn {
+ from {translate:0 6px;opacity:0;}
+ to {translate:0 0;opacity:1;}
+}
+
+/* Once the desktop start screen is ready, the logo clears with the surface. */
+#daLaunchSplash {transition-duration:220ms;}
+#daLaunchSplash .da-splash-stage {transition-duration:220ms,180ms;}
+#daLaunchSplash.da-splash-exit .da-splash-stage {transform:scale3d(1.045,1.045,1);}

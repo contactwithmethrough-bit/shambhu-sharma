@@ -34,7 +34,7 @@ nav('workspace-home');splash=true;nav('dashboard');assert.equal(counts.returns,0
 hasPill=false;ctx.me=null;nav(null);hasPill=true;ctx.me={};nav('dashboard');assert.equal(counts.returns,0,'No reveal after logout/session reset');
 const opening=launch.slice(launch.indexOf('  function finishFlight('),launch.indexOf('  function createSplash('));
 assert(opening.includes('hero.getBoundingClientRect()')&&opening.includes('clipPath:landed')&&!opening.includes('scale('));
-assert(opening.includes('offset:.34')&&opening.includes('opacity:.58,offset:.63')&&opening.includes('duration:220')&&opening.includes('duration:200')&&opening.includes('delay=190'));
+assert(opening.includes('offset:.34')&&opening.includes('opacity:.58,offset:.63')&&opening.includes('duration:130')&&opening.includes('duration:110')&&opening.includes('delay=32'));
 assert(opening.includes('reveal.onfinish=clear;reveal.oncancel=clear'));
 assert(css.includes('transition:none!important; /* R28: final geometry immediately'));
 assert(!css.includes('daRoutePlaneDissolve')&&!css.includes('daRouteTitleInk'));

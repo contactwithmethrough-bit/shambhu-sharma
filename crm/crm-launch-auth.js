@@ -142,7 +142,7 @@
   function finishFlight(layer) {
     let cleared=false;
     const clear=()=>{if(cleared)return;cleared=true;layer.remove();if(splash===layer)splash=null;};
-    setTimeout(clear,1100);
+    setTimeout(clear,500);
     try {
       const hero=document.querySelector(".da-shell-home #daShellHeader");
       const mark=layer.querySelector(".flight-mark");
@@ -165,21 +165,21 @@
       }
       const headerHeight=Math.max(0,Math.min(height,bounds.bottom+edge));
       if(headerHeight<=0||headerHeight>=height){quickFade();return;}
-      const duration=950,delay=190;
+      const duration=360,delay=32;
       const cut=height-headerHeight;
       const clipAt=progress=>"inset(0px 0px "+(cut*progress)+"px 0px round 0px 0px "+(25*progress)+"px "+(25*progress)+"px)";
       const landed=clipAt(1);
       // R30: only the cold-opening sky owns the header reveal. Start blending
       // before it lands so the final greeting/logo are already becoming visible.
       // The real Home header never moves, and no duplicate text is animated.
-      mark.animate([{opacity:1},{opacity:0}],{duration:220,fill:"forwards"});
-      name.animate([{opacity:1},{opacity:0}],{duration:200,fill:"forwards"});
+      mark.animate([{opacity:1},{opacity:0}],{duration:130,fill:"forwards"});
+      name.animate([{opacity:1},{opacity:0}],{duration:110,fill:"forwards"});
       const reveal=sky.animate([
         {clipPath:clipAt(0),opacity:1,offset:0,easing:"ease-out"},
         {clipPath:clipAt(.72),opacity:1,offset:.34},
         {clipPath:clipAt(.96),opacity:.58,offset:.63,easing:"ease-out"},
         {clipPath:landed,opacity:0,offset:1}
-      ],{duration:duration-delay,delay,easing:"linear",fill:"both"});
+      ],{duration:duration-delay,delay,easing:"cubic-bezier(.22,.65,.3,1)",fill:"both"});
       reveal.onfinish=clear;reveal.oncancel=clear;
     } catch { clear(); }
   }
@@ -228,8 +228,8 @@
       splash.classList.add("da-splash-exit");
       setTimeout(() => {
         if (splash) { splash.remove(); splash = null; }
-      }, 420);
-    }, 180);
+      }, 230);
+    }, 48);
   }
 
   function isAppReady() {
@@ -251,7 +251,7 @@
     setTimeout(() => {
       splashMinElapsed = true;
       if (isAppReady()) dismissSplash();
-    }, splash.id==="daFlightIntro" ? 750 : 680);
+    }, splash.id==="daFlightIntro" ? 420 : 280);
 
     const poll = setInterval(() => {
       if (splashDismissed) { clearInterval(poll); return; }

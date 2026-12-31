@@ -36,11 +36,11 @@ let done;const ac=new AbortController();const job=ctx.execute(()=>{calls++;retur
 timers.at(-1)();await flush();assert(!ctx.current());assert.equal(calls,8);done();await job;assert(cleanup>0);
 const normal=doc.startViewTransition;doc.startViewTransition=undefined;await ctx.execute(()=>{calls++},btn,route,new AbortController().signal);assert.equal(calls,9);doc.startViewTransition=normal;
 const control=new AbortController();const pending=ctx.execute(()=>{calls++},btn,route,control.signal);control.abort();await pending;await flush();assert.equal(calls,9,'Aborted before invocation never replays the read');
-assert(css.includes('translate3d(100%,0,0)')&&css.includes('translate3d(-28%,0,0)'));
+assert(css.includes('translate3d(12%,0,0)')&&css.includes('translate3d(-3%,0,0)'));
 const shortcut={...btn,matches:()=>true};
 a=await go(route,settings,false,shortcut);assert.equal(html.dataset.daR34Motion,'open');assert.equal(settings.daR34Origin.parent,route.id);a.complete();await flush();
 a=await go(settings,route,true);assert.equal(html.dataset.daR34Motion,'close');assert.equal(style.get('--da-r34-origin'),settings.daR34Origin.insets);a.complete();await flush();
-for(const duration of ['260ms','380ms','360ms','150ms'])assert(css.includes(duration));
-assert.match(css,/animation-name:daR34Open;[^}]*animation-direction:reverse;animation-duration:260ms/);
+for(const duration of ['220ms','260ms','110ms'])assert(css.includes(duration));
+assert.match(css,/animation-name:daR34Open;[^}]*animation-direction:reverse/);
 assert(crm.includes("daR34Ready(entry))return")&&crm.includes("await daR34Execute(execute,source,departure,controller.signal)"));
 console.log('PASS R34: exact direction, origin close, reduced motion, first render, bounded slow fallback, skip, abort, unsupported WebView, no duplicate execute.');

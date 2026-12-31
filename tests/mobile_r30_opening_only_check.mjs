@@ -7,7 +7,7 @@ assert.equal((launch.match(/\bcreateSplash\(\)/g)||[]).length,2,'Definition and 
 assert(!shell.includes('daShellHeaderReturn')&&!shell.includes("classList.add('da-shell-returning')"));
 assert(!css.includes('daR28HeaderDown')&&!css.includes('daR28EdgeDown')&&!css.includes('daR28GreetingReveal'));
 assert(launch.includes('splashDismissed = true;')&&launch.includes('if (splashDismissed || !splash) return;'));
-assert(launch.includes('const duration=950,delay=190;')&&launch.includes('clipPath:clipAt(.96),opacity:.58,offset:.63'));
+assert(launch.includes('const duration=360,delay=32;')&&launch.includes('clipPath:clipAt(.96),opacity:.58,offset:.63'));
 let calls=[],jobs=[],target={animate(frames,options){const a={frames,options,cancel(){this.cancelled=true;this.oncancel?.()}};calls.push(a);return a}};
 const home={key:'dashboard'},inner={key:'workspace-home'},panel={id:'dashboard',childNodes:[{}],querySelector:()=>target},workspace={querySelector:()=>panel};
 const ctx=vm.createContext({$:()=>workspace,routeVisit:1,routeEntry:null,routeLastFrame:null,navCurrent:home,me:{},readNavigation:null,reducedRouteMotion:{matches:false},document:{hidden:false,body:{classList:{contains:k=>k==='da-shell-home'}}},daShellUnified:()=>true,queueMicrotask:f=>jobs.push(f),MutationObserver:class{observe(){} disconnect(){}}});

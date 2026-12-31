@@ -32,11 +32,11 @@ for(const mode of ['home','login','resume','hidden','reduced','low-memory','miss
   assert.deepEqual(Array.from(animations[0].frames,f=>f.opacity),[1,0]);
   assert(animations.every(a=>a.frames.every(f=>!('transform' in f))));
   assert(animations.slice(0,2).every(a=>a.frames.every(f=>!('clipPath' in f))));
-  assert.equal(animations[0].opts.duration,220);
-  assert.equal(animations[1].opts.duration,200);
+  assert.equal(animations[0].opts.duration,130);
+  assert.equal(animations[1].opts.duration,110);
   assert.equal(animations[2].node,layer.children[0]);
-  assert.equal(animations[2].opts.duration+animations[2].opts.delay,950);
-  assert.equal(animations[2].opts.delay,190);
+  assert.equal(animations[2].opts.duration+animations[2].opts.delay,360);
+  assert.equal(animations[2].opts.delay,32);
   assert.equal(animations[2].opts.fill,'both');
   const frames=Array.from(animations[2].frames);
   assert.deepEqual(frames.map(f=>f.opacity),[1,1,.58,0]);
@@ -47,7 +47,7 @@ for(const mode of ['home','login','resume','hidden','reduced','low-memory','miss
   assert.equal(frames[2].easing,'ease-out');
   assert(frames[2].opacity<1&&cut[2]<cut[3],'Blend before geometric landing');
   assert(animations[2].opts.delay+animations[2].opts.duration*.34>=animations[0].opts.duration);
-  if(mode==='fallback')timers.find(t=>t[1]===1100)[0]();else if(mode==='cancel')animations[2].oncancel();else animations[2].onfinish();
+  if(mode==='fallback')timers.find(t=>t[1]===500)[0]();else if(mode==='cancel')animations[2].oncancel();else animations[2].onfinish();
  }else if(mode==='login'||mode==='missing-target'||mode==='invalid-height'){
   assert.equal(animations.length,1);assert.equal(animations[0].opts.duration,160);animations[0].onfinish();
  }
