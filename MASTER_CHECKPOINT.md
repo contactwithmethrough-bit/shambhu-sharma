@@ -424,3 +424,10 @@ Owner approved a slightly slower premium Signature Reveal. Verified R20 remote m
 - Real input modality controls outlines and subtle touch feedback; keyboard focus preserved; expanded global search retains single pill, existing keyboard viewport and navigation logic.
 - Existing R57 Android exit bridge unchanged. Hosted update only; native fallback background on non-edge-to-edge devices remains from installed APK. No SQL changes.
 - Regression and device acceptance: see package VALIDATION.txt. No live deployment or physical device acceptance performed.
+
+## R59 - Universal blurred modal and native control picker
+
+- Base 4afc8a4 (R58). Every CRM HTML modal dialog uses a theme-aware 6px backdrop blur with dim fallback.
+- Delegated custom single-select and date/month/time/datetime-local picker retains original native field, options, names, change/input events, constraints and existing source-picker handling. Disabled options and disconnected/stale sources cannot be committed.
+- Android, Workspace and browser Back prioritize picker before underlying dialogs/route; Light/Dark/Co colors and other UI preserved.
+- File chooser, system permission prompts and OS keyboard remain native; no new SQL/native APK required for hosted changes. Real Android WebView, browser rendering and deployment acceptance pending.

@@ -1064,6 +1064,7 @@ async function restoreNavFrame(prev,parents){
  }finally{daR27RestoreFrom=null;navRestoring=false;navRestoreFrame=null;syncNav();}
 }
 async function navBack(){
+ if(window.daR59Picker?.close?.())return;
  if(r53CancelPopup())return;
  if(r56CloseIndependentDialog())return;
  if(typeof r38CloseSource==='function'&&r38CloseSource())return;
@@ -1183,6 +1184,7 @@ function r56CloseIndependentDialog(){
  return false;
 }
 function requestWorkspaceBack(nativeEvent){
+ if(window.daR59Picker?.close?.())return;
  if(r53CancelPopup())return;
  try{const act=document.activeElement;if(act&&typeof act.blur==='function'&&!act.matches('input,textarea,select,[contenteditable]'))act.blur();}catch{}
  if(window.da77ThemePopup?.close())return;
@@ -1213,13 +1215,15 @@ function requestWorkspaceBack(nativeEvent){
  return runRead(navBack);
 }
 window.addEventListener('popstate',event=>{
- const popupClosed=r53CancelPopup()||window.da77ThemePopup?.close(false)||r56CloseIndependentDialog();
+ const pickerClosed=window.daR59Picker?.close?.();
+ const popupClosed=pickerClosed||r53CancelPopup()||window.da77ThemePopup?.close(false)||r56CloseIndependentDialog();
  const popupState=browserFrame(event.state),popupFrame=navCurrent;
- if(popupClosed&&!navExpected&&popupState?.epoch===navEpoch&&popupFrame?.id!==popupState.id&&Number.isSafeInteger(popupFrame?.position)&&Number.isSafeInteger(popupState.position)&&popupFrame.position!==popupState.position&&!document.querySelector('dialog.r4c3-dialog[open]')){
+ if(popupClosed&&!navExpected&&popupState?.epoch===navEpoch&&popupFrame?.id!==popupState.id&&Number.isSafeInteger(popupFrame?.position)&&Number.isSafeInteger(popupState.position)&&popupFrame.position!==popupState.position&&(pickerClosed||!document.querySelector('dialog.r4c3-dialog[open]'))){
   clearTimeout(navBackTimer);navBackTimer=null;
   let timer;const finish=()=>{clearTimeout(timer);navExpected=null;};navExpected={id:popupFrame.id,epoch:navEpoch,finish};timer=setTimeout(finish,1000);
   try{history.go(popupFrame.position-popupState.position);return;}catch{finish();}
  }
+ if(pickerClosed)return;
  window.da77ThemePopup?.close(false);
  clearTimeout(navBackTimer);navBackTimer=null;
  if(window.daR4Panel?.handlePopstate?.(event))return;
@@ -6058,6 +6062,7 @@ function r57ConfirmExit(){
 }
 // Android shell delegates Back to the existing CRM navigation stack.
 window.daAndroidBack=()=>{
+ if(window.daR59Picker?.close?.())return true;
  if(r53CancelPopup())return true;
  if(window.da77ThemePopup?.close())return true;
  if(r56CloseIndependentDialog())return true;
