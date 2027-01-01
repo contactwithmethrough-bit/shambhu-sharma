@@ -115,3 +115,9 @@ html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-inner:is(
 @media(max-width:899px),(pointer:coarse){
  html:root body.da1572.da1573.workspace-active.da-shell-active.da-shell-inner:is(.da-shell-active,#daShellSpecificity):not(.da-shell-wide)>header#daShellHeader.da1571-royal #daShellTitle:not([hidden]){left:14px!important;font-size:23px!important;max-width:calc(100% - 76px)!important;}
 }
+
+/* R53: same Workspace header rules, but protect the native status-bar safe area. */
+html[data-da1583-native="true"] body.da1572.da1573.workspace-active.da-shell-active.da-shell-inner:is(.da-shell-active,#daShellSpecificity) #workspaceContent#workspaceContent {
+ --r53-status-inset:max(env(safe-area-inset-top,0px),24px);
+ clip-path:inset(var(--r53-status-inset) 0 0 0);
+}

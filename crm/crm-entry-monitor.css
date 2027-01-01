@@ -52,3 +52,42 @@ html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data
   color: var(--r36-ink) !important;
   border: 1px solid var(--r36-line) !important;
 }
+
+/* R53: reuse the All Customers identity assets and list proportions. */
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody :is(.r53-identity-row,.r53-daily-identity) {
+ display:grid!important;grid-template-columns:28px minmax(0,1fr) auto!important;gap:14px!important;align-items:center!important;
+ text-align:start!important;min-width:0!important;width:100%!important;padding:14px 16px!important;
+ background:transparent!important;border:0!important;border-radius:0!important;color:var(--da-shell-ink,var(--r36-ink))!important;
+ box-shadow:none!important;
+}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .r53-identity-row + .r53-identity-row {border-top:1px solid var(--r36-line,var(--da-shell-line))!important}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .r53-identity-row .da-id-badge {width:28px!important;height:28px!important}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .r53-customer-copy {display:flex!important;flex-direction:column!important;min-width:0!important;align-items:flex-start!important;gap:3px!important;text-align:start!important}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .r53-customer-copy > strong {font-size:16px!important;font-weight:650!important;line-height:1.3!important;overflow-wrap:anywhere!important;color:var(--da-shell-ink,var(--r36-ink))!important}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .r53-customer-copy > small {font-size:13px!important;font-weight:400!important;line-height:1.35!important;white-space:normal!important;overflow-wrap:anywhere!important}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .r53-customer-copy .da-id-services {font-size:13px!important}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .r53-customer-copy > :is(.da52-badge,.r36-badge) {border-radius:999px!important;padding:3px 8px!important;max-width:100%;white-space:normal!important}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .r53-menu-row {background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:var(--r36-ink)!important;width:100%;padding:0!important;text-align:start!important}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .r53-menu-row+.r53-menu-row{border-top:1px solid var(--r36-line)!important}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .r53-values {display:block!important;padding:0 14px!important}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .r53-values>.r36-value {display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:12px!important;padding:12px 0!important;align-items:start!important;min-width:0!important;word-break:normal!important;overflow-wrap:anywhere!important}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .r53-values>.r36-value>strong {text-align:end!important;white-space:normal!important;word-break:normal!important;overflow-wrap:anywhere!important}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody .r53-values>.r36-value+.r36-value{border-top:1px solid var(--r36-line)!important}
+html:root body.da1573 #workspaceContent#workspaceContent #coreBody#coreBody[data-r36-report=daily] .entry-report-record-body {padding:0!important}
+/* Confirmation dialogs use theme tokens; other modal functions remain intact. */
+html:root body dialog.r53-confirm-dialog {
+ position:fixed!important;inset:0!important;margin:auto!important;width:min(420px,calc(100% - 32px))!important;
+ max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;overflow:auto!important;
+ border:1px solid var(--da-shell-line,#e3e6e5)!important;border-radius:26px!important;padding:22px!important;
+ background:var(--da-shell-surface,#fff)!important;color:var(--da-shell-ink,#171a1b)!important;box-shadow:none!important;
+}
+html:root body dialog.r53-confirm-dialog::backdrop{background:rgba(12,18,33,.28)}
+html:root body dialog.r53-confirm-dialog[open]{animation:r53PopupIn 230ms cubic-bezier(.22,1,.36,1) both}
+@keyframes r53PopupIn{from{opacity:0;transform:translate3d(0,8px,0) scale(.985)}to{opacity:1;transform:none}}
+html:root body dialog.r53-confirm-dialog h2{font-size:22px!important;line-height:1.2;margin:0 0 12px!important;color:inherit!important}
+html:root body dialog.r53-confirm-dialog p{font-size:15px!important;color:inherit!important;line-height:1.5;overflow-wrap:anywhere}
+html:root body dialog.r53-confirm-dialog .r53-confirm-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:20px}
+html:root body dialog.r53-confirm-dialog .r53-confirm-actions button{min-height:46px!important;border-radius:22px!important;box-shadow:none!important;white-space:normal!important}
+html:root body dialog.r53-confirm-dialog .r53-confirm-actions button:not(.primary){background:var(--da-shell-bg,#eef0f3)!important;color:var(--da-shell-ink,#171a1b)!important}
+html:root body dialog.r53-confirm-dialog .r53-confirm-actions button.primary{background:var(--brand,#25396d)!important;color:white!important}
+@media(prefers-reduced-motion:reduce){html:root body dialog.r53-confirm-dialog[open]{animation:none!important}}

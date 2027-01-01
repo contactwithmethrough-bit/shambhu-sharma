@@ -1007,7 +1007,7 @@
           if (!r.isAudit && (!s.original_live && (s.full_first_paid || s.first_live_approved))) {
             const actRow = el('div', '', 'r4c3-actions');
             actRow.append(btn('Mark Live', async () => {
-              if (!window.confirm(`Mark ${s.short_code} as Live?`)) return;
+              if (!await r53Confirm(`Mark ${s.short_code} as Live?`)) return;
               try {
                 await payCall('service_mark_live', { r4_service_id: s.r4_service_id || s.id, idempotency_key: newIdemKey('live') });
                 host.showMessage?.('Service marked Live.');
@@ -1018,7 +1018,7 @@
           } else if (!r.isAudit && s.held && s.resume_authorized) {
             const actRow = el('div', '', 'r4c3-actions');
             actRow.append(btn('Resume Live', async () => {
-              if (!window.confirm(`Resume ${s.short_code} as Live?`)) return;
+              if (!await r53Confirm(`Resume ${s.short_code} as Live?`)) return;
               try {
                 await payCall('service_resume_live', { r4_service_id: s.r4_service_id || s.id, idempotency_key: newIdemKey('resume') });
                 host.showMessage?.('Service resumed Live.');
@@ -1752,7 +1752,7 @@
           const ctr = el('div', '', 'r4c3-actions');
           ctr.append(
             btn('Confirm & Apply', async () => {
-              if (!window.confirm('Confirm applying this audited correction?')) return;
+              if (!await r53Confirm('Confirm applying this audited correction?')) return;
               try {
                 await payCall('correction_confirm', { correction_id: c.id, confirmed: true, idempotency_key: newIdemKey('cconf') });
                 document.getElementById('r4c3Dialog')?.close();
@@ -2243,7 +2243,7 @@
             if (Number(b.allocated || 0) > 0) acts.append(btn('Adjust Split', () => openDivideModal(rx, ws, onDone, { redistribute: true }), 'r4c3-btn'));
             if (d.bank_verified === false) {
               acts.append(btn('Confirm Bank', async () => {
-                if (!window.confirm('Confirm bank statement verification?')) return;
+                if (!await r53Confirm('Confirm bank statement verification?')) return;
                 await r5Call('receipt_confirm_bank', { canonical_receipt_id: c.id, idempotency_key: newIdemKey('bank') });
                 invalidateWorkspace(ws.customer_id); closeTopModal(true); if (onDone) await onDone();
               }));
@@ -3067,7 +3067,7 @@
               if (!r.isAudit && c.verification_state !== 'VOID') {
                 if (d.bank_verified === false) {
                   secCtr.append(btn('Confirm Bank', async () => {
-                    if (!window.confirm('Confirm bank payment check?')) return;
+                    if (!await r53Confirm('Confirm bank payment check?')) return;
                     await r5Call('receipt_confirm_bank', { canonical_receipt_id: c.id, idempotency_key: newIdemKey('bank') });
                     invalidateWorkspace(project.customer.id); host.showMessage?.('Bank verification recorded.'); await afterWrite();
                   }, 'pv2-action'));

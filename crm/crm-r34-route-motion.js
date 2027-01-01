@@ -69,7 +69,8 @@ reducedRouteMotion.addEventListener('change',daR34Interrupt);
 
 // Animate the bounded viewport, independent of the number of rows on the destination.
 function daR35Fallback(entry){
- const view=$('workspaceContent');
+ const viewport=$('workspaceContent'),panel=viewport?.querySelector?.(':scope > .panel:not([hidden]),:scope > section:not([hidden])');
+ const view=panel?.id==='core'?$('coreBody'):panel?.id==='dashboard'?(panel.querySelector?.('.da-home-v1')||panel):panel||$('coreBody');
  if(!view?.animate||!view.style||document.hidden||readNavigation?.signal.aborted)return false;
  const {frame,from}=entry,back=entry.back||frame.key==='dashboard';
  const trigger=daR35Origins.get(readNavigation?.signal);
@@ -80,13 +81,13 @@ function daR35Fallback(entry){
  if(open)frame.daR34Origin={parent:from.id,insets:origin};
  const reduced=reducedRouteMotion.matches;
  const frames=reduced?[{opacity:.88},{opacity:1}]:
-   [{transform:frame?.key==='workspace-home'?'translate3d(0,22px,0)':back?'translate3d(-26px,0,0)':'translate3d(30px,0,0)'},{transform:'translate3d(0,0,0)'}];
- const duration=reduced?120:280;
+   [{transform:frame?.key==='workspace-home'?'translate3d(0,12px,0)':back?'translate3d(-16px,0,0)':'translate3d(18px,0,0)',opacity:.92},{transform:'translate3d(0,0,0)',opacity:1}];
+ const duration=reduced?150:frame.key==='workspace-home'?330:back?260:280;
  const prior=view.style.willChange;
  try{
    const easing=reduced?'ease':'cubic-bezier(0.22,1,0.36,1)';
    const animation=view.animate(frames,{duration,easing,fill:'none'});
-   view.style.willChange=reduced?'opacity':'transform';
+   view.style.willChange=reduced?'opacity':'transform, opacity';
    routeEntry=animation;
    const done=()=>{if(view.daR35Owner!==animation)return;view.style.willChange=view.daR35Prior;delete view.daR35Owner;delete view.daR35Prior;if(routeEntry===animation)routeEntry=null;};
    if(!view.daR35Owner)view.daR35Prior=prior;
