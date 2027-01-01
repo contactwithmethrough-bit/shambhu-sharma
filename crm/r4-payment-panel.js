@@ -141,6 +141,7 @@
         e.preventDefault();
         closeTopModal(false);
       });
+      dlg.addEventListener('close',()=>{if(dlg.open)return;const i=modalStack.findIndex(x=>x.dlg===dlg);if(i>=0){modalStack.splice(i,1);stopMediaIn(dlg);}});
       document.body.append(dlg);
     }
     document.getElementById(id + 'Title').textContent = title;
@@ -187,11 +188,6 @@
       closeTopModal(false);
       return true;
     }
-    const dirtyPageForm = document.querySelector('#coreBody form[data-r5-dirty="true"]');
-    if (dirtyPageForm) {
-      confirmDiscardOrSave(dirtyPageForm, () => history.back());
-      return true;
-    }
     return false;
   }
   function handlePopstate(event) {
@@ -201,12 +197,20 @@
     }
     return false;
   }
-  function confirmLeaveDirty() {
+  function hasDirtyPage(){return !!document.querySelector('#coreBody form[data-r5-dirty="true"]');}
+  let dirtyDecision=null;
+  function confirmLeaveDirty(onProceed) {
     const dirty = document.querySelector('#coreBody form[data-r5-dirty="true"]');
     if (!dirty) return true;
-    const ok = window.confirm('You have unsaved changes. Leave without saving?');
-    if (ok) dirty.dataset.r5Dirty = 'false';
-    return ok;
+    if (dirtyDecision) return false;
+    const actor=host.getUser()?.id;
+    dirtyDecision=r53Confirm('You have unsaved changes. Leave without saving?','Unsaved changes','Discard');
+    dirtyDecision.then(ok=>{
+      dirtyDecision=null;
+      if(!ok||!dirty.isConnected||host.getUser()?.id!==actor)return;
+      dirty.dataset.r5Dirty='false';onProceed?.();
+    },()=>{dirtyDecision=null;});
+    return false;
   }
 
   function drawChart(points, label) {
@@ -1550,7 +1554,7 @@
     const a=items[0],s=(ws.services||[]).find(x=>x.id===a.r4_service_id),card=el('section','','r4c3-card');
     card.append(el('h3',s?.instance_label||'Monthly service'),el('p',a.reason,'r4c3-note'));
     for(const x of items)card.append(el('p','Month '+x.sequence_no+' · '+fmtINR(x.amount)+' · '+x.state+(x.cancel_reason?' · '+x.cancel_reason:'')));
-    if(!role.isAudit&&items.some(x=>x.state==='RESERVED'))card.append(btn('Release unused advance',async()=>{const reason=window.prompt('Reason for releasing unused advance to unallocated balance');if(!reason?.trim())return;await r6AdvanceCall('cancel',{plan_id:id,reason:reason.trim()});invalidateWorkspace(ws.customer_id);closeTopModal(true);if(onDone)await onDone();},'r4c3-btn'));
+    if(!role.isAudit&&items.some(x=>x.state==='RESERVED'))card.append(btn('Release unused advance',async()=>{const reason=await r56Prompt('Reason for releasing unused advance to unallocated balance');if(!reason?.trim())return;await r6AdvanceCall('cancel',{plan_id:id,reason:reason.trim()});invalidateWorkspace(ws.customer_id);closeTopModal(true);if(onDone)await onDone();},'r4c3-btn'));
     box.append(card);
    }
    openModal('Advance History',box);
@@ -1761,7 +1765,7 @@
               } catch (e) { host.showMessage?.(e?.message || 'Unable to confirm correction.'); }
             }, 'r4c3-btn primary'),
             btn('Reject', async () => {
-              const why = window.prompt('Rejection reason:');
+              const why = await r56Prompt('Rejection reason:');
               if (!why || !why.trim()) return;
               try {
                 await payCall('correction_reject', { correction_id: c.id, reason: why.trim(), idempotency_key: newIdemKey('crej') });
@@ -1896,7 +1900,7 @@
     if (r.isAdmin && !r.isAudit) {
       if (!s.original_live) {
         box.append(btn(s.first_live_approved ? 'Revoke Early-Start Exception' : 'Approve Early-Start Exception', async () => {
-          const why = window.prompt('Reason:');
+          const why = await r56Prompt('Reason:');
           if (!why || !why.trim()) return;
           try {
             await payCall(s.first_live_approved ? 'service_first_live_revoke' : 'service_first_live_approve', { r4_service_id: s.id, version: s.version || 1, reason: why.trim(), idempotency_key: newIdemKey('liveex') });
@@ -1905,7 +1909,7 @@
         }));
       }
       box.append(btn(s.held ? 'Authorize Service Resume' : 'Hold Service', async () => {
-        const why = window.prompt(s.held ? 'Reason to authorize resume:' : 'Confirm ads are paused and enter hold reason:');
+        const why = await r56Prompt(s.held ? 'Reason to authorize resume:' : 'Confirm ads are paused and enter hold reason:');
         if (!why || !why.trim()) return;
         try {
           await payCall(s.held ? 'service_resume_authorize' : 'service_hold', {
@@ -3326,7 +3330,7 @@
                 }, 'r4c3-btn'));
                 if (grp.dev) {
                   sActs.append(btn('Remove Assignment', async () => {
-                    const why = window.prompt(`Remove ${grp.dev.name} from ${s.instance_label}? Enter reason:`);
+                    const why = await r56Prompt(`Remove ${grp.dev.name} from ${s.instance_label}? Enter reason:`);
                     if (!why || !why.trim()) return;
                     await r5Call('assignments_save', {
                       customer_id: project.customer.id, reason: why.trim(),
@@ -3997,7 +4001,7 @@
         const serviceOpen=!n.r4_service_id||noteService&&noteService.state!=='CLOSED';
         if (!r.isAudit && serviceOpen && (r.isSuperEdit || (n.author_id===meId&&((r.isRM&&n.note_channel==='RM')||(r.isDev&&n.note_channel==='DEVELOPER'&&noteService?.assigned_dev?.assignee_id===meId))))) {
           card.append(btn('Edit Note', async () => {
-            const nxt = window.prompt('Edit note text:', n.note_text);
+            const nxt = await r56Prompt('Edit note text:',n.note_text,{title:'Edit note',label:'Note',multiline:true,accept:'Save'});
             if (!nxt || !nxt.trim() || nxt.trim() === n.note_text) return;
             await r5Call('note_edit', { note_id: n.id, note_text: nxt.trim(), idempotency_key: newIdemKey('ne') });
             invalidateWorkspace(ws.customer_id); closeTopModal(true);
@@ -4208,6 +4212,6 @@
     optionBadge,
     animateOptionSelection,
     handlePopstate,
-    confirmLeaveDirty
+    confirmLeaveDirty,hasDirtyPage
   });
 })();

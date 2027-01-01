@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const s=fs.readFileSync('crm/crm.js','utf8'),pay=fs.readFileSync('crm/r4-payment-panel.js','utf8'),meeting=fs.readFileSync('crm/crm-meeting-links.js','utf8'),css=fs.readFileSync('crm/crm-r56-popups.css','utf8'),html=fs.readFileSync('crm/index.html','utf8');
+const slice=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));
+const node=(tag,content='',cls='')=>({tag,content,cls,children:[],events:{},value:'',isConnected:true,disabled:false,append(...nodes){this.children.push(...nodes)},setAttribute(){},addEventListener(n,f){this.events[n]=f},remove(){this.isConnected=false},focus(){},showModal(){this.open=true},close(){this.open=false;this.events.close?.()}});
+const body=node('body'),frame={id:1},dirty={dataset:{r5Dirty:'true'},isConnected:true};let owner=null,actor='a',activeDirty=true,independent=null;
+const document={body,querySelectorAll(){return owner?[owner]:[]},querySelector(q){if(q.includes('data-r5-dirty'))return activeDirty&&dirty.dataset.r5Dirty==='true'?dirty:null;if(q.includes('r4c3-dialog'))return owner;return independent;}};
+const context=vm.createContext({el:node,me:{id:'a'},navCurrent:frame,accountView:null,reducedRouteMotion:{matches:true},document,host:{getUser:()=>({id:actor})},walletDismissTools:d=>d.close(),r38CloseSource:()=>false});
+vm.runInContext(slice(s,'let r53Popup=null','function requestWorkspaceBack')+slice(pay,'  function hasDirtyPage()','  function drawChart'),context);
+const dialog=()=>body.children.at(-1),buttons=()=>dialog().children.at(-1).children,field=()=>dialog().children[2].children[0];
+let pending=context.r56Prompt('Reason','',{required:true});assert.equal(buttons()[1].disabled,true);buttons()[1].events.click();field().value='verified reason';field().events.input();assert.equal(buttons()[1].disabled,false);buttons()[1].events.click();assert.equal(await pending,'verified reason');
+pending=context.r56Prompt('Optional','',{required:false});buttons()[1].events.click();assert.equal(await pending,'');
+pending=context.r56Prompt('Edit','prior',{multiline:true});assert.equal(field().tag,'textarea');assert.equal(field().value,'prior');assert(context.r53CancelPopup());assert.equal(await pending,null);
+pending=context.r56Prompt('Reason','x');context.navCurrent={id:2};buttons()[1].events.click();assert.equal(await pending,null);context.navCurrent=frame;
+owner=node('dialog');owner.open=true;pending=context.r56Prompt('Reason','x');owner.open=false;buttons()[1].events.click();assert.equal(await pending,null);owner=null;
+let retries=0;assert.equal(context.confirmLeaveDirty(()=>retries++),false);assert.equal(context.confirmLeaveDirty(()=>retries++),false);buttons()[0].events.click();await Promise.resolve();assert.equal(dirty.dataset.r5Dirty,'true');assert.equal(retries,0);
+assert.equal(context.confirmLeaveDirty(()=>retries++),false);buttons()[1].events.click();await Promise.resolve();assert.equal(dirty.dataset.r5Dirty,'false');assert.equal(retries,1);assert.equal(context.confirmLeaveDirty(),true);
+for(const f of fs.readdirSync('crm').filter(f=>f.endsWith('.js'))){const code=fs.readFileSync('crm/'+f,'utf8');assert(!/\b(?:confirm|prompt|alert)\s*\(/.test(code),'native JS modal '+f);}
+assert(s.includes('r56CloseIndependentDialog()')&&s.includes('window.daR4Panel?.hasDirtyPage?.()'));assert(meeting.includes('await r53Confirm')&&meeting.includes('!current() || !canChange()'));assert(css.includes('prefers-reduced-motion')&&css.includes('safe-area-inset-top')&&css.includes('da-shell-surface')&&html.includes('crm-r56-popups.css?v=1'));
+console.log('PASS R56: prompt required/optional/multiline, cancel and stale guard, dirty confirmation and repeat guard, native prompt removal, independent Back and responsive theme contracts.');

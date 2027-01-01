@@ -1064,13 +1064,15 @@ async function restoreNavFrame(prev,parents){
  }finally{daR27RestoreFrom=null;navRestoring=false;navRestoreFrame=null;syncNav();}
 }
 async function navBack(){
+ if(r53CancelPopup())return;
+ if(r56CloseIndependentDialog())return;
  if(typeof r38CloseSource==='function'&&r38CloseSource())return;
  if(r43CloseReportTool())return;
  if(!me)return;
  if(window.da77ThemePopup?.close())return;
  const walletDialog=document.querySelector('dialog.wallet-v5-tools-dialog[open]');if(walletDialog){walletDismissTools(walletDialog);return;}
  if(window.daR4Panel?.handleBack?.())return;
- if(window.daR4Panel?.confirmLeaveDirty?.()===false)return;
+ if(window.daR4Panel?.confirmLeaveDirty?.(()=>runRead(navBack))===false)return;
  if(!navStack.length){if(accountView)await exitAccountView();return;}
  const parent=navStack.at(-1);
  await restoreNavFrame(parent,navStack.slice(0,navStack.indexOf(parent)));
@@ -1139,30 +1141,52 @@ function drainBrowserNavigation(){
 }
 let r53Popup=null;
 function r53CancelPopup(){if(!r53Popup)return false;r53Popup(false);return true;}
-function r53Confirm(message,title='Confirm action',accept='Confirm'){
- if(r53Popup)return Promise.resolve(false);
+function r53Confirm(message,title='Confirm action',accept='Confirm',inputOptions=null){
+ const cancelled=inputOptions?null:false;
+ if(r53Popup)return Promise.resolve(cancelled);
  return new Promise(resolve=>{
   const dialog=el('dialog','','r53-confirm-dialog'),heading=el('h2',title),body=el('p',String(message)),actions=el('div','','r53-confirm-actions');
   heading.id='r53ConfirmTitle';dialog.setAttribute('aria-labelledby',heading.id);
   const cancel=el('button','Cancel'),ok=el('button',accept,'primary');cancel.type=ok.type='button';
-  actions.append(cancel,ok);dialog.append(heading,body,actions);document.body.append(dialog);
-  const actor=me,frame=navCurrent,ctx=accountView;let settled=false;
+  actions.append(cancel,ok);dialog.append(heading,body);
+   let field=null;
+   if(inputOptions){
+    const label=el('label',inputOptions.label||'Enter details','r56-prompt-label');
+    field=el(inputOptions.multiline?'textarea':'input');field.value=String(inputOptions.initial??'');
+    if(!inputOptions.multiline)field.type='text';else field.rows=4;
+    field.autocomplete='off';field.required=!!inputOptions.required;label.append(field);dialog.append(label);
+    const sync=()=>{ok.disabled=!!inputOptions.required&&!field.value.trim();};field.addEventListener('input',sync);sync();
+    field.addEventListener('keydown',e=>{if(e.key==='Enter'&&!inputOptions.multiline&&!e.isComposing){e.preventDefault();if(!ok.disabled)finish(true);}});
+   }
+   dialog.append(actions);document.body.append(dialog);
+  const actor=me,frame=navCurrent,ctx=accountView,focused=document.activeElement;let settled=false;
+   const owner=document.querySelectorAll?[...document.querySelectorAll('dialog[open]')].at(-1):null;
   const finish=value=>{
-   if(settled)return;settled=true;
-   const done=()=>{r53Popup=null;if(dialog.open)dialog.close();dialog.remove();resolve(Boolean(value&&me===actor&&navCurrent===frame&&accountView===ctx));};
+   if(settled||value&&field&&inputOptions.required&&!field.value.trim())return;settled=true;
+   const result=field?field.value:Boolean(value);
+    const done=()=>{r53Popup=null;if(dialog.open)dialog.close();dialog.remove();const valid=value&&me===actor&&navCurrent===frame&&accountView===ctx&&(!owner||owner.open&&owner.isConnected);if(me===actor&&navCurrent===frame&&accountView===ctx&&focused?.isConnected)focused.focus?.({preventScroll:true});resolve(valid?result:cancelled);};
    if(dialog.open&&dialog.animate&&!reducedRouteMotion.matches){
     try{dialog.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translate3d(0,6px,0) scale(.99)'}],{duration:140,easing:'ease-out',fill:'forwards'}).finished.then(done,done);}catch(_){done();}
    }else done();
   };
   r53Popup=finish;cancel.addEventListener('click',()=>finish(false));ok.addEventListener('click',()=>finish(true));
   dialog.addEventListener('cancel',e=>{e.preventDefault();finish(false);});dialog.addEventListener('close',()=>finish(false));
-  try{dialog.showModal();cancel.focus();}catch(_){finish(false);}
+  try{dialog.showModal();(field||cancel).focus();}catch(_){finish(false);}
  });
+}
+function r56Prompt(message,initial='',options={}){return r53Confirm(message,options.title||'Enter details',options.accept||'Continue',{initial,label:options.label||'Details',required:options.required!==false,multiline:!!options.multiline});}
+function r56CloseIndependentDialog(){
+ if(document.querySelector('dialog.r4c3-dialog[open]'))return false;
+ const wallet=document.querySelector('dialog.wallet-v5-tools-dialog[open]');if(wallet){walletDismissTools(wallet);return true;}
+ if(r38CloseSource())return true;
+ const extra=document.querySelector('dialog[open]:not(.r4c3-dialog):not(.r53-confirm-dialog):not(#daR27ThemeDialog)');if(extra){extra.close();return true;}
+ return false;
 }
 function requestWorkspaceBack(nativeEvent){
  if(r53CancelPopup())return;
  try{const act=document.activeElement;if(act&&typeof act.blur==='function'&&!act.matches('input,textarea,select,[contenteditable]'))act.blur();}catch{}
  if(window.da77ThemePopup?.close())return;
+ if(r56CloseIndependentDialog())return;
  if(!me||navBackTimer!==null||navQueued||navExpected)return;
  if(!dockPanel.hidden){dockMore(false,true);return;}
  if(window.daR4Panel?.handleBack?.())return;
@@ -1178,7 +1202,7 @@ function requestWorkspaceBack(nativeEvent){
   if(readNavigation)return runRead(navBack);
   return;
  }
- if(window.daR4Panel?.confirmLeaveDirty?.()===false)return;
+ if(window.daR4Panel?.confirmLeaveDirty?.(()=>requestWorkspaceBack(nativeEvent))===false)return;
  const here=browserFrame(),parent=navStack.at(-1);
  if(here?.epoch===navEpoch&&here.id===navCurrent?.id&&
     Number.isSafeInteger(parent.position)&&parent.position<here.position&&navFrames.has(parent.id)){
@@ -1190,13 +1214,25 @@ function requestWorkspaceBack(nativeEvent){
  return runRead(navBack);
 }
 window.addEventListener('popstate',event=>{
- r53CancelPopup();
+ const popupClosed=r53CancelPopup()||window.da77ThemePopup?.close(false)||r56CloseIndependentDialog();
+ const popupState=browserFrame(event.state),popupFrame=navCurrent;
+ if(popupClosed&&!navExpected&&popupState?.epoch===navEpoch&&popupFrame?.id!==popupState.id&&Number.isSafeInteger(popupFrame?.position)&&Number.isSafeInteger(popupState.position)&&popupFrame.position!==popupState.position&&!document.querySelector('dialog.r4c3-dialog[open]')){
+  clearTimeout(navBackTimer);navBackTimer=null;
+  let timer;const finish=()=>{clearTimeout(timer);navExpected=null;};navExpected={id:popupFrame.id,epoch:navEpoch,finish};timer=setTimeout(finish,1000);
+  try{history.go(popupFrame.position-popupState.position);return;}catch{finish();}
+ }
  window.da77ThemePopup?.close(false);
  clearTimeout(navBackTimer);navBackTimer=null;
  if(window.daR4Panel?.handlePopstate?.(event))return;
  const state=browserFrame(event.state);
  if(navExpected&&state?.id===navExpected.id&&state.epoch===navExpected.epoch){navExpected.finish();return;}
  if(!me)return;
+ if(!pending&&state?.epoch===navEpoch&&state.id!==navCurrent?.id&&Number.isSafeInteger(state.position)&&Number.isSafeInteger(navCurrent?.position)&&state.position!==navCurrent.position&&window.daR4Panel?.hasDirtyPage?.()){
+  const frame=navCurrent,delta=state.position-frame.position;
+  let timer;const finish=()=>{clearTimeout(timer);navExpected=null;if(navCurrent===frame&&browserFrame()?.id===frame.id){window.daR4Panel.confirmLeaveDirty(()=>{if(navCurrent===frame)history.go(delta);});}};
+  navExpected={id:frame.id,epoch:navEpoch,finish};timer=setTimeout(finish,1000);
+  try{history.go(-delta);return;}catch{finish();return;}
+ }
  if(!pending&&state?.epoch===navEpoch&&state.id===navStack.at(-1)?.id&&Number.isSafeInteger(navCurrent?.position)&&navCurrent.position>state.position&&r43CloseReportTool()){
   const frame=navCurrent;const finish=()=>{clearTimeout(timer);navExpected=null;};
   const timer=setTimeout(()=>{finish();if(navCurrent===frame){navQueued={state};drainBrowserNavigation();}},1000);
@@ -1507,7 +1543,7 @@ async function run(fn,source,controller=null,browserRestore=false){
   syncNav();drainBrowserNavigation();
  }
 }
-function signedOut(){wsResetProfile();daSwrClearAll();cpReviewCache=null;const slot=$('dockNotifications');if(slot){slot.hidden=true;slot.replaceChildren();}v116Workspace=null;readNavigation?.abort();accountView=null;auditMode=false;syncAccountBanner();clearGlobal();$('globalSearch').hidden=true;$('menuToggle').hidden=true;$('menuToggle').setAttribute('aria-expanded','true');document.body.classList.remove('menu-collapsed','mobile-menu-open');syncMenuToggle();me=null;target=null;document.body.classList.remove('workspace-active');msg('');resetNav();$('login').hidden=false;$('workspace').hidden=true;$('logout').hidden=true;$('userList').replaceChildren();replaceTableContent($('coreBody'));replaceTableContent($('dashboardBody'));$('menu').replaceChildren();$('welcome').textContent='';$('roleText').textContent='';$('changeForm').reset();$('resetForm').reset();$('createForm').reset();$('loginForm').reset();}
+function signedOut(){r53CancelPopup();wsResetProfile();daSwrClearAll();cpReviewCache=null;const slot=$('dockNotifications');if(slot){slot.hidden=true;slot.replaceChildren();}v116Workspace=null;readNavigation?.abort();accountView=null;auditMode=false;syncAccountBanner();clearGlobal();$('globalSearch').hidden=true;$('menuToggle').hidden=true;$('menuToggle').setAttribute('aria-expanded','true');document.body.classList.remove('menu-collapsed','mobile-menu-open');syncMenuToggle();me=null;target=null;document.body.classList.remove('workspace-active');msg('');resetNav();$('login').hidden=false;$('workspace').hidden=true;$('logout').hidden=true;$('userList').replaceChildren();replaceTableContent($('coreBody'));replaceTableContent($('dashboardBody'));$('menu').replaceChildren();$('welcome').textContent='';$('roleText').textContent='';$('changeForm').reset();$('resetForm').reset();$('createForm').reset();$('loginForm').reset();}
 const privileged=()=>me.roles.includes('SUPER_ADMIN')||me.roles.includes('ADMIN');
 // UI.4: existing standalone RM role. Never switch an RM to the admin payment view.
 const rmOverview=()=>!!me&&!privileged()&&me.roles.length===1&&me.roles[0]==='RM';
@@ -1619,7 +1655,7 @@ async function r3dDeleted(back){
  for(const row of rows){const card=section(root,row.name);card.append(el('p',row.business||''),el('small',stamp(row.deleted_at)+' · '+row.reason,'muted'));form(card,[['reason','Restore reason','',{required:true,max:1000}]],'Restore customer',async v=>{if(!await r53Confirm('Restore record? Login, team, ads and reminders will not restart automatically.'))return;await api('r3d_customer',{op:'restore',data:{customer_id:row.id,version:row.version,reason:v.reason,confirmed:true}});await r3dDeleted(back);});}
 }
 async function r3dDelete(row,back){
- const why=prompt('Reason for deleting this customer. Payments and history will be retained.');
+ const why=await r56Prompt('Reason for deleting this customer. Payments and history will be retained.','',{title:'Delete customer',label:'Reason'});
  if(!why?.trim()||!await r53Confirm('Delete all active project records and block customer login? Actual live ads must already be paused.'))return;
  await api('r3d_customer',{op:'delete',data:{customer_id:row.id,version:row.version,reason:why,confirmed:true}});
  await back();msg('Customer moved to Deleted.');
@@ -1915,7 +1951,7 @@ function syncDock(){
 }
 dockSearchButton.addEventListener('click',()=>{if(r539DesktopActive)dockMore(false);dockSearch(dockSearchButton.getAttribute('aria-expanded')!=='true',true);});
 dockAccount.addEventListener('pointerdown',()=>{if(me&&!me.mustChangePassword)r3fWarmMenuViews(0);},{passive:true});
-dockAccount.addEventListener('click',()=>{if((document.body.classList.contains('da-shell-active')||document.body.classList.contains('da-shell-desktop-workspace'))&&navCurrent?.key==='workspace-home'){if(navStack.length)runRead(navBack,dockAccount);else v116Workspace?.actions.get('Dashboard')?.click();return;}if(!dockPanel.hidden){dockMore(false,true);return;}if(me&&!me.mustChangePassword&&v116Scope()){if(window.daR4Panel?.confirmLeaveDirty?.()===false||document.querySelector('dialog[open]'))return;r3fWarmMenuViews(0);runRead(()=>navStack.some(f=>f.key==='workspace-home')?navParent(v117OpenWorkspace):v117OpenWorkspace(),dockAccount);}else dockMore(dockPanel.hidden);});
+dockAccount.addEventListener('click',()=>{if((document.body.classList.contains('da-shell-active')||document.body.classList.contains('da-shell-desktop-workspace'))&&navCurrent?.key==='workspace-home'){if(navStack.length)runRead(navBack,dockAccount);else v116Workspace?.actions.get('Dashboard')?.click();return;}if(!dockPanel.hidden){dockMore(false,true);return;}if(me&&!me.mustChangePassword&&v116Scope()){if(document.querySelector('dialog[open]')||window.daR4Panel?.confirmLeaveDirty?.(()=>dockAccount.click())===false)return;r3fWarmMenuViews(0);runRead(()=>navStack.some(f=>f.key==='workspace-home')?navParent(v117OpenWorkspace):v117OpenWorkspace(),dockAccount);}else dockMore(dockPanel.hidden);});
 dockMobile.addEventListener('change',syncDock);
 r539DesktopMedia.addEventListener('change',syncDock);
 $('menuToggle').addEventListener('click',()=>{if(!r539DesktopActive)dockMore(false,true);});
@@ -3157,7 +3193,7 @@ function compactProjectWorkspace(root,studio,profileWorkspace,profile,team,p,ear
  }
  function select(name,user=false){
   if(name!=='menu'&&(!panels.has(name)||(customerOnly&&['team','work','overview'].includes(name))||(serviceProject&&['customer','services','overview'].includes(name))))name='menu';
-  if(user&&name!==active&&!wsLocalEnter({tab:name}))return;
+  if(user&&name!==active&&!wsLocalEnter({tab:name},()=>select(name,true)))return;
   const previous=active;
   // R5 Level-Based Navigation: switching across the 7 tabs remains at Level 2 (no history push).
   active=name;cpRemember={key,tab:name};
@@ -3825,7 +3861,7 @@ function renderV2Payments(root,p){
 }
 
 
-async function drawDirectory(){navEnter('directory',drawDirectory);show('core');const root=$('coreBody');replaceTableContent(root,el('h1','Developer & RM Directories'),button('Refresh',drawDirectory));const d=await core('directory');for(const [r,title] of [['PRIMARY_DEV','DMT Partners List — Primary'],['MAJOR_DEV','DMT Partners List — Major'],['RM','RMS List']]){const sec=section(root,title);table(sec,['Name','Email','Mobile','Assigned projects','Account','Assignment availability','Performance rating','RM rating','Action'],d.people.filter(x=>x.role===r).map(x=>[button(x.name,()=>openTeamWorkspace(x.id,r,x)),x.email,x.mobile,x.role_projects,ui15AccountBadge(x.state),r==='RM'?'—':x.suspended?'Suspended':'Available',x.performance_rating||'Under development',x.rm_rating||'Under development',r==='RM'||auditMode?'—':button(x.suspended?'Allow assignments':'Suspend new assignments',async()=>{const reason=prompt('Reason (optional):','');if(reason===null)return;await core('suspension',{id:x.id,role:r,version:x.version,suspended:!x.suspended,reason});await drawDirectory();})]));}const m=section(root,'Managers — Email recipients only');m.append(el('p','No login accounts. Email delivery will be added in a later phase.','muted'));for(const x of auditMode?d.managers:[...d.managers,null]){const card=el('details','');card.append(el('summary',x?x.name:'Add manager recipient'));if(auditMode){for(const [k,v] of [['Email',x.email],['Mobile',x.mobile],['Active',x.active?'Yes':'No']])info(card,k,textOrDash(v));}else form(card,[['name','Name',x?.name,{required:true,max:120}],['email','Email',x?.email,{required:true,type:'email',max:254}],['mobile','Mobile',x?.mobile,{max:40}],['active','Active',x&&!x.active?'false':'true',{options:[['true','Yes'],['false','No']]}]],'Save recipient',async v=>{await core('manager_save',{...v,id:x?.id??'',version:x?.version??0,active:v.active==='true'});await drawDirectory();});m.append(card);}}
+async function drawDirectory(){navEnter('directory',drawDirectory);show('core');const root=$('coreBody');replaceTableContent(root,el('h1','Developer & RM Directories'),button('Refresh',drawDirectory));const d=await core('directory');for(const [r,title] of [['PRIMARY_DEV','DMT Partners List — Primary'],['MAJOR_DEV','DMT Partners List — Major'],['RM','RMS List']]){const sec=section(root,title);table(sec,['Name','Email','Mobile','Assigned projects','Account','Assignment availability','Performance rating','RM rating','Action'],d.people.filter(x=>x.role===r).map(x=>[button(x.name,()=>openTeamWorkspace(x.id,r,x)),x.email,x.mobile,x.role_projects,ui15AccountBadge(x.state),r==='RM'?'—':x.suspended?'Suspended':'Available',x.performance_rating||'Under development',x.rm_rating||'Under development',r==='RM'||auditMode?'—':button(x.suspended?'Allow assignments':'Suspend new assignments',async()=>{const reason=await r56Prompt('Reason (optional):','',{label:'Reason',required:false});if(reason===null)return;await core('suspension',{id:x.id,role:r,version:x.version,suspended:!x.suspended,reason});await drawDirectory();})]));}const m=section(root,'Managers — Email recipients only');m.append(el('p','No login accounts. Email delivery will be added in a later phase.','muted'));for(const x of auditMode?d.managers:[...d.managers,null]){const card=el('details','');card.append(el('summary',x?x.name:'Add manager recipient'));if(auditMode){for(const [k,v] of [['Email',x.email],['Mobile',x.mobile],['Active',x.active?'Yes':'No']])info(card,k,textOrDash(v));}else form(card,[['name','Name',x?.name,{required:true,max:120}],['email','Email',x?.email,{required:true,type:'email',max:254}],['mobile','Mobile',x?.mobile,{max:40}],['active','Active',x&&!x.active?'false':'true',{options:[['true','Yes'],['false','No']]}]],'Save recipient',async v=>{await core('manager_save',{...v,id:x?.id??'',version:x?.version??0,active:v.active==='true'});await drawDirectory();});m.append(card);}}
 // Phase 1C.1 — manual reporting, separate from financial ledger.
 const reports=(op,data={})=>api('reports',{op,data}).then(x=>x.result);
 let reportState={offset:0,search:''};
@@ -4251,8 +4287,9 @@ async function v117Open(name,tabName,cardId,animateSelection=false){
  }finally{if(v117Intent===intent)v117Intent=null;}
 }
 function v117Select(event,selection,tab,card){
- if(!v116Scope()||selection.scope!==v116Workspace||window.daR4Panel?.confirmLeaveDirty?.()===false)return;
- const current=navCurrent?.v117Root,b=event.currentTarget;
+ const b=event.currentTarget;
+ if(!v116Scope()||selection.scope!==v116Workspace||!b||window.daR4Panel?.confirmLeaveDirty?.(()=>{if(b.isConnected)v117Select({currentTarget:b},selection,tab,card);})===false)return;
+ const current=navCurrent?.v117Root;
  const fromCard=!!b.dataset.v117Card;
  if(current?.tab.name===tab&&current.card.id===card)return;
  walletSound(event,'expand');
@@ -4356,7 +4393,7 @@ function v117OpenWorkspace(){
   const badge=window.daR4Panel?.optionBadge?.(group.name,key,uiIcon(path,'da-ws-glyph'))||uiIcon(path,'da-ws-glyph');
   badge.classList.add('da-ws-badge');badge.dataset.wsColor=color;
   b.append(badge,el('span',group.name,'da-ws-label'),uiIcon('ap2-chevron','da-ws-chevron'));
-  b.addEventListener('click',()=>{if(scope!==v116Workspace||!v116Scope()||source.disabled||window.daR4Panel?.confirmLeaveDirty?.()===false)return;source.click();});
+  b.addEventListener('click',()=>{if(scope!==v116Workspace||!v116Scope()||source.disabled||window.daR4Panel?.confirmLeaveDirty?.(()=>{if(b.isConnected)b.click();})===false)return;source.click();});
   cards[i<split?0:1].append(b);
  });
  for(const group of cards)if(group.children.length)grid.append(group);
@@ -4500,7 +4537,7 @@ function v116AccountUtilities(list,tone){
   list.append(v116Card('Meeting Link Management',tone,async()=>{
    if(typeof openMeetingLinks!=='function'){
     show('core');replaceTableContent($('coreBody'),el('p','Loading meeting links…','muted'));
-    await loadLazyScript('./crm-meeting-links.js?v=6');
+    await loadLazyScript('./crm-meeting-links.js?v=6&popup=r56');
     if(!canOpenMeetingLinks())return;
    }
    return openMeetingLinks();
@@ -4576,9 +4613,9 @@ function v116Open(name,tabName=null){
  navEnter('workspace-module:'+name+(tabName?':'+tabName:''),()=>v116Open(name,tabName));show('core');
  replaceTableContent($('coreBody'),wsMenuPage(tab?wsTabLabel(tab.name):name,rows));
 }
-function wsLocalEnter(path){
+function wsLocalEnter(path,retry){
  const frame=navCurrent;if(!frame?.key.startsWith('project:'))return false;
- if(window.daR4Panel?.confirmLeaveDirty?.()===false)return false;
+ if(window.daR4Panel?.confirmLeaveDirty?.(retry)===false)return false;
  navEnter(frame.key,frame.restore,false,true);
  navCurrent.wsLocal=path;navCurrent.da90ReadGeneration=frame.da90ReadGeneration;navCurrent.da89Ready=true;
  return true;
@@ -4590,7 +4627,7 @@ function wsDeckNav(node,entries){
  const path=navCurrent.wsLocal;
  return {initial:path?.tab===tab&&path.deck===deck?path.entry:null,
   open:(id,apply,b)=>runRead(()=>{if(navCurrent?.key!==key||!r3fValid(scope)||!node.isConnected||pane.hidden)return;
-   if(wsLocalEnter({tab,deck,entry:id}))apply();
+   if(wsLocalEnter({tab,deck,entry:id},()=>{if(node.isConnected&&navCurrent?.key===key&&r3fValid(scope)&&!pane.hidden)runRead(()=>{if(wsLocalEnter({tab,deck,entry:id}))apply();},b);}))apply();
   },b)};
 }
 function syncMenu(){const k=navCurrent?.key||'';let label=k==='r7-notifications'?'Notifications':k.startsWith('r7-ticket')||k.startsWith('r7-create:')?'Customer Support':k==='r7-monitor:payments'?'Upcoming Payments':k==='r7-monitor:projects'?'Project Monitoring':k==='r7-performance:RM'?'RM Performance':k==='r7-performance:DEVELOPER'?(privileged()||rmOverview()?'Developer Performance':'My Performance'):k==='dashboard'?'Dashboard':k.startsWith('r4-')?'Payment History':k.startsWith('daily-entry')?dailyEntryMenu():k.startsWith('team-')?'Team':k.startsWith('customers-')?'Customers':k.startsWith('continuity')?'Project Continuity':(k==='payment-overview'||k==='payment-leaderboard')?'Payment Analytics':k.startsWith('pay:')?'Payment Analytics':k==='directory'?'Developer & RM Directories':k==='users'||k==='reset'?'User Management':(k==='change'||k==='view-password')?'Change Password':k.startsWith('campaign')?'Campaign Management':(k.startsWith('weekly-')||k.startsWith('monthly-'))?'Campaign Performance Reports':k.startsWith('report')?'Weekly & Monthly Reports (legacy)':(k.startsWith('followup-'))?(me?.roles.includes('CUSTOMER')?'My Follow-ups':'Follow-up Monitoring'):k==='scoreboard'?(me?.roles.includes('CUSTOMER')?'My Performance Scoreboard':'Customer Scoreboard'):k.startsWith('lead')?(me?.roles.includes('CUSTOMER')?'My Leads':'Customer Leads'):k==='portal-links'?'Customer Login Linking':k==='my-services'?'My Services':k.startsWith('list:')||k.startsWith('project:')||k==='intake'?viewState.label:'';label=v116GroupFor(label,k);for(const b of $('menu').querySelectorAll('button[data-menu]')){if(b.dataset.menu===label){if(b.getAttribute('aria-current')!=='page')b.setAttribute('aria-current','page');}else if(b.hasAttribute('aria-current'))b.removeAttribute('aria-current');}}

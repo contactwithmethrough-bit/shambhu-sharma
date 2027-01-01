@@ -150,7 +150,7 @@ function meetingLinksManager(initial, current, addSent) {
     add.type = 'button';
     const archive = button('Archive link', async () => {
         const link = saved.get(editingId);
-        if (!link || !canChange() || !confirm('Archive “' + link.label + '”? Previously sent links will stay in recipients’ inboxes.')) return;
+        if (!link || !canChange() || !await r53Confirm('Archive “' + link.label + '”? Previously sent links will stay in recipients’ inboxes.','Archive link','Archive') || !current() || !canChange()) return;
         await meetingLinksAPI('archive', {id: link.id, version: link.version});
         if (!current()) return;
         saved.delete(link.id);
