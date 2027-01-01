@@ -1193,8 +1193,7 @@ function requestWorkspaceBack(nativeEvent){
  if(!pending&&v116Scope()&&dockHeader.dataset.searchOpen==='true'){dockSearch(false,true);return;}
  if(!pending&&(r38CloseSource()||r43CloseReportTool()))return;
  if(!navStack.length){if(accountView&&!pending)return run(navBack);
-  if(nativeEvent&&typeof nativeEvent.canGoBack==='boolean'&&!pending&&window.Capacitor?.Plugins?.App?.exitApp)
-   r53Confirm('Are you sure you want to exit DigitalAdBird?','Exit app?','Exit').then(ok=>{if(ok&&!pending&&!navStack.length)window.Capacitor.Plugins.App.exitApp();});
+  if(nativeEvent&&typeof nativeEvent.canGoBack==='boolean'&&!pending)r57ConfirmExit();
   return;}
  if(pending){
   // A browser traversal already in flight must win over a simultaneous native back event.
@@ -6039,10 +6038,30 @@ async function openMonthlyEditor(c,month){
  }
 }
 
+// R57: the custom Android Activity expects a synchronous acknowledgement.
+// The dialog completes asynchronously; only a confirmed root decision may exit.
+function r57ExitBridge(){
+ const cap=window.Capacitor;
+ for(const name of ['DACrmExit','App']){
+  if(typeof cap?.isPluginAvailable==='function'&&!cap.isPluginAvailable(name))continue;
+  const plugin=cap?.Plugins?.[name];if(typeof plugin?.exitApp==='function')return plugin;
+ }
+ return null;
+}
+function r57ConfirmExit(){
+ const bridge=r57ExitBridge();if(!bridge)return false;
+ const actor=me,frame=navCurrent,ctx=accountView;
+ r53Confirm('Are you sure you want to exit DigitalAdBird?','Exit app?','Exit').then(async ok=>{
+  if(!ok||pending||navStack.length||accountView||me!==actor||navCurrent!==frame||accountView!==ctx)return;
+  try{await bridge.exitApp();}catch{msg('Unable to close the app. Please try again.');}
+ });return true;
+}
 // Android shell delegates Back to the existing CRM navigation stack.
 window.daAndroidBack=()=>{
- if(typeof r38CloseSource==='function'&&r38CloseSource())return true;
- const walletDialog=document.querySelector('dialog.wallet-v5-tools-dialog[open]');if(walletDialog){walletDismissTools(walletDialog);return true;}
+ if(r53CancelPopup())return true;
+ if(window.da77ThemePopup?.close())return true;
+ if(r56CloseIndependentDialog())return true;
+ if(window.daR4Panel?.handleBack?.())return true;
  if(pending)return true;
  if(document.body.classList.contains('mobile-menu-open')){closeMobileMenu();return true;}
  if(!dockPanel.hidden){dockMore(false);return true;}
@@ -6050,8 +6069,9 @@ window.daAndroidBack=()=>{
  if(!$('globalResults').hidden){clearGlobal();return true;}
  if(dockSearchButton.getAttribute('aria-expanded')==='true'){dockSearch(false);return true;}
  if(r43CloseReportTool())return true;
- if(me&&(navStack.length||accountView)){ $('workspaceBack').click();return true; }
- return false;
+ if(window.daR4Panel?.confirmLeaveDirty?.(()=>window.daAndroidBack())===false)return true;
+ if(me&&(navStack.length||accountView)){requestWorkspaceBack();return true;}
+ return r57ConfirmExit(); // false only for the legacy/unavailable native bridge.
 };
 const startup=$('sessionStartup');
 async function restoreStartupSession(){
