@@ -691,3 +691,6 @@ html.mlg-enabled {
 .weekly-derived .info{background:#f1f7f2;border-color:#d1e1d4;}
 .weekly-derived .info small{color:#405248;}
 .weekly-derived .info div,.mlg-enabled .weekly-derived .info div{color:#14532d;}
+.crm-placeholder.da-skeleton{box-shadow:none!important;opacity:.76;animation:daSkeletonPulse 1.35s ease-in-out infinite;}
+@keyframes daSkeletonPulse{0%,100%{opacity:.58;}50%{opacity:.9;}}
+@media(prefers-reduced-motion:reduce){.crm-placeholder.da-skeleton{animation:none;opacity:.72;}}

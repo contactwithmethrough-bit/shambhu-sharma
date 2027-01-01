@@ -466,9 +466,11 @@ async function daShellHomeDashboard(){
  const attention=el('section','','da-home-section'),list=el('div','','da-home-attention');attention.classList.add('da-home-attention-card');
  attention.setAttribute('aria-label','Daily priorities and attention');attention.append(list);lower.append(attention);
  let due=null;
- if(canDailyEntry()){due=daShellAction('Daily lead entry','clock','purple',openDailyEntry,'Deadline today','…');list.append(due);}
+ const homeMetaPeek=k=>(typeof window!=='undefined'&&window.daHomeMetaPeek?.(k))||'';
+ const homeMetaSave=(k,v)=>{if(typeof window!=='undefined')window.daHomeMetaSave?.(k,v);};
+ if(canDailyEntry()){due=daShellAction('Daily lead entry','clock','purple',openDailyEntry,'Deadline today',homeMetaPeek('due')||'—');list.append(due);}
  list.append(daShellAction('Project deadlines','activity','orange',()=>r7Monitor(),'Due and delayed work'));
- const overdue=daShellAction('Overdue payments','wallet','red',()=>openPaymentOverview('overdue'),'Review outstanding balances','…');list.append(overdue);
+ const overdue=daShellAction('Overdue payments','wallet','red',()=>openPaymentOverview('overdue'),'Review outstanding balances',homeMetaPeek('overdue')||'—');list.append(overdue);
  // Pending approvals now occupy the authorized top magnetic shortcut.
  async function deadline(signal){
   if(!due)return;
@@ -476,7 +478,9 @@ async function daShellHomeDashboard(){
    const {result:d}=await rawApi('daily_entry',{op:'read',data:{date:'',search:'',status:'all',developer_id:'',offset:0},...(ctx?{targetId:ctx.user.id}:{})},signal);
    if(!valid(signal))return;
    const value=d?.today_due_at||(d?.date===d?.today?d?.due_at:null),date=value?new Date(value):null;
-   due.querySelector('.da-home-meta').textContent=date&&Number.isFinite(date.getTime())?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:true}).format(date).toUpperCase():'Not active';
+   const formatted=date&&Number.isFinite(date.getTime())?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:true}).format(date).toUpperCase():'Not active';
+   due.querySelector('.da-home-meta').textContent=formatted;
+   homeMetaSave('due',formatted);
   }catch(_){if(valid(signal))due.querySelector('.da-home-meta').textContent='Unavailable';}
   finally{if(valid(signal))snapshot.deadlineReady=true;}
  }
@@ -486,13 +490,14 @@ async function daShellHomeDashboard(){
  async function refreshProjects(signal){try{
   const view=overviewView(),ticket={actor,ctx,mode,epoch:navEpoch,generation:da90Generation,day:istDate(),view};
   const data=await readOverviewProjects(signal);if(!valid(signal))return;
-  if(da89Scope(ticket))r3eOverviewRead={...ticket,result:data,expires:Date.now()+45000};
-  if(!data.complete){overdue.querySelector('.da-home-meta').textContent='—';return;}
+  if(da89Scope(ticket))r3eOverviewRead={...ticket,result:data,expires:Date.now()+180000};
+  if(!data.complete){overdue.querySelector('.da-home-meta').textContent='—';homeMetaSave('overdue','');return;}
   const t=periodTotals(data.rows);
   const node=overdue.querySelector('.da-home-meta'),value=money(t.overdue/100);if(node.textContent!==value)node.textContent=value;
+  homeMetaSave('overdue',value);
   refreshedAt=Date.now();
  }catch(_){if(valid(signal)&&!refreshedAt)overdue.querySelector('.da-home-meta').textContent='—';}}
- snapshot.resume=signal=>{if(Date.now()-refreshedAt>=60000){void refreshProjects(signal);if(due)void deadline(signal);}};
+ snapshot.resume=signal=>{if(Date.now()-refreshedAt>=180000){void refreshProjects(signal);if(due)void deadline(signal);}};
  await refreshProjects(preview.signal);if(valid()){snapshot.summaryReady=true;r3fWarmMenuViews(20);}
 }
 
@@ -568,18 +573,20 @@ async function daR40RoleHomeDashboard(){
  if(plan.primary.length)actions.append(primary);if(plan.secondary.length)actions.append(secondary);if(plan.primary.length||plan.secondary.length)overview.append(actions);
  home.append(overview,lower);attention.setAttribute('aria-label','Daily priorities and attention');attention.append(list);
  let due=null,overdue=null;
+ const roleHomeMetaPeek=k=>(typeof window!=='undefined'&&window.daHomeMetaPeek?.(k))||'';
+ const roleHomeMetaSave=(k,v)=>{if(typeof window!=='undefined')window.daHomeMetaSave?.(k,v);};
  for(const item of plan.attention){
   const daily=['Daily Lead Entry','Developer Lead Entry Monitoring'].includes(item.name);
   const payment=item.name==='Upcoming Payments'&&canOverview()&&scope.actions.has('Payment Analytics')&&!scope.actions.get('Payment Analytics').disabled;
-  const b=daShellAction(payment?'Overdue payments':item.label,item.icon,item.tone,payment?()=>{const a=scope.actions.get('Payment Analytics');if(valid(dashboardPreview?.signal||preview.signal)&&a&&!a.disabled&&typeof a.v117Invoke==='function')return openPaymentOverview('overdue');}:()=>invoke(item),daily?'Deadline today':item.detail,daily||payment?'.':'');
+  const b=daShellAction(payment?'Overdue payments':item.label,item.icon,item.tone,payment?()=>{const a=scope.actions.get('Payment Analytics');if(valid(dashboardPreview?.signal||preview.signal)&&a&&!a.disabled&&typeof a.v117Invoke==='function')return openPaymentOverview('overdue');}:()=>invoke(item),daily?'Deadline today':item.detail,daily?(roleHomeMetaPeek('due')||'—'):payment?(roleHomeMetaPeek('overdue')||'—'):'');
   if(daily)due=b;if(payment)overdue=b;list.append(b);
  }
  if(plan.attention.length)lower.append(attention);else lower.hidden=true;
  const snapshot={content:home,revision:dashboardRevision,actor,ctx,mode,day:istDate(),summaryReady:true,deadlineReady:!due,resume:()=>{},_da77Theme:document.documentElement.dataset.da77Theme||''};frame.dashboardSnapshot=snapshot;
- async function deadline(signal){if(!due)return;try{const {result:d}=await rawApi('daily_entry',{op:'read',data:{date:'',search:'',status:'all',developer_id:'',offset:0},...(ctx?{targetId:ctx.user.id}:{})},signal);if(!valid(signal))return;const value=d?.today_due_at||(d?.date===d?.today?d?.due_at:null),date=value?new Date(value):null;due.querySelector('.da-home-meta').textContent=date&&Number.isFinite(date.getTime())?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:true}).format(date).toUpperCase():'Not active';}catch(_){if(valid(signal))due.querySelector('.da-home-meta').textContent='Unavailable';}finally{if(valid(signal))snapshot.deadlineReady=true;}}
+ async function deadline(signal){if(!due)return;try{const {result:d}=await rawApi('daily_entry',{op:'read',data:{date:'',search:'',status:'all',developer_id:'',offset:0},...(ctx?{targetId:ctx.user.id}:{})},signal);if(!valid(signal))return;const value=d?.today_due_at||(d?.date===d?.today?d?.due_at:null),date=value?new Date(value):null;const formatted=date&&Number.isFinite(date.getTime())?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:true}).format(date).toUpperCase():'Not active';due.querySelector('.da-home-meta').textContent=formatted;roleHomeMetaSave('due',formatted);}catch(_){if(valid(signal))due.querySelector('.da-home-meta').textContent='Unavailable';}finally{if(valid(signal))snapshot.deadlineReady=true;}}
  let refreshedAt=0;
- async function refresh(signal){if(!overdue)return;try{const view=overviewView(),ticket={actor,ctx,mode,epoch:navEpoch,generation:da90Generation,day:istDate(),view},data=await readOverviewProjects(signal);if(!valid(signal))return;if(da89Scope(ticket))r3eOverviewRead={...ticket,result:data,expires:Date.now()+45000};overdue.querySelector('.da-home-meta').textContent=data.complete?money(periodTotals(data.rows).overdue/100):'-';refreshedAt=Date.now();}catch(_){if(valid(signal)&&!refreshedAt)overdue.querySelector('.da-home-meta').textContent='-';}}
- snapshot.resumeDeadline=deadline;snapshot.resume=signal=>{if(Date.now()-refreshedAt>=60000){void refresh(signal);if(due)void deadline(signal);}};
+ async function refresh(signal){if(!overdue)return;try{const view=overviewView(),ticket={actor,ctx,mode,epoch:navEpoch,generation:da90Generation,day:istDate(),view},data=await readOverviewProjects(signal);if(!valid(signal))return;if(da89Scope(ticket))r3eOverviewRead={...ticket,result:data,expires:Date.now()+180000};const formatted=data.complete?money(periodTotals(data.rows).overdue/100):'—';overdue.querySelector('.da-home-meta').textContent=formatted;roleHomeMetaSave('overdue',data.complete?formatted:'');refreshedAt=Date.now();}catch(_){if(valid(signal)&&!refreshedAt)overdue.querySelector('.da-home-meta').textContent='—';}}
+ snapshot.resumeDeadline=deadline;snapshot.resume=signal=>{if(Date.now()-refreshedAt>=180000){void refresh(signal);if(due)void deadline(signal);}};
  if(due)void deadline(preview.signal);if(overdue)await refresh(preview.signal);if(valid())r3fWarmMenuViews(20);
 }
 

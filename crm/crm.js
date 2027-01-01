@@ -403,7 +403,7 @@ document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&me&&!me.mustChangePassword&&!pending)r3fWarmMenuViews(60);
 });
 
-const da88MaxEntries=240,da88MaxBytes=28*1024*1024;
+const da88MaxEntries=320,da88MaxBytes=32*1024*1024;
 let da88LastPrune=0;
 const da88ReadOps={
  meeting_links:['list'],
@@ -443,8 +443,21 @@ function da88EvictOtherPartitions(activePanel,neededBytes=0){
   evict(p);
  }
 }
-const daSwrDbName='da_crm_swr_v1',daSwrStoreName='reads',daSwrMaxEntries=64,daSwrGlobalMax=640,daSwrTtl=21600000;
+const daSwrDbName='da_crm_swr_v1',daSwrStoreName='reads',daSwrMaxEntries=160,daSwrGlobalMax=2400,daSwrTtl=86400000,daSwrR11Ttl=3600000;
 let daSwrDbPromise=null,daSwrWarming=null;
+function daHomeMetaKey(kind){
+ const scope=daSwrScopeKey();
+ return scope?'da_home_meta_v2:'+scope+':'+istDate()+':'+kind:'';
+}
+(typeof window!=='undefined'?window:globalThis).daHomeMetaPeek=kind=>{
+ try{const k=daHomeMetaKey(kind);return k?sessionStorage.getItem(k)||'':'';}catch{return '';}
+};
+(typeof window!=='undefined'?window:globalThis).daHomeMetaSave=(kind,val)=>{
+ try{const k=daHomeMetaKey(kind);if(!k)return;if(val)sessionStorage.setItem(k,String(val));else sessionStorage.removeItem(k);}catch{}
+};
+function daHomeMetaClear(){
+ try{for(const k of Object.keys(sessionStorage))if(k.startsWith('da_home_meta_v2:'))sessionStorage.removeItem(k);}catch{}
+}
 function daSwrScopeKey(u=me){
  if(!u)return '';
  return JSON.stringify([u.id,accountView?.user?.id??null,auditMode===true,u.superEditMode===true,(u.roles||[]).slice().sort()]);
@@ -490,13 +503,24 @@ function daSwrLoadScope(){
        const panel=da88PanelId(actor,ctx,mode),bucket=da88Bucket(panel,true);
        for(const row of rows.slice(0,daSwrMaxEntries)){
         if(!row?.action||!row?.body||!row?.json||!Number.isFinite(row.ts)||row.ts>now)continue;
+        if(row.action==='__r11'){
+         if((now-row.ts)>daSwrR11Ttl)continue;
+         const r11Scope=daR11ReadScope();
+         const r11Key=JSON.stringify([r11Scope.epoch,r11Scope.generation,r11Scope.actor.id,r11Scope.ctx?.user?.id??null,r11Scope.mode,r11Scope.edit,row.body]);
+         const bytes=(row.json.length+r11Key.length)*2;
+         if(bytes<=daR11MaxReadBytes&&daR11ReadCache.size<daR11MaxReadEntries&&daR11ReadBytes+bytes<=daR11MaxReadBytes&&!daR11ReadCache.has(r11Key)){
+          daR11ReadCache.set(r11Key,{scope:r11Scope,json:row.json,status:200,bytes,softExpires:0,expires:row.ts+daSwrR11Ttl,softStale:true,payload:row.payload||null});
+          daR11ReadBytes+=bytes;
+         }
+         continue;
+        }
         const ttl=da88TtlFor(row.action,row.body);
         if((now-(row.ts||0))>Math.min(daSwrTtl,ttl))continue;
         const ramKey=JSON.stringify([epoch,actor.id,ctx?.user?.id??null,mode,row.action,row.body]);
         if(bucket.map.has(ramKey))continue;
         const bytes=(row.json.length+ramKey.length)*2;
         if(bytes>da88MaxBytes||bucket.bytes+bytes>da88MaxBytes||bucket.map.size>=da88MaxEntries)continue;
-        bucket.map.set(ramKey,{json:row.json,bytes,expires:row.ts+ttl,staleSwr:true});
+        bucket.map.set(ramKey,{json:row.json,bytes,softExpires:0,expires:row.ts+ttl,staleSwr:true});
         bucket.bytes+=bytes;da88TotalBytes+=bytes;
        }
        da88EvictOtherPartitions(panel,0);
@@ -507,10 +531,26 @@ function daSwrLoadScope(){
     }catch{resolve();}
    });
   }),
-  new Promise(resolve=>setTimeout(resolve,65))
+  new Promise(resolve=>setTimeout(resolve,260))
  ]).finally(()=>{if(daSwrWarming===job)daSwrWarming=null;});
  daSwrWarming=job;
  return job;
+}
+function daSwrStoreR11(bodyStr,payload,json){
+ if(!me||!bodyStr||!json||typeof indexedDB==='undefined')return;
+ const scopeKey=daSwrScopeKey(me),swrKey=scopeKey+'|__r11|'+bodyStr;
+ daSwrPut({swrKey,scopeKey,action:'__r11',body:bodyStr,payload,actor:me,ctx:accountView,mode:auditMode,generation:da88Generation},json);
+}
+function daSwrMarkStaleScope(scope=daSwrScopeKey()){
+ if(!scope||typeof indexedDB==='undefined')return;
+ void daSwrOpen().then(db=>{
+  if(!db)return;
+  try{
+   const tx=db.transaction(daSwrStoreName,'readwrite');
+   const cur=tx.objectStore(daSwrStoreName).index('scope').openCursor(scope);
+   cur.onsuccess=()=>{const c=cur.result;if(c){if(c.value&&!c.value.stale){const next={...c.value,stale:true};c.update(next);}c.continue();}};
+  }catch{}
+ });
 }
 function daSwrPut(ticket,json){
  if(!ticket?.swrKey||!json||typeof indexedDB==='undefined')return;
@@ -519,7 +559,7 @@ function daSwrPut(ticket,json){
   try{
    const tx=db.transaction(daSwrStoreName,'readwrite');
    const store=tx.objectStore(daSwrStoreName);
-   store.put({swrKey:ticket.swrKey,scope:ticket.scopeKey,action:ticket.action,body:ticket.body,json,ts:Date.now()});
+   store.put({swrKey:ticket.swrKey,scope:ticket.scopeKey,action:ticket.action,body:ticket.body,payload:ticket.payload||null,stale:false,json,ts:Date.now()});
    const scopeReq=store.index('scope').getAllKeys(ticket.scopeKey);
    scopeReq.onsuccess=()=>{
     const keys=Array.isArray(scopeReq.result)?scopeReq.result:[];
@@ -548,6 +588,7 @@ function daSwrPut(ticket,json){
  });
 }
 function daSwrClearScope(scope=daSwrScopeKey()){
+ daHomeMetaClear();
  if(!scope||typeof indexedDB==='undefined')return;
  void daSwrOpen().then(db=>{
   if(!db)return;
@@ -559,6 +600,7 @@ function daSwrClearScope(scope=daSwrScopeKey()){
  });
 }
 function daSwrClearAll(){
+ daHomeMetaClear();
  if(typeof indexedDB==='undefined')return;
  void daSwrOpen().then(db=>{if(!db)return;try{db.transaction(daSwrStoreName,'readwrite').objectStore(daSwrStoreName).clear();}catch{}});
 }
@@ -586,7 +628,8 @@ function da88Clear(wipeDisk=false){
  if(!panel||wipeDisk===true){da88Partitions.clear();da88TotalBytes=0;}
  else{const b=da88Partitions.get(panel);if(b){da88TotalBytes=Math.max(0,da88TotalBytes-b.bytes);da88Partitions.delete(panel);}}
  da88Ram.clear();da88Bytes=0;
- if(wipeDisk)daSwrClearScope();
+ if(wipeDisk===true)daSwrClearScope();
+ else daSwrMarkStaleScope();
 }
 function da88Prune(now){
  for(const [panel,b] of da88Partitions){
@@ -594,31 +637,43 @@ function da88Prune(now){
  }
  for(const [key,entry] of da88Ram)if(entry.expires<=now)da88Delete(key);
 }
-function da88TtlFor(action,body){
+function da88SoftTtlFor(action,body){
  const module=action==='accountView'?body.module:action;
  if(module==='core'&&body.op==='options')return 900000;
  if(module==='meeting_links'||(module==='core'&&body.op==='directory'))return 300000;
  return 180000;
+}
+function da88TtlFor(action,body){
+ const module=action==='accountView'?body.module:action;
+ if(module==='core'&&body.op==='options')return 7200000;
+ if(module==='meeting_links'||(module==='core'&&body.op==='directory'))return 3600000;
+ return 1800000;
 }
 function da88Ticket(action,body){
  if(!me||document.hidden||(['weekly_reports','monthly_reports'].includes(action)&&body.op==='columns'))return null;
  const module=action==='accountView'?body.module:action;
  if(module!=='listUsersPage'&&(!Object.hasOwn(da88ReadOps,module)||!da88ReadOps[module].includes(body.op)))return null;
  // The server still authorizes each fresh read; scoped results cannot cross a role/session/account boundary.
- // Per-information expiry; writes/refresh/scope changes invalidate immediately.
- const ttl=da88TtlFor(action,body);
+ // Two-tier soft/hard TTL enables instant 0ms SWR rendering with silent background checks.
+ const ttl=da88TtlFor(action,body),softTtl=Math.min(typeof da88SoftTtlFor==='function'?da88SoftTtlFor(action,body):ttl,ttl);
  const key=JSON.stringify([navEpoch,me.id,accountView?.user?.id??null,auditMode,action,body]);
  const scopeKey=daSwrScopeKey(me);
  const swrKey=scopeKey+'|'+JSON.stringify([action,body]);
  const scope=typeof da88PanelId==='function'?da88PanelId(me,accountView,auditMode):'';
- return {key,swrKey,scopeKey,panelId:scope,action,body,ttl,generation:da88Generation,actor:me,ctx:accountView,mode:auditMode};
+ return {key,swrKey,scopeKey,panelId:scope,action,body,ttl,softTtl,generation:da88Generation,actor:me,ctx:accountView,mode:auditMode};
 }
 function da88Valid(ticket){return ticket&&ticket.generation===da88Generation&&ticket.actor===me&&ticket.ctx===accountView&&ticket.mode===auditMode&&!document.hidden}
 function da88CloneEntry(entry){
- if(entry.parsed!==undefined){
-  try{return typeof structuredClone==='function'?structuredClone(entry.parsed):JSON.parse(entry.json);}catch{}
- }
  return JSON.parse(entry.json);
+}
+function da88Peek(action,body={}){
+ const ticket=da88Ticket(action,body);
+ if(!da88Valid(ticket))return null;
+ const now=Date.now(),panel=ticket.panelId||da88PanelId(ticket.actor,ticket.ctx,ticket.mode);
+ const b=da88Bucket(panel,false);
+ const entry=b?.map.get(ticket.key)||da88Ram.get(ticket.key);
+ if(!entry||entry.expires<=now)return null;
+ return da88CloneEntry(entry);
 }
 function da88Get(ticket){
  if(!da88Valid(ticket))return null;
@@ -629,8 +684,10 @@ function da88Get(ticket){
  const entry=b?.map.get(ticket.key)||da88Ram.get(ticket.key);
  if(!entry)return null;
  if(entry.expires<=now){da88Delete(ticket.key,panel);return null;}
- if(entry.staleSwr){
+ const softDue=entry.staleSwr||(entry.softExpires!==undefined&&entry.softExpires<=now);
+ if(softDue){
   entry.staleSwr=false;
+  entry.softExpires=now+45000;
   daSwrRevalidate(ticket.action,ticket.body,ticket,entry.json);
  }
  if(b){b.map.delete(ticket.key);b.map.set(ticket.key,entry);}
@@ -650,7 +707,8 @@ function da88Put(ticket,data){
  while(b.map.size>=da88MaxEntries||b.bytes+bytes>da88MaxBytes){
    const oldest=b.map.keys().next();if(oldest.done)break;da88Delete(oldest.value,panel);
  }
- b.map.set(ticket.key,{json,parsed:data,bytes,expires:now+ticket.ttl,staleSwr:false});b.bytes+=bytes;da88TotalBytes+=bytes;
+ const softTtl=Math.min(ticket.softTtl??ticket.ttl,ticket.ttl);
+ b.map.set(ticket.key,{json,bytes,softExpires:now+softTtl,expires:now+ticket.ttl,staleSwr:false});b.bytes+=bytes;da88TotalBytes+=bytes;
  daSwrPut(ticket,json);
 }
 // UI.15.9.1: temporary visibility changes (Android Recents/app switching) do not invalidate same-document RAM views.
@@ -660,7 +718,7 @@ window.addEventListener('pagehide',event=>{if(!event.persisted){da89Clear();da88
 const da89Views=new Map(),da89Menus=new Map();
 let da90Generation=0,r3eOverviewRead=null;
 let da89Actions=new WeakMap();
-const da89MaxViews=36,da89MaxNodes=48000,da89MaxViewNodes=6000;
+const da89MaxViews=64,da89MaxNodes=160000,da89MaxViewNodes=28000;
 function da89Clear(){da90Generation++;r3eOverviewRead=null;da89Views.clear();da89Menus.clear();da89Actions=new WeakMap();daDisconnectScreenFit();}
 const daScreenFitObservers=new Set();
 function daDisconnectScreenFit(){for(const o of daScreenFitObservers)o.disconnect();daScreenFitObservers.clear();}
@@ -673,7 +731,7 @@ function daScreenFitWindow(host,items,renderRow,opts={}){
  const fitCount=Math.max(opts.minFit||14,Math.min(items.length,Math.ceil(vh/estRowH)+5));
  let cursor=0,obs=null;
  const more=items.length>fitCount?el('div','','da-scroll-sentinel muted'):null;
- if(more){more.style.cssText='padding:12px;text-align:center;font-size:12px;';more.textContent='Loading more records on scroll…';}
+ if(more){more.style.cssText='padding:4px;min-height:8px;';more.textContent='';}
  const append=count=>{
   const end=Math.min(items.length,cursor+count);
   if(cursor>=end)return;
@@ -697,7 +755,7 @@ function daScreenFitWindow(host,items,renderRow,opts={}){
    if(entries.some(e=>e.isIntersecting)&&cursor<items.length){
     requestAnimationFrame(()=>append(batchSize));
    }
-  },{root:root?.clientHeight?root:null,rootMargin:'360px 0px'});
+  },{root:root?.clientHeight?root:null,rootMargin:'520px 0px'});
   obs.observe(more);
   daScreenFitObservers.add(obs);
  }else if(more&&cursor<items.length){
@@ -706,7 +764,7 @@ function daScreenFitWindow(host,items,renderRow,opts={}){
  }
 }
 function da89CoreKey(key){
- return /^(cp-review:|list:|project:|payment-sub:|lead-source:|r3d-deleted$|campaigns:|campaign:|reports$|report:|lead-list$|lead-sheet:|lead:|followup-call:|weekly-reports$|monthly-reports$|weekly-report:|directory$|customer-index$|customer-v2:|customer-leads-v2:|customer-reports-v2:|team-index:|team-v2:|customers-index$|customers-account:|continuity:|subset:|live-v2$|payment-overview$|pay:(?!record$)|scoreboard$|followup-monitor|followup-directory|followup-customers$|followup-campaigns:|daily-entry$|portal-links$|meeting-links$|notification-messages$|r7-notifications$|r7-tickets$|r7-ticket:|r7-monitor:|r7-performance:|r7-campaign-metrics$)/.test(key||'');
+ return /^(cp-review:|list:|project:|payment-sub:|lead-source:|r3d-deleted$|campaigns:|campaign:|reports$|report:|lead-list$|lead-sheet:|lead:|followup-call:|weekly-reports$|monthly-reports$|weekly-report:|directory$|customer-index$|customer-v2:|customer-leads-v2:|customer-reports-v2:|team-index:|team-v2:|customers-index$|customers-account:|continuity:|subset:|live-v2$|payment-overview$|pay:(?!record$)|scoreboard$|followup-monitor|followup-directory|followup-customers$|followup-campaigns:|daily-entry$|portal-links$|meeting-links$|notification-messages$|r7-notifications$|r7-tickets$|r7-ticket:|r7-monitor:|r7-performance:|r7-campaign-metrics$|r8-review:|r4-(?!.*record)|r6-payment:|r10-|timeline:|checklist:)/.test(key||'');
 }
 function da89ReadTicket(action,body,signal){
  const frame=navCurrent;
@@ -788,7 +846,7 @@ function da89RememberControls(frame){
  frame.da89Controls=new WeakMap();
  for(const c of panel.querySelectorAll('input,select,textarea'))frame.da89Controls.set(c,c.matches('input[type=checkbox],input[type=radio]')?c.checked:c.value);
 }
-function da89AliasSafe(key){return /^(project:|list:|campaigns:|reports$|lead-list$|weekly-reports$|monthly-reports$|directory$|customer-index$|customer-v2:|team-index:|customers-index$|continuity:|subset:|live-v2$|payment-overview$|pay:(?!record$)|scoreboard$|followup-monitor$|followup-directory$|followup-customers$|followup-campaigns:|daily-entry$|r7-notifications$|r7-tickets$|r7-monitor:|r7-performance:|r7-campaign-metrics$)/.test(key);}
+function da89AliasSafe(key){return /^(project:|list:|campaigns:|reports$|lead-list$|weekly-reports$|monthly-reports$|directory$|customer-index$|customer-v2:|team-index:|customers-index$|continuity:|subset:|live-v2$|payment-overview$|pay:(?!record$)|scoreboard$|followup-monitor$|followup-directory$|followup-customers$|followup-campaigns:|daily-entry$|r7-notifications$|r7-tickets$|r7-monitor:|r7-performance:|r7-campaign-metrics$|r8-review:|r4-(?!.*record)|r6-payment:|r10-|timeline:|checklist:)/.test(key);}
 async function da89MenuNavigation(source,fn){
  const label=source?.dataset.menu||source?.dataset.da111MenuAlias;
  if(source?.closest?.('.r36-tabs'))return false;
@@ -1162,12 +1220,12 @@ async function da119ReadFetch(url,options){
 // no persistent copy of extension responses, and no speculative hidden screens.
 const daR11ReadJobs=new Map(),daR11ReadCache=new Map();
 let daR11ReadBytes=0;
-const daR11MaxReadBytes=8*1024*1024,daR11MaxReadEntries=100;
+const daR11MaxReadBytes=16*1024*1024,daR11MaxReadEntries=240;
 function daR11ReadPolicy(action,op){
- if(action==='workspace_profile'&&op==='read')return 300000;
- if(action==='project_progress'&&['customer_catalog','customers','service_catalog','services','detail','history'].includes(op))return 60000;
- if(action==='project_review'&&['services','list'].includes(op))return 45000;
- if(action==='project_checklist'&&op==='read')return 30000;
+ if(action==='workspace_profile'&&op==='read')return 600000;
+ if(action==='project_progress'&&['customer_catalog','customers','service_catalog','services','detail','history'].includes(op))return 180000;
+ if(action==='project_review'&&['services','list'].includes(op))return 120000;
+ if(action==='project_checklist'&&op==='read')return 90000;
  return 0;
 }
 function daR11ReadScope(){return {actor:me,ctx:accountView,mode:auditMode,edit:me?.superEditMode,epoch:navEpoch,generation:da88Generation};}
@@ -1177,13 +1235,31 @@ function daR11ReadClear(){
  for(const job of daR11ReadJobs.values())job.controller.abort();
  daR11ReadJobs.clear();daR11ReadCache.clear();daR11ReadBytes=0;
 }
-function daR11ReadStore(key,scope,response,ttl){
+function daR11ReadStore(key,scope,response,ttl,bodyStr=null,payload=null){
  if(!ttl||!response.r.ok||!daR11ReadValid(scope))return;
  const json=JSON.stringify(response.data);if(!json)return;
  const bytes=2*(json.length+key.length);if(bytes>daR11MaxReadBytes)return;
  daR11ReadRemove(key);
  while(daR11ReadCache.size>=daR11MaxReadEntries||daR11ReadBytes+bytes>daR11MaxReadBytes)daR11ReadRemove(daR11ReadCache.keys().next().value);
- daR11ReadCache.set(key,{scope,json,status:response.r.status,bytes,expires:Date.now()+ttl});daR11ReadBytes+=bytes;
+ daR11ReadCache.set(key,{scope,json,status:response.r.status,bytes,expires:Date.now()+ttl,softStale:false,payload});daR11ReadBytes+=bytes;
+ if(bodyStr&&typeof daSwrStoreR11==='function')daSwrStoreR11(bodyStr,payload,json);
+}
+const daR11SwrInFlight=new Set();
+function daR11BackgroundRefresh(url,options,key,oldEntry){
+ if(daR11SwrInFlight.has(key))return;
+ daR11SwrInFlight.add(key);
+ fetch(url,{method:options.method||'POST',headers:options.headers||{'Content-Type':'application/json'},body:options.body,credentials:'same-origin',cache:'no-store'})
+  .then(async r=>({r,data:r.ok?await r.json():null}))
+  .then(resp=>{
+   if(!resp.r.ok||!resp.data||!daR11ReadValid(oldEntry.scope))return;
+   const nextJson=JSON.stringify(resp.data);
+   if(!nextJson)return;
+   const policy=oldEntry.payload?daR11ReadPolicy(oldEntry.payload.action,oldEntry.payload.op):120000;
+   daR11ReadStore(key,oldEntry.scope,resp,policy||120000,options.body,oldEntry.payload);
+   if(nextJson!==oldEntry.json){da89Views.clear();da89Menus.clear();da90Generation++;dashboardRevision++;}
+  })
+  .catch(()=>{})
+  .finally(()=>daR11SwrInFlight.delete(key));
 }
 async function daR11ReadFetch(url,options,{retain=false,fresh=false}={}){
  const signal=options.signal;signal?.throwIfAborted();
@@ -1195,6 +1271,7 @@ async function daR11ReadFetch(url,options,{retain=false,fresh=false}={}){
  if(old){
   if(!fresh&&ttl&&daR11ReadValid(old.scope)&&old.expires>Date.now()){
    daR11ReadCache.delete(key);daR11ReadCache.set(key,old);
+   if(old.softStale){old.softStale=false;daR11BackgroundRefresh(url,options,key,old);}
    return {r:{ok:true,status:old.status},data:JSON.parse(old.json)};
   }
   daR11ReadRemove(key);
@@ -1207,7 +1284,7 @@ async function daR11ReadFetch(url,options,{retain=false,fresh=false}={}){
   const current=job;
   job.promise=da119ReadFetch(url,{...options,signal:controller.signal}).then(response=>{
    if(!daR11ReadValid(scope)&&!document.hidden)throw Error('Workspace changed. Reopen this view.');
-   daR11ReadStore(key,scope,response,current.ttl);
+   daR11ReadStore(key,scope,response,current.ttl,options.body,payload);
    return response;
   }).finally(()=>{current.settled=true;if(daR11ReadJobs.get(key)===current)daR11ReadJobs.delete(key);});
   daR11ReadJobs.set(key,job);
@@ -1225,14 +1302,14 @@ async function daR11ReadFetch(url,options,{retain=false,fresh=false}={}){
 }
 async function daR11WriteFetch(url,options){
  // Extension writes previously bypassed the main invalidation pipeline.
- da88Clear(true);da89Clear();dashboardRevision++;
+ da88Clear(false);da89Clear();dashboardRevision++;
  try{return await fetch(url,options).then(async r=>({r,data:await r.json()}));}
- finally{da88Clear(true);da89Clear();dashboardRevision++;}
+ finally{da88Clear(false);da89Clear();dashboardRevision++;}
 }
 async function rawApi(action,body={},signal){
  const read=keepDashboardSnapshot(action,body);
  if(!read){
-  da88Clear(true);
+  da88Clear(false);
   if(readNavigation)throw Error('This action requires a separate edit.');
   da89Clear();dashboardRevision++;
   stopDashboardPreview();
@@ -5042,7 +5119,15 @@ async function renderV2Dashboard(){
  if(renderedDashboardFrame)renderedDashboardFrame.dashboardSnapshot=null;
  renderedDashboardFrame=navCurrent;
  const root=$('dashboardBody');replaceTableContent(root);if(canOverview())root.append(el('h2',rmOverview()?'Assigned projects overview':'Business overview','v2-dashboard-heading'));if(!canOverview()){v2Quick(root);root.append(el('p','Your assigned work and permitted modules are available above.','muted'));navCurrent.dashboardSnapshot={content:root,revision:dashboardRevision,actor:me,ctx:accountView,mode:auditMode,day:istDate(),summaryReady:true,deadlineReady:true,resume:()=>{}};r3fWarmMenuViews(40);return;}dashboardTabs(root);const top=el('div','','v2-top ref-top da157 da1571-exact d-dashboard-top d-paypair da1573-overview-pair');const grid=el('div','','v2-kpis ref-kpis da157 da1571-exact d-kpis da1573-overview-kpis');const overview=el('div','','ref-overview');const extraGrid=el('div','','v2-kpis ref-extra-kpis');root.append(top,grid,overview,extraGrid);const frame=navCurrent,snapshot={content:top,revision:dashboardRevision,createdAt:Date.now(),actor:me,ctx:accountView,mode:auditMode,day:istDate(),summaryReady:false,deadlineReady:false,resume:null};frame.dashboardSnapshot=snapshot;const quick=el('details','','record ref-quick');quick.append(el('summary','Quick actions'));v2Quick(quick);root.append(quick);const actor=me,ctx=accountView,mode=auditMode;const inScope=()=>me===actor&&accountView===ctx&&auditMode===mode&&top.isConnected&&navCurrent===frame;
- const current=()=>!preview.signal.aborted&&inScope()&&dashboardPreview===preview;const loading=el('div','Loading payment and project totals…','crm-placeholder');top.append(loading);overview.append(el('p','Loading campaigns…','crm-placeholder'));const slots=Array.from({length:6},()=>el('div','Loading…','crm-placeholder crm-kpi-placeholder'));grid.append(...slots.slice(0,4));extraGrid.append(...slots.slice(4));const put=(i,node)=>{
+ const current=()=>!preview.signal.aborted&&inScope()&&dashboardPreview===preview;
+ const ovViewInit=overviewView(),ovTicketInit={actor,ctx,mode,epoch:navEpoch,generation:da90Generation,day:istDate(),view:ovViewInit};
+ const syncProjects=(da89Scope(r3eOverviewRead)&&r3eOverviewRead.view===ovViewInit&&r3eOverviewRead.result)?r3eOverviewRead.result:null;
+ const loading=el('div','','crm-placeholder da-skeleton');loading.setAttribute('aria-label','Updating totals');
+ const campNotice=el('p','','crm-placeholder da-skeleton');campNotice.style.minHeight='64px';
+ const slots=Array.from({length:6},()=>{const x=el('div','','crm-placeholder crm-kpi-placeholder da-skeleton');x.style.minHeight='76px';return x;});
+ if(!syncProjects)top.append(loading);
+ overview.append(campNotice);grid.append(...slots.slice(0,4));extraGrid.append(...slots.slice(4));
+ const put=(i,node)=>{
   if(i<4){
    node.classList.add('d-'+['gold','sapphire','mint','rose'][i],'da1573-kpi','da1573-tone-'+['gold','sky','mint','rose'][i]);
    node.querySelector('.v2-label')?.classList.add('da1573-label');node.querySelector('.v2-value')?.classList.add('da1573-value');node.querySelector('.v2-sub')?.classList.add('da1573-kpi-meta');
@@ -5053,7 +5138,7 @@ async function renderV2Dashboard(){
   if(i===4||i===5){node.classList.add('da1596-extra');node.dataset.da1596Tone=i===4?'pending':'leads';const icon=node.querySelector('.v2-icon');if(icon)icon.textContent=i===4?'⌛':'▤';}
   slots[i].replaceWith(node);
  };const remove=(i)=>slots[i].remove();
-const projectsJob=(async()=>{try{const ovView=overviewView(),ovTicket={actor,ctx,mode,epoch:navEpoch,generation:da90Generation,day:istDate(),view:ovView};const projects=await readOverviewProjects(preview.signal);if(!current())return;if(da89Scope(ovTicket))r3eOverviewRead={...ovTicket,result:projects,expires:Date.now()+45000};const rows=projects.rows,operational=rows.filter(p=>p.state==='OPERATIONAL');if(!projects.complete){top.replaceChildren(el('p','More than 500 projects: aggregate ledger counts unavailable. Open the corresponding modules.','muted'));for(const i of [0,2,3,4,5])remove(i);return;}const t=periodTotals(rows);top.replaceChildren(paymentHero(t,true));
+const projectsJob=(async()=>{try{const ovView=overviewView(),ovTicket={actor,ctx,mode,epoch:navEpoch,generation:da90Generation,day:istDate(),view:ovView};const projects=syncProjects||(await readOverviewProjects(preview.signal));if(!current())return;if(da89Scope(ovTicket))r3eOverviewRead={...ovTicket,result:projects,expires:Date.now()+180000};const rows=projects.rows,operational=rows.filter(p=>p.state==='OPERATIONAL');if(!projects.complete){top.replaceChildren(el('p','More than 500 projects: aggregate ledger counts unavailable. Open the corresponding modules.','muted'));for(const i of [0,2,3,4,5])remove(i);return;}const t=periodTotals(rows);top.replaceChildren(paymentHero(t,true));if(typeof daHomeMetaSave==='function')daHomeMetaSave('overdue',money(t.overdue/100));
  const trend=el('details','','record mlg-trend-details');
  trend.append(el('summary','Payment collection trend'));
  const loadTrend=()=>{
@@ -6240,14 +6325,16 @@ async function openDailyEntry(state={date:'',search:'',status:'all',developer_id
     const top = root.querySelector('.ref-top');
     const valid = () => !!actor && me===actor && accountView===ctx && auditMode===mode && top?.isConnected && navCurrent===frame && dashboardPreview===controller && !controller?.signal.aborted;
     if (!top || !canDailyEntry()) return job;
-    const deadlineJob = rawApi('daily_entry',{op:'read',data:{date:'',search:'',status:'all',developer_id:'',offset:0},...(ctx?{targetId:ctx.user.id}:{})},controller?.signal).then(data=>({data}),error=>({error}));
+    const cachedDeadline=da88Peek('daily_entry',{op:'read',data:{date:'',search:'',status:'all',developer_id:'',offset:0},...(ctx?{targetId:ctx.user.id}:{})});
+    const deadlineJob = cachedDeadline?Promise.resolve({data:cachedDeadline}):rawApi('daily_entry',{op:'read',data:{date:'',search:'',status:'all',developer_id:'',offset:0},...(ctx?{targetId:ctx.user.id}:{})},controller?.signal).then(data=>({data}),error=>({error}));
     await job;
     if (!valid()) return;
     const hero = top.querySelector('.dashboard-payments');
     if (!hero) return; // Preserve original errors/partial totals.
     const card = el('button','','d-panel d-violet dashboard-deadline da1573-deadline'); card.type='button';
     card.append(el('span','Daily Lead Entry Deadline','d-title da1573-overview-label'));
-    const value = el('strong','Loading…','d-value da1573-overview-value');
+    const cachedDueText=(typeof daHomeMetaPeek==='function'&&daHomeMetaPeek('due'))||'—';
+    const value = el('strong',cachedDueText,'d-value da1573-overview-value');
     const note = el('span','IST · Daily monitoring','d-label da1573-overview-meta'); card.append(value,note);
     card.addEventListener('click',() => runRead(() => openDailyEntry(),card));
     top.append(card);
@@ -6262,6 +6349,7 @@ async function openDailyEntry(state={date:'',search:'',status:'all',developer_id
         const due = d?.today_due_at || (d?.date===d?.today ? d?.due_at : null);
         const date = due ? new Date(due) : null;
         value.textContent = date && Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:true}).format(date).toUpperCase() : 'Not active';
+        if(typeof daHomeMetaSave==='function')daHomeMetaSave('due', value.textContent);
         note.textContent = d?.today ? `IST · ${d.today}` : 'IST · Daily monitoring';
       } catch (_) { if(deadlineCurrent()) {value.textContent='Unavailable';note.textContent='Open monitoring to retry';} }
       finally{if(deadlineCurrent()&&frame.dashboardSnapshot)frame.dashboardSnapshot.deadlineReady=true;}
@@ -6442,7 +6530,7 @@ function da90InstallPull(){
   })();
  },{passive:false});
  viewport.addEventListener('touchcancel',()=>cancel(true),{passive:true});
- document.addEventListener('visibilitychange',()=>{if(document.hidden){cancel(true);da88Prune(Date.now());for(const key of da89Views.keys()){if(da89Views.size<=4)break;if(key!==navCurrent)da89Views.delete(key);}}});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){cancel(true);da88Prune(Date.now());for(const key of da89Views.keys()){if(da89Views.size<=16)break;if(key!==navCurrent)da89Views.delete(key);}}});
  window.addEventListener('resize',()=>cancel(true),{passive:true});
 }
 da90InstallPull();
@@ -6456,7 +6544,7 @@ if(window.daR4Panel){
   showCore:()=>show('core'),
   getCoreBody:()=>$('coreBody'),
   showMessage:text=>msg(text),
-  clearReadCaches:()=>{da88Clear(true);da89Clear();dashboardRevision++;},
+  clearReadCaches:()=>{da88Clear(false);da89Clear();dashboardRevision++;},
   openProjectById:id=>openDetail(id,true),
   openServiceProject:id=>runRead(()=>r10ServicePage(id)),
   openPaymentHistory:search=>{viewState={view:rmOverview()?'rm':'payment',wallet:rmOverview(),label:'Payment History',kind:null,offset:0,search:search||''};void drawList(true);}
@@ -6677,7 +6765,7 @@ async function r9Quick(id,isolated=false){
  if((r8Mode()==='DEV'||superEdit())&&s.can_update&&!auditMode&&s.choices.length){
  const options=[['','Choose stage'],...s.choices.map(c=>[c.value,c.label])];
  if(s.raw_stage&&!s.choices.some(c=>c.value===s.raw_stage))options.splice(1,0,[s.raw_stage,s.stage||s.raw_stage]);
- form(root,[['stage','Work progress stage',s.raw_stage||'',{options,required:true}],['note','Internal update note','',{multiline:true,max:1000}]],'Save Work Progress',async d=>{await r9Request('save',{service_id:id,version:Number(s.version),stage:d.stage,note:d.note});da88Clear(true);da89Clear();cpReviewCache=null;msg('Work progress updated.');await r9Quick(id,isolated);});
+ form(root,[['stage','Work progress stage',s.raw_stage||'',{options,required:true}],['note','Internal update note','',{multiline:true,max:1000}]],'Save Work Progress',async d=>{await r9Request('save',{service_id:id,version:Number(s.version),stage:d.stage,note:d.note});da88Clear(false);da89Clear();cpReviewCache=null;msg('Work progress updated.');await r9Quick(id,isolated);});
  }else if((r8Mode()==='DEV'||superEdit())&&!auditMode)root.append(el('p','This stage is read-only here. Use the existing project, campaign or payment workflow where applicable.','muted'));
  const svc={id,label:s.label,customer:s.customer,state:s.state,stage:s.stage};
  if(isolated)return;
