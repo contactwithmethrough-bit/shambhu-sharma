@@ -437,3 +437,8 @@ Owner approved a slightly slower premium Signature Reveal. Verified R20 remote m
 - Base ab55f6c (R59). Desktop and tablet now reuse the existing phone DA Construct logo, navy sky, timing and header reveal on every fresh document load/refresh. Legacy desktop ring/progress splash removed from the active launch path.
 - Existing responsive Home dimensions and header geometry, login/retry fade, reduced-motion/low-memory safety, background/resume cleanup, authentication and Workspace-only navigation motion preserved. No new SQL or native APK required. Native OS launch screen remains separate.
 - Live device/browser rendering and deployment acceptance pending; see release validation.
+
+## R61 - Browser Web Push opt-in (staging setup required)
+- Existing persisted r4_notifications feed queued per opted-in browser, with current R7 scope rechecked at claim. Calculated read-time alerts are NOT automatically materialized or pushed. Generic encrypted lock-screen message opens the authenticated Notifications center; existing native notification transport is untouched.
+- P-256 VAPID, RFC8291 encrypted push payload, strict provider HTTPS allowlist, no redirect, service-only queue, 30-day browser renewal, logout removal, bounded leasing/retry, expired endpoints removed. No authenticated CRM caching.
+- Requires additive R61 SQL, stable VAPID key, dedicated worker secret and one-minute scheduler activation after staging deploy. No APK rebuild. No live delivery or database deployment verified by packaging.

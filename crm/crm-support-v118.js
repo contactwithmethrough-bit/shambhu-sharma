@@ -157,6 +157,7 @@ async function r7Notifications(offset=0){
  if(all){all.classList.add('r7-premium-mark-all');top.append(all);}
  const refresh=readButton('Refresh notifications',async()=>{await refreshUnread();if(history.open)await loadHistory(true);});refresh.classList.add('r7-premium-refresh');top.append(refresh);
  page.append(top,status,unread,history);
+ if(!ctx&&!mode)globalThis.daR61Push?.mount(page,actor.id,active);
  function card(n,read){
   const [tone,icon]=r7NoticeKind(n),item=el('details','','r7-premium-card');item.dataset.tone=tone;item.open=expanded.has(n.key);item.addEventListener('toggle',()=>{if(item.open)expanded.add(n.key);else expanded.delete(n.key);});
   const summary=el('summary','','r7-premium-summary'),mark=uiIcon(icon,'r7-premium-icon'),copy=el('span','','r7-premium-copy'),title=el('strong',n.title),time=el('small',n.due_on?'Due: '+n.due_on:stamp(n.created_at)),preview=el('span',n.body,'r7-premium-preview');

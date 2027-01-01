@@ -1,4 +1,5 @@
 import { createHash, createPublicKey, randomBytes, verify } from 'node:crypto';
+import { pushConfig, validSubscription } from '../server/web-push.mjs';
 import { dispatchAssignment, dispatchConfigured } from '../server/assignment-email-worker.mjs';
 const b64uToBuf = s => (typeof s === 'string' && /^[A-Za-z0-9_-]+$/.test(s)) ? Buffer.from(s, 'base64url') : null;
 function parseClientData(s) {
@@ -336,7 +337,7 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
    const token=tokenOf(req);
    if(!/^[A-Za-z0-9_-]{43}$/.test(token))return reply(401,{error:'Login required'});
    const p_hash=hash(token);
-   if(b.action==='logout'){await db.rpc('logout',{p_hash});return reply(200,{ok:true},{'Set-Cookie':cookie('',0)});}
+   if(b.action==='logout'){try{await db.rpc('r61_push_session_logout',{p_hash});}catch{}await db.rpc('logout',{p_hash});return reply(200,{ok:true},{'Set-Cookie':cookie('',0)});}
    const me=await db.rpc('me',{p_hash});
    // Session authority is read from PostgreSQL; requests never supply an override flag.
    const isSuper=me.roles?.includes('SUPER_ADMIN')===true;
@@ -354,6 +355,16 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     return reply(200,{user:withAssignmentEmailFlag({...me,auditMode:false,superEditMode:mode?.enabled===true})});
    }
    if(me.mustChangePassword&&b.action!=='changePassword')return reply(403,{error:'Change your temporary password first'});
+   if(b.action==='r61_push'){
+    if(me.auditMode===true)return reply(403,{error:'Open your own workspace first'});
+    const cfg=pushConfig(env),op=b.op;
+    if(!['status','enable','disable'].includes(op))return reply(400,{error:'Invalid push operation'});
+    if(op==='status')return reply(200,{configured:!!cfg,publicKey:cfg?.publicKey||null});
+    const sub=validSubscription(b.subscription);
+    if(!sub)return reply(400,{error:'Invalid browser push subscription'});
+    if(op==='enable'&&!cfg)return reply(503,{error:'Browser push is not configured'});
+    return reply(200,{result:await db.rpc('r61_push_subscription',{p_hash,p_action:op,p_data:sub})});
+   }
    // Role separation: actual session roles, never browser-provided view/role.
    const managementRole=me.roles?.some(r=>r==='ADMIN'||r==='SUPER_ADMIN');
    const actualRM=!managementRole&&me.roles?.includes('RM');

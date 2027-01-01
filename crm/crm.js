@@ -1555,7 +1555,7 @@ const overviewView=()=>privileged()?'payment':'rm';
 const overviewLabel=()=>privileged()?'Payment History':'Monthly Primary Projects';
 function signedIn(u,{deferHome=false}={}){wsResetProfile();v116Workspace=null;closeMobileMenu();if(!accountView)auditMode=u.auditMode===true;me=u;document.body.classList.add('workspace-active');resetNav();daSwrLoadScope();$('login').hidden=true;$('workspace').hidden=false;$('logout').hidden=false;$('welcome').textContent='Welcome, '+u.name;$('roleText').textContent=u.roles.join(' · ');$('menu').replaceChildren();const menu=$('menu');
  if(u.mustChangePassword){if($('dockNotifications'))$('dockNotifications').hidden=true;menu.append(el('p','Temporary password: change required.','muted'));show('change');return;}
- if(!accountView)void wsLoadProfile().catch(()=>{});
+ if(!accountView){void wsLoadProfile().catch(()=>{});if(!auditMode)void window.daR61Push?.onLogin(u.id);}
  const home=()=>{
   navEnter('dashboard',home);
   const frame=navCurrent,actor=me,ctx=accountView,mode=auditMode;
@@ -1973,7 +1973,7 @@ document.addEventListener('keydown',event=>{
  event.preventDefault();event.stopPropagation();
 },true);
 $('refresh').addEventListener('click',()=>run(loadUsers));
-$('logout').addEventListener('click',()=>{dockMore(false,true);return run(async()=>{await api('logout');signedOut();});});
+$('logout').addEventListener('click',()=>{dockMore(false,true);return run(async()=>{await api('logout');await window.daR61Push?.onLogout();signedOut();});});
 // Initialization moved after core module functions.
 
 // Phase 1B.2: UI has no direct database keys. Server enforces every action.
