@@ -431,3 +431,9 @@ Owner approved a slightly slower premium Signature Reveal. Verified R20 remote m
 - Delegated custom single-select and date/month/time/datetime-local picker retains original native field, options, names, change/input events, constraints and existing source-picker handling. Disabled options and disconnected/stale sources cannot be committed.
 - Android, Workspace and browser Back prioritize picker before underlying dialogs/route; Light/Dark/Co colors and other UI preserved.
 - File chooser, system permission prompts and OS keyboard remain native; no new SQL/native APK required for hosted changes. Real Android WebView, browser rendering and deployment acceptance pending.
+
+## R60 - Universal cold-opening animation
+
+- Base ab55f6c (R59). Desktop and tablet now reuse the existing phone DA Construct logo, navy sky, timing and header reveal on every fresh document load/refresh. Legacy desktop ring/progress splash removed from the active launch path.
+- Existing responsive Home dimensions and header geometry, login/retry fade, reduced-motion/low-memory safety, background/resume cleanup, authentication and Workspace-only navigation motion preserved. No new SQL or native APK required. Native OS launch screen remains separate.
+- Live device/browser rendering and deployment acceptance pending; see release validation.

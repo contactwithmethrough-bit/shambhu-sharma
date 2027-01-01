@@ -184,52 +184,23 @@
     } catch { clear(); }
   }
 
+  // R60: desktop, tablet and phone all use the original DA Construct
+  // cold-opening sequence. No separate progress-ring splash or width branch.
   function createSplash() {
-    if (REDUCED || splash || document.hidden || (navigator.deviceMemory && navigator.deviceMemory<=2)) return;
-    if (window.innerWidth <= 768) {
-      if(!Element.prototype.animate) return;
-      splash=el("div");
-      splash.id="daFlightIntro";
-      splash.setAttribute("aria-hidden","true");
-      document.body.appendChild(splash);
-      try { startFlight(splash); }
-      catch { splash.remove(); splash=null; }
-      return;
-    }
-    splash = el("div");
-    splash.id = "daLaunchSplash";
-    splash.setAttribute("aria-hidden", "true");
-
-    const stage = el("div", "da-splash-stage");
-    const tile = el("div", "da-splash-tile");
-    tile.append(el("span", "da-splash-ring"), buildLogoSvg());
-
-    const wordWrap = el("div", "da-splash-word");
-    wordWrap.append(document.createTextNode("DIGITAL "), el("span", "", "AD"), document.createTextNode(" BIRD"));
-    wordWrap.appendChild(el("div", "da-splash-sub", "Opening workspace…"));
-
-    const track = el("div", "da-splash-track");
-    track.appendChild(el("div", "da-splash-fill"));
-
-    stage.append(tile, wordWrap, track);
-    splash.appendChild(stage);
+    if (REDUCED || splash || splashDismissed || document.hidden || (navigator.deviceMemory && navigator.deviceMemory<=2)) return;
+    if(!Element.prototype.animate) return;
+    splash=el("div");
+    splash.id="daFlightIntro";
+    splash.setAttribute("aria-hidden","true");
     document.body.appendChild(splash);
-
-    requestAnimationFrame(() => splash && splash.classList.add("da-splash-loading"));
+    try { startFlight(splash); }
+    catch { splash.remove(); splash=null; }
   }
 
   function dismissSplash() {
     if (splashDismissed || !splash) return;
     splashDismissed = true;
-    if(splash.id==="daFlightIntro"){finishFlight(splash);return;}
-    splash.classList.add("da-splash-ready");
-    setTimeout(() => {
-      if (!splash) return;
-      splash.classList.add("da-splash-exit");
-      setTimeout(() => {
-        if (splash) { splash.remove(); splash = null; }
-      }, 400);
-    }, 140);
+    finishFlight(splash);
   }
 
   function isAppReady() {
@@ -251,7 +222,7 @@
     setTimeout(() => {
       splashMinElapsed = true;
       if (isAppReady()) dismissSplash();
-    }, splash.id==="daFlightIntro" ? 920 : 880);
+    }, 920);
 
     const poll = setInterval(() => {
       if (splashDismissed) { clearInterval(poll); return; }
