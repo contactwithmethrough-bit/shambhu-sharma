@@ -413,7 +413,7 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     if(op==='save'&&me.auditMode===true)return reply(403,{error:'Audit Mode is read-only'});
     if(['customer_catalog','customers'].includes(op)&&!me.roles?.some(r=>['ADMIN','SUPER_ADMIN','RM'].includes(r)))return reply(403,{error:'Customer directory is restricted'});
     if(op==='save'&&!actualDev&&!superEdit)return reply(403,{error:'Only assigned developers may update progress'});
-    if(d.inactive!==undefined&&typeof d.inactive!=='boolean'||d.active===true&&d.inactive===true||d.active!==undefined&&typeof d.active!=='boolean'||d.offset!==undefined&&(!Number.isInteger(d.offset)||d.offset<0||d.offset>100000)||d.category!==undefined&&!['PRIMARY','MAJOR'].includes(d.category))return reply(400,{error:'Invalid filters'});
+    if(d.inactive!==undefined&&typeof d.inactive!=='boolean'||d.active===true&&d.inactive===true||d.active!==undefined&&typeof d.active!=='boolean'||d.offset!==undefined&&(!Number.isInteger(d.offset)||d.offset<0||d.offset>10000000)||d.category!==undefined&&!['PRIMARY','MAJOR'].includes(d.category))return reply(400,{error:'Invalid filters'});
     for(const k of ['service_key','bucket','stage','search','note'])if(d[k]!==undefined&&(typeof d[k]!=='string'||d[k].length>(k==='note'?1000:200)))return reply(400,{error:'Invalid progress input'});
     if(['detail','history','save'].includes(op)&&!uuid(d.service_id))return reply(400,{error:'Choose a service'});
     if(op==='save'&&(!Number.isSafeInteger(d.version)||d.version<0||typeof d.stage!=='string'||!d.stage.trim()))return reply(400,{error:'Choose a valid stage and version'});
@@ -424,7 +424,7 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     const keys={services:['search','offset','groups','service_key','stage'],list:['service_id','filter','offset'],submit:['service_id','previous_id','title','drive_url','kind','note'],review:['id','decision','rating','note'],release:['id'],customer_decide:['id','decision','source','note']};
     if(!Object.hasOwn(keys,op)||!d||typeof d!=='object'||Array.isArray(d)||Object.keys(b).some(k=>!['action','op','data'].includes(k))||Object.keys(d).some(k=>!keys[op].includes(k)))return reply(400,{error:'Invalid project review request'});
     if(!['services','list'].includes(op)&&me.auditMode===true)return reply(403,{error:'Audit Mode is read-only'});
-    if(d.offset!==undefined&&(!Number.isInteger(d.offset)||d.offset<0||d.offset>100000))return reply(400,{error:'Invalid offset'});
+    if(d.offset!==undefined&&(!Number.isInteger(d.offset)||d.offset<0||d.offset>10000000))return reply(400,{error:'Invalid offset'});
     if(d.groups!==undefined&&typeof d.groups!=='boolean'||d.service_key!==undefined&&(typeof d.service_key!=='string'||d.service_key.length>120)||d.stage!==undefined&&(typeof d.stage!=='string'||d.stage.length>200))return reply(400,{error:'Invalid service stage filter'});
     if(d.search!==undefined&&(typeof d.search!=='string'||d.search.length>200))return reply(400,{error:'Invalid search'});
     if(d.service_id!==undefined&&!uuid(d.service_id)||d.previous_id!==undefined&&!uuid(d.previous_id)||d.id!==undefined&&!uuid(d.id))return reply(400,{error:'Invalid service or review ID'});
@@ -586,7 +586,7 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     const str=(x,min,max)=>typeof x==='string'&&x.trim().length>=min&&x.length<=max;
     const link=x=>{if(x==null||x==='')return true;try{const url=new URL(x);return str(x,1,1000)&&url.protocol==='https:'&&!url.username&&!url.password&&!/\s/.test(x);}catch{return false;}};
     if(Object.keys(d).some(k=>!allowed[op].includes(k))||(d.search!==undefined&&!str(d.search,0,200))||
-       (d.offset!==undefined&&(!Number.isSafeInteger(d.offset)||d.offset<0||d.offset>1000000))||
+       (d.offset!==undefined&&(!Number.isSafeInteger(d.offset)||d.offset<0||d.offset>10000000))||
        (op==='tickets'&&((d.status!==undefined&&!['all','OPEN','IN_PROGRESS','RESOLVED','CLOSED'].includes(d.status))||(d.kind!==undefined&&!['all','TICKET','QUERY'].includes(d.kind))))||
        (op==='detail'&&!uuid(d.ticket_id))||
        (op==='performance'&&!['RM','DEVELOPER'].includes(d.role))||
@@ -616,7 +616,7 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     if(['save','mapping','column_add'].includes(b.op)&&!me.roles.some(r=>['SUPER_ADMIN','ADMIN','PRIMARY_DEV'].includes(r)))return reply(403,{error:'Only assigned Primary Developer or Admin may edit reports'});
     if(['columns','column_add'].includes(b.op)||(b.op==='save'&&Object.hasOwn(b.data,'custom_values')))return reply(200,{result:await db.rpc('r39_report_entry',{p_hash,p_target:b.targetId??null,p_kind:'weekly',p_action:b.op,p_data:b.data})});
      if(b.op==='monitor'){
-      const d=b.data;if(typeof d.month!=='string'||!/^\d{4}-(0[1-9]|1[0-2])$/.test(d.month)||!Number.isInteger(d.offset)||d.offset<0||d.offset>1000000||typeof d.search!=='string'||d.search.length>200||!['','Submitted on time','Submitted late','Overdue','Pending','Not applicable'].includes(d.status)||typeof d.week_start!=='string'||(d.week_start&&!/^\d{4}-\d{2}-\d{2}$/.test(d.week_start)))return reply(400,{error:'Invalid weekly report filter'});
+      const d=b.data;if(typeof d.month!=='string'||!/^\d{4}-(0[1-9]|1[0-2])$/.test(d.month)||!Number.isInteger(d.offset)||d.offset<0||d.offset>10000000||typeof d.search!=='string'||d.search.length>200||!['','Submitted on time','Submitted late','Overdue','Pending','Not applicable'].includes(d.status)||typeof d.week_start!=='string'||(d.week_start&&!/^\d{4}-\d{2}-\d{2}$/.test(d.week_start)))return reply(400,{error:'Invalid weekly report filter'});
       return reply(200,{result:await db.rpc('r42_weekly_monitor',{p_hash,p_target:b.targetId??null,p_data:d})});
      }
     return reply(200,{result:await db.rpc('weekly_reports',{p_hash,p_target:b.targetId??null,p_action:b.op,p_data:b.data})});
@@ -649,7 +649,7 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
    if(me.auditMode===true){
     const reads={core:['options','list','detail','summary','directory','payment_log'],campaigns:['list','summary','detail','history'],reports:['list','detail'],leads:['list','detail','history','portal_links'],payment_planner:['read'],payment_correction:['history'],customer_workspace:['list','read','read_project'],r3d_customer:['source_read','deleted_list'],r4_foundation:['audit_summary','check_service_access'],r4_payments:['accounts_list','service_detail','package_detail','receipt_detail','customer_ledger','list_overdue','audit_log','correction_history'],r4_payment_views:['overview_summary','customers_billing_list','receipts_list','list_upcoming_renewals','promises_list','service_reminder_read','developer_services_list'],r5:['customer_workspace','developer_payment_history','notifications_list','developer_dashboard','rm_dashboard','accounts_public','proof_signed_url']};
     const viewReads={profile:['open'],core:['options','list','detail','summary'],campaigns:['list','summary','detail','history'],reports:['list','detail'],leads:['list','detail','history']};
-    const read=b.action==='listUsers'||(Object.hasOwn(reads,b.action)&&reads[b.action].includes(b.op))||(b.action==='accountView'&&Object.hasOwn(viewReads,b.module)&&viewReads[b.module].includes(b.op));
+    const read=b.action==='listUsers'||b.action==='listUsersPage'||(Object.hasOwn(reads,b.action)&&reads[b.action].includes(b.op))||(b.action==='accountView'&&Object.hasOwn(viewReads,b.module)&&viewReads[b.module].includes(b.op));
     if(!read)return reply(403,{error:'Audit Mode is read-only. Switch to Super Admin Mode to make changes.'});
    }
    if(b.action==='accountView'){
@@ -718,7 +718,7 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     if(['list_upcoming_renewals','promises_list','service_reminder_read'].includes(op)&&!admin&&!rm)return reply(403,{error:'Access denied'});
     if(op==='developer_services_list'&&!admin&&!dev)return reply(403,{error:'Access denied'});
     if(d.limit!==undefined&&(!Number.isInteger(d.limit)||d.limit<1||d.limit>100))return reply(400,{error:'Invalid page limit (1–100)'});
-    if(d.offset!==undefined&&(!Number.isInteger(d.offset)||d.offset<0||d.offset>1000000))return reply(400,{error:'Invalid page offset'});
+    if(d.offset!==undefined&&(!Number.isInteger(d.offset)||d.offset<0||d.offset>10000000))return reply(400,{error:'Invalid page offset'});
     if(d.search!==undefined&&(typeof d.search!=='string'||d.search.length>200))return reply(400,{error:'Invalid search query'});
     if(d.from_date!==undefined&&d.from_date!==''&&!validDate(d.from_date))return reply(400,{error:'Invalid from_date'});
     if(d.to_date!==undefined&&d.to_date!==''&&!validDate(d.to_date))return reply(400,{error:'Invalid to_date'});
@@ -821,7 +821,10 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     const d=b.data,op=b.op,admin=me.roles?.some(r=>r==='ADMIN'||r==='SUPER_ADMIN');
     if(b.action==='r6_wallet'){
      if(!me.roles?.some(r=>['ADMIN','SUPER_ADMIN','RM','PRIMARY_DEV','MAJOR_DEV','CUSTOMER'].includes(r)))return reply(403,{error:'Access denied'});
-     if(!['list','version','detail'].includes(op)||Object.keys(d).some(k=>k!=='customer_id')||(op==='detail'?!uuid(d.customer_id):Object.keys(d).length!==0))return reply(400,{error:'Invalid wallet request'});
+     const badKey=op==='detail'?Object.keys(d).some(k=>k!=='customer_id'):Object.keys(d).some(k=>!['customer_ids','search','limit','offset'].includes(k));
+     const badIds=d.customer_ids!==undefined&&(!Array.isArray(d.customer_ids)||d.customer_ids.length>250||d.customer_ids.some(x=>!uuid(x)));
+     const badFilters=(d.search!==undefined&&(typeof d.search!=='string'||d.search.length>200))||(d.limit!==undefined&&(!Number.isInteger(d.limit)||d.limit<1||d.limit>250))||(d.offset!==undefined&&(!Number.isInteger(d.offset)||d.offset<0||d.offset>10000000));
+     if(!['list','version','detail'].includes(op)||badKey||(op==='detail'?!uuid(d.customer_id):(badIds||badFilters)))return reply(400,{error:'Invalid wallet request'});
      return reply(200,{result:await db.rpc('r6_wallet',{p_hash,p_action:op,p_data:d})});
     }
     if(!admin||me.auditMode===true&&op!=='list')return reply(403,{error:'Admin payment access required'});
@@ -1002,9 +1005,22 @@ export function makeHandler({env=process.env,fetcher=fetch}={}) {
     }
     if(op==='link'&&(!validVersion(d.version)||!uuid(d.portal_user_id)))return reply(400,{error:'Choose a customer account.'});
     if(op==='set_mode'&&(!Number.isSafeInteger(d.version)||d.version<0||!['ADBIRD_CRM','GOOGLE_SHEET','EXTERNAL_CRM'].includes(d.mode)))return reply(400,{error:'Choose a valid leads mode.'});
+    if(op==='list'&&((d.search!==undefined&&(typeof d.search!=='string'||d.search.length>200))||(d.offset!==undefined&&(!Number.isInteger(d.offset)||d.offset<0||d.offset>10000000))||(d.state!==undefined&&!['','all','pending','active','disabled'].includes(d.state))))return reply(400,{error:'Invalid customer workspace filter'});
     return reply(200,{result:await db.rpc('customer_workspace',{p_hash,p_action:op,p_data:d})});
    }
    if(b.action==='listUsers')return reply(200,{users:await db.rpc('list_users',{p_hash})});
+   if(b.action==='listUsersPage'){
+    const raw=b.data??b;
+    const search=raw.search===undefined?'':raw.search;
+    const userId=raw.user_id===undefined?(raw.userId===undefined?null:raw.userId):raw.user_id;
+    const roleGroup=raw.role_group===undefined?(raw.roleGroup===undefined?'all':raw.roleGroup):raw.role_group;
+    const state=raw.state===undefined?'ALL':raw.state;
+    const pureCustomer=raw.pure_customer===undefined?(raw.pureCustomer===undefined?false:raw.pure_customer):raw.pure_customer;
+    const limit=raw.limit===undefined?50:raw.limit;
+    const offset=raw.offset===undefined?0:raw.offset;
+    if((userId!==null&&!uuid(userId))||typeof search!=='string'||search.length>200||!['all','staff','customer'].includes(roleGroup)||!['ALL','ACTIVE','INACTIVE','DISABLED','RESETTING'].includes(String(state).toUpperCase())||typeof pureCustomer!=='boolean'||!Number.isInteger(limit)||limit<1||limit>100||!Number.isInteger(offset)||offset<0||offset>10000000)return reply(400,{error:'Invalid user page filter'});
+    return reply(200,await db.rpc('list_users_page',{p_hash,p_data:{...(userId?{user_id:userId}:{}),search,role_group:roleGroup,state:String(state).toUpperCase(),pure_customer:pureCustomer,limit,offset}}));
+   }
    if(b.action==='createUser'){
     const roles=Object.hasOwn(roleTypes,b.type)?roleTypes[b.type]:null;
     const uid=loginId(b.loginId),name=typeof b.name==='string'?b.name.trim():'';

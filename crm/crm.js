@@ -172,7 +172,7 @@ const dashboardReads={
  payment_planner:['read'],payment_correction:['history'],r3d_customer:['source_read','deleted_list'],customer_workspace:['list','read','read_project','my'],r4_foundation:['audit_summary','check_service_access'],r4_payments:['accounts_list','service_detail','package_detail','receipt_detail','customer_ledger','list_overdue','audit_log','correction_history'],r4_payment_views:['overview_summary','customers_billing_list','receipts_list','list_upcoming_renewals','promises_list','service_reminder_read','developer_services_list'],r5:['customer_workspace','developer_payment_history','notifications_list','developer_dashboard','rm_dashboard','accounts_public','proof_signed_url']
 };
 function keepDashboardSnapshot(action,body) {
- if(action==='me'||action==='listUsers')return true;
+ if(action==='me'||action==='listUsers'||action==='listUsersPage')return true;
  if(action==='accountView')action=body.module;
  return Object.hasOwn(dashboardReads,action)&&dashboardReads[action].includes(body.op);
 }
@@ -603,7 +603,7 @@ function da88TtlFor(action,body){
 function da88Ticket(action,body){
  if(!me||document.hidden||(['weekly_reports','monthly_reports'].includes(action)&&body.op==='columns'))return null;
  const module=action==='accountView'?body.module:action;
- if(!Object.hasOwn(da88ReadOps,module)||!da88ReadOps[module].includes(body.op))return null;
+ if(module!=='listUsersPage'&&(!Object.hasOwn(da88ReadOps,module)||!da88ReadOps[module].includes(body.op)))return null;
  // The server still authorizes each fresh read; scoped results cannot cross a role/session/account boundary.
  // Per-information expiry; writes/refresh/scope changes invalidate immediately.
  const ttl=da88TtlFor(action,body);
@@ -713,7 +713,7 @@ function da89ReadTicket(action,body,signal){
  if(!me||!frame||(signal&&(signal===searchRequest?.signal||r3fBackgroundSignals.has(signal))))return null;
  if(frame.key==='dashboard'&&signal!==dashboardPreview?.signal)return null;
  const module=action==='accountView'?body.module:action;
- const approved=action==='listUsers'||(Object.hasOwn(da88ReadOps,module)&&da88ReadOps[module].includes(body.op));
+ const approved=action==='listUsers'||action==='listUsersPage'||(Object.hasOwn(da88ReadOps,module)&&da88ReadOps[module].includes(body.op));
  return approved?{frame,actor:me,ctx:accountView,mode:auditMode,epoch:navEpoch,generation:da90Generation}:null;
 }
 function da89Record(ticket){
@@ -1272,7 +1272,7 @@ const fullAccountRoles=['RM','PRIMARY_DEV','MAJOR_DEV','CUSTOMER'];
 const accountReads={core:['options','list','detail','summary'],campaigns:['list','summary','detail','history'],reports:['list','detail'],leads:['list','detail','history'],smart_import:['mapping']};
 async function api(action,body={},signal){
  const ctx=accountView;
- if(auditMode&&action!=='logout'&&action!=='me'&&action!=='listUsers'){
+ if(auditMode&&action!=='logout'&&action!=='me'&&action!=='listUsers'&&action!=='listUsersPage'){
   const permitted={...accountReads,r6_wallet:['list','detail','version'],r6_advance:['list'],payment_planner:['read'],core:[...accountReads.core,'directory','payment_log'],leads:[...accountReads.leads,'portal_links'],customer_workspace:['list','read','read_project'],smart_import:[],r4_foundation:['audit_summary','check_service_access'],r4_payments:['accounts_list','service_detail','package_detail','receipt_detail','customer_ledger','list_overdue','audit_log','correction_history'],r4_payment_views:['overview_summary','customers_billing_list','receipts_list','list_upcoming_renewals','promises_list','service_reminder_read','developer_services_list'],r5:['customer_workspace','notifications_list','developer_dashboard','rm_dashboard','accounts_public','proof_signed_url']};
   if(!Object.hasOwn(permitted,action)||!permitted[action].includes(body.op))throw Error('Audit Mode is read-only.');
  }
@@ -1471,7 +1471,7 @@ async function swCustomerDirectory(parent,users=[]){
  const box=el('div','','r3d-user-grid'),controls=el('div','','actions');sec.append(controls,readButton('Deleted',()=>r3dDeleted(navBack)),box);
  let offset=0,search='',filter='all';
  const load=async()=>{
-  const rows=await swCustomerApi('list',{offset,search});
+  const rows=await swCustomerApi('list',{offset,search,state:filter});
   if(!box.isConnected)return;
   box.replaceChildren();
   for(const row of rows){
@@ -1479,13 +1479,23 @@ async function swCustomerDirectory(parent,users=[]){
    const c=el('article','','r3d-user-card');c.dataset.state=state;
    const h=el('div','','cp-card-head');
    h.append(el('h3',row.display_name),ui15Badge(state==='active'?'Active':state==='pending'?'Account pending':'Disabled',state==='active'?'green':state==='pending'?'orange':'grey'));
-   c.append(h,el('p',textOrDash(row.business_name)+' · '+textOrDash(row.email)),el('small',swModeLabel(row.leads_mode)+(row.login_id?' · '+row.login_id:''),'muted'),readButton(row.portal_user_id?'Manage customer settings':'Set up customer login',()=>swOpenCustomerSettings({customer_id:row.id},async()=>{show('users');await loadUsers();})));if(editable()){const u=users.find(x=>x.id===row.portal_user_id);if(u&&canManage(u)&&u.state!=='RESETTING'){const a=el('div','','r3d-action-row');a.append(button(u.state==='ACTIVE'?'Disable login':'Enable login',async()=>{if(!confirm('Change login access for '+row.display_name+'?'))return;await api('setState',{targetId:u.id,version:u.version,active:u.state!=='ACTIVE'});await loadUsers();}));if(u.state==='ACTIVE')a.append(button('Reset password',()=>{target=u;$('resetName').textContent=u.name;show('reset');}));c.append(a);}c.append(button('Delete customer',()=>r3dDelete(row,loadUsers)));}box.append(c);
+   c.append(h,el('p',textOrDash(row.business_name)+' · '+textOrDash(row.email)),el('small',swModeLabel(row.leads_mode)+(row.login_id?' · '+row.login_id:''),'muted'),readButton(row.portal_user_id?'Manage customer settings':'Set up customer login',()=>swOpenCustomerSettings({customer_id:row.id},async()=>{show('users');await loadUsers();})));
+   if(editable()){
+    const u=row.portal_user_id?(row.account_version!=null?{id:row.portal_user_id,name:row.display_name,version:Number(row.account_version),state:row.account_state,roles:['CUSTOMER']}:users.find(x=>x.id===row.portal_user_id)):null;
+    if(u&&canManage(u)&&u.state!=='RESETTING'){const a=el('div','','r3d-action-row');a.append(button(u.state==='ACTIVE'?'Disable login':'Enable login',async()=>{if(!confirm('Change login access for '+row.display_name+'?'))return;await api('setState',{targetId:u.id,version:u.version,active:u.state!=='ACTIVE'});await load();}));if(u.state==='ACTIVE')a.append(button('Reset password',()=>{target=u;$('resetName').textContent=u.name;show('reset');}));c.append(a);}
+    c.append(button('Delete customer',()=>r3dDelete(row,load)));
+   }
+   box.append(c);
   }
-  const pager=el('div','','actions');if(offset)pager.append(readButton('Previous',async()=>{offset-=50;await load();}));if(rows.length===50)pager.append(readButton('Next',async()=>{offset+=50;await load();}));box.append(pager);
+  const pager=el('div','','actions');
+  if(offset)pager.append(readButton('Previous',async()=>{offset=Math.max(0,offset-50);await load();}));
+  if(rows.length===50)pager.append(readButton('Next',async()=>{offset+=50;await load();}));
+  if(offset||rows.length)pager.append(el('span','Page '+(Math.floor(offset/50)+1),'muted'));
+  box.append(pager);
   if(!rows.length)box.append(el('p','No matching customer records.','muted'));
  };
  form(controls,[['search','Search customer / email / mobile','',{max:200}]],'Search',async d=>{search=d.search;offset=0;await load();},true);
- const filters=el('div','','sw-r3-filters');for(const [k,label] of [['all','All'],['pending','Pending'],['active','Active'],['disabled','Disabled']])filters.append(readButton(label,async()=>{filter=k;await load();}));sec.insertBefore(filters,box);
+ const filters=el('div','','sw-r3-filters');for(const [k,label] of [['all','All'],['pending','Pending'],['active','Active'],['disabled','Disabled']])filters.append(readButton(label,async()=>{filter=k;offset=0;await load();}));sec.insertBefore(filters,box);
  await load();
 }
 async function r3dSource(p){
@@ -1534,13 +1544,26 @@ async function swOpenCustomerSettings(identity,back){
   f.querySelector('input[name=password]').autocomplete='new-password';
   const link=section(root,'Link existing customer login');
   link.append(readButton('Choose existing login',async()=>{
-   const {users}=await api('listUsers');const options=users.filter(u=>u.state==='ACTIVE'&&u.roles.length===1&&u.roles[0]==='CUSTOMER').map(u=>[u.id,u.loginId+' · '+u.name+' · '+u.email]);
-   link.replaceChildren(el('h2','Link existing customer login'));
-   if(!options.length){link.append(el('p','No active customer login available.','muted'));return;}
-   form(link,[['portal_user_id','Choose customer login','',{options:[['','Select existing login'],...options],required:true}],['reason','Reason','',{required:true,max:1000}]],'Link selected login',async v=>{
-    if(!confirm('Link this login to '+data.name+'? Check identity carefully.'))return;
-    await swCustomerApi('link',{...v,customer_id:data.customer_id,version:Number(data.customer_version)});await swOpenCustomerSettings(identity,back);msg('Customer login linked.');
-   });
+   let linkSearch='',linkOffset=0;
+   const renderPicker=async()=>{
+    const page=await listUsersPage({search:linkSearch,roleGroup:'customer',state:'ACTIVE',pureCustomer:true,limit:50,offset:linkOffset});
+    if(!link.isConnected)return;
+    const options=(page.users||[]).map(u=>[u.id,u.loginId+' · '+u.name+' · '+u.email]);
+    link.replaceChildren(el('h2','Link existing customer login'));
+    form(link,[['search','Search login ID, name, email or mobile',linkSearch,{max:200}]],'Search',async v=>{linkSearch=v.search;linkOffset=0;await renderPicker();},true);
+    if(!options.length){link.append(el('p','No matching active customer login found.','muted'));}
+    else{
+     form(link,[['portal_user_id','Choose customer login','',{options:[['','Select existing login'],...options],required:true}],['reason','Reason','',{required:true,max:1000}]],'Link selected login',async v=>{
+      if(!confirm('Link this login to '+data.name+'? Check identity carefully.'))return;
+      await swCustomerApi('link',{...v,customer_id:data.customer_id,version:Number(data.customer_version)});await swOpenCustomerSettings(identity,back);msg('Customer login linked.');
+     });
+    }
+    const pager=el('div','','actions');
+    if(linkOffset>0)pager.append(readButton('Previous',async()=>{linkOffset=Math.max(0,linkOffset-50);await renderPicker();}));
+    if(page.hasMore)pager.append(readButton('Next',async()=>{linkOffset+=50;await renderPicker();}));
+    if(pager.children.length)link.append(pager);
+   };
+   await renderPicker();
   }));
  }
 }
@@ -1569,7 +1592,39 @@ async function openMyServices(){
  if(!data.projects?.length)root.append(el('p','No active projects linked yet.','muted'));
 }
 
-async function loadUsers(){const {users}=await api('listUsers');const list=$('userList');list.replaceChildren();const tabs=el('div','','r3d-action-row');for(const [k,label] of [['staff','Staff'],['customers','Customers']])tabs.append(readButton(label,async()=>{r3dUserTab=k;await loadUsers();}));list.append(tabs);$('createForm').hidden=auditMode||r3dUserTab!=='staff';if(r3dUserTab==='customers'){if(privileged()&&!accountView)await swCustomerDirectory(list,users);list.prepend(tabs);return;}const frag=document.createDocumentFragment();for(const u of users.filter(u=>!u.roles.includes('CUSTOMER'))){const item=el('article','','record r3d-user-card');item.append(el('strong',u.name),el('p',u.loginId+' · '+u.roles.join(' / '),'muted'),ui15AccountBadge(u.state),el('p',u.email+' · Assigned projects: '+u.assignedProjects));if(u.state==='ACTIVE'&&u.roles.length&&u.roles.every(r=>fullAccountRoles.includes(r))&&(privileged()||!u.roles.includes('CUSTOMER'))){const role=u.roles[0];item.append(button('Open full account dashboard',()=>enterAccountView(u.id,role==='CUSTOMER'?'customer':'team',role)));}if(canManage(u)&&u.state!=='RESETTING'){const actions=el('div','','actions');actions.append(button(u.state==='ACTIVE'?'Deactivate':'Activate',async()=>{if(!confirm((u.state==='ACTIVE'?'Deactivate ':'Activate ')+u.name+'? Existing project history is retained.'))return;await api('setState',{targetId:u.id,version:u.version,active:u.state!=='ACTIVE'});await loadUsers();msg('Account state updated. Reassign affected projects when Phase 1B is available.');}));if(u.state==='ACTIVE')actions.append(button('Reset Password',()=>{target=u;$('resetName').textContent=u.name;show('reset');}));item.append(actions);}frag.append(item);}list.append(frag);}
+let staffListState={search:'',offset:0};
+async function listUsersPage(opts={},signal){
+ const {search='',userId=null,roleGroup='all',state='ALL',pureCustomer=false,limit=50,offset=0}=opts;
+ return api('listUsersPage',{data:{...(userId?{user_id:userId}:{}),search,role_group:roleGroup,state,pure_customer:pureCustomer,limit,offset}},signal);
+}
+async function loadUsers(){
+ const list=$('userList');list.replaceChildren();const tabs=el('div','','r3d-action-row');
+ for(const [k,label] of [['staff','Staff'],['customers','Customers']])tabs.append(readButton(label,async()=>{r3dUserTab=k;await loadUsers();}));
+ $('createForm').hidden=auditMode||r3dUserTab!=='staff';
+ if(r3dUserTab==='customers'){
+  if(privileged()&&!accountView)await swCustomerDirectory(list);
+  list.prepend(tabs);return;
+ }
+ list.append(tabs);
+ form(list,[['search','Search staff by name, User ID, email or mobile',staffListState.search,{max:200}]],'Search',async d=>{staffListState={search:d.search,offset:0};await loadUsers();},true);
+ const page=await listUsersPage({roleGroup:'staff',search:staffListState.search,limit:50,offset:staffListState.offset});
+ if(!list.isConnected)return;
+ const rows=page.users||[],total=Number(page.total||0);
+ if(total>0)list.append(el('p','Showing '+(staffListState.offset+1)+'–'+(staffListState.offset+rows.length)+' of '+total+' staff accounts','muted'));
+ const frag=document.createDocumentFragment();
+ for(const u of rows){
+  const item=el('article','','record r3d-user-card');item.append(el('strong',u.name),el('p',u.loginId+' · '+u.roles.join(' / '),'muted'),ui15AccountBadge(u.state),el('p',u.email+' · Assigned projects: '+u.assignedProjects));
+  if(u.state==='ACTIVE'&&u.roles.length&&u.roles.every(r=>fullAccountRoles.includes(r))&&(privileged()||!u.roles.includes('CUSTOMER'))){const role=u.roles[0];item.append(button('Open full account dashboard',()=>enterAccountView(u.id,role==='CUSTOMER'?'customer':'team',role)));}
+  if(canManage(u)&&u.state!=='RESETTING'){const actions=el('div','','actions');actions.append(button(u.state==='ACTIVE'?'Deactivate':'Activate',async()=>{if(!confirm((u.state==='ACTIVE'?'Deactivate ':'Activate ')+u.name+'? Existing project history is retained.'))return;await api('setState',{targetId:u.id,version:u.version,active:u.state!=='ACTIVE'});await loadUsers();msg('Account state updated. Reassign affected projects when Phase 1B is available.');}));if(u.state==='ACTIVE')actions.append(button('Reset Password',()=>{target=u;$('resetName').textContent=u.name;show('reset');}));item.append(actions);}
+  frag.append(item);
+ }
+ if(!rows.length)frag.append(el('p','No matching staff accounts.','muted'));
+ list.append(frag);
+ const pager=el('div','','actions');
+ if(staffListState.offset>0)pager.append(readButton('Previous',async()=>{staffListState.offset=Math.max(0,staffListState.offset-50);await loadUsers();}));
+ if(page.hasMore)pager.append(readButton('Next',async()=>{staffListState.offset+=50;await loadUsers();}));
+ if(pager.children.length)list.append(pager);
+}
 function submit(id,fn){$(id).addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget;const values=Object.fromEntries(new FormData(f));f.querySelectorAll('input[type=password]').forEach(x=>x.value='');run(()=>fn(values,f));});}
 submit('loginForm',async values=>signedIn((await api('login',values)).user));
 submit('changeForm',async values=>{if(accountView)throw Error('Exit account view before changing your password.');await api('changePassword',values);signedOut();msg('Password changed. Sign in with your new password.');});
@@ -2674,6 +2729,21 @@ function r532PaymentFilters({jobs,filters,list,status,valid,scopeValid,getGenera
 }
 // One authorized wallet projection per request, not one HTTP request per customer.
 const r6Wallet=(op,data={},signal)=>api('r6_wallet',{op,data},signal).then(x=>x.result);
+async function r6WalletListForIds(ids,signal){
+ const unique=[...new Set((ids||[]).filter(Boolean))];
+ if(!unique.length)return {mode:'',rows:[],version:''};
+ const chunks=[];for(let i=0;i<unique.length;i+=200)chunks.push(unique.slice(i,i+200));
+ const parts=await Promise.all(chunks.map(chunk=>r6Wallet('list',{customer_ids:chunk},signal)));
+ const first=parts[0]||{mode:'',rows:[],version:''};
+ return parts.length===1?first:{mode:first.mode,rows:parts.flatMap(x=>x?.rows||[]),version:parts.map(x=>x?.version||'').join(':')};
+}
+async function r6WalletVersionForIds(ids,signal){
+ const unique=[...new Set((ids||[]).filter(Boolean))];
+ if(!unique.length)return {version:''};
+ const chunks=[];for(let i=0;i<unique.length;i+=200)chunks.push(unique.slice(i,i+200));
+ const parts=await Promise.all(chunks.map(chunk=>r6Wallet('version',{customer_ids:chunk},signal)));
+ return {version:parts.length===1?(parts[0]?.version||''):parts.map(x=>x?.version||'').join(':')};
+}
 function r6WalletProject(r){return {id:r.id,project_code:r.project_code,state:'OPERATIONAL',customer:{id:r.id,display_name:r.display_name,business_name:r.business_name},services:r.services||[],_r6:r};}
 function r6WalletHydrate(j,r){
  if(!r)return;
@@ -2722,7 +2792,9 @@ async function drawList(loadOptions=false){
  // remaining server pages load on demand / scroll.
  const initialWalletLimit=Math.max(200,Number(state.walletFetchLimit||0)||200);
  const readList=sig=>scoped?Promise.resolve(null):overviewReady?Promise.resolve(r3eOverviewRead.result):isWallet?readProjectPages(state.view,state.search,state.kind||null,sig,initialWalletLimit):core('list',{view:state.view,search:state.search,kind:state.kind||null,offset:state.offset},sig);
- const [result,options,batch]=await r3fPrepare(sig=>Promise.all([readList(sig),optionsReady?Promise.resolve(registry):core('options',{},sig),isWallet&&!accountView?r6Wallet('list',{},sig).catch(e=>{if(scoped||sig?.aborted)throw e;return null;}):null]));
+ const [result,options,scopedBatch]=await r3fPrepare(sig=>Promise.all([readList(sig),optionsReady?Promise.resolve(registry):core('options',{},sig),scoped&&!accountView?r6Wallet('list',{},sig):null]));
+ const walletIds=isWallet&&!scoped&&!accountView?[...new Set((result?.rows||[]).map(p=>p.customer?.id).filter(Boolean))]:[];
+ const batch=scoped?scopedBatch:(isWallet&&!accountView&&walletIds.length?await r3fPrepare(sig=>r6WalletListForIds(walletIds,sig).catch(e=>{if(sig?.aborted)throw e;return null;})):null);
  const scopedRows=scoped?(batch.rows||[]).filter(r=>!state.search||[r.display_name,r.business_name,r.project_code].some(v=>String(v||'').toLowerCase().includes(state.search.toLowerCase()))).map(r6WalletProject):null;
  const walletResult=scoped?{rows:scopedRows,complete:true}:result;
  const rows=isWallet?walletResult.rows:result;
@@ -2865,7 +2937,7 @@ async function drawList(loadOptions=false){
     if(checking||!hydrated||!valid()||pending)return;
     checking=true;
     try{
-     const next=await r6Wallet('version');
+     const next=scoped?await r6Wallet('version'):await r6WalletVersionForIds(walletIds);
      if(!valid()||pending||next.version===batch.version)return;
      const pos=workspacePosition();
      await runRead(async()=>{viewState=navCopy(state);await drawList();$('workspaceContent').scrollTop=pos.scroll;});
@@ -5017,15 +5089,15 @@ const superAdmin=()=>!!me&&me.roles.includes('SUPER_ADMIN');
 async function openTeamIndex(role=null,search=''){if(!me||!privileged())throw Error('Team management is restricted.');if(role&&!teamRoles[role])throw Error('Invalid team role.');const d=await r3fPrepare(()=>core('directory'));navEnter('team-index:'+(role||'all'),()=>openTeamIndex(role,search));show('core');r3fReadyRead();const root=$('coreBody');replaceTableContent(root,el('h1','Team'),el('p','Open the member’s actual role dashboard using your own admin session. Account management is separate.','muted'));if(!role){const rows=Object.entries(teamRoles).map(([key,label])=>wsMenuRow(label,()=>openTeamIndex(key),'users-round',String(d.people.filter(x=>x.role===key).length)+' members'));replaceTableContent(root,wsMenuPage('Team',rows));return;}root.append(el('h2',teamRoles[role]),button('Choose team role',()=>navParent(()=>openTeamIndex())));form(root,[['search','Search name, User ID, email or mobile',search,{max:200}]],'Search',v=>openTeamIndex(role,v.search));const q=search.trim().toLowerCase();const matches=d.people.filter(x=>x.role===role&&[x.name,x.loginId,x.email,x.mobile].join(' ').toLowerCase().includes(q));table(root,['Name','User ID','Email','Mobile','Assigned projects','Account','Open'],matches.map(x=>[button(x.name,()=>openTeamWorkspace(x.id,role,x)),x.loginId,x.email,x.mobile,x.role_projects,ui15AccountBadge(x.state),button(x.state==='ACTIVE'?'Open workspace':'Manage account',()=>openTeamWorkspace(x.id,role,x))]));if(!matches.length)root.append(el('p','No matching team members.','muted'));}
 async function openTeamWorkspace(id,role,hint=null){if(!privileged()||!teamRoles[role])throw Error('Team management is restricted.');if(hint?.id===id&&hint.role===role&&hint.state==='ACTIVE')return enterAccountView(id,'team',role);const d=await core('directory');const u=d.people.find(x=>x.id===id&&x.role===role);if(!u)throw Error('Team member unavailable');if(u.state!=='ACTIVE')return openTeamManagement(id,role);return enterAccountView(id,'team',role);}
 async function openTeamManagement(id,role,filter=null){if(!me||!privileged())throw Error('Team management is restricted.');navEnter('team-v2:'+id+':'+role+':'+(filter||'menu'),()=>openTeamManagement(id,role,filter));show('core');const root=$('coreBody');replaceTableContent(root,el('h1','Team workspace'));const d=await core('directory');const u=d.people.find(x=>x.id===id&&x.role===role);if(!u)throw Error('Team member unavailable');replaceTableContent(root,el('h1',u.name),el('p',teamRoles[role]+' · User ID: '+u.loginId,'muted'),ui15AccountBadge(u.state),el('p','Admin management view — not signed in as this member.','muted'));const {rows,complete}=da89Scope(r3eOverviewRead)&&r3eOverviewRead.view==='payment'&&r3eOverviewRead.result?.complete?r3eOverviewRead.result:await readProjectPages('payment');if(!me)return;const assigned=rows.filter(p=>p.assignments.some(a=>a.id===id&&a.role===role));const subsets={all:assigned,primary:assigned.filter(p=>p.services?.some(s=>s.category==='PRIMARY'&&s.state!=='DISCONTINUED')),major:assigned.filter(p=>p.has_major),operational:assigned.filter(p=>p.state==='OPERATIONAL')};if(!filter){const options=[['all','Assigned projects'],['operational','Operational projects'],['primary','Primary projects'],['major','Major projects']].map(([key,label])=>wsMenuRow(label,()=>openTeamManagement(id,role,key),'layers',String(complete?subsets[key].length:'—')));if(u.state==='ACTIVE')options.push(wsMenuRow('View full account dashboard',()=>enterAccountView(id,'team',role),'user-round'));root.append(wsMenuPage('Projects',options));return;}root.append(el('h2',({all:'Assigned projects',operational:'Operational projects',primary:'Primary projects',major:'Major projects'})[filter]||'Assigned projects'));if(!complete)root.append(el('p','First 500 projects only. Counts unavailable.','muted'));table(root,['Customer','Business','State','Open'],(subsets[filter]||assigned).map(p=>[button(p.customer.display_name,()=>openCustomerWorkspace(p.id,'payment','Payment History')),p.customer.business_name,ui15ProjectBadge(p.state),readButton('Open full project',()=>openProjectFrom('payment','Payment History',p.id))]));if(u.state==='ACTIVE')root.append(button('View full account dashboard',()=>enterAccountView(id,'team',role)));root.append(button('Team directory',()=>openTeamIndex(role)));}
-async function customerDirectoryData(search='',offset=0,limit=200){if(!privileged())throw Error('Customer account directory is restricted to management.');const readLinks=async()=>{const links=[],seen=new Set();let linksComplete=false;for(let off=offset;off<offset+limit;off+=50){const batch=await leads('portal_links',{search,offset:off});if(!Array.isArray(batch))throw Error('Invalid customer links');for(const row of batch){if(seen.has(row.project_id))throw Error('Customer links changed. Refresh to retry.');seen.add(row.project_id);links.push(row);}if(batch.length<50){linksComplete=true;break;}}return {links,linksComplete};};const readProjects=async()=>{const rows=[],seen=new Set();let complete=false;for(let off=offset;off<offset+limit;off+=50){const batch=await core('list',{view:'payment',search,kind:null,offset:off});if(!Array.isArray(batch))throw Error('Invalid project list');for(const p of batch){if(seen.has(p.id))throw Error('Project list changed. Refresh to retry.');seen.add(p.id);rows.push(p);}if(batch.length<50){complete=true;break;}}return {rows,complete};};const useCache=!search&&offset===0&&da89Scope(r3eOverviewRead)&&r3eOverviewRead.view==='payment'&&r3eOverviewRead.result?.complete;const [{users},projects,{links,linksComplete}]=await Promise.all([api('listUsers'),useCache?Promise.resolve(r3eOverviewRead.result):readProjects(),readLinks()]);return {users:users.filter(u=>u.roles.includes('CUSTOMER')),rows:projects.rows,links,complete:projects.complete&&linksComplete,offset,limit};}
+async function customerDirectoryData(search='',offset=0,limit=200){if(!privileged())throw Error('Customer account directory is restricted to management.');const readUsers=async()=>{const users=[];let usersHasMore=false,total=0;for(let off=offset;off<offset+limit;off+=100){const page=await listUsersPage({search,roleGroup:'customer',limit:Math.min(100,offset+limit-off),offset:off});if(!Array.isArray(page?.users))throw Error('Invalid user directory');users.push(...page.users);total=Number(page.total||0);usersHasMore=page.hasMore===true;if(!usersHasMore||page.users.length<100)break;}return {users,usersHasMore,total};};const readLinks=async()=>{const links=[],seen=new Set();let linksComplete=false;for(let off=offset;off<offset+limit;off+=50){const batch=await leads('portal_links',{search,offset:off});if(!Array.isArray(batch))throw Error('Invalid customer links');for(const row of batch){if(seen.has(row.project_id))throw Error('Customer links changed. Refresh to retry.');seen.add(row.project_id);links.push(row);}if(batch.length<50){linksComplete=true;break;}}return {links,linksComplete};};const readProjects=async()=>{const rows=[],seen=new Set();let complete=false;for(let off=offset;off<offset+limit;off+=50){const batch=await core('list',{view:'payment',search,kind:null,offset:off});if(!Array.isArray(batch))throw Error('Invalid project list');for(const p of batch){if(seen.has(p.id))throw Error('Project list changed. Refresh to retry.');seen.add(p.id);rows.push(p);}if(batch.length<50){complete=true;break;}}return {rows,complete};};const useCache=!search&&offset===0&&da89Scope(r3eOverviewRead)&&r3eOverviewRead.view==='payment'&&r3eOverviewRead.result?.complete;const [{users,usersHasMore,total},projects,{links,linksComplete}]=await Promise.all([readUsers(),useCache?Promise.resolve(r3eOverviewRead.result):readProjects(),readLinks()]);return {users,usersHasMore,usersTotal:total,rows:projects.rows,links,complete:projects.complete&&linksComplete&&!usersHasMore,offset,limit};}
 async function openCustomersDirectory(search='',offset=0){
  if(!privileged())throw Error('Customer account directory is restricted to management.');
  const root=r8Page('customer-accounts','Customer Accounts',()=>openCustomersDirectory(search,offset));
  form(root,[['search','Search customer, User ID, business, mobile or email',search,{max:200}]],'Search',v=>openCustomersDirectory(v.search,0),true);
  const d=await customerDirectoryData(search,offset,200);if(!root.isConnected||!me)return;
  const q=search.trim().toLowerCase(),byId=new Map(d.rows.map(p=>[p.id,p])),matches=v=>v.join(' ').toLowerCase().includes(q);
- if(!d.complete||offset>0)root.append(el('p','Showing '+(offset+1)+'–'+(offset+d.rows.length)+' customer project records (server-paged for lakhs scale). Use Search or Next/Previous below.','muted'));
- const accounts=section(root,'Customer login accounts'),rows=d.users.filter(u=>matches([u.name,u.loginId,u.email,u.mobile,...d.links.filter(l=>l.portal_user_id===u.id).flatMap(l=>{const p=byId.get(l.project_id);return [l.customer,l.business_name,p?.customer.mobile,p?.customer.email,p?.project_code];})]));
+ if(!d.complete||offset>0)root.append(el('p','Showing '+(offset+1)+'–'+(offset+Math.max(d.rows.length,d.users.length))+' customer records'+(d.usersTotal?' ('+d.usersTotal+' total customer logins)':'')+' (server-paged for lakhs scale). Use Search or Next/Previous below.','muted'));
+ const accounts=section(root,'Customer login accounts'),rows=d.users;
  const list=el('div','','r9-account-list');accounts.append(list);
  daScreenFitWindow(list,rows,u=>{const item=el('article','','r9-account-card');item.append(el('h3',u.name),ui15AccountBadge(u.state));for(const [k,v] of [['User ID',u.loginId],['Email',u.email],['Mobile',u.mobile],['Projects',d.complete?d.links.filter(l=>l.portal_user_id===u.id).length:'—']])item.append(r9Field(k,v));item.append(readButton('Open customer account',()=>openCustomerManagement(u.id)));return item;},{rowHeight:160,minFit:8,batchSize:20});
  if(!rows.length)accounts.append(el('p','No matching customer accounts.','muted'));
@@ -5035,7 +5107,7 @@ async function openCustomersDirectory(search='',offset=0){
  if(!projects.length)records.append(el('p','No matching project records.','muted'));
  const nav=el('div','','actions');
  if(offset>0)nav.append(readButton('Previous 200',()=>openCustomersDirectory(search,Math.max(0,offset-200))));
- if(!d.complete)nav.append(readButton('Next 200',()=>openCustomersDirectory(search,offset+200)));
+ if(!d.complete||d.usersHasMore)nav.append(readButton('Next 200',()=>openCustomersDirectory(search,offset+200)));
  if(nav.children.length)root.append(nav);
 }
 async function openLinkedCustomerView(c){
@@ -5043,8 +5115,8 @@ async function openLinkedCustomerView(c){
  for(let offset=0;offset<500;offset+=50){const rows=await leads('portal_links',{search:c.customer||'',offset});if(!Array.isArray(rows))throw Error('Invalid customer links.');const link=rows.find(r=>r.project_id===c.project_id);if(link){if(!link.portal_user_id)throw Error('No customer login linked to this project. Use Customer Login Linking.');return openCustomerAccount(link.portal_user_id);}if(rows.length<50)throw Error('Linked customer account not found. Check Customer Login Linking.');}
  throw Error('Customer link search limit reached. Open the account from Customers.');
 }
-async function openCustomerAccount(id,hint=null){if(!privileged())throw Error('Customer account directory is restricted to management.');if(hint?.id===id&&hint.roles?.includes('CUSTOMER')&&hint.state==='ACTIVE')return enterAccountView(id,'customer','CUSTOMER');const {users}=await api('listUsers');const u=users.find(x=>x.id===id&&x.roles.includes('CUSTOMER'));if(!u)throw Error('Customer account unavailable');if(u.state!=='ACTIVE')return openCustomerManagement(id);return enterAccountView(id,'customer','CUSTOMER');}
-async function openCustomerManagement(id){if(!privileged())throw Error('Customer account directory is restricted to management.');navEnter('customers-account:'+id,()=>openCustomerManagement(id));show('core');const root=$('coreBody');replaceTableContent(root,el('h1','Customer account'));const d=await customerDirectoryData();if(!me)return;const u=d.users.find(x=>x.id===id);if(!u)throw Error('Customer account unavailable');replaceTableContent(root,daPearlFrost.heading('customer',u.name),el('p','Customer User ID: '+u.loginId,'muted'),ui15AccountBadge(u.state),el('p','Management view — not a customer login. Edits use existing authorized operations and audit rules.','muted'));const profile=section(root,'Login account');const fields=el('div','','info-grid');for(const [label,value] of [['User ID',u.loginId],['Email',u.email],['Mobile',u.mobile],['State',u.state]])info(fields,label,textOrDash(value));profile.append(fields);if(canManage(u)&&u.state!=='RESETTING'){const a=el('div','','actions');a.append(button(u.state==='ACTIVE'?'Deactivate account':'Activate account',async()=>{if(!confirm('Change account state for '+u.loginId+'?'))return;await api('setState',{targetId:u.id,version:u.version,active:u.state!=='ACTIVE'});await openCustomerManagement(id);msg('Account state updated.');}));if(u.state==='ACTIVE')a.append(button('Reset password',()=>{target=u;$('resetName').textContent=u.name;show('reset');}));profile.append(a);}const linked=d.links.filter(l=>l.portal_user_id===id);const projects=section(root,'Linked projects');if(!d.complete)projects.append(el('p','Project or link list is incomplete; refresh or use Customer Login Linking.','muted'));if(!linked.length)projects.append(el('p',d.complete?'No linked operational projects.':'No linked projects in loaded records.','muted'));for(const l of linked){const p=d.rows.find(x=>x.id===l.project_id);const card=el('article','','record');card.append(daPearlFrost.heading('customer',l.customer,l.business_name,'h3'),button('Open customer workspace',()=>openCustomerWorkspace(l.project_id,'payment','Payment History')),button(auditMode?'Open full project':'Edit full project',()=>openProjectFrom('payment','Payment History',l.project_id)));if(p?.state==='OPERATIONAL')card.append(button('Campaigns',()=>openCustomerCampaigns(p)),button('Lead sheets',()=>openCustomerLeads(p)),button('Reports',()=>openCustomerReports(p)));projects.append(card);}if(u.state==='ACTIVE')root.append(button('View full account dashboard',()=>enterAccountView(id,'customer','CUSTOMER')));root.append(button('Customer Login Linking',()=>openPortalLinks()),button('User Management',async()=>{show('users');await loadUsers();}));}
+async function openCustomerAccount(id,hint=null){if(!privileged())throw Error('Customer account directory is restricted to management.');if(hint?.id===id&&hint.roles?.includes('CUSTOMER')&&hint.state==='ACTIVE')return enterAccountView(id,'customer','CUSTOMER');const {users}=await listUsersPage({userId:id,limit:1});const u=users?.find(x=>x.id===id&&x.roles.includes('CUSTOMER'));if(!u)throw Error('Customer account unavailable');if(u.state!=='ACTIVE')return openCustomerManagement(id);return enterAccountView(id,'customer','CUSTOMER');}
+async function openCustomerManagement(id){if(!privileged())throw Error('Customer account directory is restricted to management.');navEnter('customers-account:'+id,()=>openCustomerManagement(id));show('core');const root=$('coreBody');replaceTableContent(root,el('h1','Customer account'));const {users}=await listUsersPage({userId:id,limit:1});if(!me)return;const u=users?.find(x=>x.id===id);if(!u)throw Error('Customer account unavailable');const [linksBatch,projectsBatch]=await Promise.all([leads('portal_links',{search:u.loginId||u.name||'',offset:0}).catch(()=>[]),core('list',{view:'payment',search:u.name||'',kind:null,offset:0}).catch(()=>[])]);if(!me)return;const links=Array.isArray(linksBatch)?linksBatch:[],rows=Array.isArray(projectsBatch)?projectsBatch:[];const complete=links.length<50&&rows.length<50;replaceTableContent(root,daPearlFrost.heading('customer',u.name),el('p','Customer User ID: '+u.loginId,'muted'),ui15AccountBadge(u.state),el('p','Management view — not a customer login. Edits use existing authorized operations and audit rules.','muted'));const profile=section(root,'Login account');const fields=el('div','','info-grid');for(const [label,value] of [['User ID',u.loginId],['Email',u.email],['Mobile',u.mobile],['State',u.state]])info(fields,label,textOrDash(value));profile.append(fields);if(canManage(u)&&u.state!=='RESETTING'){const a=el('div','','actions');a.append(button(u.state==='ACTIVE'?'Deactivate account':'Activate account',async()=>{if(!confirm('Change account state for '+u.loginId+'?'))return;await api('setState',{targetId:u.id,version:u.version,active:u.state!=='ACTIVE'});await openCustomerManagement(id);msg('Account state updated.');}));if(u.state==='ACTIVE')a.append(button('Reset password',()=>{target=u;$('resetName').textContent=u.name;show('reset');}));profile.append(a);}const linked=links.filter(l=>l.portal_user_id===id);const projects=section(root,'Linked projects');if(!complete)projects.append(el('p','Showing first 50 matching projects for this login; refine search if needed.','muted'));if(!linked.length)projects.append(el('p',complete?'No linked operational projects.':'No linked projects in first 50 matches.','muted'));for(const l of linked){const p=rows.find(x=>x.id===l.project_id);const card=el('article','','record');card.append(daPearlFrost.heading('customer',l.customer,l.business_name,'h3'),button('Open customer workspace',()=>openCustomerWorkspace(l.project_id,'payment','Payment History')),button(auditMode?'Open full project':'Edit full project',()=>openProjectFrom('payment','Payment History',l.project_id)));if(p?.state==='OPERATIONAL')card.append(button('Campaigns',()=>openCustomerCampaigns(p)),button('Lead sheets',()=>openCustomerLeads(p)),button('Reports',()=>openCustomerReports(p)));projects.append(card);}if(u.state==='ACTIVE')root.append(button('View full account dashboard',()=>enterAccountView(id,'customer','CUSTOMER')));root.append(button('Customer Login Linking',()=>openPortalLinks()),button('User Management',async()=>{show('users');await loadUsers();}));}
 
 // Customers & Projects review: all project reads stay in the existing role scope.
 const cpReviewBands=[['under30','Under 1 month',0,30,'#7597ca'],['30to90','1–3 months',30,90,'#3776bd'],['90to180','3–6 months',90,180,'#168698'],['180to360','6–12 months',180,360,'#0a8a68'],['360plus','12+ months',360,Infinity,'#085d49']];
