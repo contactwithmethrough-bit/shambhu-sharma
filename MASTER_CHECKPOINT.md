@@ -416,3 +416,11 @@ Owner approved a slightly slower premium Signature Reveal. Verified R20 remote m
 ## R57 - Android native Back / themed exit bridge (2027-01-02)
 - Base R56 b810387f36c8e6a0cd579cff573d62c97ebd7f20. Actual Android MainActivity invokes daAndroidBack() synchronously; false triggers the old native AlertDialog. Existing APK has no App plugin. Use a dedicated DACrmExit plugin (trusted HTTPS CRM path only), synchronous acknowledgement, asynchronous R56 confirmation and existing route/dirty/modal guards. Preserve the old shell fallback when web/bridge unavailable.
 - Web release must deploy and separate native patch must be applied and rebuilt with original signing identity before physical verification. No native source overwritten by web installer, no DB/SQL changes. 61 required web suites; native compile and physical device checks pending.
+
+## R58 - Universal neutral palette and touch focus
+
+- Base: cf0e980 (R57). Approved light canvas #F0F0F2, white neutral cards, dark canvas #000000, charcoal #18181A neutral cards, clear text and internal dividers.
+- Scoped to Light/Dark palettes; Co palette and semantic colors preserved. Neutral group borders removed without layout changes.
+- Real input modality controls outlines and subtle touch feedback; keyboard focus preserved; expanded global search retains single pill, existing keyboard viewport and navigation logic.
+- Existing R57 Android exit bridge unchanged. Hosted update only; native fallback background on non-edge-to-edge devices remains from installed APK. No SQL changes.
+- Regression and device acceptance: see package VALIDATION.txt. No live deployment or physical device acceptance performed.

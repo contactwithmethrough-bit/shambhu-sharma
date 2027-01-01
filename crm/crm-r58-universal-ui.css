@@ -1,0 +1,76 @@
+/* R58 visual tokens and input-mode feedback. Important declarations in this layer
+   intentionally outrank older unlayered important rules, without selector hacks. */
+@layer da-r58 {
+ html[data-da77-theme="light"] {
+  --r58-canvas:#f0f0f2; --r58-card:#ffffff; --r58-control:#f0f0f2;
+  --r58-ink:#111111; --r58-muted:#55565d; --r58-line:#e2e2e5; --r58-field:#ffffff;
+ }
+ html[data-da77-theme="dark"] {
+  --r58-canvas:#000000; --r58-card:#18181a; --r58-control:#222224;
+  --r58-ink:#ffffff; --r58-muted:#acacb2; --r58-line:#353537; --r58-field:#222224;
+  --da-dark-canvas:var(--r58-canvas)!important; --da-dark-panel:var(--r58-card)!important;
+  --da-dark-control:var(--r58-control)!important; --da-dark-ink:var(--r58-ink)!important;
+  --da-dark-divider:var(--r58-line)!important; --da-dark-muted:var(--r58-muted)!important;
+ }
+ html:is([data-da77-theme="light"],[data-da77-theme="dark"]) {
+  --da74-bg:var(--r58-canvas)!important; --da74-panel:var(--r58-card)!important;
+  --da74-soft:var(--r58-control)!important; --da74-field:var(--r58-field)!important;
+  --da74-text:var(--r58-ink)!important; --da74-muted:var(--r58-muted)!important;
+  --da74-edge:var(--r58-line)!important; --da77-ink:var(--r58-ink)!important;
+  --da75-dock:var(--r58-control)!important; --da75-dock-ink:var(--r58-ink)!important;
+ }
+ html:is([data-da77-theme="light"],[data-da77-theme="dark"]) body {
+  --da-shell-bg:var(--r58-canvas)!important; --da-shell-surface:var(--r58-card)!important;
+  --da-shell-ink:var(--r58-ink)!important; --da-shell-muted:var(--r58-muted)!important;
+  --da-shell-line:var(--r58-line)!important; --da-home-rail:var(--r58-control)!important;
+ }
+ html:is([data-da77-theme="light"],[data-da77-theme="dark"]) .da-ws-page {
+  --ws-surface:var(--r58-card)!important; --ws-text:var(--r58-ink)!important;
+  --ws-muted:var(--r58-muted)!important; --ws-line:var(--r58-line)!important;
+ }
+ html:is([data-da77-theme="light"],[data-da77-theme="dark"]) .wallet-ws-deck[data-option-focus]:not([data-option-focus="customer"]) {
+  --cu-surface:var(--r58-card)!important; --cu-ink:var(--r58-ink)!important;
+  --cu-edge:var(--r58-line)!important; --cu-divider:var(--r58-line)!important;
+ }
+ /* Neutral group containers only. Keep their dimensions and internal row separators.
+    Colored KPI, payment, alert, badge, form boundaries and selection marks are not restyled. */
+ html:is([data-da77-theme="light"],[data-da77-theme="dark"]) body :is(.da-home-quick,.da-home-attention,.da-home-overview,.da-ws-group,.da-ws-profile,.da-ws-edit-panel,.r36-card,dialog.r53-confirm-dialog) {
+  border-color:transparent!important; box-shadow:none!important;
+ }
+ html:is([data-da77-theme="light"],[data-da77-theme="dark"]) body dialog.r53-confirm-dialog {
+  background:var(--r58-card)!important; color:var(--r58-ink)!important;
+ }
+ html[data-da77-theme="dark"] body #daShellPill:not(:has(#daShellNavRail:not([hidden]))) {
+  background:var(--r58-control)!important;
+ }
+ /* Focus is not blurred or disabled. Physical keyboard navigation restores an
+    explicit high-contrast ring, even on a touch/hybrid device. */
+ html, html * { -webkit-tap-highlight-color:transparent!important; }
+ html[data-r58-input="pointer"] :is(button,a,summary,input,select,textarea,[tabindex],[role="button"],[role="tab"]):focus {
+  outline:none!important; outline-offset:0!important; box-shadow:none!important;
+ }
+ html[data-r58-input="keyboard"] :is(button,a,summary,input,select,textarea,[tabindex],[role="button"],[role="tab"]):focus-visible {
+  outline:2px solid currentColor!important; outline-offset:-3px!important;
+ }
+ /* One search outline at the pill, never a separate rectangular input outline. */
+ html[data-r58-input="pointer"] :is(#daShellPill,#globalSearch,.search-shell,.r-search):focus-within {
+  outline:none!important; box-shadow:none!important;
+ }
+ html[data-r58-input="keyboard"] #daShellPill:has(#globalQuery:focus-visible) {
+  outline:2px solid var(--da-shell-ink,var(--text))!important; outline-offset:2px!important;
+ }
+ html[data-r58-input="keyboard"] #globalSearch:not(#daShellPill *):has(#globalQuery:focus-visible) {outline:2px solid currentColor!important;outline-offset:2px!important;}
+ html body #globalQuery:focus {outline:none!important;box-shadow:none!important;}
+ html body #globalSearch .search-shell:focus-within {outline:none!important;box-shadow:none!important;}
+ html[data-r58-input="pointer"] :is(button,summary,[role="button"],[role="tab"]):active:not(:disabled):not([aria-disabled="true"]) {filter:brightness(.95)!important;}
+ html[data-r58-input="pointer"] :is(input:not([type="checkbox"]):not([type="radio"]),textarea,select):focus:not(#globalQuery):not([aria-invalid="true"]):not(:invalid) {border-color:var(--da-shell-muted,var(--muted))!important;}
+ @media(max-width:899px),(pointer:coarse) {
+  html body.da-shell-inner #daShellPill {transition:width 240ms cubic-bezier(.22,1,.36,1),transform 260ms cubic-bezier(.22,1,.36,1)!important;}
+ }
+ @media(prefers-reduced-motion:reduce) {
+  html body #daShellPill {transition:none!important;}
+ }
+ @media(forced-colors:active) {
+  html[data-r58-input="keyboard"] :focus-visible {outline:2px solid Highlight!important;}
+ }
+}

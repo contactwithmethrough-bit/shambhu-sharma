@@ -14,7 +14,7 @@
   const launch=!!document.getElementById('daFlightIntro')||root.dataset.daR25Boot==='true';
   const mode=launch?'launch':b.classList.contains('da-shell-collapsing')?'depart':b.classList.contains('da-shell-home')?'home':'inner';
   const dark=surface()==='dark',signature=mode+':'+dark;
-  const color=mode==='home'||mode==='launch'||mode==='depart'?'#141b40':root.dataset.da77Theme==='dark'?'#030303':dark?'#171b23':'#f5f5f3';
+  const color=mode==='home'||mode==='launch'||mode==='depart'?'#141b40':root.dataset.da77Theme==='dark'?'#000000':dark?'#171b23':'#f0f0f2';
   document.querySelectorAll('meta[name="theme-color"]').forEach(m=>{if(m.getAttribute('content')!==color)m.setAttribute('content',color);m.removeAttribute('media');});
   const plugin=window.Capacitor?.Plugins?.DASystemBarsR25;
   if(!plugin?.setMode||(!force&&last===signature))return;
