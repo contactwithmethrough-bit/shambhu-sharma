@@ -277,9 +277,9 @@ async function r7Monitor(type='projects',state={search:'',offset:0}){
  navCurrent.r53Search={query:state.search,apply:q=>r7Monitor(type,{...state,search:q,offset:0})};
  const list=el('div','','r36-card r62-service-list');
  for(const p of d.rows){const b=p.balance||{},item=el('details','','r62-service-item'),h=el('summary'),copy=el('span','','r62-copy');
-  copy.append(el('strong',p.customer),el('small',p.business),r9IdentityServices([p.service]));
+  copy.append(el('strong',p.customer),el('small',p.business),r9IdentityServices([p.service]));const label=el('span',p.state||'Unavailable','r64-service-state');label.dataset.state=p.state||'';copy.append(label);
   h.append(window.daServiceIdentity.businessBadge(p.business),copy,approvedIcon('chevron-right'));item.append(h);
-  for(const [label,value] of [['Category',p.category],['Status',p.state],['Billing',p.billing_type],['Live since',b.original_live],['Current service month',b.current_month]])item.append(r36Value(label,value));
+  for(const [label,value] of [['Category',p.category],['Billing',p.billing_type],['Live since',b.original_live],['Current service month',b.current_month]])item.append(r36Value(label,value));
   list.append(item);
  }
  if(!d.rows.length)list.append(el('p','No matching services.','muted'));
@@ -296,7 +296,7 @@ async function r62UpcomingPayments(type='projects',state={search:'',offset:0}){
    r7Pairs(card,[['Agreed fee',money(b.agreed_amount)],['Verified collected',money(b.gross_collected)],['Remaining',money(b.remaining)],['Next due date',b.next_due_date]]);
    for(const period of dates)r7Pairs(card,[['Period due',period.due_date],['Amount due',money(period.remaining)],['Payment Promise',period.promise_date]]);
   }else{
-   r7Pairs(card,[['Category',p.category],['Status',p.state],['Billing',p.billing_type],['Live since',b.original_live],['Current service month',b.current_month]]);
+   r7Pairs(card,[['Category',p.category],['Billing',p.billing_type],['Live since',b.original_live],['Current service month',b.current_month]]);
   }
  }
  if(!d.rows.length)page.append(el('p','No matching services.','muted'));

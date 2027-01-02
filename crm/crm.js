@@ -2184,9 +2184,9 @@ function ap2TableView(parent,wrap,heads){
   for(const tr of rows){
    let card;
    if(lead){const tone=ap2ToneFrom(tr),name=val(tr,'Name'),phone=val(tr,'Mobile');card=ap2('article','lead tone '+tone);
-    const main=ap2('div','leadmain'),copy=ap2('div','leadname');copy.append(ap2('strong','',name),ap2('span','',phone));main.append(ap2('span','avatar',ap2Initials(name)),copy);const act=cell(tr,'Open');take(act,main);
-    const foot=ap2('div','leadfoot');foot.append(badge(tr,'Customer response'),ap2('small','',val(tr,'Lead date')));card.append(main,foot);
-    if(mode==='cards'){const ex=ap2('div','extra');ex.append(ap2TextPair('Email',val(tr,'Email')),ap2TextPair('City',val(tr,'City')));card.append(ex);}
+    const main=ap2('div','leadmain'),copy=ap2('div','leadname');copy.append(ap2('strong','',name),ap2('span','',phone));main.append(r36Icon('user-round','navy'),copy,badge(tr,'Customer response'));const act=el('div','','r64-lead-action-strip');take(cell(tr,'Open'),act);
+    const foot=ap2('div','leadfoot');foot.append(ap2('small','',val(tr,'Lead date')));card.classList.add('r64-lead-card');card.append(main,foot,act);
+    if(mode==='cards'){const ex=ap2('div','extra');ex.append(ap2TextPair('Email',val(tr,'Email')),ap2TextPair('City',val(tr,'City')));card.insertBefore(ex,act);}
    }else if(weekly&&$('coreBody').dataset.r36Report){
     card=el('article','','r36-week');
     const head=r36Row('calendar-days','teal',val(tr,'Weeks'),val(tr,'Date Range'),badge(tr,'Status'));
@@ -3114,10 +3114,10 @@ const identityFields=p=>[['name','Customer name',p?.customer.display_name,{requi
 function drawIntake(){const state=navCopy(viewState);navEnter('intake',async()=>{viewState=navCopy(state);registry=await core('options');show('core');drawIntake();});const root=$('coreBody');replaceTableContent(root,el('h1','New customer'));const intake=form(root,identityFields(null),'Create customer',async d=>{const useIntake=registry?.advanceFirstAvailable===true&&!accountView&&privileged();const p=useIntake?(await api('intake_v3',{op:'create',data:d})).result:await core('create',{...d,...(registry?.paymentV2Available?{lifecycle:true}:{})});drawDetail(p,useIntake?'payments':'overview');msg(useIntake?'Customer created. Add the first advance.':'Customer created. Add services, activate, then record advance.');});r62IntakeForm(intake);}
 function r62IntakeForm(f){
  f.classList.add('r62-intake');const fields=[...f.querySelectorAll(':scope > label')],submit=f.querySelector('button[type=submit]');
- const icons=['user-round','building-2','phone','mail','map-pin','users-round','wallet'];
+ const icons=[['user-round','navy'],['building-2','blue'],['phone','green'],['mail','teal'],['map-pin','orange'],['users-round','purple'],['wallet','gold']];
  for(const [label,start,end] of [['Customer details',0,5],['Additional details',5,7]]){
   const g=el('div','','r36-card r62-fields');f.insertBefore(el('h2',label),submit);f.insertBefore(g,submit);
-  fields.slice(start,end).forEach((field,i)=>{const row=el('div','','r62-field-row');row.append(r36Icon(icons[start+i],'navy'),field);g.append(row);});
+  fields.slice(start,end).forEach((field,i)=>{const row=el('div','','r62-field-row');row.append(r36Icon(...icons[start+i]),field);g.append(row);});
  }
 }
 async function openDetail(id,loadOptions=false,tab=null,customerHint=null){
@@ -3466,7 +3466,7 @@ function drawDetail(p,tab=null,earlyWorkspace=null){const state=navCopy(viewStat
  };
  let disclosure=null,editBtn=null;
  if(editable()&&privileged()){
-  const editor=el('div','');form(editor,identityFields(p),'Save details',d=>change(p,'edit',d));
+  const editor=el('div','');r62IntakeForm(form(editor,identityFields(p),'Save details',d=>change(p,'edit',d)));
   disclosure=da157.disclosure('Edit customer & billing display',editor);disclosure.classList.add('cw29-edit');
   disclosure.querySelector('summary').prepend(ap2Icon('pencil'));
   editBtn=button('Edit',()=>{disclosure.open=true;disclosure.scrollIntoView({block:'nearest'});},true);editBtn.classList.add('cw29-edit-button');editBtn.prepend(ap2Icon('pencil'));
@@ -4094,6 +4094,20 @@ async function readLeadResponses(query,firstPage,asOf,signal){
  throw Error('Lead summary incomplete');
 }
 
+function r64LeadActions(l,d,fields){
+ const actions=el('div','','approved-lead-actions r64-lead-actions');
+ if(editable()&&(roleExecRM()||me.roles.includes('CUSTOMER'))&&d.can_followup&&d.customer_access&&me.roles.includes('CUSTOMER')&&!auditMode){
+  actions.append(customerDialControl(l,'Lead'));const wa=r62WhatsApp(l);if(wa)actions.append(wa);
+ }
+ const actor=me,frame=navCurrent,context=accountView;
+ const menu=el('div','','r62-lead-more r64-lead-more'),dialog=el('dialog','','r59-picker r64-lead-menu'),trigger=readButton('',()=>{if(!dialog.open)dialog.showModal();});
+ trigger.className='r64-more-trigger';trigger.setAttribute('aria-label','Lead options');trigger.setAttribute('aria-haspopup','dialog');trigger.append(approvedIcon('more-vertical'));
+ dialog.setAttribute('aria-label','Lead options');dialog.append(el('h2','Lead options'));
+ for(const [name,mode,icon,tone] of [['Calls & follow-ups',0,'phone','green'],['Contact details',1,'contact-round','blue'],['Activity history',2,'history','teal']]){
+  const b=readButton('',()=>{dialog.close();if(menu.isConnected&&actor===me&&frame===navCurrent&&context===accountView)drawLeadRecord(l,d,fields,null,mode);});b.className='r64-menu-row';b.append(r36Icon(icon,tone),el('span',name),approvedIcon('chevron-right'));dialog.append(b);
+ }
+ const close=el('button','Cancel');close.type='button';close.className='r64-menu-close';close.addEventListener('click',()=>dialog.close());dialog.append(close);menu.append(trigger,dialog);actions.append(menu);return actions;
+}
 async function drawLeadSheet(){
  leadSummaryRequest?.abort();
  const root=$('coreBody'),s=leadState,c=s.campaign,cid=c.campaign_id,list=navCopy(leadListState);
@@ -4109,8 +4123,8 @@ async function drawLeadSheet(){
  replaceTableContent(root,el('h1',c.campaign));const identity=el('div','','r36-card r62-lead-identity');const row=r53CustomerRow(el('div'),c);row.lastElementChild.remove();identity.append(row);root.append(identity);
  ap2Screen(root,10);const heading=root.querySelector('h1');
  if(navCurrent!==frame||!heading.isConnected||leadState!==s)return;
- const fields=d.fields.filter(f=>f.visible);root.append(el('p',editable()&&roleExecPrimary()&&d.can_manage?'Lead entry & follow-up access':editable()&&d.customer_access?'Your leads · calling and follow-up only':'Read-only audit','muted'));
- const toolbar=ap2('div','toolbar');toolbar.append(readButton('Refresh',drawLeadSheet));if(privileged()&&!accountView&&c.project_id)toolbar.append(button('View customer account',()=>openLinkedCustomerView(c)));root.append(toolbar);const filter=el('div','','r62-lead-filter');filter.append(button('All months',()=>{s.month='';s.offset=0;s.responseStatus='';s.responseOffset=0;return drawLeadSheet()}));root.append(r62FilterPopup(filter,'Filters',s.month?monthlyLabel(s.month):'All months'));
+ const fields=d.fields.filter(f=>f.visible);root.append(el('p',editable()&&roleExecPrimary()&&d.can_manage?'Lead entry & follow-up access':editable()&&d.customer_access?'Your leads · calling and follow-up only':'Read-only audit','muted r64-access-note'));
+ const toolbar=ap2('div','toolbar');toolbar.classList.add('r64-lead-toolbar');const refresh=readButton('Refresh',drawLeadSheet);refresh.prepend(approvedIcon('refresh-cw'));toolbar.append(refresh);if(privileged()&&!accountView&&c.project_id)toolbar.append(button('View customer account',()=>openLinkedCustomerView(c)));root.append(toolbar);const filter=el('div','','r62-lead-filter');filter.append(button('All months',()=>{s.month='';s.offset=0;s.responseStatus='';s.responseOffset=0;return drawLeadSheet()}));root.append(r62FilterPopup(filter,'Filters',s.month?monthlyLabel(s.month):'All months'));
  form(filter,[['month','Lead month (blank = all)',s.month,{type:'month'}]],'Apply filters',async v=>{s.month=v.month;s.offset=0;s.responseStatus='';s.responseOffset=0;await drawLeadSheet();},true);
  navCurrent.r53Search={query:s.search,apply:q=>{if(leadState!==s)return;s.search=q;s.offset=0;s.responseStatus='';s.responseOffset=0;return drawLeadSheet();}};
  if(editable()&&roleExecPrimary()&&d.can_manage){const cols=el('details','','record');cols.append(el('summary','Manage custom columns'),el('p','Hide retains historic data. Rename affects the heading, not the stored field identity. Up to 40 per campaign.','muted'));form(cols,[['label','New column name','',{max:100,required:true}]],'Add column',async v=>{await leads('field_add',{campaign_id:cid,label:v.label});await drawLeadSheet();msg('Column added.');});for(const f of d.fields)form(cols,[['label','Column label',f.label,{max:100,required:true}],['visible','Visibility',String(f.visible),{options:[['true','Visible'],['false','Hidden — retain data']]}]],'Save column',async v=>{await leads('field_edit',{campaign_id:cid,field_id:f.id,version:f.version,label:v.label,visible:v.visible==='true'});await drawLeadSheet();msg('Column updated.');});root.append(cols);
@@ -4127,7 +4141,7 @@ async function drawLeadSheet(){
  const responseNote=el('p','Response time starts at CRM entry and counts recorded customer actions.','muted');
  const scrollHint=el('p','Choose Cards or Compact list on phone; Sheet shows every column on desktop.','muted ui15-table-hint');
  const results=el('div','','lead-results');
- tableBox.append(summary,responseNote,scrollHint,results);
+ const explanation=el('details','','r62-notes r64-response-notes');explanation.append(el('summary','Response calculation'),countNote,responseNote);summary.append(explanation);tableBox.append(summary,scrollHint,results);
  let groups=null;
  const cards=[];
  const heads=['Lead date','Name','Mobile','Email','City',...fields.map(f=>f.label),'CRM entry','Talked','Responsed',...leadStages.flatMap(([_,name])=>[name,'Timestamp']),'Customer response','Open'];
@@ -4148,7 +4162,7 @@ async function drawLeadSheet(){
   replaceTableContent(results);
   if(!rows.length)results.append(el('p','No leads in this view.','muted'));
   else{
-   table(results,heads,rows.map(l=>[l.lead_date,l.name,l.mobile,l.email,l.city,...fields.map(f=>l.custom_values[f.id]),stamp(l.entered_at),l.talked?'✓':'—',l.responded?'✓':'—',...leadStages.flatMap(([key])=>[l.followups[key]?.status,stamp(l.followups[key]?.timestamp)]),leadResponseCell(l,d.server_time),(()=>{const actions=el('div','','approved-lead-actions');if(editable()&&(roleExecRM()||me.roles.includes('CUSTOMER'))&&d.can_followup&&d.customer_access&&me.roles.includes('CUSTOMER')&&!auditMode){actions.append(customerDialControl(l,'Lead'));const wa=r62WhatsApp(l);if(wa)actions.append(wa);}const more=el('details','','r62-lead-more');const summary=el('summary','⋯');summary.setAttribute('aria-label','Lead options');more.append(summary);for(const [name,mode] of [['Calls & follow-ups',0],['Contact details',1],['Activity history',2]])more.append(button(name,()=>drawLeadRecord(l,d,fields,null,mode)));actions.append(more);return actions;})()]));
+   table(results,heads,rows.map(l=>[l.lead_date,l.name,l.mobile,l.email,l.city,...fields.map(f=>l.custom_values[f.id]),stamp(l.entered_at),l.talked?'✓':'—',l.responded?'✓':'—',...leadStages.flatMap(([key])=>[l.followups[key]?.status,stamp(l.followups[key]?.timestamp)]),leadResponseCell(l,d.server_time),r64LeadActions(l,d,fields)]));
    const viewport=results.querySelector('.table-scroll');
    viewport.tabIndex=0;
    viewport.setAttribute('role','region');
@@ -4204,7 +4218,7 @@ function customerDialControl(l,label){const number=leadDialNumber(l.mobile),wrap
 function r62WhatsApp(l){
  const raw=leadDialNumber(l.mobile);let number=raw.startsWith('+')?raw.slice(1):/^91[6-9]\d{9}$/.test(raw)?raw:/^[6-9]\d{9}$/.test(raw)?'91'+raw:'';
  if(!/^[1-9]\d{6,14}$/.test(number))return null;
- const a=el('a','WhatsApp','r62-whatsapp');a.href='https://wa.me/'+number;a.target='_blank';a.rel='noopener noreferrer';a.prepend(approvedIcon('message-circle'));return a;
+ const a=el('a','WhatsApp','r62-whatsapp');a.href='https://wa.me/'+number;a.target='_blank';a.rel='noopener noreferrer';const brand=el('span','','r64-wa-icon');if(window.daReferenceIcons?.appendBrand)window.daReferenceIcons.appendBrand(brand,'whatsapp','message-circle');else brand.append(approvedIcon('message-circle'));a.prepend(brand);return a;
 }
 function rmDialPreview(label){const wrap=el('div','','call-dial-control'),b=el('button','','call-dial-unavailable');b.type='button';b.disabled=true;b.setAttribute('aria-label','Call Now — '+label+' — RM read-only');const icon=approvedIcon('ui15-phone');b.append(icon,el('span','Call Now'));wrap.append(b,el('small','RM view only · Customer calls','muted'));return wrap;}
 function r62CallStageState(followups,key){
@@ -4225,21 +4239,21 @@ function drawLeadRecord(l,d,fields,direct=null,initialMode=0){const state=navCop
  if(direct)return openDirectCallSheet(direct.campaign,direct.leadId);
  leadState=navCopy(state);leadListState=navCopy(list);
  const fresh=await r3fPrepare(()=>leads('detail',{campaign_id:state.campaign.campaign_id,month:state.month?state.month+'-01':'',search:state.search,offset:state.offset}));navEnter(key,restore);show('core');r3fReadyRead();const row=fresh.rows.find(x=>x.id===l.id);if(!row){await drawLeadSheet();msg('Lead no longer available in this view.');return;}drawLeadRecord(row,fresh,fresh.fields.filter(f=>f.visible));};navEnter(key,restore);const root=$('coreBody'),cid=leadState.campaign.campaign_id;replaceTableContent(root,el('h1',l.name||l.mobile||l.email),direct?button('Back to follow-up monitoring',navBack):button('Back to lead sheet',drawLeadSheet));ap2Screen(root,10);if(direct)root.append(el('p',[direct.campaign.customer,direct.campaign.business,direct.campaign.campaign].filter(Boolean).join(' · '),'muted'));const g=el('div','','info-grid approved-lead-details ap2-contact');for(const [k,v] of [['Lead date',l.lead_date],['Mobile',l.mobile],['Email',l.email],['City',l.city],['Original generated time',stamp(l.generated_at)],['CRM entry',stamp(l.entered_at)],['First customer response',stamp(l.first_customer_response_at)],...fields.map(f=>[f.label,l.custom_values[f.id]])])info(g,k,textOrDash(v));if(!d.customer_access)info(g,'Developer entry delay',l.generated_at?elapsedLabel(new Date(l.entered_at)-new Date(l.generated_at)):'Unknown — source timestamp not supplied');const detailHero=ap2('div','panel detailhero tone '+({on_time:'green',late:'amber',overdue:'red',awaiting:'blue'})[leadResponse(l,d.server_time)?.status]),main=ap2('div','leadmain'),copy=ap2('div','leadname');
- copy.append(ap2('strong','',l.name||l.mobile||l.email),ap2('span','',textOrDash(l.mobile)));main.append(ap2('span','avatar',ap2Initials(l.name)),copy,leadResponseCell(l,d.server_time));detailHero.append(main);
+ copy.append(ap2('strong','',l.name||l.mobile||l.email),ap2('span','',textOrDash(l.mobile)));main.append(r36Icon('user-round','navy'),copy,leadResponseCell(l,d.server_time));detailHero.classList.add('r64-call-hero');detailHero.append(main);
  if(editable()&&(roleExecRM()||me.roles.includes('CUSTOMER'))&&d.can_followup&&d.customer_access&&me.roles.includes('CUSTOMER')&&!auditMode){detailHero.append(customerDialControl(l,'Lead'));const wa=r62WhatsApp(l);if(wa)detailHero.append(wa);}
- root.querySelector('h1')?.remove();root.append(detailHero,g);
+ root.append(detailHero,g);
  if(editable()&&roleExecPrimary()&&d.can_manage){const edit=el('details','','record');edit.append(el('summary','Edit original lead details'));form(edit,leadDetailFields(fields,l),'Save lead details',async v=>{await leads('lead_edit',{campaign_id:cid,lead_id:l.id,version:l.version,...packLead(v,fields)});await (direct?navBack():navParent(drawLeadSheet));msg('Lead updated. Original entry and response timestamps retained.');});root.append(edit);}
  const f=section(root,'Calling & follow-ups');f.classList.add('approved-followup','r62-calls');
  const can=editable()&&(roleExecRM()||me.roles.includes('CUSTOMER'))&&d.can_followup;
  const dial=can&&me.roles.includes('CUSTOMER')&&d.customer_access&&!auditMode;
  const save=async(field,value,extra={})=>{await leads('followup',{campaign_id:cid,lead_id:l.id,version:l.version,field,value,...extra});await restore();msg('Follow-up saved.');};
  for(const [key,label] of [['talked','Talked'],['responded','Responsed']]){
-  const row=el('div','','section-head'),lab=el('label',label),chk=el('input','');chk.type='checkbox';chk.checked=l[key];chk.disabled=!can;
+  const row=el('div','','section-head r64-call-flag'),lab=el('label',label),chk=el('input','');chk.type='checkbox';chk.checked=l[key];chk.disabled=!can;
   if(auditMode)row.append(el('span',label+': '+(l[key]?'Yes':'No')));else{lab.prepend(chk);row.append(lab);}if(can)row.append(button('Save '+label,()=>save(key,chk.checked)));f.append(row);
  }
  for(const [key,label] of leadStages){
   const status=r62CallStageState(l.followups,key),current=l.followups?.[key],box=el('details','','r36-card r62-call-stage');
-  const summary=el('summary','','r62-call-head');summary.append(r36Icon('phone',status==='Pending'?'blue':status==='Recorded'?'green':'navy'),el('strong',label),el('small',status),approvedIcon('chevron-right'));box.append(summary);
+  const summary=el('summary','','r62-call-head');summary.append(r36Icon(status==='Locked'?'lock':status==='Stopped'?'circle-check':status==='Recorded'?'circle-check':status==='Review'?'triangle-alert':'phone',status==='Pending'?'blue':status==='Recorded'?'green':status==='Review'?'gold':'navy'),el('strong',label),el('small',status,'r64-call-state'),approvedIcon('chevron-right'));box.dataset.callState=status;box.append(summary);
   if(current?.status)box.append(el('p',current.status+' · '+stamp(current.timestamp),'muted'));
   if(can&&['Pending','Recorded','Cleared'].includes(status)){
    const correction=status!=='Pending';
@@ -4260,9 +4274,9 @@ function drawLeadRecord(l,d,fields,direct=null,initialMode=0){const state=navCop
   if(status==='Review')box.append(el('small','Historical call sequence requires review. Existing records are retained.','muted'));
   f.append(box);
  }
- const history=section(root,'Activity history');const load=async(offset=0)=>{const rows=await leads('history',{campaign_id:cid,lead_id:l.id,offset});replaceTableContent(history,el('h2','Activity history'));for(const e of rows){const box=el('div','','record');box.append(el('strong',e.detail?.correction?'Call result corrected':e.event_type),el('p',e.actor+' · '+stamp(e.recorded_at),'muted'));if(e.event_type==='FOLLOWUP'){box.append(el('p',(leadStages.find(([key])=>key===e.detail.field)?.[1]||e.detail.field.replaceAll('_',' '))+': '+textOrDash(e.detail.after)));if(e.detail.correction)box.append(el('small','Previous result: '+textOrDash(e.detail.before?.status),'muted'));if(e.detail.note)box.append(el('p',e.detail.note,'r62-call-note'));}else if(e.event_type==='DETAILS')box.append(el('p',e.detail?.method==='CSV_MISSING_CUSTOM_FIELDS'?'Missing custom fields filled from CSV; original entry and calling history preserved.':'Original lead details revised; previous values retained in audit.'));history.append(box);}if(!rows.length)history.append(el('p','No activity history available.','muted'));const nav=el('div','','actions');if(offset)nav.append(button('Newer',()=>load(offset-50)));if(rows.length===50)nav.append(button('Older',()=>load(offset+50)));history.append(nav);};history.append(button('View activity',()=>load()));
- const modes=ap2('div','modes');const contact=ap2('div','panel');for(const n of [...root.children])if(n!==detailHero&&n!==f&&n!==history&&n.tagName!=='BUTTON')contact.append(n);root.insertBefore(modes,detailHero.nextSibling);modes.after(contact);
- const panels=[f,contact,history];const choose=i=>{panels.forEach((n,j)=>n.hidden=i!==j);[...modes.children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));};['Calls & follow-ups','Contact details','Activity'].forEach((label,i)=>{const b=ap2('button','',label);b.type='button';b.prepend(ap2Icon(i===0?'ui15-phone':i===1?'♙':'◷'));b.onclick=()=>choose(i);modes.append(b);});choose(initialMode);
+ const history=section(root,'Activity history');history.classList.add('r64-call-history');const load=async(offset=0)=>{const rows=await leads('history',{campaign_id:cid,lead_id:l.id,offset});replaceTableContent(history,el('h2','Activity history'));for(const e of rows){const box=el('div','','record');box.append(el('strong',e.detail?.correction?'Call result corrected':e.event_type),el('p',e.actor+' · '+stamp(e.recorded_at),'muted'));if(e.event_type==='FOLLOWUP'){box.append(el('p',(leadStages.find(([key])=>key===e.detail.field)?.[1]||e.detail.field.replaceAll('_',' '))+': '+textOrDash(e.detail.after)));if(e.detail.correction)box.append(el('small','Previous result: '+textOrDash(e.detail.before?.status),'muted'));if(e.detail.note)box.append(el('p',e.detail.note,'r62-call-note'));}else if(e.event_type==='DETAILS')box.append(el('p',e.detail?.method==='CSV_MISSING_CUSTOM_FIELDS'?'Missing custom fields filled from CSV; original entry and calling history preserved.':'Original lead details revised; previous values retained in audit.'));history.append(box);}if(!rows.length)history.append(el('p','No activity history available.','muted'));const nav=el('div','','actions');if(offset)nav.append(button('Newer',()=>load(offset-50)));if(rows.length===50)nav.append(button('Older',()=>load(offset+50)));history.append(nav);};history.append(button('View activity',()=>load()));
+ const modes=ap2('div','modes');modes.classList.add('r64-call-modes');const contact=ap2('div','panel');contact.classList.add('r64-call-contact');for(const n of [...root.children])if(n!==detailHero&&n!==f&&n!==history&&!['BUTTON','H1'].includes(n.tagName))contact.append(n);root.insertBefore(modes,detailHero.nextSibling);modes.after(contact);
+ const panels=[f,contact,history];const choose=i=>{panels.forEach((n,j)=>n.hidden=i!==j);[...modes.children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));};['Calls & follow-ups','Contact details','Activity'].forEach((label,i)=>{const b=ap2('button','',label);b.type='button';b.prepend(approvedIcon(i===0?'phone':i===1?'contact-round':'history'));b.onclick=()=>choose(i);modes.append(b);});choose(initialMode);
 }
 // UI.3 — approved Purple V2. Read-only presentation over existing authorized endpoints.
 const navIcons={'Customers & Projects':'♙','Active Customers':'♙','Primary projects':'▤','Live campaigns':'◎','Assigned Projects':'▤','My Services & Projects':'▣','Leads Management':'☷','Payments & Billing':'₹','Team Management':'♙','Account & Settings':'⚙','Follow-up Monitoring':'ui15-phone','My Follow-ups':'ui15-phone','Campaign Performance Reports':'▧','Daily Lead Entry':'ui15-calendar','Developer Lead Entry Monitoring':'ui15-calendar','Customer Scoreboard':'ui15-chart','My Performance Scoreboard':'ui15-chart','Team':'♙','Customers':'♙','Dashboard':'ui15-grid','Project Continuity':'◷','Payment Analytics':'₹','Payment History':'₹','Monthly Primary Projects':'▤','Primary Project':'▤','Major Projects':'▣','Major Project':'▣','Meta Ads Live Projects':'◎','Google Ads Live Projects':'◎','Developer & RM Directories':'♙','User Management':'ui15-shield','Campaign Management':'ui15-target','Weekly & Monthly Reports (legacy)':'▧','Customer Leads':'☷','My Leads':'☷','My Services':'▣','Customer Login Linking':'↔','Change Password':'⚙'};
@@ -5688,7 +5702,7 @@ function r42WeekOptions(month){
 function r42ListUpdate(kind,state){if(kind==='weekly'){weeklyListState=state;return openWeeklyReports(false);}monthlyListState=state;return openMonthlyReports(false);}
 function r62FilterPopup(content,label,context){
  const shell=el('div','','r36-card r62-filter-launcher'),trigger=readButton('',()=>{if(!dialog.open){try{dialog.showModal();}catch{dialog.remove();shell.append(content);}}});
- trigger.className='r62-filter-trigger';trigger.append(r36Icon('filter','navy'),r36Copy(label,context),approvedIcon('chevron-right'));
+ trigger.className='r62-filter-trigger';trigger.setAttribute('aria-haspopup','dialog');trigger.append(r36Icon('filter','navy'),r36Copy(label,context),approvedIcon('chevron-right'));
  const dialog=el('dialog','','r59-picker r62-filter-dialog'),head=el('h2',label),close=el('button','Close');close.type='button';close.addEventListener('click',()=>dialog.close());
  dialog.setAttribute('aria-label',label);dialog.append(head,content,close);shell.append(trigger,dialog);return shell;
 }
@@ -5757,7 +5771,7 @@ function r62ReportGroup(kind,rows,state,open,canWrite){
  const logo=window.daServiceIdentity.badge(platform,true);if(logo)service.append(logo);
  service.append(el('span',c.campaign||platform||'—'));copy.append(service);
  business.append(window.daServiceIdentity.businessBadge(c.business),copy);identity.append(title,business);item.append(identity);
- const periods=el('div','','r62-period-strip');
+ const periods=el('div','','r62-period-strip');periods.dataset.periodKind=kind;periods.dataset.periodCount=String(rows.length);
  rows.sort((a,b)=>String(a.week_start||'').localeCompare(String(b.week_start||'')));
  for(const r of rows){
   const n=r42WeekOptions(state.month).findIndex(x=>x[0]===r.week_start)+1;
@@ -5823,7 +5837,7 @@ async function openWeeklyMonth(c,month){
  const monthBar=el('div','','r38-month-selector r36-card'),field=control('month','Reporting month',month,{type:'month',required:true}),monthInput=field.querySelector('input');
  monthInput.addEventListener('change',()=>{if(!monthInput.reportValidity()||monthInput.value===month)return;const next=monthInput.value;monthInput.value=month;runRead(()=>openWeeklyMonth(c,next),monthInput);});monthBar.append(r36Icon('calendar-days','teal'),field);root.append(monthBar);
 
- const content=el('div','','r36-week-content'),grid=el('div','','r36-card r36-status-list weekly-report-kpis');
+ const content=el('div','','r36-week-content'),grid=el('div','','r36-card r36-status-list weekly-report-kpis r64-week-detail-summary');
  const applicable=d.rows.filter(r=>r.eligible||r.report);
  const submitted=applicable.filter(r=>r.report);
  const overdue=applicable.filter(r=>r.status==='Overdue').length;
@@ -5845,7 +5859,7 @@ async function openWeeklyMonth(c,month){
   const count=applicable.filter(matches).length;
   const card=ui15Tone(el('button','','ui15-week-card'),tone);
   card.type='button';card.disabled=count===0;card.setAttribute('aria-pressed','false');
-  card.append(r36Row(({green:'circle-check',orange:'clock',red:'triangle-alert',blue:'hourglass'})[tone],({green:'green',orange:'gold',red:'red',blue:'blue'})[tone],label,null,el('strong',incomplete?(count?'≥ '+count:'—'):String(count),'r36-number')));
+  r62StatusTile(card,label,incomplete?(count?'≥ '+count:'—'):String(count),({green:'Submitted on time',orange:'Submitted late',red:'Overdue',blue:'Pending'})[tone]);
   if(incomplete)card.title='Submission timing is unavailable for some reports';
   cards.push(card);grid.append(card);
   card.addEventListener('click',()=>{

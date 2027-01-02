@@ -52,7 +52,7 @@ const css=read('crm/crm-r62-compact.css'),index=read('crm/index.html'),fixture=r
 assert.match(css,/r62-call-head>\.approved-icon,#coreBody \.r62-call-head>\.approved-icon>svg\s*\{\s*width:16px!important;height:16px!important/);
 assert.match(css,/grid-template-columns:30px minmax\(0,1fr\) minmax\(0,max-content\) 20px!important/);
 assert.match(css,/r62-call-head>strong,#coreBody \.r62-call-head>small/);
-assert.match(index,/crm-r62-compact\.css\?v=6/);
+assert.match(index,/crm-r62-compact\.css\?v=7/);
 assert.match(fixture,/call child within header/);
 assert.match(fixture,/actual chevron wrapper and SVG fit the track/);
 console.log('PASS R62 review: call header track, actual nested chevron, theme ink and cache version source contracts.');

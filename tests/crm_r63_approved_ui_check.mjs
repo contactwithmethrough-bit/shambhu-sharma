@@ -11,13 +11,13 @@ const form={children:[...fields,submit],classList:{add(v){assert.equal(v,'r62-in
 const tones=[];
 const render=vm.runInNewContext(js.slice(start,end)+';r62IntakeForm',{el:make,r36Icon:(icon,tone)=>{tones.push([icon,tone]);return make('icon',icon,tone)}});
 render(form);
-assert.deepEqual(tones,[['user-round','navy'],['building-2','navy'],['phone','navy'],['mail','navy'],['map-pin','navy'],['users-round','navy'],['wallet','navy']]);
+assert.deepEqual(tones,[['user-round','navy'],['building-2','blue'],['phone','green'],['mail','teal'],['map-pin','orange'],['users-round','purple'],['wallet','gold']]);
 const groups=form.children.filter(x=>x.cls==='r36-card r62-fields');assert.equal(groups.length,2);assert.deepEqual(groups.map(g=>g.children.length),[5,2]);
 assert.equal(form.children.at(-1),submit);
 assert.doesNotMatch(css,/intake-badge|data:image\/svg\+xml|daShellTitle[^\n]*::before/);
 assert.match(css,/r62-field-row > \.r36-icon\{width:30px!important;height:30px!important/);
 assert.match(css,/r62-assignment-row>\.da-ws-chevron/);assert.match(css,/r62-call-head>\.approved-icon/);
-assert.match(html,/crm-r62-compact\.css\?v=6/);assert.match(html,/approvedui=r63/);
+assert.match(html,/crm-r62-compact\.css\?v=7/);assert.match(html,/approvedui=r64/);
 for(const token of ['r62ReportGroup','r62FilterPopup','r62CallStageState','r62StatusTile','r62IntakeForm'])assert(js.includes(token));
 assert.match(read('crm/r4-payment-panel.js'),/full_first_paid === true && s\.advance_verified === true/);
 assert(fs.existsSync('supabase/migrations/20270102143000_r62_consolidated.sql'));

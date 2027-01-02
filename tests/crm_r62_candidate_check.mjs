@@ -27,14 +27,14 @@ assert.equal(weeks('2027-02').length,4);
 assert.equal(weeks('2027-01').length,5);
 assert.equal(weeks('2027-05').length,6);
 class N{
- constructor(tag,text='',cls=''){this.tag=tag;this.textContent=text;this.className=cls;this.children=[];this.attrs={};}
+ constructor(tag,text='',cls=''){this.tag=tag;this.textContent=text;this.className=cls;this.children=[];this.attrs={};this.dataset={};}
  append(...n){this.children.push(...n);} setAttribute(k,v){this.attrs[k]=v;}
 }
 const calls=[],ctx=vm.createContext({el:(...args)=>new N(...args),readButton:(t,fn)=>Object.assign(new N('button',t),{fn}),approvedIcon:n=>new N('icon',n),r36Icon:(n,t)=>new N('icon',n,t),r42WeekOptions:weeks,monthlyLabel:m=>m,monthlyStatusBadge:s=>new N('badge',s),roleExecPrimary:()=>true,editable:()=>true,accountView:null,currentMonth:()=>'2027-02',navAnchor:(n,k)=>{n.key=k;return n},window:{daServiceIdentity:{badge:l=>new N('logo',l),businessBadge:b=>new N('business-icon',b)}},openWeeklyMonth:(c,m)=>calls.push([c.campaign_id,m])});
 vm.runInContext(part('function r62StatusGlyph','function r42MonitorItem'),ctx);
 ctx.rows=[{campaign_id:'A',customer:'Customer',business:'School',campaign:'Campaign',platform:'META',week_start:'2027-01-04',range_start:'2027-01-04',range_end:'2027-01-10',report_status:'Pending'},{campaign_id:'A',customer:'Customer',business:'School',campaign:'Campaign',platform:'META',week_start:'2027-01-11',range_start:'2027-01-11',range_end:'2027-01-17',report_status:'Overdue'}];ctx.calls=calls;
 const group=vm.runInContext("r62ReportGroup('weekly',rows,{month:'2027-01'},r=>calls.push(r.week_start),false)",ctx);
-assert.equal(group.children.length,2);assert.equal(group.children[1].children.length,2);
+assert.equal(group.children.length,2);assert.equal(group.children[1].children.length,2);assert.equal(group.children[1].dataset.periodKind,"weekly");assert.equal(group.children[1].dataset.periodCount,"2");
 assert.match(group.children[1].children[0].attrs['aria-label'],/W2.*2027-01-04.*Pending/);
 assert.match(group.children[1].children[1].attrs['aria-label'],/W3.*Overdue/);
 group.children[1].children[1].fn();assert.equal(calls[0],'2027-01-11');
