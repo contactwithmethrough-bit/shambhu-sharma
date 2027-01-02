@@ -452,3 +452,8 @@ Owner approved a slightly slower premium Signature Reveal. Verified R20 remote m
 - User-reported isolated PostgreSQL call/weekly and R5 runtime tests passed (synthetic records); latest review runner completed with R62 PAYMENT REVIEW PASSED and 45/45 synthetic browser components across three themes and five widths. 68 local source suites passed. Actual signed-in route/device/keyboard, real production and concurrent transactions still not validated.
 - SQL: 20270102143000_r62_consolidated.sql; reviewed SQL bodies combined into one transaction. Apply after local backup and before deployment. Do not rerun a committed migration.
 - No APK rebuild included.
+
+## R63 - Restore approved R62 UI (UI-only)
+- Base adfc62218d4f298a1c13bf630d5dadd030c86cac (R62.1). Restore the original approved R62 intake icon renderer and remove the additional header glyph and per-field palette added in R62.1. Other approved report, monitor, lead, payment, service and assignment views already match the R62 candidate source except for later functional guards and responsive corrections.
+- Retain R62 browser alignment/contrast fixes (call chevron, payment wrap, assignment center, field fit, selected filter), all payment gates and SQL, permissions, call correction, notes, weekly grouping, R61 push and existing theme/popups/navigation. No SQL, backend, APK or customer-record changes.
+- Cache version bumped; previous stale cache version test updated. Source-only package with guarded local apply, manual commit/push. Live authenticated/device visual acceptance is not proven.

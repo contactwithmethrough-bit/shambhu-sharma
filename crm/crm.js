@@ -3114,18 +3114,10 @@ const identityFields=p=>[['name','Customer name',p?.customer.display_name,{requi
 function drawIntake(){const state=navCopy(viewState);navEnter('intake',async()=>{viewState=navCopy(state);registry=await core('options');show('core');drawIntake();});const root=$('coreBody');replaceTableContent(root,el('h1','New customer'));const intake=form(root,identityFields(null),'Create customer',async d=>{const useIntake=registry?.advanceFirstAvailable===true&&!accountView&&privileged();const p=useIntake?(await api('intake_v3',{op:'create',data:d})).result:await core('create',{...d,...(registry?.paymentV2Available?{lifecycle:true}:{})});drawDetail(p,useIntake?'payments':'overview');msg(useIntake?'Customer created. Add the first advance.':'Customer created. Add services, activate, then record advance.');});r62IntakeForm(intake);}
 function r62IntakeForm(f){
  f.classList.add('r62-intake');const fields=[...f.querySelectorAll(':scope > label')],submit=f.querySelector('button[type=submit]');
- const badges=[
-  ['user-round','navy'],
-  ['building-2','blue'],
-  ['phone','green'],
-  ['mail','teal'],
-  ['map-pin','orange'],
-  ['users-round','purple'],
-  ['wallet','gold']
- ];
+ const icons=['user-round','building-2','phone','mail','map-pin','users-round','wallet'];
  for(const [label,start,end] of [['Customer details',0,5],['Additional details',5,7]]){
   const g=el('div','','r36-card r62-fields');f.insertBefore(el('h2',label),submit);f.insertBefore(g,submit);
-  fields.slice(start,end).forEach((field,i)=>{const row=el('div','','r62-field-row');row.append(r36Icon(...badges[start+i]),field);g.append(row);});
+  fields.slice(start,end).forEach((field,i)=>{const row=el('div','','r62-field-row');row.append(r36Icon(icons[start+i],'navy'),field);g.append(row);});
  }
 }
 async function openDetail(id,loadOptions=false,tab=null,customerHint=null){
