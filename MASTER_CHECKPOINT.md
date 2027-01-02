@@ -467,3 +467,10 @@ Owner approved a slightly slower premium Signature Reveal. Verified R20 remote m
 - Add/Edit Customer: rounded form cards, integrated compact action, full-width desktop address.
 - Assign Project: separate identity cards, one current-page status picker, compact RM/Primary/Major counts from the existing scoped service summary; absent categories hidden. Original status decisions and project dispatch unchanged. Desktop adapts to grid.
 - UI-only; no SQL, APK, payment or notification changes. Actual device/production review pending.
+
+### R66 — Approved payment, monitoring and lead sheet corrections
+- Record Payment: rounded grouped surface, original business badges and straight inset separators.
+- Daily monitoring overview: single deadline/date, compact filter trigger, short statuses, grouped navigation; detail: original customer/service identity, integrated metric/card actions and notes.
+- Weekly/monthly report status labels concise; report navigation and data untouched.
+- Lead Sheet: List + Sheet only; device default and local display preference; short statuses and separate full response timing, fixed minimum columns, sticky name/header, bounded 50-row render, preserved original access/actions and missing three-dot geometry repaired.
+- UI-only; no data, SQL, payment rules, call stage logic, notification or APK changes. Synthetic source tests are not device/production validation.
