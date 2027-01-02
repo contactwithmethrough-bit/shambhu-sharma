@@ -442,3 +442,13 @@ Owner approved a slightly slower premium Signature Reveal. Verified R20 remote m
 - Existing persisted r4_notifications feed queued per opted-in browser, with current R7 scope rechecked at claim. Calculated read-time alerts are NOT automatically materialized or pushed. Generic encrypted lock-screen message opens the authenticated Notifications center; existing native notification transport is untouched.
 - P-256 VAPID, RFC8291 encrypted push payload, strict provider HTTPS allowlist, no redirect, service-only queue, 30-day browser renewal, logout removal, bounded leasing/retry, expired endpoints removed. No authenticated CRM caching.
 - Requires additive R61 SQL, stable VAPID key, dedicated worker secret and one-minute scheduler activation after staging deploy. No APK rebuild. No live delivery or database deployment verified by packaging.
+
+
+## R62 - Consolidated CRM UI, reporting, call workflow and service eligibility
+
+- Base: R61 1244b14bab4e99fe72994ed84657733ad8a7ac65.
+- New Customer / Record Payment, payment period rows, Leads and calling, weekly/monthly reporting, developer monitoring, Service Monitoring and Assign Project UI based on approved R62 candidate. Existing role-based workflows and R61 native/web shell retained.
+- Service-wise verified positive payment allows new developer assignment and ordinary work; first Live requires full first-period payment. Old early-Live approval no longer bypasses payment. Existing assigned/live records are not revoked; ambiguous legacy platform identity blocks first Live.
+- User-reported isolated PostgreSQL call/weekly and R5 runtime tests passed (synthetic records); latest review runner completed with R62 PAYMENT REVIEW PASSED and 45/45 synthetic browser components across three themes and five widths. 68 local source suites passed. Actual signed-in route/device/keyboard, real production and concurrent transactions still not validated.
+- SQL: 20270102143000_r62_consolidated.sql; reviewed SQL bodies combined into one transaction. Apply after local backup and before deployment. Do not rerun a committed migration.
+- No APK rebuild included.

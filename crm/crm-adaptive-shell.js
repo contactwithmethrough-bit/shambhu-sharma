@@ -401,16 +401,40 @@ async function daShellAddCustomer(){
  viewState={view:'payment',label:'Payment History',kind:null,wallet:true,offset:0,search:''};
  registry=await core('options');show('core');drawIntake();
 }
-async function daShellAssign(){
+async function daShellAssign(state={search:'',offset:0,filter:'All'}){
  if(!privileged()||!editable()||accountView)throw Error('Project assignment is restricted.');
- const root=r9Page('home-assignment','Assign project',daShellAssign);
- const result=await readProjectPages('payment','',null,readNavigation?.signal);
- if(!root.isConnected)return;
- if(!result.complete)root.append(el('p','Showing first 500 projects. For other projects, open Projects in Workspace.','muted'));
- const rows=result.rows.filter(p=>p.state==='OPERATIONAL');
- const list=el('div','','da-ws-group');
- for(const p of rows)list.append(wsMenuRow(p.customer.display_name,()=>r11ProjectChooser(p,'payment','team'),'users-round',p.customer.business_name||''));
- root.append(rows.length?list:el('p','No operational projects.','muted'));
+ const snap={...state},root=r9Page('home-assignment','Assign project',()=>daShellAssign(snap));
+ const actor=me,frame=navCurrent,signal=readNavigation?.signal,valid=()=>root.isConnected&&actor===me&&frame===navCurrent&&!signal?.aborted&&!accountView&&editable();
+ navCurrent.r53Search={query:state.search,apply:q=>daShellAssign({...state,search:q,offset:0,filter:'All'})};
+ const result=await readProjectPages('payment',state.search,null,signal);
+ if(!valid())return;
+ if(!result.complete)root.append(el('p','Showing up to 500 accessible projects. Narrow the search for other projects.','muted'));
+ const rows=result.rows.filter(p=>p.state==='OPERATIONAL'),page=rows.slice(state.offset,state.offset+12),data=new Map();
+ const loading=el('p','Reading service-wise assignment status…','muted');root.append(loading);
+ // Bounded concurrency, no full-dataset service fan-out.
+ for(let i=0;i<page.length;i+=3){
+  await Promise.all(page.slice(i,i+3).map(async p=>{try{const v=await window.daR4Panel.readAssignmentSummary(p.customer.id,p.id,signal);if(valid())data.set(p.id,v);}catch{if(valid())data.set(p.id,null);}}));
+  if(!valid())return;
+ }
+ loading.remove();
+ const statusOf=p=>data.get(p.id)?.status||'Unavailable',controls=el('div','','r62-assign-filter'),list=el('div','','da-ws-group');
+ let selected=state.filter||'All';
+ const render=()=>{
+  controls.replaceChildren();list.replaceChildren();
+  for(const label of ['All','Assigned','Partial','Unassigned','Blocked','Unavailable']){
+   const n=label==='All'?page.length:page.filter(p=>statusOf(p)===label).length,b=readButton(label+' '+n,()=>{if(!root.isConnected||actor!==me||frame!==navCurrent||accountView||!editable())return;selected=label;snap.filter=label;render()});b.setAttribute('aria-pressed',String(label===selected));controls.append(b);
+  }
+  for(const p of page.filter(p=>selected==='All'||statusOf(p)===selected)){
+   const summary=data.get(p.id),b=r9IdentityCustomerRow({customer:p.customer.display_name,business:p.customer.business_name},()=>r11ProjectChooser(p,'payment','team'));
+   b.classList.add('r62-assignment-row');const copy=b.querySelector('.da-ws-label'),status=statusOf(p);
+   for(const [label,values] of summary?.roles||[]){const row=el('span','','r62-assignment-line');row.append(el('small',label),el('span',values.join(' · ')));copy.append(row);}
+   copy.append(el('small',status,'r62-assignment-status'));const glyph=r36Icon(status==='Assigned'?'circle-check':status==='Partial'?'clock':status==='Blocked'?'lock':'users-round',status==='Assigned'?'green':status==='Partial'||status==='Blocked'?'gold':'navy');
+   b.insertBefore(glyph,b.lastElementChild);list.append(b);
+  }
+  if(!list.childElementCount)list.append(el('p','No matching projects on this page.','muted'));
+ };
+ root.append(el('small','Assignment counts for the current page','muted'),controls,list);render();
+ const pager=el('div','','actions');if(state.offset)pager.append(readButton('Previous',()=>daShellAssign({...state,offset:Math.max(0,state.offset-12),filter:'All'})));if(state.offset+12<rows.length)pager.append(readButton('Next',()=>daShellAssign({...state,offset:state.offset+12,filter:'All'})));if(pager.childElementCount)root.append(pager);
 }
 // A short, cancellable selection animation precedes the existing authorized route.
 async function daShellMetricInvoke(stats,index,fn,valid){

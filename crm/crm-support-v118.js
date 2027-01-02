@@ -261,6 +261,31 @@ async function r7Ticket(id){
   if(e.new_due_on&&(e.type==='DATE_SET'||e.type==='RESCHEDULED'))entry.append(el('p',(e.old_due_on?e.old_due_on+' → ':'')+e.new_due_on));hist.append(entry);}
 }
 async function r7Monitor(type='projects',state={search:'',offset:0}){
+ if(type==='payments')return r62UpcomingPayments(type,state);
+ state={search:'',offset:0,screen:'overview',...state};
+ const d=await r7Api('monitor',state),page=r7Root('r7-monitor:projects'+(state.screen==='records'?':records':''),()=>r7Monitor(type,state),state.screen==='records'?'All service records':'Service Monitoring','blue');
+ page.classList.add('r62-service-monitor');
+ if(state.screen==='overview'){
+  const metrics=el('div','','r36-card r62-service-metrics');
+  for(const [label,count,key,tone] of [['Active customers',d.customers,'users-round','green'],['Primary services',d.primary,'layers','blue'],['Major services',d.major,'monitor','navy']]){
+   const stat=el('div','','r62-static-metric');stat.append(r36Icon(key,tone),el('strong',String(count??'—')),el('span',label));metrics.append(stat);
+  }page.append(metrics,el('h2','Support & attention'));
+  const support=el('div','','r36-card');
+  for(const [label,count,key,tone] of [['Open tickets',d.open,'clipboard-list','blue'],['Overdue tickets',d.overdue,'triangle-alert','red'],['Management attention',d.escalated,'clock','gold'],...(['ADMIN','RM'].includes(r7Role())?[['Customers without RM',d.unassigned_rm,'users-round','gold']]:[])])support.append(r36Row(key,tone,label,null,el('strong',String(count??'—'))));
+  page.append(support,readButton('Customer Support',()=>r7Tickets()),readButton('All service records',()=>r7Monitor(type,{...state,screen:'records',offset:0})));return;
+ }
+ navCurrent.r53Search={query:state.search,apply:q=>r7Monitor(type,{...state,search:q,offset:0})};
+ const list=el('div','','r36-card r62-service-list');
+ for(const p of d.rows){const b=p.balance||{},item=el('details','','r62-service-item'),h=el('summary'),copy=el('span','','r62-copy');
+  copy.append(el('strong',p.customer),el('small',p.business),r9IdentityServices([p.service]));
+  h.append(window.daServiceIdentity.businessBadge(p.business),copy,approvedIcon('chevron-right'));item.append(h);
+  for(const [label,value] of [['Category',p.category],['Status',p.state],['Billing',p.billing_type],['Live since',b.original_live],['Current service month',b.current_month]])item.append(r36Value(label,value));
+  list.append(item);
+ }
+ if(!d.rows.length)list.append(el('p','No matching services.','muted'));
+ page.append(list);r7Pager(page,state.offset,d.rows.length,offset=>r7Monitor(type,{...state,offset}));
+}
+async function r62UpcomingPayments(type='projects',state={search:'',offset:0}){
  const d=await r7Api('monitor',state),payments=type==='payments',page=r7Root('r7-monitor:'+type,()=>r7Monitor(type,state),payments?'Upcoming Payments':'Project Monitoring',payments?'green':'blue');
  r7Kpis(page,[['Active Customers',d.customers,'green'],['Primary Services',d.primary,'blue'],['Major Services',d.major,'violet'],['Open Tickets',d.open,'blue'],['Overdue Tickets',d.overdue,'red'],['Escalations',d.escalated,'gold']]);
  if(r7Role()==='ADMIN'||r7Role()==='RM')r7Kpis(page,[['Customers without RM',d.unassigned_rm,'gold']]);

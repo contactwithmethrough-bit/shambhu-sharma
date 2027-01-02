@@ -50,9 +50,10 @@ assert.ok(r4Css.includes('var(--da74-text, inherit)'), 'Must reuse CRM theme pri
 console.log('PASS: theme_status_bar_currency_and_mobile_clearance');
 
 // 6. Unified payment integrity, Audit Mode, idempotency, cancellation, refunds & service-wise assignments
-for (const op of ['first_payment_save', 'payment_save', 'payment_divide', 'receipt_cancel', 'receipt_edit', 'refund_save', 'service_close', 'assignments_save', 'account_save', 'service_promise_set', 'service_hold', 'service_resume_authorize', 'service_schedule_fee_change', 'service_first_live_approve', 'service_mark_live', 'service_resume_live']) {
+for (const op of ['first_payment_save', 'payment_save', 'payment_divide', 'receipt_cancel', 'receipt_edit', 'refund_save', 'service_close', 'assignments_save', 'account_save', 'service_promise_set', 'service_hold', 'service_resume_authorize', 'service_schedule_fee_change', 'service_mark_live', 'service_resume_live']) {
   assert.ok(r4Js.includes("'" + op + "'"), 'Missing R5/R4B action hook: ' + op);
 }
+assert.ok(!r4Js.includes("'service_first_live_approve'"), 'R62 intentionally disables early-Live approval');
 assert.ok(r4Js.includes('idempotency_key'), 'Writes must supply idempotency_key');
 assert.ok(r4Js.includes('mountUnifiedPayments') && r4Js.includes('mountUnifiedAssignments'), 'Missing unified mount hooks');
 assert.ok(r4Js.includes('!r.isAudit'), 'Missing Audit Mode UI write guards');

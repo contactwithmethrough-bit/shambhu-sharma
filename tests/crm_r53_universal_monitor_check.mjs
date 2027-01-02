@@ -22,7 +22,7 @@ assert(daily.includes("const {screen,recordId,...read}=state"));
 assert(daily.includes("if(!canDailyEntry())throw Error('Access denied')"));
 for(const key of ["screen==='overview'","screen==='developers'","screen==='detail'","screen:'developer-campaigns'","screen:'campaigns'","screen:'detail'"])assert(daily.includes(key),key);
 assert(daily.includes("expected_declaration_id:r.declaration_id")&&daily.includes('d.can_declare&&r.developer_id===me.id'));
-assert(daily.includes("body.append(values,...card.querySelectorAll(':scope > :is(.actions,details,p)'))"));
+assert(daily.includes("body.append(metrics,values,...card.querySelectorAll(':scope > :is(.actions,details,p)'))"));
 assert(s.includes('r53CustomerRow(action,c,details)')&&daily.includes('r53CustomerRow(action,r,rowCopy(r))'));
 assert(css.includes('grid-template-columns:28px minmax(0,1fr) auto')&&css.includes('.r53-values>.r36-value'));
 assert(motion.includes("panel?.id==='core'?$('coreBody')")&&!motion.includes("const view=$('workspaceContent')"));

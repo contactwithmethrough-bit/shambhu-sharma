@@ -706,7 +706,6 @@
         badge(`Advance Verified: ${s.advance_verified ? 'YES' : 'NO'}`, s.advance_verified ? 'green' : 'red'),
         badge(`Full First Paid: ${s.full_first_paid ? 'YES' : 'NO'}`, s.full_first_paid ? 'green' : 'orange'),
         badge(`Live: ${s.original_live ? fmtDate(s.original_live) : 'Not Live'}`, s.original_live ? 'green' : 'sky'),
-        badge(`Early-Live Approved: ${s.first_live_approved ? 'YES' : 'NO'}`, s.first_live_approved ? 'green' : 'grey'),
         badge(`Held: ${s.held ? 'YES' : 'NO'}`, s.held ? 'violet' : 'grey')
       );
       card.append(flags);
@@ -1004,16 +1003,15 @@
             badge(`Advance Verified: ${s.advance_verified ? 'YES' : 'NO'}`, s.advance_verified ? 'green' : 'red'),
             badge(`Full First Paid: ${s.full_first_paid ? 'YES' : 'NO'}`, s.full_first_paid ? 'green' : 'orange'),
             badge(`Live: ${s.original_live ? fmtDate(s.original_live) : 'Not Live'}`, s.original_live ? 'green' : 'sky'),
-            badge(`Early-Live Approved: ${s.first_live_approved ? 'YES' : 'NO'}`, s.first_live_approved ? 'green' : 'grey'),
-            badge(`Held: ${s.held ? 'YES' : 'NO'}`, s.held ? 'violet' : 'grey')
+                badge(`Held: ${s.held ? 'YES' : 'NO'}`, s.held ? 'violet' : 'grey')
           );
           card.append(flags);
-          if (!r.isAudit && (!s.original_live && (s.full_first_paid || s.first_live_approved))) {
+          if (!r.isAudit && (!s.original_live && s.full_first_paid === true && s.advance_verified === true)) {
             const actRow = el('div', '', 'r4c3-actions');
             actRow.append(btn('Mark Live', async () => {
               if (!await r53Confirm(`Mark ${s.short_code} as Live?`)) return;
               try {
-                await payCall('service_mark_live', { r4_service_id: s.r4_service_id || s.id, idempotency_key: newIdemKey('live') });
+                await payCall('service_mark_live', { r4_service_id: s.r4_service_id || s.id, version: s.version, idempotency_key: newIdemKey('live') });
                 host.showMessage?.('Service marked Live.');
                 mountDeveloperEligibility(slot);
               } catch (e) { host.showMessage?.(e?.message || 'Unable to mark Live.'); }
@@ -1175,6 +1173,29 @@
       fr.readAsDataURL(file);
     });
     return r5Call('proof_upload', { customer_id: customerId, mime, content_base64: b64 });
+  }
+  function r62AssignmentSummary(ws,projectId) {
+    if(!Array.isArray(ws?.services)||!projectId)return null;
+    const open=ws.services.filter(x=>x.state!=='CLOSED');
+    const active=open.filter(x=>String(x.project_id)===String(projectId));
+    if(!active.length)return null;
+    const rm=ws.common_rm;
+    const label=(kind,a)=>a?.assignee_id||a?.rm_user_id?(a.name||'Assigned')+(a.account_state&&a.account_state!=='ACTIVE'?' ('+a.account_state.toLowerCase()+')':''):'Unassigned';
+    const roles=[['RM',[label('RM',rm)]]];
+    for(const cat of ['PRIMARY','MAJOR']){
+      const rows=active.filter(x=>x.category===cat);if(rows.length)roles.push([cat==='PRIMARY'?'Primary':'Major',rows.map(x=>(x.instance_label||x.short_code||cat)+': '+label(cat,x.assigned_dev))]);
+    }
+    const assigned=Number(Boolean(rm?.rm_user_id))+active.filter(x=>x.assigned_dev?.assignee_id).length,total=active.length+1;
+    const unknown=open.some(x=>!x.project_id)||active.some(x=>!['PRIMARY','MAJOR'].includes(x.category)||(!x.assigned_dev?.assignee_id&&typeof x.advance_verified!=='boolean')||(x.assigned_dev?.assignee_id&&(x.assigned_dev.account_state!=='ACTIVE'||(x.assigned_dev.role!=null&&x.assigned_dev.role!==(x.category==='MAJOR'?'MAJOR_DEV':'PRIMARY_DEV')))))||(rm?.rm_user_id&&rm.account_state!=='ACTIVE');
+    const blocked=active.some(x=>!x.assigned_dev?.assignee_id&&x.advance_verified===false);
+    const status=unknown?'Unavailable':blocked?'Blocked':assigned===total?'Assigned':assigned===0?'Unassigned':'Partial';
+    return {roles,status};
+  }
+  async function readAssignmentSummary(customerId, projectId, signal) {
+    const r=roleInfo(host?.getUser());
+    if(!r.isAdmin||r.isAudit||!customerId||!projectId)throw Error('Assignment summary not authorized');
+    const ws=await r5Call('customer_workspace',{customer_id:customerId},signal);
+    return r62AssignmentSummary(ws,projectId);
   }
   function prepareCustomerWorkspace(customerId, signal) {
     if (!host || !customerId || signal?.aborted) return null;
@@ -1898,16 +1919,6 @@
       box.append(btn('Payment Promise Date', () => openServicePromise(s, r, onDone), 'pv2-action'));
     }
     if (r.isAdmin && !r.isAudit) {
-      if (!s.original_live) {
-        box.append(btn(s.first_live_approved ? 'Revoke Early-Start Exception' : 'Approve Early-Start Exception', async () => {
-          const why = await r56Prompt('Reason:');
-          if (!why || !why.trim()) return;
-          try {
-            await payCall(s.first_live_approved ? 'service_first_live_revoke' : 'service_first_live_approve', { r4_service_id: s.id, version: s.version || 1, reason: why.trim(), idempotency_key: newIdemKey('liveex') });
-            document.getElementById('r4c3Dialog')?.close(); host.showMessage?.('Early-start setting updated.'); if (onDone) await onDone();
-          } catch (err) { host.showMessage?.(err?.message || 'Unable to update exception.'); }
-        }));
-      }
       box.append(btn(s.held ? 'Authorize Service Resume' : 'Hold Service', async () => {
         const why = await r56Prompt(s.held ? 'Reason to authorize resume:' : 'Confirm ads are paused and enter hold reason:');
         if (!why || !why.trim()) return;
@@ -3324,7 +3335,7 @@
               sRow.append(r530ServiceTitle(s.instance_label || s.short_code), svcStateBadge(s));
               if (r.isAdmin && !r.isAudit && s.state !== 'CLOSED') {
                 const sActs = el('div', '', 'r4c3-actions');
-                sActs.append(btn(grp.dev ? 'Change Developer' : 'Assign Developer', () => {
+                if(s.state === 'ACTIVE' && s.advance_verified === true) sActs.append(btn(grp.dev ? 'Change Developer' : 'Assign Developer', () => {
                   const sel = focusControls.get(s.id);
                   if (sel) { sel.scrollIntoView?.({ behavior: 'smooth', block: 'center' }); sel.focus?.(); }
                 }, 'r4c3-btn'));
@@ -3389,24 +3400,26 @@
 
             for (const s of list) {
               const row = el('div', '', 'r4u-assign-row');
+              const eligible = s.state === 'ACTIVE' && s.advance_verified === true;
               const hd = el('div', '', 'r5-svc-sum');
-              const cb = document.createElement('input'); cb.type = 'checkbox'; cb.disabled = s.state === 'CLOSED';
+              const cb = document.createElement('input'); cb.type = 'checkbox'; cb.disabled = !eligible;
               cb.addEventListener('change', () => { if (cb.checked) checked.add(s.id); else checked.delete(s.id); });
               const svcTitle=r530ServiceTitle(s.instance_label || s.short_code); svcTitle.classList.add('r5-svc-name'); hd.append(cb,svcTitle,svcStateBadge(s));
               row.append(hd);
 
               const curId = s.assigned_dev?.assignee_id || '';
               const devSel = makeSelect([['', 'Unassigned'], ...devs.map(d => [d.id, d.name])], curId);
-              devSel.disabled = s.state === 'CLOSED';
+              devSel.disabled = !eligible;
+              if (!eligible) row.append(el('small', s.state === 'ACTIVE' ? 'Awaiting verified service payment. New assignment unavailable.' : 'Service is not active.', 'r4c3-sub'));
               focusControls.set(s.id, devSel);
               const cycleSel = makeSelect([
                 ['CONTINUATION', 'Continue Existing Campaign'],
                 ['FRESH_START', 'Start Fresh Campaign']
               ], s.active_cycle?.cycle_mode || 'CONTINUATION');
-              cycleSel.disabled = s.state === 'CLOSED';
+              cycleSel.disabled = !eligible;
               const startDateWrap = (() => {
                 const sdInp = document.createElement('input'); sdInp.type = 'date'; sdInp.value = istToday(); sdInp.max = istToday();
-                sdInp.disabled = s.state === 'CLOSED';
+                sdInp.disabled = !eligible;
                 const w = fieldWrap('Fresh Campaign Start Date', sdInp);
                 w.hidden = catKey !== 'PRIMARY' || !curId || cycleSel.value !== 'FRESH_START';
                 return { wrap: w, inp: sdInp };
@@ -3422,7 +3435,7 @@
               cycleSel.addEventListener('change', syncHandoverVisibility);
               row.append(fieldWrap('Developer', devSel), ...(catKey === 'PRIMARY' ? [cycleWrap, startDateWrap.wrap] : []));
               card.append(row);
-              rowCtrls.push({ service: s, devSel, cycleSel, startDateInp: startDateWrap.inp, syncHandoverVisibility });
+              rowCtrls.push({ service: s, eligible, devSel, cycleSel, startDateInp: startDateWrap.inp, syncHandoverVisibility });
             }
 
             if (list.length > 1) {
@@ -3432,7 +3445,7 @@
                 if (!checked.size) { host.showMessage?.('Tick at least one service first.'); return; }
                 if (!bSel.value) { host.showMessage?.('Choose a developer.'); return; }
                 for (const rc of rowCtrls) {
-                  if (checked.has(rc.service.id)) { rc.devSel.value = bSel.value; rc.syncHandoverVisibility(); }
+                  if (rc.eligible && checked.has(rc.service.id)) { rc.devSel.value = bSel.value; rc.syncHandoverVisibility(); }
                 }
                 form.dataset.r5Dirty = 'true';
                 updSummary();
@@ -3470,7 +3483,7 @@
                 customer_id: project.customer.id,
                 ...((rmSel.value||'')!==(ws.common_rm?.rm_user_id||'')?{rm_user_id:rmSel.value||null}:{}),
                 reason: reasonInp.value.trim() || 'Service-wise assignments updated',
-                assignments: rowCtrls.filter(x => x.service.state !== 'CLOSED').map(x => ({
+                assignments: rowCtrls.filter(x => x.eligible).map(x => ({
                   r4_service_id: x.service.id,
                   assignee_id: x.devSel.value || null,
                   cycle_mode: x.cycleSel?.value || 'CONTINUATION',
@@ -4057,7 +4070,7 @@
             flags.append(
               svcStateBadge(s),
               badge(`Advance: ${s.advance_verified ? 'YES' : 'NO'}`, s.advance_verified ? 'green' : 'orange'),
-              badge(`Live Gate: ${s.full_first_paid || s.first_live_approved ? 'OPEN' : 'LOCKED'}`, s.full_first_paid || s.first_live_approved ? 'green' : 'red')
+              badge(`Live Gate: ${s.original_live ? 'ALREADY LIVE' : s.full_first_paid === true ? 'OPEN' : 'LOCKED'}`, s.original_live || s.full_first_paid === true ? 'green' : 'red')
             );
             card.append(flags);
             if (s.project_id && host.openServiceProject && (s.id||s.r4_service_id)) {
@@ -4200,6 +4213,7 @@
     mountR5TrackingAndNotes,
     mountR5CustomerWorkspace,
     prepareCustomerWorkspace,
+    readAssignmentSummary,
     renderNotificationBell,
     openUnifiedPaymentEntry,
     openFilteredHistoryModal,

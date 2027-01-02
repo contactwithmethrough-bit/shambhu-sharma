@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const src=fs.readFileSync('crm/r4-payment-panel.js','utf8');
+const main=fs.readFileSync('crm/crm.js','utf8');
+const index=fs.readFileSync('crm/index.html','utf8');
+const assignment=src.slice(src.indexOf('const rowCtrls = [];'),src.indexOf('function isServiceLiveTruth'));
+assert.match(assignment,/const eligible = s\.state === 'ACTIVE' && s\.advance_verified === true/);
+assert.match(assignment,/cb\.disabled = !eligible/);
+assert.match(assignment,/devSel\.disabled = !eligible/);
+assert.match(assignment,/if \(rc\.eligible && checked\.has\(rc\.service\.id\)\)/);
+assert.match(assignment,/assignments: rowCtrls\.filter\(x => x\.eligible\)/);
+assert.match(src,/Remove Assignment/);
+assert.doesNotMatch(src,/s\.full_first_paid\s*\|\|\s*s\.first_live_approved/);
+assert.doesNotMatch(src,/'service_first_live_approve'/);
+assert.doesNotMatch(main,/Allow Campaign Live|Early Live approved by Admin/);
+assert.match(src,/s\.full_first_paid === true && s\.advance_verified === true/);
+assert.match(index,/paymentgate=1/);
+console.log('PASS R62 service-payment UI source contracts: per-service eligibility, bulk/save safety, retained removal, strict first-Live, cache tag. Not PostgreSQL/browser runtime.');
