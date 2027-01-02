@@ -170,3 +170,40 @@ html:is([data-da77-theme="light"],[data-da77-theme="dark"]) #coreBody[data-ap2="
   -webkit-text-fill-color:#fff!important;border-color:#273d76!important;
 }
 }
+
+/* Add Customer uses the CRM's existing user-round-plus glyph. */
+body:has(#core:not([hidden]) .r62-intake) #daShellTitle:not([hidden]):not(:empty)::before,
+#coreBody:has(> .r62-intake) > h1:not([data-da-shell-title-copy])::before {
+  content: "";
+  display: inline-block;
+  width: 30px;
+  height: 30px;
+  margin-inline-end: 8px;
+  vertical-align: middle;
+  border-radius: 50%;
+  background: #273d76 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 21a8 8 0 0 1 13.292-6M19 16v6M22 19h-6'/%3E%3Ccircle cx='10' cy='8' r='5'/%3E%3C/svg%3E") center / 20px no-repeat;
+}
+
+#coreBody .r62-intake .r62-field-row > .r36-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--intake-badge, #273d76) !important;
+  color: #fff !important;
+}
+
+#coreBody .r62-intake .r62-field-row > .r36-icon svg {
+  width: 18px;
+  height: 18px;
+  color: inherit !important;
+}
+
+/* Existing CRM Workspace and report badge palette. */
+#coreBody .r62-intake .r36-icon[data-tone=blue]   { --intake-badge: #347BD2; }
+#coreBody .r62-intake .r36-icon[data-tone=green]  { --intake-badge: #397E38; }
+#coreBody .r62-intake .r36-icon[data-tone=teal]   { --intake-badge: #087C93; }
+#coreBody .r62-intake .r36-icon[data-tone=orange] { --intake-badge: #C05D12; }
+#coreBody .r62-intake .r36-icon[data-tone=purple] { --intake-badge: #F000B4; }
+#coreBody .r62-intake .r36-icon[data-tone=gold]   { --intake-badge: #A66A12; }
