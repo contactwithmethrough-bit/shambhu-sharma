@@ -474,3 +474,8 @@ Owner approved a slightly slower premium Signature Reveal. Verified R20 remote m
 - Weekly/monthly report status labels concise; report navigation and data untouched.
 - Lead Sheet: List + Sheet only; device default and local display preference; short statuses and separate full response timing, fixed minimum columns, sticky name/header, bounded 50-row render, preserved original access/actions and missing three-dot geometry repaired.
 - UI-only; no data, SQL, payment rules, call stage logic, notification or APK changes. Synthetic source tests are not device/production validation.
+
+### R67 - Approved universal lead-sheet alignment
+- Separate Customer response card, compact warning and expandable calculation; grouped Leads card with straight inset separators, aligned date/timing and inline icon-only Call, WhatsApp, and options. List/Sheet selector shares the Leads header; empty state rounded.
+- Customer identity platform aligned with name/business; account navigation row uses existing action and chevron. Keep read-only access label and all original permission guards; no dial or WhatsApp for audit/RM. Sheet retains original columns and actions, compact icon cells.
+- UI-only; no SQL, APK, data, payment, call state or push changes. 73 selected source suites; offline Edge synthetic actual table/action render and scoped CSS checked at 320/390/1280px content widths. Authenticated production and physical-device visual verification pending.

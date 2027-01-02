@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const js=fs.readFileSync('crm/crm.js','utf8'),css=fs.readFileSync('crm/crm-r62-compact.css','utf8');
+const cut=(a,b)=>js.slice(js.indexOf(a),js.indexOf(b,js.indexOf(a)));
+const date=vm.runInNewContext(cut('function r67DateLabel','function ap2TableView')+';r67DateLabel');
+assert.equal(date('2026-12-06'),'06 Dec 2026');assert.equal(date('-'),'-');
+assert.match(js,/contact.append\(el\('span',phone,'r67-phone'\),act\);main.append\(contact\)/);
+assert.match(js,/leadHeader.append\(modes\)/);
+assert.match(js,/tableBox.append\(responseHeading,summary,results\)/);
+assert.match(js,/identity.querySelector\('\.r66-identity-copy'\).append\(identity.querySelector\('\.r66-identity-service'\)\)/);
+assert.match(css,/r67-inline-actions.*width:40px!important/);
+assert.match(css,/r67-lead-layout .ap2-leads>.r66-lead-card:not\(\[hidden\]\)~/);
+assert.match(css,/r67-response-warning:empty/);
+assert.match(css,/r67-lead-layout .ap2-leads\[hidden\]/);
+console.log('PASS R67: grouped response and lead surfaces, heading controls, aligned contact/action row, compact action hitboxes, date display and empty state source contracts.');
