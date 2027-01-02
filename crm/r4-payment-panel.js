@@ -1189,7 +1189,11 @@
     const unknown=open.some(x=>!x.project_id)||active.some(x=>!['PRIMARY','MAJOR'].includes(x.category)||(!x.assigned_dev?.assignee_id&&typeof x.advance_verified!=='boolean')||(x.assigned_dev?.assignee_id&&(x.assigned_dev.account_state!=='ACTIVE'||(x.assigned_dev.role!=null&&x.assigned_dev.role!==(x.category==='MAJOR'?'MAJOR_DEV':'PRIMARY_DEV')))))||(rm?.rm_user_id&&rm.account_state!=='ACTIVE');
     const blocked=active.some(x=>!x.assigned_dev?.assignee_id&&x.advance_verified===false);
     const status=unknown?'Unavailable':blocked?'Blocked':assigned===total?'Assigned':assigned===0?'Unassigned':'Partial';
-    return {roles,status};
+    const counts=Object.fromEntries(['PRIMARY','MAJOR'].flatMap(cat=>{
+      const rows=active.filter(x=>x.category===cat);
+      return rows.length?[[cat,{assigned:rows.filter(x=>Boolean(x.assigned_dev?.assignee_id)).length,total:rows.length}]]:[];
+    }));
+    return {roles,status,counts};
   }
   async function readAssignmentSummary(customerId, projectId, signal) {
     const r=roleInfo(host?.getUser());

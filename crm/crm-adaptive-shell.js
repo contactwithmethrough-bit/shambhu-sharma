@@ -417,23 +417,30 @@ async function daShellAssign(state={search:'',offset:0,filter:'All'}){
   if(!valid())return;
  }
  loading.remove();
- const statusOf=p=>data.get(p.id)?.status||'Unavailable',controls=el('div','','r62-assign-filter'),list=el('div','','da-ws-group');
- let selected=state.filter||'All';
+ const statusOf=p=>data.get(p.id)?.status||'Unavailable',controls=el('div','','r65-assign-filter'),list=el('div','','r65-assignment-list');
+ const filters=['All','Assigned','Partial','Unassigned','Blocked','Unavailable'];
+ let selected=filters.includes(state.filter)?state.filter:'All';
+ const select=el('select');select.setAttribute('aria-label','Assignment status (current page)');
+ for(const label of filters){const n=label==='All'?page.length:page.filter(p=>statusOf(p)===label).length;const opt=el('option',label+' '+n);opt.value=label;select.append(opt);}
+ select.value=selected;controls.append(el('strong','Customers'),select);
+ select.addEventListener('change',()=>{if(!valid()||!filters.includes(select.value))return;const label=select.value;selected=label;snap.filter=label;render()});
  const render=()=>{
-  controls.replaceChildren();list.replaceChildren();
-  for(const label of ['All','Assigned','Partial','Unassigned','Blocked','Unavailable']){
-   const n=label==='All'?page.length:page.filter(p=>statusOf(p)===label).length,b=readButton(label+' '+n,()=>{if(!root.isConnected||actor!==me||frame!==navCurrent||accountView||!editable())return;selected=label;snap.filter=label;render()});b.setAttribute('aria-pressed',String(label===selected));controls.append(b);
-  }
+  list.replaceChildren();
   for(const p of page.filter(p=>selected==='All'||statusOf(p)===selected)){
-   const summary=data.get(p.id),b=r9IdentityCustomerRow({customer:p.customer.display_name,business:p.customer.business_name},()=>r11ProjectChooser(p,'payment','team'));
-   b.classList.add('r62-assignment-row');const copy=b.querySelector('.da-ws-label'),status=statusOf(p);
-   for(const [label,values] of summary?.roles||[]){const row=el('span','','r62-assignment-line');row.append(el('small',label),el('span',values.join(' · ')));copy.append(row);}
-   copy.append(el('small',status,'r62-assignment-status'));const glyph=r36Icon(status==='Assigned'?'circle-check':status==='Partial'?'clock':status==='Blocked'?'lock':'users-round',status==='Assigned'?'green':status==='Partial'||status==='Blocked'?'gold':'navy');
-   b.insertBefore(glyph,b.lastElementChild);list.append(b);
+   const summary=data.get(p.id),b=r9IdentityCustomerRow({customer:p.customer.display_name,business:p.customer.business_name},()=>{if(valid())return r11ProjectChooser(p,'payment','team')});
+   b.classList.add('r62-assignment-row','r65-assignment-row');const status=statusOf(p);
+   const tag=el('span',status,'r65-assignment-status');tag.dataset.status=status;b.insertBefore(tag,b.lastElementChild);
+   const metrics=el('span','','r65-assignment-metrics');
+   const metric=(label,value)=>{const m=el('span','','r65-assignment-metric');m.append(el('small',label),el('strong',value));metrics.append(m);};
+   metric('RM',summary?.roles?.find(r=>r[0]==='RM')?.[1]?.[0]||'—');
+   for(const [key,label] of [['PRIMARY','Primary'],['MAJOR','Major']]){
+    const n=summary?.counts?.[key];if(n?.total>0)metric(label,status==='Unavailable'?'—':n.assigned+'/'+n.total+' assigned');
+   }
+   b.append(metrics);list.append(b);
   }
   if(!list.childElementCount)list.append(el('p','No matching projects on this page.','muted'));
  };
- root.append(el('small','Assignment counts for the current page','muted'),controls,list);render();
+ root.append(controls,el('small',page.length+' customers · Current page','muted'),list);render();
  const pager=el('div','','actions');if(state.offset)pager.append(readButton('Previous',()=>daShellAssign({...state,offset:Math.max(0,state.offset-12),filter:'All'})));if(state.offset+12<rows.length)pager.append(readButton('Next',()=>daShellAssign({...state,offset:state.offset+12,filter:'All'})));if(pager.childElementCount)root.append(pager);
 }
 // A short, cancellable selection animation precedes the existing authorized route.

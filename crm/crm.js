@@ -3117,7 +3117,8 @@ function r62IntakeForm(f){
  const icons=[['user-round','navy'],['building-2','blue'],['phone','green'],['mail','teal'],['map-pin','orange'],['users-round','purple'],['wallet','gold']];
  for(const [label,start,end] of [['Customer details',0,5],['Additional details',5,7]]){
   const g=el('div','','r36-card r62-fields');f.insertBefore(el('h2',label),submit);f.insertBefore(g,submit);
-  fields.slice(start,end).forEach((field,i)=>{const row=el('div','','r62-field-row');row.append(r36Icon(...icons[start+i]),field);g.append(row);});
+  fields.slice(start,end).forEach((field,i)=>{const row=el('div','','r62-field-row'+(start+i===4?' r65-address':''));row.append(r36Icon(...icons[start+i]),field);g.append(row);});
+  if(end===7){const actions=el('div','','r65-intake-actions');actions.append(submit);g.append(actions);}
  }
 }
 async function openDetail(id,loadOptions=false,tab=null,customerHint=null){

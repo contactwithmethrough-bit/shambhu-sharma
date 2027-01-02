@@ -77,16 +77,16 @@ function contrast(a,b){const lum=s=>{const m=s.match(/[0-9.]+/g);if(!m||m.length
   } else if(mode==='assignment'){
    await daShellAssign();await next();
    check(root.querySelectorAll('.r62-assignment-row').length===3,'all distinct projects');
-   const assigned=[...root.querySelectorAll('.r62-assign-filter button')].find(b=>b.textContent.startsWith('Assigned '));assigned.click();
+   const assigned=root.querySelector('.r65-assign-filter select');assigned.value='Assigned';assigned.dispatchEvent(new Event('change',{bubbles:true}));
    check(root.querySelectorAll('.r62-assignment-row').length===2,'assigned filter');
    await restore();await next();check(root.querySelectorAll('.r62-assignment-row').length===2,'restore selection on Back');
-   for(const filter of root.querySelectorAll('.r62-assign-filter button')){const style=getComputedStyle(filter),ink=style.webkitTextFillColor||style.color,bg=style.backgroundColor,ratio=contrast(ink,bg);check(ratio>=4.5,'assignment filter text contrast >= 4.5:1',{label:filter.textContent,ink,bg,ratio});}
+   for(const filter of root.querySelectorAll('.r65-assign-filter select')){const style=getComputedStyle(filter),ink=style.webkitTextFillColor||style.color,bg=style.backgroundColor,ratio=contrast(ink,bg);check(ratio>=4.5,'assignment filter text contrast >= 4.5:1',{label:filter.textContent,ink,bg,ratio});}
    const b=root.querySelector('.r62-assignment-row');b.click();check(opened[0]==='p0','exact project dispatch');
    for(const b of root.querySelectorAll('.r62-assignment-row')){
-    const centers=[...b.children].filter(x=>x.matches('.da-ws-badge,.r36-icon,.da-ws-chevron')).map(x=>{let r=x.getBoundingClientRect();return r.y+r.height/2;});
-    check(centers.length===3&&Math.max(...centers)-Math.min(...centers)<=3,'icons horizontally centered');
+    const centers=[...b.children].filter(x=>x.matches('.da-ws-badge,.da-ws-chevron')).map(x=>{let r=x.getBoundingClientRect();return r.y+r.height/2;});
+    check(centers.length===2&&Math.max(...centers)-Math.min(...centers)<=3,'icons horizontally centered');
    }
-   fit('assignment','.r62-assignment-row,.r62-assignment-line');
+   fit('assignment','.r65-assignment-row,.r65-assignment-metric');
   } else {
    const f=el('form');for(const name of ['Customer name','Business','Mobile','Email','Address','Partner name & ID','Monthly & One Time']){let l=el('label',name),i=el('input');i.value='Synthetic entry';l.append(i);f.append(l);}
    let btn=el('button','Create customer');btn.type='submit';f.append(btn);root.append(f);r62IntakeForm(f);await next();

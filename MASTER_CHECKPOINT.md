@@ -462,3 +462,8 @@ Owner approved a slightly slower premium Signature Reveal. Verified R20 remote m
 - Base a8143edd1df7295eb83a9f9738d677c893c95673 (R63). Restore color-coded existing icon library in Add/Edit Customer, remove legacy lead card action/name collision, full-width Call/WhatsApp/options action strip, actual local WhatsApp brand icon, shared blurred three-dot menu with scope/stale guards. Preserve actual contact, call stage/notes, edit, desktop table and audit handlers.
 - Refine 4/5/6 weekly period layout, customer detail status summary, filters, developer status strip, service status visibility, payment period alignment and assignment role/filter columns; existing theme surfaces and semantic hues. Preserve all distinct services/projects, no inferred grouping. R7 monitor lacks stable customer/project identifiers; grouping by labels remains intentionally excluded. Assignment filtering remains limited to loaded page; no full-table fan-out.
 - No backend, SQL, native APK, data, payment rule, R61 web push, or permission changes. 70 selected source suites passed; historical excluded checks remain excluded. Manual authenticated device and exact preview verification remain unproven.
+
+### R65 — Approved intake and assignment layout
+- Add/Edit Customer: rounded form cards, integrated compact action, full-width desktop address.
+- Assign Project: separate identity cards, one current-page status picker, compact RM/Primary/Major counts from the existing scoped service summary; absent categories hidden. Original status decisions and project dispatch unchanged. Desktop adapts to grid.
+- UI-only; no SQL, APK, payment or notification changes. Actual device/production review pending.
